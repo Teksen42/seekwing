@@ -37,6 +37,13 @@ class Counting(unittest.TestCase):
         self.assertEqual(found.tolist(), [True, False])
         self.assertEqual(false_alarms.tolist(), [0, 1])
 
+    def test_a_wider_limit_turns_the_same_person_seen_twice_into_one_find(self):
+        seen_twice = [[(9.0, 1.0), (8.0, 5.0)]]
+        self.assertEqual(count(seen_twice, threshold=0)[1].sum(), 1)
+        self.assertEqual(count(seen_twice, threshold=0, within=8)[1].sum(), 0)
+        self.assertEqual(threshold_for(seen_twice, allowed=0), 8.0)
+        self.assertEqual(threshold_for(seen_twice, allowed=0, within=8), -np.inf)
+
 
 class Threshold(unittest.TestCase):
     """The false alarms in FORESTS have the scores 7, 5 and 4."""

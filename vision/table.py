@@ -1,19 +1,24 @@
 """Turn the finds from compare.py into results.
 
     py -3 vision/table.py tuning.jsonl final.jsonl
+    py -3 vision/table.py tuning.jsonl final.jsonl --within 8
 
 The threshold of each method is set on the first file and used on the second. It is the lowest
 one that gives at most one false alarm per hectare searched. Each density and each kind of error
 gets its own threshold, so the methods are always compared at the same rate of false alarms.
+
+The rule is that a find is right within 3 m of the person. When the drone is wrong about its own
+position, the same person is reported in several places, and the ones further away count as false
+alarms. --within shows what is left of the result with a wider limit.
 """
 
+import argparse
 import json
-import sys
 
 import numpy as np
 
 from compare import FIELD
-from scoring import count, difference, threshold_for, wilson
+from scoring import FOUND_WITHIN, count, difference, threshold_for, wilson
 
 METHODS = ("A", "B", "C")
 HECTARES = (FIELD.north[1] - FIELD.north[0]) * (FIELD.east[1] - FIELD.east[0]) / 10_000
@@ -29,15 +34,16 @@ def read(path):
     return groups
 
 
-def use(tuning, final):
+def use(tuning, final, within=FOUND_WITHIN):
     """For each group: which forests each method solved, and its false alarms per hectare."""
     results = {}
     for key, lines in final.items():
         results[key] = {}
         for method in METHODS:
             practice = [line["finds"][method] for line in tuning[key]]
-            threshold = threshold_for(practice, int(ALLOWED_PER_HECTARE * HECTARES * len(practice)))
-            found, false_alarms = count([line["finds"][method] for line in lines], threshold)
+            allowed = int(ALLOWED_PER_HECTARE * HECTARES * len(practice))
+            threshold = threshold_for(practice, allowed, within)
+            found, false_alarms = count([line["finds"][method] for line in lines], threshold, within)
             results[key][method] = found, false_alarms.sum() / (HECTARES * len(lines))
     return results
 
@@ -47,8 +53,14 @@ def percent(low, high):
 
 
 def main():
-    tuning, final = read(sys.argv[1]), read(sys.argv[2])
-    results = use(tuning, final)
+    parser = argparse.ArgumentParser()
+    parser.add_argument("tuning")
+    parser.add_argument("final")
+    parser.add_argument("--within", type=float, default=FOUND_WITHIN,
+                        help="metres from the person that count as found")
+    arguments = parser.parse_args()
+    tuning, final = read(arguments.tuning), read(arguments.final)
+    results = use(tuning, final, arguments.within)
 
     print("Found, with the 95 % interval, and false alarms per hectare\n")
     print("| Trees | Error | Forests | Ground hidden | A | B | C | False alarms A / B / C |")
@@ -74,6 +86,8 @@ def main():
     in_forest = [(line, [results[key][method][0][i] for method in METHODS])
                  for key, lines in final.items() if key[0] > 0 and key[1] == "none"
                  for i, line in enumerate(lines) if line["person_visible_best"] is not None]
+    if not in_forest:
+        return
     print("\nBy how much of the person the best picture shows, all densities above 0 together\n")
     print("| Best view | Forests | A | B | C |\n|---|---|---|---|---|")
     for low, high in ((0, 0.25), (0.25, 0.5), (0.5, 0.75), (0.75, 1.01)):
