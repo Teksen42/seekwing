@@ -5,12 +5,12 @@ Kørt 2026-12-25. Skoven er vores egen enkle tegning (`vision/simple_forest.py`)
 ## Kort svar
 
 - **På en åben mark er de tre metoder lige gode.**
-- **C (billederne lagt sammen først) var ikke bedre end B (fundene lagt sammen) i noget af det, vi prøvede.** Ved 200–600 træer pr. hektar fandt C 3–10 procentpoint færre end B.
-- **A (hvert billede for sig) svinger mest.** I en skov med pæne, grønne kroner fandt A mindst lige så mange som B. Fik kronerne nogle få blege blade, faldt A fra 48 % til 19 %, mens B lå på 39 % og 44 %.
+- **C (billederne lagt sammen først) var ikke målbart bedre end B (fundene lagt sammen) i noget af det, vi prøvede.** Ved 200–600 træer pr. hektar fandt C 3–10 procentpoint færre end B.
+- **A (hvert billede for sig) svinger mest.** I en skov med pæne, grønne kroner fandt A mindst lige så mange som B. Fik kronerne 0,5–5 % blege blade, faldt A fra 48 % til 10–22 %, mens B blev på 36–44 %.
 - **C tåler mindst, at dronen tager fejl.** Er hældningen 1 grad forkert fra billede til billede, finder C 19 %, mens A finder 46 % og B 42 %.
 - **Tøjet betyder mere end metoden.** Ingen af dem finder ret mange med sort, brun eller grøn jakke.
 
-B er altså det sikreste valg indtil videre. Den var højst 13 procentpoint efter den bedste, hvor A var 25 efter, da kronerne fik blege blade. Og den tåler fejl på op til 1 m og 1 grad. Det er ikke, hvad vi ventede. Et lille regnestykke i `docs/research/05-se-gennem-traeerne.md` pegede på C.
+B er altså det sikreste valg indtil videre. Den var højst 13 procentpoint efter den bedste, hvor A var op til 32 efter, da kronerne fik blege blade. Og den tåler fejl på op til 1 m og 1 grad. Det er ikke, hvad vi ventede. Et lille regnestykke i `docs/research/05-se-gennem-traeerne.md` pegede på C.
 
 ## Når skoven bliver tættere
 
@@ -112,16 +112,20 @@ To ting at tage med til simulatoren: Hældningen er vigtigere, end den lyder, fo
 
 ## Når kronerne selv ligner et fund
 
-I den tegnede skov er kronerne kun grønne og gule. Der er intet i dem, A kan tage fejl af. I en rigtig skov kan solen spejle sig i bladene, og døde grene kan være næsten hvide. Derfor prøvede vi at gøre 2 % af bladene næsten hvide:
+I den tegnede skov er kronerne kun grønne og gule. Der er intet i dem, A kan tage fejl af. I en rigtig skov kan solen spejle sig i bladene, og døde grene kan være næsten hvide. Derfor prøvede vi at gøre nogle få af bladene næsten hvide:
 
-| 300 træer pr. hektar | A | B | C | Falske alarmer pr. hektar (A / B / C) |
-|---|---|---|---|---|
-| almindelige kroner | 48 % (38–58) | 39 % (30–49) | 35 % (26–45) | 1,9 / 1,1 / 1,4 |
-| 2 % blege blade | 19 % (13–28) | 44 % (35–54) | 37 % (28–47) | 1,6 / 1,2 / 1,9 |
+| Blege blade | A | B | C | B minus A | C minus B | Falske alarmer pr. hektar (A / B / C) |
+|---|---|---|---|---|---|---|
+| ingen | 48 % | 39 % | 35 % | −9 (−16 til −3) | −4 (−8 til −1) | 1,9 / 1,1 / 1,4 |
+| 0,5 % | 10 % | 42 % | 36 % | +32 (+23 til +42) | −6 (−11 til −2) | 0,9 / 1,6 / 2,0 |
+| 2 % | 19 % | 44 % | 37 % | +25 (+16 til +35) | −7 (−13 til −1) | 1,6 / 1,2 / 1,9 |
+| 5 % | 22 % | 36 % | 38 % | +14 (+6 til +22) | +2 (−6 til +10) | 1,9 / 0,3 / 2,0 |
 
-Rækkefølgen vender. A falder til under det halve, for en bleg klump i ét billede er nok til en falsk alarm, og grænsen må op. B og C mærker næsten ingenting, for klumpen ligger et nyt sted på jorden i hvert billede og forsvinder i gennemsnittet. Nu er B 25 procentpoint over A (16 til 35). C er stadig under B, −7 (−13 til −1).
+A falder til under det halve, for en bleg klump i ét billede er nok til en falsk alarm, og grænsen må op. B og C mærker næsten ingenting, for klumpen ligger et nyt sted på jorden i hvert billede og forsvinder i gennemsnittet. 0,5 % er værre for A end 5 %. Det er nok, fordi RX giver et højere tal, jo sjældnere en farve er.
 
-100 skove (seed 1000–1099), grænser fra seed 0–99. Kun ét antal blege blade og én tæthed er prøvet. `py -3 vision/table.py docs/resultater/blege-blade-justering.jsonl docs/resultater/blege-blade-maaling.jsonl`
+Ved 5 % er C et par point over B, men B gav kun 2 falske alarmer og C 15. Sættes grænserne, så de giver lige mange, er det B 40 % og C 33 %.
+
+100 skove med 300 træer pr. hektar i hver række (seed 1000–1099). Grænserne er fra seed 0–99, undtagen den første række, som er fra tabellen øverst. `py -3 vision/table.py docs/resultater/blege-blade-justering.jsonl docs/resultater/blege-blade-maaling.jsonl` giver rækken med 2 %. De to andre hedder `blege-blade-halv-` og `blege-blade-fem-`.
 
 ## Kontrol: en skov uden en person
 
@@ -137,7 +141,7 @@ Rækkefølgen vender. A falder til under det halve, for en bleg klump i ét bill
 
 ## Kør det igen
 
-Grænserne og tallene kommer fra filerne i denne mappe, og tabellerne laves på et sekund. Filerne selv tager omkring to timer at lave forfra med tre processer (PowerShell, fra projektmappen):
+Grænserne og tallene kommer fra filerne i denne mappe, og tabellerne laves på et sekund. Filerne selv tager omkring to en halv time at lave forfra med tre processer (PowerShell, fra projektmappen):
 
 ```
 py -3 vision/compare.py --densities 0,100,200,300,400,600 --seeds 0-199 --out docs/resultater/justering.jsonl
@@ -149,6 +153,10 @@ py -3 vision/compare.py --densities 300 --seeds 0-99 --nose-down 10 --out docs/r
 py -3 vision/compare.py --densities 300 --seeds 1000-1099 --nose-down 10 --out docs/resultater/naesen-ned-maaling.jsonl
 py -3 vision/compare.py --densities 300 --seeds 0-99 --pale-share 0.02 --out docs/resultater/blege-blade-justering.jsonl
 py -3 vision/compare.py --densities 300 --seeds 1000-1099 --pale-share 0.02 --out docs/resultater/blege-blade-maaling.jsonl
+py -3 vision/compare.py --densities 300 --seeds 0-99 --pale-share 0.005 --out docs/resultater/blege-blade-halv-justering.jsonl
+py -3 vision/compare.py --densities 300 --seeds 1000-1099 --pale-share 0.005 --out docs/resultater/blege-blade-halv-maaling.jsonl
+py -3 vision/compare.py --densities 300 --seeds 0-99 --pale-share 0.05 --out docs/resultater/blege-blade-fem-justering.jsonl
+py -3 vision/compare.py --densities 300 --seeds 1000-1099 --pale-share 0.05 --out docs/resultater/blege-blade-fem-maaling.jsonl
 py -3 vision/figures.py density docs/resultater/justering.jsonl docs/resultater/maaling.jsonl docs/billeder/taethed.png
 py -3 vision/figures.py errors docs/resultater/fejl-justering.jsonl docs/resultater/fejl-maaling.jsonl docs/billeder/positionsfejl.png
 ```
