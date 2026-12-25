@@ -37,7 +37,7 @@ Fase 0–4 er grunden: en drone, der finder én person på en åben mark. Fase 5
 
 **Risiko:** Dronen nægter at starte motorerne, fordi den savner GPS eller forbindelse. **Plan B:** Vent på, at MAVSDK melder den klar, og læs årsagen i PX4's udskrift. Slå ikke sikkerhedstjek fra uden at skrive hvorfor.
 
-*Fase 0 og 1 er lavet til at kunne nås samme dag.*
+*Fase 0 og 1 hører sammen og er lavet til at kunne nås samme dag.*
 
 ## Fase 2: Fra billede til sted på jorden
 
@@ -111,7 +111,7 @@ Alle tre bruger den samme RX-metode og bliver sammenlignet ved det samme antal f
 
 **Det bygges:** Søgeturen fra fase 3 og 4 over skoven med metoden fra fase 6. Så én ting ad gangen: dronens egen position i stedet for den sande, vind, svagt lys, to og tre personer, lavt batteri og mistet forbindelse.
 
-**Færdig når:** `scripts/evaluate --world forest --density 300 --seeds 1000-1029` viser hvor mange der blev fundet, tid til fund, falske alarmer og fejl i meter, og der er en tabel med én række for hvert problem. Ved lavt batteri og ved mistet forbindelse lander dronen i alle ture.
+**Færdig når:** `scripts/evaluate --world forest --density 300 --seeds 2000-2029` viser hvor mange der blev fundet, tid til fund, falske alarmer og fejl i meter, og der er en tabel med én række for hvert problem. Ved lavt batteri og ved mistet forbindelse lander dronen i alle ture.
 
 **Risiko:** Dronens egen position er for upræcis til at lægge billeder sammen. **Plan B:** Flyt billederne på plads efter hinanden, eller brug B. Skriv, hvor stor fejlen må være.
 
