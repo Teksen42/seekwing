@@ -1,0 +1,17 @@
+# Build output, virtual environments, recordings and datasets live in the WSL home
+# folder. These lines only catch them if they end up here by mistake.
+build/
+.venv/
+__pycache__/
+*.pyc
+node_modules/
+dist/
+runs/
+data/
+*.ulg
+*.onnx
+*.pt
+*.pth
+*.deb
+.env
+.env.*
