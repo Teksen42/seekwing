@@ -1,0 +1,153 @@
+"""The pictures in docs/. The text in them is Danish, because the documents are.
+
+    py -3 vision/figures.py idea --seed 6 --density 300 docs/billeder/ideen.png
+    py -3 vision/figures.py density tuning.jsonl final.jsonl out.png
+    py -3 vision/figures.py errors tuning.jsonl final.jsonl out.png
+"""
+
+import argparse
+
+import numpy as np
+from PIL import Image, ImageDraw, ImageFont
+
+from compare import ALTITUDE, CAMERA, FIELD, fly
+from finding import look, search
+from geometry import place_to_pixel
+from scoring import wilson
+from simple_forest import draw, make_forest
+from table import METHODS, read, use
+
+INK, MUTED, LINES, PAPER = "#191919", "#666666", "#e2e2e2", "#ffffff"
+COLOURS = {"A": "#6b6b6b", "B": "#257de0", "C": "#f47230"}
+NAMES = {"A": "A: hvert billede for sig", "B": "B: fund lagt sammen", "C": "C: billeder lagt sammen"}
+
+
+def font(size):
+    for name in ("segoeui.ttf", "DejaVuSans.ttf"):  # Windows, Ubuntu
+        try:
+            return ImageFont.truetype(name, size)
+        except OSError:
+            continue
+    return ImageFont.load_default(size)  # has no Danish letters
+
+
+def chart(path, title, below, x_title, positions, names, results):
+    """Share found, one line per method, with the 95 % interval. Drawn double size, then halved."""
+    width, height, left, right, top, bottom = 1640, 1040, 130, 60, 190, 150
+    picture = Image.new("RGB", (width, height), PAPER)
+    pen = ImageDraw.Draw(picture)
+    span = max(positions) - min(positions)
+    def x_of(position):
+        return left + 40 + (position - min(positions)) / span * (width - left - right - 80)
+    def y_of(share):
+        return height - bottom - share * (height - top - bottom)
+
+    pen.text((left - 90, 28), title, INK, font(36))
+    pen.text((left - 90, 78), below, MUTED, font(24))
+    x = left - 90
+    for method in METHODS:
+        pen.line((x, 146, x + 44, 146), COLOURS[method], 6)
+        pen.text((x + 58, 130), NAMES[method], INK, font(26))
+        x += 110 + pen.textlength(NAMES[method], font(26))
+    for share in (0, 0.2, 0.4, 0.6, 0.8, 1):
+        pen.line((left, y_of(share), width - right, y_of(share)), LINES, 2)
+        pen.text((left - 16, y_of(share)), f"{100 * share:.0f} %", MUTED, font(24), anchor="rm")
+    for position, name in zip(positions, names):
+        pen.text((x_of(position), height - bottom + 18), name, MUTED, font(24), anchor="ma")
+    pen.text(((left + width - right) / 2, height - 70), x_title, MUTED, font(26), anchor="ma")
+
+    for offset, method in zip((-9, 0, 9), METHODS):  # side by side, so the intervals can be seen
+        points = []
+        for position, result in zip(positions, results):
+            found, _ = result[method]
+            low, high = wilson(found.sum(), len(found))
+            x = x_of(position) + offset
+            pen.line((x, y_of(low), x, y_of(high)), COLOURS[method], 3)
+            points.append((x, y_of(found.mean())))
+        pen.line(points, COLOURS[method], 5, joint="curve")
+        for x, y in points:
+            pen.ellipse((x - 10, y - 10, x + 10, y + 10), COLOURS[method], PAPER, 3)
+    picture.resize((width // 2, height // 2), Image.LANCZOS).save(path)
+
+
+def idea(path, seed, density):
+    """One picture, all the pictures laid together, and the same place without trees."""
+    forest = make_forest(seed, density)
+    rng = np.random.default_rng([seed, 5])
+    poses = fly(rng, step=2.0, nose_down=0.0)
+    shots = [draw(forest, CAMERA, pose, rng) for pose in poses]
+    pictures = [shot.picture for shot in shots]
+    _, combined = search(CAMERA, pictures, look(CAMERA, pictures, ALTITUDE), poses, FIELD)
+
+    whole = max(shot.person_pixels for shot in shots)
+    seen = {i: shot.person_visible / shot.person_pixels for i, shot in enumerate(shots)
+            if shot.person_pixels > whole / 2}
+    typical = sorted(seen, key=seen.get)[len(seen) // 2]
+    bare = draw(make_forest(seed, 0), CAMERA, poses[typical], np.random.default_rng(0)).picture
+
+    def on_ground(picture):
+        u, v = place_to_pixel(CAMERA, poses[typical], *FIELD.places())
+        return picture[np.clip(v, 0, CAMERA.height - 1).astype(int),
+                       np.clip(u, 0, CAMERA.width - 1).astype(int)]
+
+    # Cut out 11 x 9 m around the person, in the same place in all three.
+    north, east = forest.person_place
+    row = int(np.clip((north - FIELD.north[0] - 4.5) / FIELD.cell, 0, FIELD.shape[0] - 150))
+    column = int(np.clip((east - FIELD.east[0] - 5.5) / FIELD.cell, 0, FIELD.shape[1] - 183))
+    centre = ((east - FIELD.east[0]) / FIELD.cell - column, (north - FIELD.north[0]) / FIELD.cell - row)
+    panels = ((f"Ét billede. Personen er {100 * seen[typical]:.0f} % synlig", on_ground(shots[typical].picture)),
+              (f"{len(seen)} billeder af stedet lagt sammen", combined),
+              ("Samme sted uden træer", on_ground(bare)))
+    scale, gap, head = 3, 24, 60
+    wide, tall = 183 * scale, 150 * scale
+    sheet = Image.new("RGB", (3 * wide + 2 * gap, tall + head), PAPER)
+    pen = ImageDraw.Draw(sheet)
+    for i, (text, picture) in enumerate(panels):
+        cut = np.clip(picture[row:row + 150, column:column + 183], 0, 255).astype(np.uint8)
+        # Rows go north, and north is up on the page.
+        shown = Image.fromarray(cut[::-1]).resize((wide, tall), Image.LANCZOS)
+        x = i * (wide + gap)
+        sheet.paste(shown, (x, head))
+        u, v = x + centre[0] * scale, head + tall - centre[1] * scale
+        pen.ellipse((u - 52, v - 52, u + 52, v + 52), None, PAPER, 3)
+        pen.text((x, 18), text, INK, font(24))
+    sheet.save(path)
+    print(f"seed {seed}, {density} trees per hectare, {forest.clothes} jacket, "
+          f"visible in the {len(seen)} pictures: {min(seen.values()):.0%} to {max(seen.values()):.0%}, "
+          f"typical {seen[typical]:.0%}")
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    kinds = parser.add_subparsers(dest="kind", required=True)
+    one = kinds.add_parser("idea")
+    one.add_argument("--seed", type=int, required=True)
+    one.add_argument("--density", type=int, required=True)
+    one.add_argument("out")
+    for name in ("density", "errors"):
+        kind = kinds.add_parser(name)
+        kind.add_argument("tuning")
+        kind.add_argument("final")
+        kind.add_argument("out")
+    arguments = parser.parse_args()
+    if arguments.kind == "idea":
+        idea(arguments.out, arguments.seed, arguments.density)
+        return
+    results = use(read(arguments.tuning), read(arguments.final))
+    forests = len(next(iter(results.values()))["A"][0])
+    below = f"{forests} tegnede skove pr. punkt. Stregerne op og ned er 95 %-intervaller. Højst 1 falsk alarm pr. hektar."
+    if arguments.kind == "density":
+        keys = [key for key in results if key[1] == "none"]
+        chart(arguments.out, "Andel fundne personer, når skoven bliver tættere", below,
+              "Træer pr. hektar", [key[0] for key in keys], [str(key[0]) for key in keys],
+              [results[key] for key in keys])
+    else:
+        keys = [key for key in results if key[1] == "none" or key[1].startswith("position")]
+        names = ["0" if key[1] == "none" else key[1].split()[1].replace(".", ",") for key in keys]
+        chart(arguments.out, f"Når dronen tager fejl af sin position ({keys[0][0]} træer pr. hektar)",
+              below, "Fejl i meter, ny for hvert billede (standardafvigelse)",
+              list(range(len(keys))), names, [results[key] for key in keys])
+
+
+if __name__ == "__main__":
+    main()
