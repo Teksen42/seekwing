@@ -9,6 +9,8 @@ camera, reports the position and lands again.
 - plan parallel search tracks and say how much of a field the camera sees (`tracks.py`)
 - find colours that differ from the forest floor, in three ways (`finding.py`): in each picture alone
   (A), added up over many pictures (B), or in all the pictures combined into one (C)
+- slide the pictures into place after each other when the drone was wrong about its position
+  (`lining_up.py`); so far this helps at 300 trees per hectare and not at 600
 - compare the three at the same rate of false alarms (`compare.py`, `scoring.py`, `table.py`)
 - draw a simple forest from a seed to try them on (`simple_forest.py`)
 

@@ -146,7 +146,7 @@ Alle tre er bygget i regnedelen og bruger den samme RX-metode. De bliver sammenl
 
 **Færdig når:** `scripts/evaluate --world forest --density 300 --seeds 2000-2029` viser hvor mange der blev fundet, tid til fund, falske alarmer og fejl i meter, og der er en tabel med én række for hvert problem. Ved lavt batteri og ved mistet forbindelse lander dronen i alle ture.
 
-**Risiko:** Dronens egen position er for upræcis til at lægge billeder sammen. **Plan B:** Flyt billederne på plads efter hinanden, eller brug B. Skriv, hvor stor fejlen må være.
+**Risiko:** Dronens egen position er for upræcis til at lægge billeder sammen. **Plan B:** Flyt billederne på plads efter hinanden, eller brug B. Skriv, hvor stor fejlen må være. I regnedelen virkede det første ved 300 træer, men ikke ved 600 (`docs/forsoeg.md`).
 
 ---
 

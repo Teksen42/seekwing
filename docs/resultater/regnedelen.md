@@ -106,7 +106,7 @@ Alle skove med træer (100–600 pr. hektar). Den samme person ligger i fem skov
 
 Fejler alle billeder på samme måde, sker der næsten ingenting. Så passer de stadig sammen indbyrdes, og stedet er bare forskudt.
 
-To ting at tage med til simulatoren: Hældningen er vigtigere, end den lyder, for 1 grad er 0,7 m på jorden. Og skal C bruges, må billederne nok først flyttes på plads efter hinanden.
+To ting at tage med til simulatoren: Hældningen er vigtigere, end den lyder, for 1 grad er 0,7 m på jorden. Og skal C bruges, må billederne nok først flyttes på plads efter hinanden. Det er prøvet på øveskovene bagefter: Det hjalp ved 300 træer, men ikke ved 600 (`docs/forsoeg.md`).
 
 **En hældning, dronen kender, gør ingen forskel.** Med næsen 10 grader nede hele vejen og en beregning, der ved det, blev 50 %, 46 % og 40 % fundet (A, B, C) mod 48 %, 39 % og 35 % i vandret. Der var også lidt flere falske alarmer, omkring 2,5 pr. hektar for alle tre, så det er ikke bedre, bare lige så godt. Det er altså ikke hældningen, der koster, men at tage fejl af den. `py -3 vision/table.py docs/resultater/naesen-ned-justering.jsonl docs/resultater/naesen-ned-maaling.jsonl`
 
@@ -136,7 +136,7 @@ Ved 5 % er C et par point over B, men B gav kun 2 falske alarmer og C 15. Sætte
 - **Skoven er tegnet.** Den har ingen stammer og grene, ingen buske, bakker eller dis, og bladene står stille. Kameraet har ingen linsefejl og ingen bevægelsessløring. Skyggerne er enklere end i virkeligheden.
 - **Hvor mange der bliver fundet, afhænger af skovbunden.** Vi har selv valgt antallet af sten og jakkernes farver. Rækkefølgen mellem metoderne er mere værd end procenterne.
 - **Rækkefølgen kan være en anden i en rigtig skov.** Artikler med varmekamera finder, at det samlede billede er langt bedre end enkeltbilleder. Det passer med prøven med blege blade, hvor A også taber. En af artiklerne finder også, at B slår C. Se `docs/research/05-se-gennem-traeerne.md`.
-- **C kan gøres bedre,** for eksempel ved at flytte billederne på plads efter hinanden eller ved kun at bruge de billeder, hvor stedet ikke er dækket af blade. Det er ikke prøvet.
+- **C kan måske gøres bedre,** for eksempel ved kun at bruge de billeder, hvor stedet ikke er dækket af blade. Det er ikke prøvet. At flytte billederne på plads efter hinanden er kun prøvet på øveskove. Det fjerner det meste af tabet ved forkert position ved 300 træer, men løfter ikke C over B (`docs/forsoeg.md`).
 - Billederne er 640 × 480, det halve af planen.
 
 ## Kør det igen
@@ -161,4 +161,11 @@ py -3 vision/figures.py density docs/resultater/justering.jsonl docs/resultater/
 py -3 vision/figures.py errors docs/resultater/fejl-justering.jsonl docs/resultater/fejl-maaling.jsonl docs/billeder/positionsfejl.png
 ```
 
-De er lavet i bidder på 50 skove og sat sammen bagefter. Hver linje i filerne er en skov og en slags fejl med de fem stærkeste steder for hver metode og afstanden til personen.
+Forsøget med at lægge billederne på plads er to kørsler, der er sat sammen til `lagt-paa-plads.jsonl`. De tog omkring 10 og 6 minutter:
+
+```
+py -3 vision/compare.py --densities 300 --seeds 0-99 --errors "none,position 0.5 m,tilt 1 deg" --line-up --out a.jsonl
+py -3 vision/compare.py --densities 600 --seeds 0-49 --errors "none,position 0.5 m,tilt 1 deg" --line-up --out b.jsonl
+```
+
+De andre er lavet i bidder på 50 skove og sat sammen bagefter. Hver linje i filerne er en skov og en slags fejl med de fem stærkeste steder for hver metode og afstanden til personen.

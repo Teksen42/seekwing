@@ -23,6 +23,7 @@ import numpy as np
 
 from finding import Grid, look, peaks, search
 from geometry import Camera, Pose
+from lining_up import line_up
 from simple_forest import draw, make_forest
 
 CAMERA = Camera(width=640, height=480, fov_deg=50)  # half the planned size, for speed
@@ -62,7 +63,7 @@ def believed(poses, error, rng):
                     pitch=p.pitch + rng.normal(0, degrees)) for p in poses]
 
 
-def one_forest(job, errors, step, nose_down, leaf_share, pale_share, person):
+def one_forest(job, errors, step, nose_down, leaf_share, pale_share, person, lined_up):
     seed, density = job
     forest = make_forest(seed, density, leaf_share, pale_share, person)
     rng = np.random.default_rng([seed, 5])
@@ -74,8 +75,12 @@ def one_forest(job, errors, step, nose_down, leaf_share, pale_share, person):
     pictures = [shot.picture for shot in shots]
     looks = look(CAMERA, pictures, ALTITUDE)
     lines = []
-    for name in errors:
-        poses_we_have = believed(poses, ERRORS[name], np.random.default_rng([seed, 6]))
+    tries = [(name, believed(poses, ERRORS[name], np.random.default_rng([seed, 6])))
+             for name in errors]
+    if lined_up:
+        tries += [(name + ", lined up", line_up(CAMERA, pictures, poses_we_have, ALTITUDE))
+                  for name, poses_we_have in tries]
+    for name, poses_we_have in tries:
         scores, _ = search(CAMERA, pictures, looks, poses_we_have, FIELD)
         finds = {}
         for method, score in scores.items():
@@ -103,6 +108,8 @@ def main():
     parser.add_argument("--leaf-share", type=float, default=0.4, help="how dense the crowns are")
     parser.add_argument("--pale-share", type=float, default=0.0, help="clumps of nearly white leaves")
     parser.add_argument("--no-person", action="store_true")
+    parser.add_argument("--line-up", action="store_true",
+                        help="also try with the pictures moved into place after each other")
     parser.add_argument("--processes", type=int, default=3)
     arguments = parser.parse_args()
     first, last = map(int, arguments.seeds.split("-"))
@@ -112,7 +119,7 @@ def main():
                    errors=list(ERRORS) if arguments.errors == "all" else arguments.errors.split(","),
                    step=arguments.step, nose_down=arguments.nose_down,
                    leaf_share=arguments.leaf_share, pale_share=arguments.pale_share,
-                   person=not arguments.no_person)
+                   person=not arguments.no_person, lined_up=arguments.line_up)
     arguments.out.parent.mkdir(parents=True, exist_ok=True)
     with (open(arguments.out, "w", encoding="utf-8", newline="\n") as out,
           ProcessPoolExecutor(arguments.processes) as pool):

@@ -45,3 +45,28 @@ Vi havde ventet det modsatte. Et lille regnestykke i `docs/research/05-se-gennem
 **Skete:** To processer brugte omkring 11 sekunder pr. skov, hvor én brugte 8. NumPy startede en tråd for hver kerne i hver proces, og de stod i vejen for hinanden.
 
 **Ændret:** Én tråd pr. proces (`OPENBLAS_NUM_THREADS` øverst i `vision/compare.py`).
+
+## 2026-12-25: Billederne lagt på plads efter hinanden
+
+**Spørgsmålet:** C tåler dårligt, at dronen tager fejl af, hvor den er. Hjælper det, hvis billederne først bliver skubbet på plads efter hinanden?
+
+**Prøvet:** `vision/lining_up.py` skubber hvert billede mod nord, syd, øst og vest, til det passer bedst med gennemsnittet af de andre. Det gentages op til fire gange. Alle tre metoder får de samme rettede steder. **Kun øveskove:** seed 0-99 ved 300 træer og 0-49 ved 600. Grænserne er sat på de samme skove, som der tælles på, så tallene er lidt for pæne. De kan sammenlignes med hinanden, men ikke med de endelige tal i `docs/resultater/regnedelen.md`.
+
+| Træer pr. hektar | Fejl | A | B | C | C efter at være lagt på plads |
+|---|---|---|---|---|---|
+| 300 (100 skove) | ingen | 62 % | 58 % | 54 % | 54 % |
+| 300 | position 0,5 m | 62 % | 58 % | 35 % | 51 % |
+| 300 | hældning 1 grad | 55 % | 56 % | 34 % | 51 % |
+| 600 (50 skove) | ingen | 50 % | 34 % | 28 % | 26 % |
+| 600 | position 0,5 m | 50 % | 34 % | 12 % | 14 % |
+| 600 | hældning 1 grad | 44 % | 32 % | 22 % | 16 % |
+
+`py -3 vision/table.py docs/resultater/lagt-paa-plads.jsonl docs/resultater/lagt-paa-plads.jsonl` giver tabellen med usikkerhed.
+
+**Skete:** Ved 300 træer kom C næsten tilbage til det, den kan uden fejl. Gevinsten er 16 procentpoint ved forkert position (95 % interval 8 til 24) og 17 ved forkert hældning (9 til 26), målt på de samme skove. B flyttede sig ikke målbart. C kom stadig ikke over B.
+
+Ved 600 træer hjalp det ikke. Ved forkert hældning fandt A og C færre end før, men for C er det inden for usikkerheden.
+
+**Hvorfor:** Vi målte på 12 skove, hvor langt billederne lå fra hinanden, når positionen var 0,5 m forkert (medianen af skovene, programmet er ikke gemt). Ved 300 træer faldt det fra 0,70 til 0,05 m. Ved 600 træer steg det fra 0,70 til 1,22 m. Dér er tre fjerdedele af jorden dækket, så det er bladene, der bliver lagt oven på hinanden, og ikke jorden. Bladene hænger højere oppe og passer et andet sted. Blev de grønne pixel sprunget over, faldt det til 0,38 m ved 600 træer. Det er bedre end ingenting, men 8 af de 12 skove lå stadig over 0,3 m.
+
+**Lært:** I en skov, hvor man kan se halvdelen af jorden, kan billederne selv rette dronens fejl. I en tæt skov kan de ikke på denne måde, og det er dér, C skulle vise sit værd. Så skal dronen enten kende sin position og hældning godt, eller også skal kun jorden bruges til at lægge på plads. I vores tegning er jorden flad, og bladene står stille. Det skal prøves igen i simulatoren, før nogen stoler på det.
