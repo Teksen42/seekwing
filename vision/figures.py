@@ -136,7 +136,7 @@ def main():
     results = use(read(arguments.tuning), read(arguments.final))
     forests = len(next(iter(results.values()))["A"][0])
     below = (f"{forests} tegnede skove pr. punkt. Stregerne op og ned er 95 %-intervaller. "
-             "Højst 1 falsk alarm pr. hektar.")
+             "Grænsen er sat på andre skove.")
     if arguments.kind == "density":
         keys = [key for key in results if key[1] == "none"]
         chart(arguments.out, "Andel fundne personer, når skoven bliver tættere", below,
