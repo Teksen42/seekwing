@@ -87,7 +87,7 @@ Fase 0–4 er grunden: en drone, der finder én person på en åben mark. Fase 5
 
 **Mål:** Et ærligt svar på, hvad der finder personen bedst, når skoven bliver tættere.
 
-**De tre metoder** får de samme 20 billeder, taget med 1 meters mellemrum i 40 m højde:
+**De tre metoder** får de samme billeder, taget for hver meter langs en linje på 48 m i 40 m højde. Personen ligger i midterfeltet på 20 × 37 m, hvor hvert sted er med i omkring 28 billeder:
 
 - **A:** Led i hvert billede for sig.
 - **B:** Led i hvert billede, og læg point sammen for hvert sted på jorden.
