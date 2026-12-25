@@ -19,9 +19,9 @@ visible. Middle: 14 pictures of the same place combined. Right: the same place w
 
 The forest is our own simplified drawing. It is not a photograph and does not come from a drone
 simulator. It has no branches, bushes, wind or lens errors, so its numbers do not say how well the
-methods work in a real forest. In this drawing, looking in the combined picture (C) was never better
-than adding up the finds (B), which is not what we expected. The numbers, how they were
-made and what they do not show are in `docs/resultater/regnedelen.md` (Danish).
+methods work in a real forest. In this drawing, looking in the combined picture (C) was never
+measurably better than adding up the finds (B), which is not what we expected. The numbers, how they
+were made and what they do not show are in `docs/resultater/regnedelen.md` (Danish).
 
 ## Run it
 

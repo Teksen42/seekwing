@@ -136,7 +136,7 @@ Alle tre er bygget i regnedelen og bruger den samme RX-metode. De bliver sammenl
 
 **Risiko:** C hjælper ikke. **Plan B:** Så er B eller A svaret, og projektet handler om, hvorfor det samlede billede ikke hjalp. Et forskningshold har selv fundet, at B kan slå C, så det er et muligt udfald. Se `docs/research/05-se-gennem-traeerne.md`.
 
-**Set i regnedelen:** I den tegnede skov var C ikke bedre end B, og A tabte stort, så snart 2 % af bladene var blege. Kig efter, om simulatorens kroner har noget i sig, der skiller sig ud, for det afgør, om A eller B er bedst. Se `docs/resultater/regnedelen.md`.
+**Set i regnedelen:** I den tegnede skov var C ikke målbart bedre end B, og A tabte stort, så snart 0,5 % af bladene var blege. Kig efter, om simulatorens kroner har noget i sig, der skiller sig ud, for det afgør, om A eller B er bedst. Se `docs/resultater/regnedelen.md`.
 
 ## Fase 7: Hele turen i skoven
 
