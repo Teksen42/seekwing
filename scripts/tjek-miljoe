@@ -17,7 +17,7 @@ version=$(. /etc/os-release && echo "$ID $VERSION_ID")
 if [ "$version" = "ubuntu 24.04" ]; then ok "Ubuntu 24.04"; else mangler "Ubuntu 24.04 (her er $version)"; fi
 
 ram=$(awk '/MemTotal/ {printf "%d", $2 / 1048576}' /proc/meminfo)
-info "$ram GB hukommelse og $(nproc) kerner til Linux"
+info "$ram GB hukommelse og $(nproc) tråde til Linux"
 
 fri=$(df -BG --output=avail "$HOME" | tail -1 | tr -dc 0-9)
 # df viser pladsen på Linux-disken. Den virtuelle disk kan love mere, end C: har.
