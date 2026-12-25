@@ -22,7 +22,7 @@ De to passer sammen. Deres antagelse om skoven er præcis det tal, vi måler. Vi
 
 ## Forskningen bag
 
-Gruppen i Linz har fundet på metoden og prøvet den i rigtig skov. Vi kommer ikke til at gøre det bedre. De har dog ikke lagt en samlet, åben sammenligning ud, som man kan køre selv på en bærbar, med farvekamera og de tre metoder ved samme antal falske alarmer. Vi har i hvert fald ikke fundet den.
+Gruppen i Linz har fundet på metoden og prøvet den i rigtig skov. Vi kommer ikke til at gøre det bedre. Det, vi ikke har fundet, er en åben sammenligning, som man selv kan køre på en bærbar: farvekamera, stigende tæthed og de tre metoder ved samme antal falske alarmer.
 
 ## Hvad der kan gøre det værd at se på
 

@@ -121,7 +121,7 @@ Alle tre bruger den samme RX-metode og bliver sammenlignet ved det samme antal f
 
 **Mål:** En skærm, hvor man ser kortet, ruten, kameraet og fundene, mens dronen flyver.
 
-**Det bygges:** En side i React på dansk, der læser mappen fra en tur. Den kan vise en tur live og afspille en gammel. Et klik på et fund viser billedet og det samlede billede ved siden af hinanden. Designet er enkelt, med skrifttypen Geist.
+**Det bygges:** En side i React på dansk, der læser mappen fra en tur. Et lille Python-program viser mappen på `localhost`, og siden spørger efter nye linjer én gang i sekundet. Den kan vise en tur live og afspille en gammel. Et klik på et fund viser billedet og det samlede billede ved siden af hinanden. Designet er enkelt, med skrifttypen Geist.
 
 **Færdig når:** En optaget tur kan afspilles fra start til landing, og de fund, siden viser, er de samme som i `finds.jsonl`. Siden kan bruges med tastatur.
 

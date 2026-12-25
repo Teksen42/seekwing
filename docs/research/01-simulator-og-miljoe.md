@@ -37,6 +37,12 @@ cd ~/PX4-Autopilot
 HEADLESS=1 make px4_sitl gz_x500_mono_cam_down
 ```
 
+Lav genvejen til projektet, så ingen kommando skal kende stien med mellemrum i. Stien fås med `wslpath` fra Windows-stien til projektmappen:
+
+```
+ln -s "$(wslpath 'C:\Users\...\projektmappen')" ~/drone
+```
+
 Lav det virtuelle Python-miljø med `python3 -m venv --system-site-packages ~/drone-build/venv`. Ellers kan det ikke se Gazebos pakker.
 
 **Plan B:** Docker-udgaven `px4io/px4-sitl-gazebo:v1.18.0`, 681 MB pakket.

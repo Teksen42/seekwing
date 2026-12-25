@@ -6,9 +6,9 @@ Slået op 2026-12-25. Det her er projektets kerne. Artiklerne er læst, deres ko
 
 Dronen tager et billede for hver meter. Alle billeder bliver lagt ned på jorden, så det samme sted på jorden ligger oven på sig selv. Så tager man gennemsnittet.
 
-Personen ligger på jorden og rammer det samme sted hver gang. En gren 10 m oppe gør ikke. Set fra et kamera, der flytter sig 19 m, glider den 6,3 m hen over jorden. Grenen bliver til en svag sløring, og personen bliver stående. Det kaldes airborne optical sectioning, AOS, og kommer fra Johannes Kepler Universität i Linz.
+Personen ligger på jorden og rammer det samme sted hver gang. En gren 10 m oppe gør ikke. Set fra et kamera, der flytter sig 28 m, glider den 9,3 m hen over jorden. Grenen bliver til en svag sløring, og personen bliver stående. Det kaldes airborne optical sectioning, AOS, og kommer fra Johannes Kepler Universität i Linz.
 
-Hvor langt en gren glider: `kameraets flytning · grenens højde / (flyvehøjde − grenens højde)`. Eksempel: 19 · 10 / (40 − 10) = 6,3 m.
+Hvor langt en gren glider: `kameraets flytning · grenens højde / (flyvehøjde − grenens højde)`. Eksempel: 28 · 10 / (40 − 10) = 9,3 m.
 
 Det giver to tommelfingerregler:
 

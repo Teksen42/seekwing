@@ -38,7 +38,7 @@ Simulatorens billeder mærkes automatisk, fordi vi ved, hvor personen ligger. Tj
 
 | Navn | Licens | Bemærkning |
 |---|---|---|
-| RF-DETR Nano (1.14.0) [9] | Apache-2.0 | valgt. Kræver Python 3.11. De ekstra størrelser i `rfdetr[plus]` har en anden licens |
+| RF-DETR Nano (1.14.0) [9] | Apache-2.0 | valgt. Kræver mindst Python 3.11. De ekstra størrelser i `rfdetr[plus]` har en anden licens |
 | D-FINE [10] | Apache-2.0 | reserve, den mindste er på 3,8 mio. parametre |
 | RT-DETR | Apache-2.0 | reserve |
 | YOLOX | Apache-2.0 | seneste udgave er fra 2022 |
