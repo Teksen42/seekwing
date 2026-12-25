@@ -27,7 +27,7 @@ Vi bygger parallelle baner. Den voksende firkant er en ekstra opgave.
 ## Regneeksempel: 200 × 200 m
 
 - Afstand mellem banerne: 28 m. Billedet er 37,3 m bredt, så to baner overlapper 25 %.
-- Antal baner: 200 / 28 = 7,1, altså 8. Den første ligger en halv baneafstand inde.
+- Antal baner: 200 / 28 = 7,1, altså 8. De ligger midt i feltet, så den første er 2 m inde og den sidste 2 m fra den anden kant. (Rettet 2026-12-25: Her stod, at den første lå en halv baneafstand inde. Så ville den sidste ligge 10 m uden for feltet.)
 - Længde: 8 · 200 + 7 · 28 = 1.796 m.
 - Tid ved 4 m/s: 449 sekunder, plus tid til at bremse og vende.
 
@@ -75,7 +75,7 @@ I 40 m højde, ved billedets kant 18,7 m fra midten:
 
 | Fejl | Bliver til |
 |---|---|
-| 1 grad forkert hældning | 0,70 m |
+| 1 grad forkert hældning | 0,70 m frem eller tilbage, 0,86 m til siden |
 | 2 grader forkert kompas | 0,65 m |
 | 1 m forkert højde | 0,47 m |
 | billede og position 0,1 s forskudt ved 4 m/s | 0,40 m |
