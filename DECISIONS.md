@@ -18,6 +18,6 @@ Ny beslutning: ny række nederst. En gammel rettes ikke. Skriv i stedet en ny, d
 | 12 | 2026-12-25 | Datasættet er NOMAD og ikke ForestPersons. | NOMAD er optaget fra drone på 10–90 m afstand, siger hvor meget af personen der er synlig, og er CC BY 4.0. ForestPersons er fotograferet 1,5–2 m over jorden, altså ikke oppefra, og må ikke bruges kommercielt. |
 | 13 | 2026-12-25 | Billederne til fase 6 tages med et kamera, der flyttes uden at flyve. | En hel tur tager omkring otte minutter i simulatoren. Der skal bruges 600 skove. Fase 7 kontrollerer bagefter, at en rigtig flyvning giver det samme. |
 | 14 | 2026-12-25 | Metoden fra Linz skrives fra bunden ud fra artiklerne. | Deres kode har en licens, der kun tillader ikke-kommerciel brug. Regnestykket er kort, og vi skal kunne forklare det. |
-| 15 | 2026-12-25 | Kildekoden ligger i OneDrive. PX4, byggefiler, billeder og data ligger i Linux-mappen. | At bygge gennem `/mnt/c` er langsomt, og OneDrive skal ikke synkronisere millioner af små filer. |
+| 15 | 2026-12-25 | Kildekoden ligger i OneDrive. PX4, byggefiler, billeder og data ligger i Linux-mappen. | At bygge gennem `/mnt/c` er langsomt, og OneDrive skal ikke synkronisere byggefiler og billeder. |
 | 16 | 2026-12-25 | Ingen LICENSE-fil. | Projektet er privat, og uden licens har andre ingen ret til at bruge det. Skal det være offentligt, vælges licensen dér, efter et tjek af alt det, andre har lavet. |
 | 17 | 2026-12-25 | Navnet står kun i `README.md` og `START_HER.md`. | Det er et arbejdsnavn og kan blive skiftet. |

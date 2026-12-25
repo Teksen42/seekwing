@@ -1,0 +1,73 @@
+#!/usr/bin/env bash
+# Tjekker, om computeren er klar til projektet. Ændrer ingenting.
+# Kør i Ubuntu: bash scripts/tjek-miljoe
+
+antal=0
+ok()     { printf 'ok       %s\n' "$1"; }
+mangler() { printf 'MANGLER  %s\n' "$1"; antal=$((antal + 1)); }
+info()   { printf 'info     %s\n' "$1"; }
+har()    { command -v "$1" >/dev/null 2>&1; }
+
+if ! grep -qi microsoft /proc/version 2>/dev/null || [ ! -r /etc/os-release ]; then
+  echo "Dette er ikke Ubuntu i WSL. Se trin 2 i START_HER.md."
+  exit 1
+fi
+
+version=$(. /etc/os-release && echo "$ID $VERSION_ID")
+if [ "$version" = "ubuntu 24.04" ]; then ok "Ubuntu 24.04"; else mangler "Ubuntu 24.04 (her er $version)"; fi
+
+ram=$(awk '/MemTotal/ {printf "%d", $2 / 1048576}' /proc/meminfo)
+info "$ram GB hukommelse og $(nproc) kerner til Linux"
+
+fri=$(df -BG --output=avail "$HOME" | tail -1 | tr -dc 0-9)
+# df viser pladsen på Linux-disken. Den virtuelle disk kan love mere, end C: har.
+fri_c=$(df -BG --output=avail /mnt/c 2>/dev/null | tail -1 | tr -dc 0-9)
+if [ "${fri_c:-$fri}" -ge 40 ]; then ok "${fri_c:-$fri} GB fri plads"; else mangler "40 GB fri plads (her er ${fri_c:-$fri} GB)"; fi
+
+# BatteryStatus 1 betyder, at computeren kører på batteri.
+if har powershell.exe; then
+  batteri=$(powershell.exe -NoProfile -Command '(Get-CimInstance Win32_Battery).BatteryStatus' 2>/dev/null | tr -dc 0-9)
+  if [ "$batteri" = 1 ]; then mangler "strøm: computeren kører på batteri"; else ok "strøm"; fi
+fi
+
+if [ -d "$HOME/drone/.git" ]; then ok "genvejen ~/drone"; else mangler "genvejen ~/drone til projektmappen"; fi
+
+for v in git cmake g++ python3 glxinfo; do
+  if har "$v"; then ok "$v"; else mangler "$v"; fi
+done
+
+if har gz && gz sim --versions 2>/dev/null | grep -q '^8\.'; then
+  ok "Gazebo Harmonic ($(gz sim --versions 2>/dev/null | head -1))"
+else
+  mangler "Gazebo Harmonic (gz sim 8)"
+fi
+
+if har python3 && python3 -c 'import gz.transport13, gz.msgs10.image_pb2' 2>/dev/null; then
+  ok "Gazebos Python-pakker"
+else
+  mangler "Gazebos Python-pakker (gz.transport13 og gz.msgs10)"
+fi
+
+px4="$HOME/PX4-Autopilot"
+if [ -d "$px4/.git" ]; then
+  maerke=$(git -C "$px4" describe --tags --exact-match 2>/dev/null)
+  if [ "$maerke" = v1.18.0 ]; then ok "PX4 v1.18.0"; else mangler "PX4 v1.18.0 (her er ${maerke:-et andet sted i historikken})"; fi
+  if [ -x "$px4/build/px4_sitl_default/bin/px4" ]; then ok "PX4 er bygget"; else mangler "PX4 er ikke bygget"; fi
+else
+  mangler "PX4 i ~/PX4-Autopilot"
+fi
+
+mavsdk=$(dpkg-query -W -f='${Version}' libmavsdk-dev 2>/dev/null)
+if [ "${mavsdk#4.7.0}" != "$mavsdk" ]; then ok "MAVSDK $mavsdk"; else mangler "MAVSDK 4.7.0 (her er ${mavsdk:-ingen})"; fi
+
+if har glxinfo; then
+  tegner=$(glxinfo -B 2>/dev/null | sed -n 's/.*OpenGL renderer string: //p')
+  case "$tegner" in
+    "")          mangler "grafik: OpenGL svarer ikke" ;;
+    *llvmpipe*)  mangler "grafik: tegner på processoren (llvmpipe). Prøv: export GALLIUM_DRIVER=d3d12" ;;
+    *)           ok "grafik: $tegner" ;;
+  esac
+fi
+
+echo
+if [ "$antal" -eq 0 ]; then echo "Alt er klar."; else echo "$antal ting mangler."; exit 1; fi
