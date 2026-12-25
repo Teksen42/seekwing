@@ -40,7 +40,7 @@ De tre metoder har søgt i de samme skove, så forskellen kan måles skov for sk
 
 `py -3 vision/table.py docs/resultater/justering.jsonl docs/resultater/maaling.jsonl`
 
-**Kontrol af rækkefølgen.** A gav flere falske alarmer end B i de nye skove, så noget af forspringet er købt. Hvis grænserne i stedet sættes på de endelige skove selv, så alle tre giver præcis lige mange, bliver forskellene:
+**Kontrol af rækkefølgen, lavet bagefter.** A gav flere falske alarmer end B i de nye skove, så noget af forspringet er købt. Hvis grænserne i stedet sættes på de endelige skove selv, så alle tre giver præcis lige mange, bliver forskellene:
 
 | Træer pr. hektar | B minus A | C minus A | C minus B |
 |---|---|---|---|
@@ -125,7 +125,7 @@ A falder til under det halve, for en bleg klump i ét billede er nok til en fals
 
 Ved 5 % er C et par point over B, men B gav kun 2 falske alarmer og C 15. Sættes grænserne, så de giver lige mange, er det B 40 % og C 33 %.
 
-100 skove med 300 træer pr. hektar i hver række (seed 1000–1099). Grænserne er fra seed 0–99, undtagen den første række, som er fra tabellen øverst. `py -3 vision/table.py docs/resultater/blege-blade-justering.jsonl docs/resultater/blege-blade-maaling.jsonl` giver rækken med 2 %. De to andre hedder `blege-blade-halv-` og `blege-blade-fem-`.
+100 skove med 300 træer pr. hektar i hver række (seed 1000–1099). Grænserne er fra seed 0–99, undtagen den første række, som er fra tabellen øverst. `py -3 vision/table.py docs/resultater/blege-blade-justering.jsonl docs/resultater/blege-blade-maaling.jsonl` giver rækken med 2 %. De to andre hedder `blege-blade-halv-` og `blege-blade-fem-`. De blev lagt til, efter at vi havde set resultatet med 2 %, for at se, om det kun gjaldt det ene tal.
 
 ## Kontrol: en skov uden en person
 
