@@ -1,6 +1,6 @@
 """The pictures in docs/. The text in them is Danish, because the documents are.
 
-    py -3 vision/figures.py idea --seed 6 --density 300 docs/billeder/ideen.png
+    py -3 vision/figures.py idea --seed 31 --density 300 docs/billeder/ideen.png
     py -3 vision/figures.py density tuning.jsonl final.jsonl out.png
     py -3 vision/figures.py errors tuning.jsonl final.jsonl out.png
 """
@@ -98,7 +98,7 @@ def idea(path, seed, density):
     panels = ((f"Ét billede. Personen er {100 * seen[typical]:.0f} % synlig", on_ground(shots[typical].picture)),
               (f"{len(seen)} billeder af stedet lagt sammen", combined),
               ("Samme sted uden træer", on_ground(bare)))
-    scale, gap, head = 3, 24, 60
+    scale, gap, head = 2, 20, 44
     wide, tall = 183 * scale, 150 * scale
     sheet = Image.new("RGB", (3 * wide + 2 * gap, tall + head), PAPER)
     pen = ImageDraw.Draw(sheet)
@@ -109,8 +109,8 @@ def idea(path, seed, density):
         x = i * (wide + gap)
         sheet.paste(shown, (x, head))
         u, v = x + centre[0] * scale, head + tall - centre[1] * scale
-        pen.ellipse((u - 52, v - 52, u + 52, v + 52), None, PAPER, 3)
-        pen.text((x, 18), text, INK, font(24))
+        pen.ellipse((u - 36, v - 36, u + 36, v + 36), None, PAPER, 2)
+        pen.text((x, 10), text, INK, font(19))
     sheet.save(path)
     print(f"seed {seed}, {density} trees per hectare, {forest.clothes} jacket, "
           f"visible in the {len(seen)} pictures: {min(seen.values()):.0%} to {max(seen.values()):.0%}, "
