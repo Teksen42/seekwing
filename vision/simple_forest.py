@@ -234,6 +234,8 @@ def make_forest(seed, trees_per_hectare, leaf_share=0.4, pale_share=0.0, person=
     trees = plant(for_trees, round(trees_per_hectare * HECTARES), place)
     sheets = grow_leaves(for_leaves, trees, leaf_share, pale_share)
     ground = np.clip(ground * sunlight(for_sun, sheets)[..., None], 0, 255).astype(np.uint8)
+    if not person:
+        place = np.inf, np.inf  # nobody is near any find
     return Forest(ground, covered, sheets, make_palette(), trees, place, clothes)
 
 

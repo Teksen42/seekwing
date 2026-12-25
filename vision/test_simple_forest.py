@@ -36,8 +36,13 @@ class MakeForest(unittest.TestCase):
         self.assertEqual(bare.person_place, self.forest.person_place)
         self.assertEqual(bare.clothes, self.forest.clothes)
 
-    def test_without_a_person(self):
-        self.assertFalse(make_forest(7, 0, person=False).person.any())
+    def test_without_a_person_every_find_is_a_false_alarm(self):
+        forest = make_forest(7, 200, person=False)
+        self.assertFalse(forest.person.any())
+        self.assertEqual(np.hypot(*forest.person_place), np.inf)
+
+    def test_without_a_person_the_trees_stand_in_the_same_places(self):
+        self.assertEqual(make_forest(7, 200, person=False).trees, make_forest(7, 200).trees)
 
 
 class Draw(unittest.TestCase):
