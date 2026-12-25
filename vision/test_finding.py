@@ -5,7 +5,7 @@ import unittest
 import numpy as np
 
 from finding import Grid, average_nearby, look, peaks, rx, search
-from geometry import Camera, Pose
+from geometry import Camera, Pose, pixel_to_place
 
 
 class Rx(unittest.TestCase):
@@ -59,7 +59,6 @@ class Search(unittest.TestCase):
     SPOT = (1.5, -3.0)
 
     def pictures(self, hidden=()):
-        from geometry import pixel_to_place
         rng = np.random.default_rng(3)
         poses = [Pose(north, 0, 40, roll=2, pitch=-3) for north in (-4, -2, 0, 2, 4)]
         u, v = np.meshgrid(np.arange(160) + 0.5, np.arange(120) + 0.5)
