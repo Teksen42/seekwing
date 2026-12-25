@@ -55,6 +55,8 @@ Vi lavede et simpelt regnestykke for at se, om idéen overhovedet kan ses med de
 
 Ved 200 træer var der 7 skove, hvor C fandt personen og B ikke gjorde, og ingen den anden vej. Ved 400 blev kørslen stoppet før tid, og 18 skove er for få til at sige noget.
 
+**Rettelse samme dag:** Regnedelen er bygget siden, med faste regler og flere skove. Dér er C ikke bedre end B ved nogen tæthed. Se `docs/resultater/regnedelen.md`. Tabellen her står kun, fordi den var grunden til at prøve.
+
 Tallet for A er gennemsnittet over de enkelte billeder. En drone får 10 forsøg, så A er bedre i virkeligheden end her. B blev kun prøvet i enkle udgaver. Regnestykket siger altså, at idéen er værd at prøve, og ikke, at C vinder. Koden er ikke gemt i projektet, og tallene må ikke bruges andre steder. Fase 6 laver det forfra i Gazebo med faste regler.
 
 ## Sådan bygges det

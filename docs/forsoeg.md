@@ -36,7 +36,7 @@ Vi havde ventet det modsatte. Et lille regnestykke i `docs/research/05-se-gennem
 - *Tyndere kroner (600 træer, 15 % blade i hvert lag) og mange flere træer (1.000 træer, 25 % blade).* 40 skove af hver. A var stadig mindst lige så god som C.
 - *Et billede for hver meter i stedet for hver anden.* Ingen forskel over 2 procentpoint for nogen af metoderne.
 
-**Lært:** A skal måles på alle billeder fra turen, ellers bliver sammenligningen skæv. Og spørgsmålet er blevet skarpere: Hvad skal der til, før C vinder? Et bud er, at trækronerne selv skal være fulde af ting, der ligner et fund. Det er prøvet i `docs/resultater/regnedelen.md`.
+**Lært:** A skal måles på alle billeder fra turen, ellers bliver sammenligningen skæv. Og spørgsmålet er blevet skarpere: Hvad skal der til, før C vinder? Et bud er, at trækronerne selv skal være fulde af ting, der ligner et fund. Det er prøvet i `docs/resultater/regnedelen.md`. Det var nok til, at A tabte til både B og C, men ikke til, at C slog B.
 
 ## 2026-12-25: To processer var langsommere end én
 
