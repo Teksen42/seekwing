@@ -135,7 +135,8 @@ def main():
         return
     results = use(read(arguments.tuning), read(arguments.final))
     forests = len(next(iter(results.values()))["A"][0])
-    below = f"{forests} tegnede skove pr. punkt. Stregerne op og ned er 95 %-intervaller. Højst 1 falsk alarm pr. hektar."
+    below = (f"{forests} tegnede skove pr. punkt. Stregerne op og ned er 95 %-intervaller. "
+             "Højst 1 falsk alarm pr. hektar.")
     if arguments.kind == "density":
         keys = [key for key in results if key[1] == "none"]
         chart(arguments.out, "Andel fundne personer, når skoven bliver tættere", below,
@@ -145,7 +146,7 @@ def main():
         keys = [key for key in results if key[1] == "none" or key[1].startswith("position")]
         names = ["0" if key[1] == "none" else key[1].split()[1].replace(".", ",") for key in keys]
         chart(arguments.out, f"Når dronen tager fejl af sin position ({keys[0][0]} træer pr. hektar)",
-              below, "Fejl i meter, ny for hvert billede (standardafvigelse)",
+              below, "Fejl i meter, ny for hvert billede (standardafvigelse). Trinene er ikke lige store.",
               list(range(len(keys))), names, [results[key] for key in keys])
 
 
