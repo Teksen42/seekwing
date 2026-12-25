@@ -1,8 +1,8 @@
 # Plan
 
-Hver fase ender med noget, man kan se og måle. En fase er færdig, når kommandoen giver det forventede resultat. Kommandoerne findes ikke endnu. De bygges i den fase, hvor de står første gang, og de køres i Ubuntu fra `~/drone`.
+Hver fase ender med noget, man kan se og måle. En fase er færdig, når kommandoen giver det forventede resultat. Kommandoerne i fase 0–10 findes ikke endnu. De bygges i den fase, hvor de står første gang. Faserne er skrevet til Linux-vejen, hvor kommandoerne køres i Ubuntu fra `~/drone`. Hvad der er anderledes uden Linux, står i afsnittet efter regnedelen.
 
-Fase 0–4 er grunden: en drone, der finder én person på en åben mark. Fase 5–7 er kernen: skoven og sammenligningen. Fase 8–10 gør det til noget, man kan vise frem. Stopper projektet efter fase 4, er der stadig en hel ting, der virker.
+Regnedelen er bygget. Den er ens på begge veje. Fase 0–4 er grunden: en drone, der finder én person på en åben mark. Fase 5–7 er kernen: skoven og sammenligningen. Fase 8–10 gør det til noget, man kan vise frem. Stopper projektet efter fase 4, er der stadig en hel ting, der virker.
 
 **Fælles ord**
 
@@ -10,6 +10,35 @@ Fase 0–4 er grunden: en drone, der finder én person på en åben mark. Fase 5
 - **Falsk alarm** er en meldt position længere væk end det.
 - **Seed** er et tal, der bestemmer hele verdenen. Samme tal giver samme skov og samme person.
 - Seed 0–999 bruges til at bygge og justere. Seed 1000 og op bruges kun til de endelige tal.
+
+---
+
+## Regnedelen, uden simulator
+
+**Mål:** Alt, der er ren beregning, er bygget og prøvet, før der er en drone.
+
+**Det bygges:** Fra pixel til sted på jorden og tilbage, også når dronen hælder. Søgebaner og dækning. RX, de tre metoder A, B og C og pointgivningen. En enkel tegning af en skov fra et seed, som er vores egen og ikke Gazebo, så metoderne kan prøves nu.
+
+**Færdig når:** Kommandoerne køres i Windows fra projektmappen.
+
+- `py -3 -m unittest discover vision` består, også med eksemplerne fra `docs/research/03-` og `04-`.
+- `docs/resultater/regnedelen.md` svarer på, hvad der finder flest i den tegnede skov, med usikkerhed, og hvad der sker, når dronen tager fejl af sin position eller hældning. Hvert tal har sin kommando.
+
+**Hvad det ikke er:** Et svar for Gazebo eller for en rigtig skov. Fase 6 måler det forfra med simulatorens billeder.
+
+## Hvis vejen er uden Linux
+
+Det bliver valgt i beslutning 18. Bliver det Webots, ændrer disse faser sig. De andre er de samme.
+
+| Fase | I stedet |
+|---|---|
+| 0 | Fire prøver på én aften: Mavic-eksemplet flyver. Et billede fra 40 m, lige ned, 1280 × 960, ligger på disken. 100 træer af slagsen `Oak` og `Pine` på 60 × 60 m kan tegnes på under et sekund pr. billede. Kronerne dækker jorden ovenfra og har huller. Går én af dem galt og ikke kan rettes, er svaret Linux. |
+| 1 | En C++-controller i Webots flyver firkanten. Kravet er det samme. Prøv derefter ArduPilots færdige Windows-udgave i højst én aften. Virker den, sender C++-programmet ruten til den gennem MAVLink. |
+| 2 | Kameraet hænger på en motor, der holder det lodret. Prøv også med motoren låst, så hældningen kommer med. |
+| 5 | Programmet skriver en Webots-verden. Brug ikke `Forest`, for de træer er næsten usynlige ovenfra. Personen bygges af simple former på grund af licensen. |
+| 7 | Vinden er en kraft, vi selv lægger på dronen. Lavt batteri og mistet forbindelse skal vores eget program klare, medmindre ArduPilot er med. |
+
+Se `docs/research/10-uden-linux.md`.
 
 ---
 
@@ -43,9 +72,9 @@ Fase 0–4 er grunden: en drone, der finder én person på en åben mark. Fase 5
 
 **Mål:** Man kan pege på en prik i et billede og få at vide, hvor på jorden den er.
 
-**Det bygges:** Vores egen kopi af dronen med et smallere kamera (50 grader i stedet for 99,7). En optager, der gemmer billeder med tid. Dronens position og hældning hentes fra PX4's log, som både har den sande og den, dronen selv tror. Regnestykket fra pixel til jord, med prøver først. En mark med fire farvede mærker på kendte steder.
+**Det bygges:** Vores egen kopi af dronen med et smallere kamera (50 grader i stedet for 99,7). En optager, der gemmer billeder med tid. Dronens position og hældning hentes fra PX4's log, som både har den sande og den, dronen selv tror, og regnes om til det, `vision/geometry.py` bruger. En mark med fire farvede mærker på kendte steder.
 
-**Færdig når:** `pytest vision` består, også eksemplet i `docs/research/03-soegning-og-geometri.md`, og `scripts/run --world markers --seed 1` viser fejlen i meter for hvert mærke. Forventet: under 0,3 m med den sande position og under 2 m med dronens egen.
+**Færdig når:** `scripts/run --world markers --seed 1` viser fejlen i meter for hvert mærke. Forventet: under 0,3 m med den sande position og under 2 m med dronens egen.
 
 **Risiko:** Akserne er byttet om, så alt ligger spejlvendt. **Plan B:** De fire mærker har hver sin farve og ligger skævt, så fejlen kan ses med det samme.
 
@@ -53,7 +82,7 @@ Fase 0–4 er grunden: en drone, der finder én person på en åben mark. Fase 5
 
 **Mål:** Dronen flyver frem og tilbage over en mark på 200 × 200 m, så hver plet er set.
 
-**Det bygges:** Beregning af banerne i C++: højde, afstand mellem baner, fart. Et kort over, hvad kameraet har dækket.
+**Det bygges:** Banerne i C++, med `vision/tracks.py` som facit. Et kort over, hvad kameraet har dækket på turen.
 
 **Færdig når:** `scripts/run --world field --mission search --seed 1` viser 100 % dækning af marken. I 40 m højde med 28 m mellem banerne er der 8 baner og 1.796 m at flyve. Ved 4 m/s er det 449 sekunder plus tid til at bremse og vende. Den målte tid må højst være 25 % over.
 
@@ -63,11 +92,13 @@ Fase 0–4 er grunden: en drone, der finder én person på en åben mark. Fase 5
 
 **Mål:** Den første hele tur: let, søg, find, meld stedet, land.
 
-**Det bygges:** En enkel metode, der finder farver, som skiller sig ud fra omgivelserne (kaldet RX). Den skal ikke trænes. Den kører, mens dronen flyver, og skriver fund med position. Marken får græs og nogle ting, der kan snyde, for eksempel sten og en bænk. Personen har forskelligt tøj fra seed til seed.
+**Det bygges:** Metoden, der finder farver, som skiller sig ud fra omgivelserne (RX, `vision/finding.py`), sat til at køre, mens dronen flyver, og skrive fund med position. Marken får græs og nogle ting, der kan snyde, for eksempel sten og en bænk. Personen har forskelligt tøj fra seed til seed.
 
 **Færdig når:** `scripts/evaluate --world field --seeds 0-19` viser mindst 18 ud af 20 fundet, medianfejl under 2 m og højst én falsk alarm pr. tur. Der ligger en video af én tur med seed-nummer.
 
 **Risiko:** Metoden finder skygger og sten. **Plan B:** Krav til størrelsen, som er kendt, når højden er kendt. Hjælper det ikke, så prøv en færdig personfinder (se fase 9).
+
+**Set i regnedelen:** RX finder næsten ingen med sort, brun eller grøn jakke, heller ikke på en åben mark. Er tøjet tilfældigt, kan 18 ud af 20 ikke nås. Når fase 4 begynder, skal kravet derfor enten gælde de farver, der skiller sig ud, eller metoden skiftes. Skriv valget i `DECISIONS.md`.
 
 *Her er den første version, man kan vise frem.*
 
@@ -93,7 +124,7 @@ Fase 0–4 er grunden: en drone, der finder én person på en åben mark. Fase 5
 - **B:** Led i hvert billede, og læg point sammen for hvert sted på jorden.
 - **C:** Læg billederne oven på hinanden på jorden, og led så én gang.
 
-Alle tre bruger den samme RX-metode og bliver sammenlignet ved det samme antal falske alarmer, højst én pr. hektar. Grænsen for hver metode findes på seed under 1000.
+Alle tre er bygget i regnedelen og bruger den samme RX-metode. De bliver sammenlignet ved det samme antal falske alarmer, højst én pr. hektar. Grænsen for hver metode findes på seed under 1000.
 
 **Først en lille prøve:** 40 skove med 300 træer pr. hektar. Kig på de samlede billeder. Ligner de noget, og er personen tydeligere i C end i A?
 
@@ -104,6 +135,8 @@ Alle tre bruger den samme RX-metode og bliver sammenlignet ved det samme antal f
 **Beslutningen, skrevet på forhånd:** Dronen bruger den metode, der finder flest ved 300 og 400 træer pr. hektar. Er forskellen til B mindre end usikkerheden, vælges B, fordi den er nemmest at forklare og tåler bedst, at positionen er lidt forkert.
 
 **Risiko:** C hjælper ikke. **Plan B:** Så er B eller A svaret, og projektet handler om, hvorfor det samlede billede ikke hjalp. Et forskningshold har selv fundet, at B kan slå C, så det er et muligt udfald. Se `docs/research/05-se-gennem-traeerne.md`.
+
+**Set i regnedelen:** I den tegnede skov var C ikke bedre end B, og A tabte stort, så snart 2 % af bladene var blege. Kig efter, om simulatorens kroner har noget i sig, der skiller sig ud, for det afgør, om A eller B er bedst. Se `docs/resultater/regnedelen.md`.
 
 ## Fase 7: Hele turen i skoven
 
