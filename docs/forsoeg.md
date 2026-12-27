@@ -267,3 +267,29 @@ Læseren fandt også, at reglen var for mild. En tur uden resultat blev fløjet 
 **Ændret:** Nu kræver reglen et tegn fra computeren selv: at simulatoren kom bagud eller stod stille, at den stoppede af sig selv, eller at der er huller i loggen. En tur uden resultat tæller som en fejl og bliver ikke fløjet om (`was_disturbed` i `vision/measure.py`, testene blev skrevet først).
 
 **Lært:** Et program, der selv prøver igen, skal skrive ned, hver gang det gør det.
+
+## 2026-12-27: Disken løb fuld midt i en tur
+
+**Prøvet:** At flyve de 30 skove igen med den trænede model. En tur gemmer omkring 2500 billeder og fylder 1,5-1,9 GB.
+
+**Skete:** Efter 20 ture, kl. 19.58.52, var der ikke mere plads på computeren. Turen over skov 2020 mistede sine billeder fra det øjeblik (`No space left on device` i `recorder.txt`), og lidt efter stopper `flight.jsonl` midt i en linje. Dronen fløj sandsynligvis færdig og landede, for `run.py` venter først på søgeprogrammet, når landingen er meldt. Men linjen om landingen kunne ikke skrives, søgeprogrammet ventede på den, og efter 300 sekunder gav `run.py` op. `"landed": false` i resultatet betyder her kun, at der ikke er noget resultat.
+
+**Hvorfor:** Ingen så på pladsen. 157 mapper med ture fyldte omkring 200 GB.
+
+**Ændret:** `scripts/run` nægter at starte en tur, når der er under 20 GB fri. Billeder fra gamle ture er slettet: 102.181 billeder fra 72 ture er væk (60 GB). Det er prøveture, fire af turene over den åbne mark (seed 1, 5, 6 og 18), forstyrrede ture og turene med vind, svagt lys, lavt batteri og mistet forbindelse, undtagen skov 2006 i vind og i svagt lys, som videoen bruger. Otte forstyrrede ture over skov 2000, 2021, 2022 og 2024 havde mistet alle deres billeder allerede før det. Fra de 72 ture er der stadig det billede, hvert fund blev set i, og alle positioner, fund, logge, facit og resultater. Billederne fra de 30 ture uden problemer, de 30 med modellen og turene med to og tre personer er der alle sammen.
+
+**Hvordan turen tæller:** `was_disturbed` ser ikke på disken, så turen stod som "ingen resultat", og det tæller som en fejl. Vi har mærket den som forstyrret i hånden, for loggen viser, at årsagen var computeren (`recorder.txt` og `px4.txt` melder 0 fri plads). Vi vidste ikke, om personen ville være fundet: billederne stopper efter 284 sekunder, og på den nye tur blev personen fundet efter 310 (`DECISIONS.md` nr. 72). Skov 2020 er fløjet igen, og begge linjer står i `docs/resultater/ture/skov-model.jsonl`.
+
+**Lært:** Pladsen skal ses efter, før et langt job starter, på samme måde som kortet og hukommelsen.
+
+## 2026-12-27: Beviset for et fund viste blade
+
+**Prøvet:** At klippe hver fundet person ud af det billede, som står i `finds.jsonl`, for at se efter, om de 30 fund med modellen er rigtige.
+
+**Skete:** I skov 2004 og 2019 var der kun blade på billedet, selv om stedet passede på 31 og 16 cm. Personen kunne ses fint på andre billeder fra den samme tur.
+
+**Hvorfor:** Programmet skrev det billede ned, hvor stedet første gang talte som en mulighed. Det kræver ti billeder af stedet, så det er tit et senere billede end det, hvor personen blev set. I jordstationen ville den, der skal tjekke fundet, altså få et forkert billede at se på.
+
+**Ændret:** Kortet husker nu for hvert sted, hvilket billede der gav det højeste tal, og det er det, fundet peger på (`clearest` i `vision/ground_map.py`, testen blev skrevet først). Sted og tal for et fund er de samme som før. For de 30 personer, modellen fandt, er billedet fundet igen bagefter blandt dem fra før meldingen og rettet i turenes egne filer. De gamle filer ligger ved siden af som `finds-foer.jsonl`. De falske alarmer og de ældre ture peger stadig på det gamle billede.
+
+**Lært:** At tallet er rigtigt, er ikke nok. Den, der skal bruge det, skal også kunne se hvorfor.

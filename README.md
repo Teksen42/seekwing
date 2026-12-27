@@ -13,8 +13,8 @@ The question behind it: when the trees get denser, what finds people best?
 
 [![The drone over the forest](docs/billeder/film.jpg)](docs/billeder/film.mp4)
 
-*The film (one minute, Danish text): flights over seed 2006. The scenes from outside are drawn afterwards,
-along the track the drone flew.*
+*The film (one minute): flights over the simulated forest from seed 2006, and the persons in 30 forests. The
+scenes from outside are drawn afterwards, along the track the drone flew.*
 
 ![One picture, all pictures of the place combined, and the same place without trees](docs/billeder/skoven.png)
 
@@ -53,6 +53,7 @@ forests have 300 trees per hectare.
 |---|---|---|---|---|
 | open field, no trees | 20 | 20 | 19 of 20 | 0.25 |
 | forest, no trouble | 30 | 30 | 16 of 30 | 6.5 |
+| the same forests with the trained detector | 30 | 30 | 30 of 30 | 4.0 |
 | wind, 8 m/s | 10 | 10 | 5 of 10 | 7.1 |
 | dim light, a quarter of the light | 10 | 10 | 5 of 10 | 3.7 |
 | two persons | 10 | 10 | 9 of 20 | 5.6 |
@@ -62,7 +63,13 @@ forests have 300 trees per hectare.
 
 A person who was found was reported 0.26 m from the right place (median of 16, at most 0.54 m). The jacket
 decided it: on the 30 forest flights without trouble all 16 in red, yellow, white or blue were found, and
-none of the 14 in green, brown, black or grey. The rows with trouble fly ten of the same forests, or five
+none of the 14 in green, brown, black or grey. The trained detector found all 30, those 14 too, 0.15 m from
+the right place (median, at most 0.63 m). It has been trained in other forests from the same program, so the
+row shows that it keeps up in the air, on an RTX 3070 on the ground, and that the whole search works with it.
+It does not show how well it would do in a real forest.
+
+Thirteen more flights were disturbed: the computer was busy, the graphics card failed, or the disk was full.
+They were flown again and do not count (`docs/forsoeg.md`). The rows with trouble fly ten of the same forests, or five
 of them, and in wind and dim light the same five persons were found as without. Ten flights can only show
 a collapse, not a small difference.
 
@@ -74,14 +81,17 @@ above, at 300 and 400 trees per hectare:
 
 | Detector | A | B | C |
 |---|---|---|---|
-| colour (RX), which the drone uses | 41 % | 34 % | 26 % |
+| colour (RX) | 41 % | 34 % | 26 % |
 | RF-DETR Nano as it comes | 56 % | 39 % | 21 % |
 | trained on real photographs | 14 % | 11 % | 15 % |
 | trained on simulated forests | 98 % | 97 % | 75 % |
 | trained on both | 97 % | 97 % | 76 % |
 
-The high numbers are for this simulator only. Every simulated person is the same figure in other clothes, and
-the detector was trained on that figure. On 263 photographs of a quarry that no training used, the last model
+The high numbers are for this simulator only. The detector was trained in forests from the same program, with
+the same figure in the same set of clothes. On a figure it had never seen, curled up and from 1.2 to 1.95 m, it found
+98 of 100 as well, but that figure is made of the same smooth shapes. On another forest floor under a lower
+sun it also found 98 of 100, with about five times as many false alarms.
+On 263 photographs of a quarry that no training used, the last model
 finds 93 % of 548 persons with one false alarm for every ten pictures, and the untrained one 82 %. There
 are no trees in those photographs.
 
@@ -94,8 +104,8 @@ alarm in all. The order is not the one from the simulator, and 35 persons are to
 1. `flight/` (C++, MAVSDK) plans parallel tracks over the area and sends them to the flight software PX4,
    which flies them in the simulator Gazebo.
 2. `vision/finder.py` looks at each picture while the drone flies. It scores how much every pixel differs
-   from its surroundings (RX), places the score on the ground from the drone's own position and tilt, and
-   reports a spot when enough pictures agree.
+   from its surroundings (RX), or how sure the trained detector is of a person, places the score on the
+   ground from the drone's own position and tilt, and reports a spot when it has left the picture.
 3. `vision/measure.py` compares the finds with the right answers after the landing. Nothing before that
    step can read them.
 4. `ground/` (TypeScript, React) replays a flight, or follows one that is in the air. It can show where the
@@ -110,7 +120,7 @@ installation step by step.
 
 ```
 scripts/run --world field --mission search --seed 1            # one search over an open field
-scripts/run --world forest --density 300 --mission search --seed 1
+scripts/run --world forest --density 300 --mission search --seed 1   # add --detector trained for the model
 scripts/ground                                                 # http://localhost:8130
 scripts/make-film FLIGHT-FOLDER film.mp4                       # the film, when the flights are flown
 scripts/reproduce                                              # the tables above, from the raw results
