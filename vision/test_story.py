@@ -2,7 +2,7 @@ import unittest
 
 from PIL import Image
 
-from story import FADE, joined, spread
+from story import FADE, in_words, joined, spread
 
 
 def one_colour(value):
@@ -18,6 +18,11 @@ class Joined(unittest.TestCase):
         self.assertEqual(values[20:20 + FADE], sorted(values[20:20 + FADE]))
         self.assertTrue(0 < values[20] < 200)
         self.assertEqual(values[20 + FADE:], [200] * (20 - FADE))
+
+
+class InWords(unittest.TestCase):
+    def test_a_list_in_danish(self):
+        self.assertEqual(in_words({"blue", "red", "white"}), "rød, hvid eller blå")
 
 
 class Spread(unittest.TestCase):

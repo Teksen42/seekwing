@@ -1,0 +1,106 @@
+# Hele ture over skoven
+
+Målt 2026-12-27. Dronen letter, søger 200 × 200 m skov med 300 træer pr. hektar igennem, melder det, den finder, og lander. Alt er simuleret. Den kender kun kameraets billeder og sin egen position. Metoden er A med grænsen 65,5 fra øveskovene i fase 6 (`DECISIONS.md` nr. 62). Intet er stillet på til disse ture.
+
+## Resultatet
+
+| Ture | Antal | Landet | Fundet (95 % usikkerhed) | Fejl, median | Fejl, største | Falske alarmer pr. tur | Tid til fund, median |
+|---|---|---|---|---|---|---|---|
+| ingen problemer (30 skove) | 30 | 30 | 16 af 30 (36-70 %) | 0,26 m | 0,54 m | 6,53 | 147 s |
+| vind | 10 | 10 | 5 af 10 (24-76 %) | 0,44 m | 0,54 m | 7,10 | 239 s |
+| svagt lys | 10 | 10 | 5 af 10 (24-76 %) | 0,23 m | 0,34 m | 3,70 | 315 s |
+| to personer | 10 | 10 | 9 af 20 (26-66 %) | 0,26 m | 0,36 m | 5,60 | 262 s |
+| tre personer | 10 | 10 | 14 af 30 (30-64 %) | 0,28 m | 0,37 m | 6,00 | 288 s |
+| lavt batteri | 5 | 5 | 2 af 5 (12-77 %) | 0,32 m | 0,37 m | 4,40 | 220 s |
+| mistet forbindelse | 5 | 5 | 1 af 5 (4-62 %) | 0,25 m | 0,25 m | 3,40 | 124 s |
+
+I alt 80 ture, og alle landede. Skov for skov, fundet af personer i skoven:
+
+| Seed | Første jakke | ingen | vind | svagt lys | to personer | tre personer | lavt batteri | mistet forbindelse |
+|---|---|---|---|---|---|---|---|---|
+| 2000 | gul | 1/1 | 1/1 | 1/1 | 2/2 | 2/3 | 1/1 | 0/1 |
+| 2001 | hvid | 1/1 | 1/1 | 1/1 | 2/2 | 2/3 | 1/1 | 1/1 |
+| 2002 | grøn | 0/1 | 0/1 | 0/1 | 0/2 | 1/3 | 0/1 | 0/1 |
+| 2003 | sort | 0/1 | 0/1 | 0/1 | 0/2 | 1/3 | 0/1 | 0/1 |
+| 2004 | brun | 0/1 | 0/1 | 0/1 | 1/2 | 1/3 | 0/1 | 0/1 |
+| 2005 | grøn | 0/1 | 0/1 | 0/1 | 0/2 | 1/3 |  |  |
+| 2006 | rød | 1/1 | 1/1 | 1/1 | 1/2 | 2/3 |  |  |
+| 2007 | blå | 1/1 | 1/1 | 1/1 | 2/2 | 2/3 |  |  |
+| 2008 | hvid | 1/1 | 1/1 | 1/1 | 1/2 | 2/3 |  |  |
+| 2009 | brun | 0/1 | 0/1 | 0/1 | 0/2 | 0/3 |  |  |
+
+En person er fundet, når et fund ligger højst 3 m væk. En række er en slags ture. Skov 2000-2009 går igen i alle rækker, så to rækker kan sammenlignes skov for skov, og de fem med lavt batteri og mistet forbindelse er skov 2000-2004.
+
+`python3 vision/evaluate.py --read docs/resultater/ture/*.jsonl` (den skriver også rækken `aaben-mark` fra fase 6)
+
+Tre ture mere står i filerne, men tæller ikke: skov 2021 og 2024, hvor computeren ikke kunne følge med, og 2002 i vind, hvor grafikkortet faldt ud midt i turen (`docs/forsoeg.md`). De er mærket som forstyrrede og fløjet igen. Reglen for det ser aldrig på, hvad der blev fundet.
+
+## Passer det med målingen uden drone?
+
+Ja. Med det flyttede kamera fandt A 43 % ved 300 træer (34-53 %, 100 skove) med 1,6 falske alarmer pr. hektar. På de 30 hele ture er det 16 af 30, altså 53 % (36-70 %), også med 1,6 falske alarmer pr. hektar (196 på 30 ture). De to usikkerheder dækker hinanden. En tur dækker 4 hektar, og derfor er der så mange alarmer pr. tur.
+
+## Ét problem ad gangen
+
+**Vind.** 8 m/s på tværs af banerne, med pust. Den samme person bliver fundet i de samme fem skove, men fejlen stiger fra 0,23 til 0,44 m (medianen af de fem fund). Dronen hælder 6,5 grader for at blive på linjen (median, højst 24,8), og fra 40 m bliver én grad for lidt eller for meget til 0,7 m på jorden. Hvor præcist hældningen er målt i pustene, har vi ikke undersøgt.
+
+**Svagt lys.** Igen de samme fem. De falske alarmer falder fra 6,0 til 3,7 pr. tur. Det er buskene, der forsvinder: i almindeligt lys er 154 af 196 falske alarmer buske, i svagt lys 9 af 37. De gulbrune blade bliver næsten sorte, mens de lyse sten stadig lyser op. De mørke jakker bliver ikke lettere at finde.
+
+**To og tre personer.** Den første person er den samme som i de andre rækker, og den anden og tredje kommer oveni. At der er flere, forstyrrer ikke: den første bliver fundet i de samme fem skove i alle tre rækker, og hvor to eller tre har klare jakker og kan ses, får hver sit fund. Tallene følger tøjet, 9 af 20 og 14 af 30.
+
+Her så vi de to eneste oversete med en klar jakke: den tredje person i skov 2000 og 2001, begge i hvidt. Vi har set på billederne af dem. De ligger under grenene af et løvtræ, og kun små stykker af jakken kan ses ad gangen. De enkelte pixler er sjældne nok (op til 237 og 231), men metoden tager gennemsnittet over et felt på en halv meter, og resten af feltet er blade.
+
+**Lavt batteri.** Batteriet er tomt efter 10 minutter, og ved 30 % flyver dronen selv hjem. Den nåede 13 af 17 steder på ruten og landede alle fem gange. Den fandt de samme to af fem som på en hel tur, for de lå i den del, den nåede.
+
+**Mistet forbindelse.** Vores program holder op med at svare efter 250 sekunder. 30 sekunder senere flyver dronen hjem. Den nåede 9 af 17 steder, landede alle fem gange og fandt én af fem. Den gule i skov 2000 lå længere fremme på ruten.
+
+## Hvis dronen tager mere fejl af sin position
+
+Simulatorens satellitmodtager er kun 2 cm forkert. Derfor er de 30 ture søgt igennem igen med de samme billeder og en dårligere tro på, hvor dronen var:
+
+| Dronen tror | Fundet | Fejl, median | Falske alarmer pr. tur |
+|---|---|---|---|
+| det rigtige sted | 16 af 30 | 0,27 m | 6,30 |
+| det, den troede på turen | 16 af 30 | 0,26 m | 6,53 |
+| GPS-fejl, 1,7 m hver vej, driver langsomt | 14 af 30 | 1,25 m | 7,43 |
+| kompasset 5 grader forkert | 16 af 30 | 1,46 m | 7,33 |
+| begge dele | 14 af 30 | 1,31 m | 8,23 |
+
+`python3 vision/again.py --out FIL <mapperne fra de 30 ture>`, og linjerne ligger i `docs/resultater/skov-daarligere-position.jsonl`. Række to giver præcis det samme som turene selv, og det er kontrollen af, at søgningen bagefter er den samme som i luften.
+
+Med GPS-fejl bliver de samme 16 personer set, men tre af dem bliver meldt mere end 3 m forkert og tæller som overset. Det passer med regningen: er fejlen 1,7 m hver vej, er den over 3 m i 21 % af tilfældene. Den fjortende er held: i skov 2025 blev en falsk alarm flyttet hen til personen. De ægte er altså 13. De 1,7 m er fra databladet for en almindelig modtager. Hvor hurtigt fejlen driver, er vores eget gæt.
+
+## Billederne
+
+Hver falsk alarm på de 30 ture er klippet ud og set på, og stederne er sammenlignet med facit: 154 var buske, 41 sten og 1 en træstamme. Det er de samme gulbrune buske og grå sten som i fase 6.
+
+## Tøjet afgør det
+
+| Jakke | Fundet på de 30 ture | Og den anden og tredje person i skov 2000-2009 |
+|---|---|---|
+| rød, gul, hvid eller blå | 16 af 16 | 9 af 11 |
+| grøn, brun, sort eller grå | 0 af 14 | 0 af 9 |
+
+Forskellen er stor og ikke en smal sag om grænsen. RX giver højst 54 til en person i en mørk eller grøn jakke og mindst 126 til en i en lys, og grænsen er 65,5. (Målt på alle 30 ture inden for 1 m af personen.) "53 % fundet" siger altså mest, hvor mange der fik en jakke i en klar farve: i listen er det fire af otte.
+
+De oversete, vi har set på, ligger tit helt frit: en grå (skov 2020) og to grønne (2002 og 2025) er lette at se for et menneske. Metoden spørger ikke, om noget ligner et menneske. Den spørger, om en farve er sjælden i billedet, og grøn er den mest almindelige farve i en skov. **Turene viser derfor, at hele kæden virker, men ikke at dronen finder folk, der er skjult.** Det måler fase 6, hvor vi ved, hvor meget af personen man kan se.
+
+Når en person er fundet, er det altid det fund i turen, der har højest tal. Alle 16 ville også være fundet med en grænse på 120, og så var der kun 4 falske alarmer på de 30 ture. Det ved vi først bagefter, og derfor er grænsen ikke ændret. Den er sat på øveskovene til højst én falsk alarm pr. hektar. Her blev det 1,6.
+
+## Hvad tallene ikke siger
+
+- Fejlen i meter er dronens eget bud på sin position plus finderens. I simulatoren er satellitmodtageren kun 2 cm forkert og bliver ikke forsinket. En almindelig modtager er 1-2 m forkert.
+- Halvdelen af fejlen er vores måde at måle på: facit er midten af kroppen, og jakken ligger 0,28 m derfra. Målt til jakken er medianen 0,12 m.
+- Tid til fund gælder kun dem, der blev fundet, og afhænger mest af, hvor på ruten personen ligger. Den tid, computeren bruger på at regne, er ikke med.
+- Med ti ture i en række kan man kun se et sammenbrud. Mod 16 af 30 skal en række på ti ende på 0, 1 eller 10 fundne, før forskellen er sikker.
+- Vinden skubber til dronen, men træerne står stille.
+- Svagt lys er det samme billede med en fjerdedel af lyset. Et rigtigt kamera ville vælge længere lukketid og give uskarpe billeder.
+- Søgningen er slut, når ruten er fløjet. Ingen kigger på fundene undervejs.
+
+## Kør det igen
+
+```
+scripts/evaluate --world forest --density 300 --seeds 2000-2029 --faster 3 --out FIL
+scripts/evaluate --world forest --density 300 --seeds 2000-2009 --faster 3 --problem wind --out FIL
+```
+
+De andre rækker er `--problem "dim light"`, `--persons 2`, `--persons 3`, og med `--seeds 2000-2004` er det `--problem "low battery"` og `--problem "lost connection"`. En tur, der blev forstyrret, fordi computeren havde travlt, bliver fløjet om. Hvornår det gælder, står i `vision/measure.py`.

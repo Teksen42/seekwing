@@ -1,0 +1,150 @@
+{"seed": 2000, "folder": "2026-12-27_085611-forest-search-2000", "belief": "true", "persons": 1, "found": 1, "metres_wrong": [0.28], "first_find": [4], "false_alarms": 5, "jackets": ["yellow"]}
+{"seed": 2000, "folder": "2026-12-27_085611-forest-search-2000", "belief": "own", "persons": 1, "found": 1, "metres_wrong": [0.18], "first_find": [4], "false_alarms": 4, "jackets": ["yellow"]}
+{"seed": 2000, "folder": "2026-12-27_085611-forest-search-2000", "belief": "gps", "persons": 1, "found": 1, "metres_wrong": [1.48], "first_find": [4], "false_alarms": 4, "jackets": ["yellow"]}
+{"seed": 2000, "folder": "2026-12-27_085611-forest-search-2000", "belief": "compass", "persons": 1, "found": 1, "metres_wrong": [1.51], "first_find": [6], "false_alarms": 6, "jackets": ["yellow"]}
+{"seed": 2000, "folder": "2026-12-27_085611-forest-search-2000", "belief": "gps and compass", "persons": 1, "found": 1, "metres_wrong": [0.89], "first_find": [6], "false_alarms": 6, "jackets": ["yellow"]}
+{"seed": 2001, "folder": "2026-12-27_085920-forest-search-2001", "belief": "true", "persons": 1, "found": 1, "metres_wrong": [0.28], "first_find": [0], "false_alarms": 5, "jackets": ["white"]}
+{"seed": 2001, "folder": "2026-12-27_085920-forest-search-2001", "belief": "own", "persons": 1, "found": 1, "metres_wrong": [0.25], "first_find": [0], "false_alarms": 5, "jackets": ["white"]}
+{"seed": 2001, "folder": "2026-12-27_085920-forest-search-2001", "belief": "gps", "persons": 1, "found": 1, "metres_wrong": [2.8], "first_find": [0], "false_alarms": 8, "jackets": ["white"]}
+{"seed": 2001, "folder": "2026-12-27_085920-forest-search-2001", "belief": "compass", "persons": 1, "found": 1, "metres_wrong": [1.7], "first_find": [0], "false_alarms": 6, "jackets": ["white"]}
+{"seed": 2001, "folder": "2026-12-27_085920-forest-search-2001", "belief": "gps and compass", "persons": 1, "found": 1, "metres_wrong": [1.97], "first_find": [0], "false_alarms": 9, "jackets": ["white"]}
+{"seed": 2002, "folder": "2026-12-27_090226-forest-search-2002", "belief": "true", "persons": 1, "found": 0, "metres_wrong": [null], "first_find": [null], "false_alarms": 5, "jackets": ["green"]}
+{"seed": 2002, "folder": "2026-12-27_090226-forest-search-2002", "belief": "own", "persons": 1, "found": 0, "metres_wrong": [null], "first_find": [null], "false_alarms": 5, "jackets": ["green"]}
+{"seed": 2002, "folder": "2026-12-27_090226-forest-search-2002", "belief": "gps", "persons": 1, "found": 0, "metres_wrong": [null], "first_find": [null], "false_alarms": 5, "jackets": ["green"]}
+{"seed": 2002, "folder": "2026-12-27_090226-forest-search-2002", "belief": "compass", "persons": 1, "found": 0, "metres_wrong": [null], "first_find": [null], "false_alarms": 6, "jackets": ["green"]}
+{"seed": 2002, "folder": "2026-12-27_090226-forest-search-2002", "belief": "gps and compass", "persons": 1, "found": 0, "metres_wrong": [null], "first_find": [null], "false_alarms": 6, "jackets": ["green"]}
+{"seed": 2003, "folder": "2026-12-27_090534-forest-search-2003", "belief": "true", "persons": 1, "found": 0, "metres_wrong": [null], "first_find": [null], "false_alarms": 4, "jackets": ["black"]}
+{"seed": 2003, "folder": "2026-12-27_090534-forest-search-2003", "belief": "own", "persons": 1, "found": 0, "metres_wrong": [null], "first_find": [null], "false_alarms": 5, "jackets": ["black"]}
+{"seed": 2003, "folder": "2026-12-27_090534-forest-search-2003", "belief": "gps", "persons": 1, "found": 0, "metres_wrong": [null], "first_find": [null], "false_alarms": 4, "jackets": ["black"]}
+{"seed": 2003, "folder": "2026-12-27_090534-forest-search-2003", "belief": "compass", "persons": 1, "found": 0, "metres_wrong": [null], "first_find": [null], "false_alarms": 4, "jackets": ["black"]}
+{"seed": 2003, "folder": "2026-12-27_090534-forest-search-2003", "belief": "gps and compass", "persons": 1, "found": 0, "metres_wrong": [null], "first_find": [null], "false_alarms": 5, "jackets": ["black"]}
+{"seed": 2004, "folder": "2026-12-27_090839-forest-search-2004", "belief": "true", "persons": 1, "found": 0, "metres_wrong": [null], "first_find": [null], "false_alarms": 4, "jackets": ["brown"]}
+{"seed": 2004, "folder": "2026-12-27_090839-forest-search-2004", "belief": "own", "persons": 1, "found": 0, "metres_wrong": [null], "first_find": [null], "false_alarms": 5, "jackets": ["brown"]}
+{"seed": 2004, "folder": "2026-12-27_090839-forest-search-2004", "belief": "gps", "persons": 1, "found": 0, "metres_wrong": [null], "first_find": [null], "false_alarms": 5, "jackets": ["brown"]}
+{"seed": 2004, "folder": "2026-12-27_090839-forest-search-2004", "belief": "compass", "persons": 1, "found": 0, "metres_wrong": [null], "first_find": [null], "false_alarms": 4, "jackets": ["brown"]}
+{"seed": 2004, "folder": "2026-12-27_090839-forest-search-2004", "belief": "gps and compass", "persons": 1, "found": 0, "metres_wrong": [null], "first_find": [null], "false_alarms": 4, "jackets": ["brown"]}
+{"seed": 2005, "folder": "2026-12-27_091148-forest-search-2005", "belief": "true", "persons": 1, "found": 0, "metres_wrong": [null], "first_find": [null], "false_alarms": 6, "jackets": ["green"]}
+{"seed": 2005, "folder": "2026-12-27_091148-forest-search-2005", "belief": "own", "persons": 1, "found": 0, "metres_wrong": [null], "first_find": [null], "false_alarms": 6, "jackets": ["green"]}
+{"seed": 2005, "folder": "2026-12-27_091148-forest-search-2005", "belief": "gps", "persons": 1, "found": 0, "metres_wrong": [null], "first_find": [null], "false_alarms": 7, "jackets": ["green"]}
+{"seed": 2005, "folder": "2026-12-27_091148-forest-search-2005", "belief": "compass", "persons": 1, "found": 0, "metres_wrong": [null], "first_find": [null], "false_alarms": 6, "jackets": ["green"]}
+{"seed": 2005, "folder": "2026-12-27_091148-forest-search-2005", "belief": "gps and compass", "persons": 1, "found": 0, "metres_wrong": [null], "first_find": [null], "false_alarms": 8, "jackets": ["green"]}
+{"seed": 2006, "folder": "2026-12-27_091456-forest-search-2006", "belief": "true", "persons": 1, "found": 1, "metres_wrong": [0.24], "first_find": [5], "false_alarms": 6, "jackets": ["red"]}
+{"seed": 2006, "folder": "2026-12-27_091456-forest-search-2006", "belief": "own", "persons": 1, "found": 1, "metres_wrong": [0.18], "first_find": [5], "false_alarms": 6, "jackets": ["red"]}
+{"seed": 2006, "folder": "2026-12-27_091456-forest-search-2006", "belief": "gps", "persons": 1, "found": 1, "metres_wrong": [0.74], "first_find": [5], "false_alarms": 6, "jackets": ["red"]}
+{"seed": 2006, "folder": "2026-12-27_091456-forest-search-2006", "belief": "compass", "persons": 1, "found": 1, "metres_wrong": [0.65], "first_find": [6], "false_alarms": 7, "jackets": ["red"]}
+{"seed": 2006, "folder": "2026-12-27_091456-forest-search-2006", "belief": "gps and compass", "persons": 1, "found": 1, "metres_wrong": [1.52], "first_find": [6], "false_alarms": 7, "jackets": ["red"]}
+{"seed": 2007, "folder": "2026-12-27_091804-forest-search-2007", "belief": "true", "persons": 1, "found": 1, "metres_wrong": [0.25], "first_find": [4], "false_alarms": 8, "jackets": ["blue"]}
+{"seed": 2007, "folder": "2026-12-27_091804-forest-search-2007", "belief": "own", "persons": 1, "found": 1, "metres_wrong": [0.23], "first_find": [5], "false_alarms": 9, "jackets": ["blue"]}
+{"seed": 2007, "folder": "2026-12-27_091804-forest-search-2007", "belief": "gps", "persons": 1, "found": 1, "metres_wrong": [1.01], "first_find": [7], "false_alarms": 13, "jackets": ["blue"]}
+{"seed": 2007, "folder": "2026-12-27_091804-forest-search-2007", "belief": "compass", "persons": 1, "found": 1, "metres_wrong": [1.44], "first_find": [6], "false_alarms": 11, "jackets": ["blue"]}
+{"seed": 2007, "folder": "2026-12-27_091804-forest-search-2007", "belief": "gps and compass", "persons": 1, "found": 1, "metres_wrong": [0.11], "first_find": [10], "false_alarms": 17, "jackets": ["blue"]}
+{"seed": 2008, "folder": "2026-12-27_092113-forest-search-2008", "belief": "true", "persons": 1, "found": 1, "metres_wrong": [0.26], "first_find": [6], "false_alarms": 8, "jackets": ["white"]}
+{"seed": 2008, "folder": "2026-12-27_092113-forest-search-2008", "belief": "own", "persons": 1, "found": 1, "metres_wrong": [0.23], "first_find": [6], "false_alarms": 8, "jackets": ["white"]}
+{"seed": 2008, "folder": "2026-12-27_092113-forest-search-2008", "belief": "gps", "persons": 1, "found": 0, "metres_wrong": [null], "first_find": [null], "false_alarms": 10, "jackets": ["white"]}
+{"seed": 2008, "folder": "2026-12-27_092113-forest-search-2008", "belief": "compass", "persons": 1, "found": 1, "metres_wrong": [0.47], "first_find": [8], "false_alarms": 10, "jackets": ["white"]}
+{"seed": 2008, "folder": "2026-12-27_092113-forest-search-2008", "belief": "gps and compass", "persons": 1, "found": 0, "metres_wrong": [null], "first_find": [null], "false_alarms": 11, "jackets": ["white"]}
+{"seed": 2009, "folder": "2026-12-27_092420-forest-search-2009", "belief": "true", "persons": 1, "found": 0, "metres_wrong": [null], "first_find": [null], "false_alarms": 8, "jackets": ["brown"]}
+{"seed": 2009, "folder": "2026-12-27_092420-forest-search-2009", "belief": "own", "persons": 1, "found": 0, "metres_wrong": [null], "first_find": [null], "false_alarms": 7, "jackets": ["brown"]}
+{"seed": 2009, "folder": "2026-12-27_092420-forest-search-2009", "belief": "gps", "persons": 1, "found": 0, "metres_wrong": [null], "first_find": [null], "false_alarms": 8, "jackets": ["brown"]}
+{"seed": 2009, "folder": "2026-12-27_092420-forest-search-2009", "belief": "compass", "persons": 1, "found": 0, "metres_wrong": [null], "first_find": [null], "false_alarms": 7, "jackets": ["brown"]}
+{"seed": 2009, "folder": "2026-12-27_092420-forest-search-2009", "belief": "gps and compass", "persons": 1, "found": 0, "metres_wrong": [null], "first_find": [null], "false_alarms": 7, "jackets": ["brown"]}
+{"seed": 2010, "folder": "2026-12-27_092728-forest-search-2010", "belief": "true", "persons": 1, "found": 0, "metres_wrong": [null], "first_find": [null], "false_alarms": 4, "jackets": ["brown"]}
+{"seed": 2010, "folder": "2026-12-27_092728-forest-search-2010", "belief": "own", "persons": 1, "found": 0, "metres_wrong": [null], "first_find": [null], "false_alarms": 4, "jackets": ["brown"]}
+{"seed": 2010, "folder": "2026-12-27_092728-forest-search-2010", "belief": "gps", "persons": 1, "found": 0, "metres_wrong": [null], "first_find": [null], "false_alarms": 4, "jackets": ["brown"]}
+{"seed": 2010, "folder": "2026-12-27_092728-forest-search-2010", "belief": "compass", "persons": 1, "found": 0, "metres_wrong": [null], "first_find": [null], "false_alarms": 4, "jackets": ["brown"]}
+{"seed": 2010, "folder": "2026-12-27_092728-forest-search-2010", "belief": "gps and compass", "persons": 1, "found": 0, "metres_wrong": [null], "first_find": [null], "false_alarms": 4, "jackets": ["brown"]}
+{"seed": 2011, "folder": "2026-12-27_093036-forest-search-2011", "belief": "true", "persons": 1, "found": 0, "metres_wrong": [null], "first_find": [null], "false_alarms": 8, "jackets": ["brown"]}
+{"seed": 2011, "folder": "2026-12-27_093036-forest-search-2011", "belief": "own", "persons": 1, "found": 0, "metres_wrong": [null], "first_find": [null], "false_alarms": 9, "jackets": ["brown"]}
+{"seed": 2011, "folder": "2026-12-27_093036-forest-search-2011", "belief": "gps", "persons": 1, "found": 0, "metres_wrong": [null], "first_find": [null], "false_alarms": 10, "jackets": ["brown"]}
+{"seed": 2011, "folder": "2026-12-27_093036-forest-search-2011", "belief": "compass", "persons": 1, "found": 0, "metres_wrong": [null], "first_find": [null], "false_alarms": 10, "jackets": ["brown"]}
+{"seed": 2011, "folder": "2026-12-27_093036-forest-search-2011", "belief": "gps and compass", "persons": 1, "found": 0, "metres_wrong": [null], "first_find": [null], "false_alarms": 12, "jackets": ["brown"]}
+{"seed": 2012, "folder": "2026-12-27_093345-forest-search-2012", "belief": "true", "persons": 1, "found": 1, "metres_wrong": [0.26], "first_find": [0], "false_alarms": 5, "jackets": ["red"]}
+{"seed": 2012, "folder": "2026-12-27_093345-forest-search-2012", "belief": "own", "persons": 1, "found": 1, "metres_wrong": [0.17], "first_find": [0], "false_alarms": 4, "jackets": ["red"]}
+{"seed": 2012, "folder": "2026-12-27_093345-forest-search-2012", "belief": "gps", "persons": 1, "found": 0, "metres_wrong": [null], "first_find": [null], "false_alarms": 6, "jackets": ["red"]}
+{"seed": 2012, "folder": "2026-12-27_093345-forest-search-2012", "belief": "compass", "persons": 1, "found": 1, "metres_wrong": [1.36], "first_find": [0], "false_alarms": 5, "jackets": ["red"]}
+{"seed": 2012, "folder": "2026-12-27_093345-forest-search-2012", "belief": "gps and compass", "persons": 1, "found": 1, "metres_wrong": [2.29], "first_find": [0], "false_alarms": 7, "jackets": ["red"]}
+{"seed": 2013, "folder": "2026-12-27_093653-forest-search-2013", "belief": "true", "persons": 1, "found": 0, "metres_wrong": [null], "first_find": [null], "false_alarms": 5, "jackets": ["green"]}
+{"seed": 2013, "folder": "2026-12-27_093653-forest-search-2013", "belief": "own", "persons": 1, "found": 0, "metres_wrong": [null], "first_find": [null], "false_alarms": 7, "jackets": ["green"]}
+{"seed": 2013, "folder": "2026-12-27_093653-forest-search-2013", "belief": "gps", "persons": 1, "found": 0, "metres_wrong": [null], "first_find": [null], "false_alarms": 6, "jackets": ["green"]}
+{"seed": 2013, "folder": "2026-12-27_093653-forest-search-2013", "belief": "compass", "persons": 1, "found": 0, "metres_wrong": [null], "first_find": [null], "false_alarms": 6, "jackets": ["green"]}
+{"seed": 2013, "folder": "2026-12-27_093653-forest-search-2013", "belief": "gps and compass", "persons": 1, "found": 0, "metres_wrong": [null], "first_find": [null], "false_alarms": 6, "jackets": ["green"]}
+{"seed": 2014, "folder": "2026-12-27_094002-forest-search-2014", "belief": "true", "persons": 1, "found": 0, "metres_wrong": [null], "first_find": [null], "false_alarms": 6, "jackets": ["grey"]}
+{"seed": 2014, "folder": "2026-12-27_094002-forest-search-2014", "belief": "own", "persons": 1, "found": 0, "metres_wrong": [null], "first_find": [null], "false_alarms": 7, "jackets": ["grey"]}
+{"seed": 2014, "folder": "2026-12-27_094002-forest-search-2014", "belief": "gps", "persons": 1, "found": 0, "metres_wrong": [null], "first_find": [null], "false_alarms": 8, "jackets": ["grey"]}
+{"seed": 2014, "folder": "2026-12-27_094002-forest-search-2014", "belief": "compass", "persons": 1, "found": 0, "metres_wrong": [null], "first_find": [null], "false_alarms": 9, "jackets": ["grey"]}
+{"seed": 2014, "folder": "2026-12-27_094002-forest-search-2014", "belief": "gps and compass", "persons": 1, "found": 0, "metres_wrong": [null], "first_find": [null], "false_alarms": 9, "jackets": ["grey"]}
+{"seed": 2015, "folder": "2026-12-27_094310-forest-search-2015", "belief": "true", "persons": 1, "found": 1, "metres_wrong": [0.29], "first_find": [0], "false_alarms": 6, "jackets": ["blue"]}
+{"seed": 2015, "folder": "2026-12-27_094310-forest-search-2015", "belief": "own", "persons": 1, "found": 1, "metres_wrong": [0.29], "first_find": [0], "false_alarms": 7, "jackets": ["blue"]}
+{"seed": 2015, "folder": "2026-12-27_094310-forest-search-2015", "belief": "gps", "persons": 1, "found": 1, "metres_wrong": [1.55], "first_find": [0], "false_alarms": 10, "jackets": ["blue"]}
+{"seed": 2015, "folder": "2026-12-27_094310-forest-search-2015", "belief": "compass", "persons": 1, "found": 1, "metres_wrong": [1.53], "first_find": [0], "false_alarms": 6, "jackets": ["blue"]}
+{"seed": 2015, "folder": "2026-12-27_094310-forest-search-2015", "belief": "gps and compass", "persons": 1, "found": 1, "metres_wrong": [1.91], "first_find": [0], "false_alarms": 7, "jackets": ["blue"]}
+{"seed": 2016, "folder": "2026-12-27_094618-forest-search-2016", "belief": "true", "persons": 1, "found": 0, "metres_wrong": [null], "first_find": [null], "false_alarms": 4, "jackets": ["black"]}
+{"seed": 2016, "folder": "2026-12-27_094618-forest-search-2016", "belief": "own", "persons": 1, "found": 0, "metres_wrong": [null], "first_find": [null], "false_alarms": 3, "jackets": ["black"]}
+{"seed": 2016, "folder": "2026-12-27_094618-forest-search-2016", "belief": "gps", "persons": 1, "found": 0, "metres_wrong": [null], "first_find": [null], "false_alarms": 3, "jackets": ["black"]}
+{"seed": 2016, "folder": "2026-12-27_094618-forest-search-2016", "belief": "compass", "persons": 1, "found": 0, "metres_wrong": [null], "first_find": [null], "false_alarms": 4, "jackets": ["black"]}
+{"seed": 2016, "folder": "2026-12-27_094618-forest-search-2016", "belief": "gps and compass", "persons": 1, "found": 0, "metres_wrong": [null], "first_find": [null], "false_alarms": 3, "jackets": ["black"]}
+{"seed": 2017, "folder": "2026-12-27_094927-forest-search-2017", "belief": "true", "persons": 1, "found": 1, "metres_wrong": [0.27], "first_find": [4], "false_alarms": 8, "jackets": ["blue"]}
+{"seed": 2017, "folder": "2026-12-27_094927-forest-search-2017", "belief": "own", "persons": 1, "found": 1, "metres_wrong": [0.1], "first_find": [4], "false_alarms": 8, "jackets": ["blue"]}
+{"seed": 2017, "folder": "2026-12-27_094927-forest-search-2017", "belief": "gps", "persons": 1, "found": 0, "metres_wrong": [null], "first_find": [null], "false_alarms": 10, "jackets": ["blue"]}
+{"seed": 2017, "folder": "2026-12-27_094927-forest-search-2017", "belief": "compass", "persons": 1, "found": 1, "metres_wrong": [0.88], "first_find": [4], "false_alarms": 9, "jackets": ["blue"]}
+{"seed": 2017, "folder": "2026-12-27_094927-forest-search-2017", "belief": "gps and compass", "persons": 1, "found": 0, "metres_wrong": [null], "first_find": [null], "false_alarms": 10, "jackets": ["blue"]}
+{"seed": 2018, "folder": "2026-12-27_095234-forest-search-2018", "belief": "true", "persons": 1, "found": 1, "metres_wrong": [0.39], "first_find": [1], "false_alarms": 7, "jackets": ["red"]}
+{"seed": 2018, "folder": "2026-12-27_095234-forest-search-2018", "belief": "own", "persons": 1, "found": 1, "metres_wrong": [0.46], "first_find": [1], "false_alarms": 7, "jackets": ["red"]}
+{"seed": 2018, "folder": "2026-12-27_095234-forest-search-2018", "belief": "gps", "persons": 1, "found": 1, "metres_wrong": [2.54], "first_find": [1], "false_alarms": 10, "jackets": ["red"]}
+{"seed": 2018, "folder": "2026-12-27_095234-forest-search-2018", "belief": "compass", "persons": 1, "found": 1, "metres_wrong": [0.56], "first_find": [1], "false_alarms": 10, "jackets": ["red"]}
+{"seed": 2018, "folder": "2026-12-27_095234-forest-search-2018", "belief": "gps and compass", "persons": 1, "found": 1, "metres_wrong": [1.59], "first_find": [2], "false_alarms": 10, "jackets": ["red"]}
+{"seed": 2019, "folder": "2026-12-27_095542-forest-search-2019", "belief": "true", "persons": 1, "found": 0, "metres_wrong": [null], "first_find": [null], "false_alarms": 9, "jackets": ["black"]}
+{"seed": 2019, "folder": "2026-12-27_095542-forest-search-2019", "belief": "own", "persons": 1, "found": 0, "metres_wrong": [null], "first_find": [null], "false_alarms": 10, "jackets": ["black"]}
+{"seed": 2019, "folder": "2026-12-27_095542-forest-search-2019", "belief": "gps", "persons": 1, "found": 0, "metres_wrong": [null], "first_find": [null], "false_alarms": 10, "jackets": ["black"]}
+{"seed": 2019, "folder": "2026-12-27_095542-forest-search-2019", "belief": "compass", "persons": 1, "found": 0, "metres_wrong": [null], "first_find": [null], "false_alarms": 12, "jackets": ["black"]}
+{"seed": 2019, "folder": "2026-12-27_095542-forest-search-2019", "belief": "gps and compass", "persons": 1, "found": 0, "metres_wrong": [null], "first_find": [null], "false_alarms": 12, "jackets": ["black"]}
+{"seed": 2020, "folder": "2026-12-27_095850-forest-search-2020", "belief": "true", "persons": 1, "found": 0, "metres_wrong": [null], "first_find": [null], "false_alarms": 13, "jackets": ["grey"]}
+{"seed": 2020, "folder": "2026-12-27_095850-forest-search-2020", "belief": "own", "persons": 1, "found": 0, "metres_wrong": [null], "first_find": [null], "false_alarms": 13, "jackets": ["grey"]}
+{"seed": 2020, "folder": "2026-12-27_095850-forest-search-2020", "belief": "gps", "persons": 1, "found": 0, "metres_wrong": [null], "first_find": [null], "false_alarms": 12, "jackets": ["grey"]}
+{"seed": 2020, "folder": "2026-12-27_095850-forest-search-2020", "belief": "compass", "persons": 1, "found": 0, "metres_wrong": [null], "first_find": [null], "false_alarms": 15, "jackets": ["grey"]}
+{"seed": 2020, "folder": "2026-12-27_095850-forest-search-2020", "belief": "gps and compass", "persons": 1, "found": 0, "metres_wrong": [null], "first_find": [null], "false_alarms": 13, "jackets": ["grey"]}
+{"seed": 2021, "folder": "2026-12-27_131942-forest-search-2021", "belief": "true", "persons": 1, "found": 0, "metres_wrong": [null], "first_find": [null], "false_alarms": 4, "jackets": ["grey"]}
+{"seed": 2021, "folder": "2026-12-27_131942-forest-search-2021", "belief": "own", "persons": 1, "found": 0, "metres_wrong": [null], "first_find": [null], "false_alarms": 4, "jackets": ["grey"]}
+{"seed": 2021, "folder": "2026-12-27_131942-forest-search-2021", "belief": "gps", "persons": 1, "found": 0, "metres_wrong": [null], "first_find": [null], "false_alarms": 5, "jackets": ["grey"]}
+{"seed": 2021, "folder": "2026-12-27_131942-forest-search-2021", "belief": "compass", "persons": 1, "found": 0, "metres_wrong": [null], "first_find": [null], "false_alarms": 5, "jackets": ["grey"]}
+{"seed": 2021, "folder": "2026-12-27_131942-forest-search-2021", "belief": "gps and compass", "persons": 1, "found": 0, "metres_wrong": [null], "first_find": [null], "false_alarms": 5, "jackets": ["grey"]}
+{"seed": 2022, "folder": "2026-12-27_101712-forest-search-2022", "belief": "true", "persons": 1, "found": 1, "metres_wrong": [0.18], "first_find": [1], "false_alarms": 8, "jackets": ["yellow"]}
+{"seed": 2022, "folder": "2026-12-27_101712-forest-search-2022", "belief": "own", "persons": 1, "found": 1, "metres_wrong": [0.4], "first_find": [1], "false_alarms": 8, "jackets": ["yellow"]}
+{"seed": 2022, "folder": "2026-12-27_101712-forest-search-2022", "belief": "gps", "persons": 1, "found": 1, "metres_wrong": [0.33], "first_find": [1], "false_alarms": 6, "jackets": ["yellow"]}
+{"seed": 2022, "folder": "2026-12-27_101712-forest-search-2022", "belief": "compass", "persons": 1, "found": 1, "metres_wrong": [1.7], "first_find": [1], "false_alarms": 7, "jackets": ["yellow"]}
+{"seed": 2022, "folder": "2026-12-27_101712-forest-search-2022", "belief": "gps and compass", "persons": 1, "found": 1, "metres_wrong": [1.26], "first_find": [2], "false_alarms": 7, "jackets": ["yellow"]}
+{"seed": 2023, "folder": "2026-12-27_102018-forest-search-2023", "belief": "true", "persons": 1, "found": 1, "metres_wrong": [0.26], "first_find": [2], "false_alarms": 5, "jackets": ["blue"]}
+{"seed": 2023, "folder": "2026-12-27_102018-forest-search-2023", "belief": "own", "persons": 1, "found": 1, "metres_wrong": [0.46], "first_find": [2], "false_alarms": 5, "jackets": ["blue"]}
+{"seed": 2023, "folder": "2026-12-27_102018-forest-search-2023", "belief": "gps", "persons": 1, "found": 1, "metres_wrong": [1.82], "first_find": [2], "false_alarms": 4, "jackets": ["blue"]}
+{"seed": 2023, "folder": "2026-12-27_102018-forest-search-2023", "belief": "compass", "persons": 1, "found": 1, "metres_wrong": [1.36], "first_find": [1], "false_alarms": 3, "jackets": ["blue"]}
+{"seed": 2023, "folder": "2026-12-27_102018-forest-search-2023", "belief": "gps and compass", "persons": 1, "found": 1, "metres_wrong": [2.52], "first_find": [1], "false_alarms": 5, "jackets": ["blue"]}
+{"seed": 2024, "folder": "2026-12-27_132341-forest-search-2024", "belief": "true", "persons": 1, "found": 1, "metres_wrong": [0.38], "first_find": [0], "false_alarms": 8, "jackets": ["blue"]}
+{"seed": 2024, "folder": "2026-12-27_132341-forest-search-2024", "belief": "own", "persons": 1, "found": 1, "metres_wrong": [0.35], "first_find": [0], "false_alarms": 8, "jackets": ["blue"]}
+{"seed": 2024, "folder": "2026-12-27_132341-forest-search-2024", "belief": "gps", "persons": 1, "found": 1, "metres_wrong": [0.36], "first_find": [0], "false_alarms": 11, "jackets": ["blue"]}
+{"seed": 2024, "folder": "2026-12-27_132341-forest-search-2024", "belief": "compass", "persons": 1, "found": 1, "metres_wrong": [1.76], "first_find": [0], "false_alarms": 9, "jackets": ["blue"]}
+{"seed": 2024, "folder": "2026-12-27_132341-forest-search-2024", "belief": "gps and compass", "persons": 1, "found": 1, "metres_wrong": [1.21], "first_find": [0], "false_alarms": 12, "jackets": ["blue"]}
+{"seed": 2025, "folder": "2026-12-27_103358-forest-search-2025", "belief": "true", "persons": 1, "found": 0, "metres_wrong": [null], "first_find": [null], "false_alarms": 9, "jackets": ["green"]}
+{"seed": 2025, "folder": "2026-12-27_103358-forest-search-2025", "belief": "own", "persons": 1, "found": 0, "metres_wrong": [null], "first_find": [null], "false_alarms": 11, "jackets": ["green"]}
+{"seed": 2025, "folder": "2026-12-27_103358-forest-search-2025", "belief": "gps", "persons": 1, "found": 1, "metres_wrong": [2.46], "first_find": [2], "false_alarms": 9, "jackets": ["green"]}
+{"seed": 2025, "folder": "2026-12-27_103358-forest-search-2025", "belief": "compass", "persons": 1, "found": 0, "metres_wrong": [null], "first_find": [null], "false_alarms": 11, "jackets": ["green"]}
+{"seed": 2025, "folder": "2026-12-27_103358-forest-search-2025", "belief": "gps and compass", "persons": 1, "found": 0, "metres_wrong": [null], "first_find": [null], "false_alarms": 13, "jackets": ["green"]}
+{"seed": 2026, "folder": "2026-12-27_103704-forest-search-2026", "belief": "true", "persons": 1, "found": 1, "metres_wrong": [0.2], "first_find": [2], "false_alarms": 7, "jackets": ["blue"]}
+{"seed": 2026, "folder": "2026-12-27_103704-forest-search-2026", "belief": "own", "persons": 1, "found": 1, "metres_wrong": [0.14], "first_find": [2], "false_alarms": 6, "jackets": ["blue"]}
+{"seed": 2026, "folder": "2026-12-27_103704-forest-search-2026", "belief": "gps", "persons": 1, "found": 1, "metres_wrong": [2.39], "first_find": [2], "false_alarms": 6, "jackets": ["blue"]}
+{"seed": 2026, "folder": "2026-12-27_103704-forest-search-2026", "belief": "compass", "persons": 1, "found": 1, "metres_wrong": [1.48], "first_find": [1], "false_alarms": 8, "jackets": ["blue"]}
+{"seed": 2026, "folder": "2026-12-27_103704-forest-search-2026", "belief": "gps and compass", "persons": 1, "found": 1, "metres_wrong": [0.5], "first_find": [8], "false_alarms": 9, "jackets": ["blue"]}
+{"seed": 2027, "folder": "2026-12-27_104010-forest-search-2027", "belief": "true", "persons": 1, "found": 1, "metres_wrong": [0.48], "first_find": [0], "false_alarms": 4, "jackets": ["blue"]}
+{"seed": 2027, "folder": "2026-12-27_104010-forest-search-2027", "belief": "own", "persons": 1, "found": 1, "metres_wrong": [0.37], "first_find": [1], "false_alarms": 5, "jackets": ["blue"]}
+{"seed": 2027, "folder": "2026-12-27_104010-forest-search-2027", "belief": "gps", "persons": 1, "found": 1, "metres_wrong": [0.85], "first_find": [3], "false_alarms": 8, "jackets": ["blue"]}
+{"seed": 2027, "folder": "2026-12-27_104010-forest-search-2027", "belief": "compass", "persons": 1, "found": 1, "metres_wrong": [2.07], "first_find": [0], "false_alarms": 6, "jackets": ["blue"]}
+{"seed": 2027, "folder": "2026-12-27_104010-forest-search-2027", "belief": "gps and compass", "persons": 1, "found": 1, "metres_wrong": [1.35], "first_find": [2], "false_alarms": 8, "jackets": ["blue"]}
+{"seed": 2028, "folder": "2026-12-27_104316-forest-search-2028", "belief": "true", "persons": 1, "found": 1, "metres_wrong": [0.26], "first_find": [3], "false_alarms": 3, "jackets": ["yellow"]}
+{"seed": 2028, "folder": "2026-12-27_104316-forest-search-2028", "belief": "own", "persons": 1, "found": 1, "metres_wrong": [0.26], "first_find": [3], "false_alarms": 3, "jackets": ["yellow"]}
+{"seed": 2028, "folder": "2026-12-27_104316-forest-search-2028", "belief": "gps", "persons": 1, "found": 1, "metres_wrong": [0.69], "first_find": [4], "false_alarms": 5, "jackets": ["yellow"]}
+{"seed": 2028, "folder": "2026-12-27_104316-forest-search-2028", "belief": "compass", "persons": 1, "found": 1, "metres_wrong": [0.83], "first_find": [3], "false_alarms": 4, "jackets": ["yellow"]}
+{"seed": 2028, "folder": "2026-12-27_104316-forest-search-2028", "belief": "gps and compass", "persons": 1, "found": 1, "metres_wrong": [0.9], "first_find": [3], "false_alarms": 5, "jackets": ["yellow"]}
+{"seed": 2029, "folder": "2026-12-27_104621-forest-search-2029", "belief": "true", "persons": 1, "found": 1, "metres_wrong": [0.38], "first_find": [0], "false_alarms": 7, "jackets": ["red"]}
+{"seed": 2029, "folder": "2026-12-27_104621-forest-search-2029", "belief": "own", "persons": 1, "found": 1, "metres_wrong": [0.54], "first_find": [0], "false_alarms": 7, "jackets": ["red"]}
+{"seed": 2029, "folder": "2026-12-27_104621-forest-search-2029", "belief": "gps", "persons": 1, "found": 1, "metres_wrong": [0.89], "first_find": [0], "false_alarms": 10, "jackets": ["red"]}
+{"seed": 2029, "folder": "2026-12-27_104621-forest-search-2029", "belief": "compass", "persons": 1, "found": 1, "metres_wrong": [1.68], "first_find": [0], "false_alarms": 10, "jackets": ["red"]}
+{"seed": 2029, "folder": "2026-12-27_104621-forest-search-2029", "belief": "gps and compass", "persons": 1, "found": 1, "metres_wrong": [0.89], "first_find": [0], "false_alarms": 10, "jackets": ["red"]}
