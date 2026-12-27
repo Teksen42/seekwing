@@ -1,7 +1,7 @@
 """Tries detectors on pictures of real people in a place that none of them was trained on.
 
     ~/drone-build/venv-model/bin/python vision/model_on_real.py ~/drone-data/model/hentet/sard/SARD-fixed.zip \\
-        ordinary ~/drone-data/model/trained/checkpoint_best_total.pth
+        ordinary ~/drone-data/model/trained-real/checkpoint_best_total.pth
 
 "ordinary" is RF-DETR Nano as it comes, trained on ordinary photographs (COCO) and nothing else.
 The place is the quarry in SARD (see sard.py). The pictures are from films and look much alike, so this
@@ -15,7 +15,7 @@ from itertools import batched
 import numpy as np
 from PIL import Image
 
-from compare_model import Detector
+from compare_model import Detector, name_of
 from sard import QUARRY, persons_in
 
 FALSE_ALARMS = (0.1, 0.5, 1.0)  # allowed in each picture, on average
@@ -70,7 +70,7 @@ def main(path, *models):
                     right, false = judge(once_each(*found), there)
                     best += right
                     wrong += false
-            print(f"| {model} | " + " | ".join(f"{share_found(best, wrong, round(allowed * len(numbers))):.0%}" for allowed in FALSE_ALARMS) + " |")
+            print(f"| {name_of(model)} | " + " | ".join(f"{share_found(best, wrong, round(allowed * len(numbers))):.0%}" for allowed in FALSE_ALARMS) + " |")
 
 
 if __name__ == "__main__":
