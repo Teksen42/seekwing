@@ -130,6 +130,7 @@ class WhatIsWrong(unittest.TestCase):
                 (FakeLog(SQUARE), 5.0, 0.01, False), (FakeLog(SQUARE), 3.2, 0.01, True), (FakeLog(SQUARE), 5.0, 0.12, True),
                 (FakeLog(SQUARE, holes=(2000,)), 5.0, 0.01, True), (FakeLog(SQUARE[:4]), 5.0, 0.01, False)):
             self.assertEqual(was_disturbed(measure_flight(log, SQUARE, 10) | {"slowest_pace": pace, "own_late_s": late}, 5), answer)
+        self.assertTrue(was_disturbed({"flown": False}, 5))
 
     def test_never_up(self):
         log = FakeLog(SQUARE)

@@ -104,6 +104,18 @@ static void require(Log& log, const std::string& step, Result result)
     log.event(step);
 }
 
+// Asks again for ten seconds. Then the last answer counts.
+template <typename Ask>
+static auto until_success(Ask ask)
+{
+    auto result = ask();
+    for (int tries = 1; result != decltype(result)::Success && tries < 20; ++tries) {
+        std::this_thread::sleep_for(500ms);
+        result = ask();
+    }
+    return result;
+}
+
 // The words after LOG. An empty route means that they were not understood.
 static std::vector<Place> read_route(const std::vector<std::string>& words)
 {
@@ -164,13 +176,9 @@ int main(int argc, char** argv)
     });
     // PX4 only looks now and then whether it has a mission, so right after the upload it can
     // still say no. The motors wait until it has said yes.
-    auto started = mission.start_mission();
-    for (int tries = 1; started != Mission::Result::Success && tries < 20; ++tries) {
-        std::this_thread::sleep_for(500ms);
-        started = mission.start_mission();
-    }
-    require(log, "mission chosen", started);
-    require(log, "armed", action.arm());
+    require(log, "mission chosen", until_success([&] { return mission.start_mission(); }));
+    // It also says no for a moment if one of its sensors was late, which happens on a busy computer.
+    require(log, "armed", until_success([&] { return action.arm(); }));
 
     // The status of the motors comes once a second, so just after "armed" it is still old.
     // Being in the air cannot be old: it has not been true before.

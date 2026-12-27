@@ -43,14 +43,15 @@ def pictures_of(models, poses, seed):
         yield from take_pictures(path, poses, seed=seed)
 
 
-def glowing_pixels(picture):
-    red, green, blue = np.moveaxis(picture.astype(int), 2, 0)
-    return int(((red > 128) & (blue > 128) & (green < 128)).sum())
+def glowing(picture):
+    """The pixels that show a person who glows."""
+    red, green, blue = np.moveaxis(picture, 2, 0)
+    return (red > 128) & (blue > 128) & (green < 128)
 
 
 def person_in(seed, density, poses):
     """How many pixels of the person each picture shows."""
-    return [glowing_pixels(picture) for picture in pictures_of(forest(seed, density, glow=True)[0], poses, seed)]
+    return [int(glowing(picture).sum()) for picture in pictures_of(forest(seed, density, glow=True)[0], poses, seed)]
 
 
 def shares(alone, among_trees):

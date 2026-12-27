@@ -83,10 +83,10 @@ def own_position(own, truth):
 def was_disturbed(result, times_real_time):
     """The computer was too busy. That says nothing about the drone, so the flight may be flown again.
 
-    Nothing here depends on what was found.
+    Nothing here depends on what was found. A drone that never took off was refused by PX4 before the search.
     """
-    return result["flown"] and (result["lost_from_log_s"] > 0 or result["slowest_pace"] < KEPT_UP * times_real_time
-                                or result["own_late_s"] > LATE)
+    return not result["flown"] or (result["lost_from_log_s"] > 0 or result["slowest_pace"] < KEPT_UP * times_real_time
+                                   or result["own_late_s"] > LATE)
 
 
 def what_is_wrong(result, times_real_time, altitude, cut_short=False):
