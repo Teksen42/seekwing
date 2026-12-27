@@ -1,12 +1,17 @@
 """What it takes for a flight to count, tried on a small made-up log of a flight round a square."""
 
+import json
+import tempfile
 import unittest
+from pathlib import Path
 from types import SimpleNamespace
+from unittest.mock import patch
 
 import numpy as np
 
 from flight_log import Track, lost_seconds, own_poses, true_poses, true_track
-from measure import measure_flight, own_position, was_disturbed, what_is_wrong, when_reached
+from measure import judge_finds, measure_finds, measure_flight, measure_search, own_position, was_disturbed, what_is_wrong, when_reached
+from run import MISSIONS
 
 SQUARE = [(0, 0), (40, 0), (40, 40), (0, 40), (0, 0)]
 ORIGIN = (47.397971057728974, 8.546163739800146)
@@ -159,6 +164,55 @@ class WhatIsWrong(unittest.TestCase):
         self.assertIn("red is up to 0.4 m wrong with the true pose", self.markers(true={"largest_m": 0.4}))
         self.assertIn("red is up to 2.2 m wrong with the drone's own pose", self.markers(own={"largest_m": 2.2}))
         self.assertIn("red was only in 3 pictures", self.markers(true={"pictures": 3}))
+
+
+class Finds(unittest.TestCase):
+    PERSONS = [{"north": 50, "east": 50, "jacket": "red"}, {"north": 20, "east": 90, "jacket": "green"}]
+
+    def test_one_of_two_found_twice_and_one_false_alarm(self):
+        finds = [{"north": 10, "east": 10}, {"north": 50, "east": 52}, {"north": 49, "east": 50}]
+        self.assertEqual(judge_finds(finds, self.PERSONS), {
+            "persons": 2, "found": 1, "metres_wrong": [2.0, None], "first_find": [1, None], "false_alarms": 1,
+            "jackets": ["red", "green"]})
+
+    def test_just_too_far_away(self):
+        result = judge_finds([{"north": 53.01, "east": 50}], self.PERSONS)
+        self.assertEqual((result["found"], result["false_alarms"]), (0, 1))
+
+    def test_the_time_is_from_when_it_took_off(self):
+        with tempfile.TemporaryDirectory() as folder:
+            folder = Path(folder)
+            (folder / "truth.json").write_text(json.dumps({"persons": self.PERSONS}))
+            (folder / "finds.jsonl").write_text(json.dumps({"north": 20, "east": 91, "time": 130.0}) + "\n")
+            self.assertEqual(measure_finds(folder, took_off=30.0)["found_after_s"], [None, 100.0])
+
+
+class TheSearch(unittest.TestCase):
+    """The route over the field, flown at 4 m/s in 40 m height with a picture four times a second."""
+    ROUTE = MISSIONS["search"][1]
+
+    def search(self, route, height=40.0):
+        log = FakeLog(route, height)
+        with tempfile.TemporaryDirectory() as folder:
+            folder = Path(folder)
+            times = np.arange(0, log.data["vehicle_local_position_groundtruth"]["timestamp"][-1] / 1e6, 0.25)
+            (folder / "frames.jsonl").write_text("".join(json.dumps({"time": float(time)}) + "\n" for time in times))
+            with patch("measure.read_log", return_value=log):
+                return measure_search(folder, self.ROUTE)
+
+    def test_the_whole_field(self):
+        result = self.search(self.ROUTE)
+        self.assertEqual(result["seen_share"], 1.0)
+        self.assertAlmostEqual(result["seconds"], result["planned_seconds"], delta=0.02 * result["planned_seconds"])
+
+    def test_cut_short_half_way(self):
+        half = self.ROUTE[:len(self.ROUTE) // 2]
+        result = self.search(half)
+        self.assertTrue(0.3 < result["seen_share"] < 0.7, result["seen_share"])
+        self.assertTrue(0 < result["seconds"] < result["planned_seconds"])
+
+    def test_never_up_where_it_searches_from(self):
+        self.assertEqual(self.search(self.ROUTE, height=10.0), {"seen_share": 0.0, "seconds": None})
 
 
 if __name__ == "__main__":
