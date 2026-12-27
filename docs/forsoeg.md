@@ -169,6 +169,6 @@ Det var ikke nok. Med to ture kæmpede finderen stadig med simulatoren om kerner
 
 **Hvorfor:** Listen over personer var lavet ved at kigge i det samlede billede. Fem personer var kun tydelige i enkelte billeder og manglede. A fandt dem, og det blev talt som falske alarmer.
 
-**Ændret:** Vi så på de stærkeste falske alarmer med egne øjne og ledte efter personer i hvert enkelt billede. Så fandt A 20, B 25 og C 23.
+**Ændret:** Vi så på de stærkeste falske alarmer med egne øjne og ledte efter personer i hvert enkelt billede. Så fandt A 20, B 25 og C 23. En uafhængig gennemgang fandt bagefter den samme slags fejl hos C: dens stærkeste falske alarm var en person, vi selv havde sorteret fra. Med den rettet og en målt målestok er det 17, 22 og 20.
 
 **Lært:** Kig på det, metoden tager fejl af, før du tror på tallet. Og lav ikke facit med en af de metoder, der skal prøves.

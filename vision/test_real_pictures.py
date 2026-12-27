@@ -3,7 +3,9 @@ import unittest
 import cv2
 import numpy as np
 
-from real_pictures import PIXELS_PER_METRE, SIZE, fit, found_at, judge
+from real_pictures import SIZE, fit, found_at, judge, pixels_per_metre
+
+SCALE = 25  # pixels per metre
 
 
 class Fit(unittest.TestCase):
@@ -20,19 +22,31 @@ class Fit(unittest.TestCase):
         np.testing.assert_allclose(got[:2] / got[2], right[:2] / right[2], atol=1)
 
 
+class PixelsPerMetre(unittest.TestCase):
+    def test_cameras_one_metre_apart(self):
+        """The ground moves 30 to the right and 40 down for each camera, and that is 50 pixels."""
+        matrices = [np.array([[1, 0, 30 * i], [0, 1, 40 * i], [0, 0, 1.0]]) for i in range(10)]
+        self.assertAlmostEqual(pixels_per_metre(matrices), 50)
+
+
 class Judge(unittest.TestCase):
+    def test_a_person_whom_few_pictures_reach_is_no_false_alarm(self):
+        score = np.zeros((200, 300)) - np.inf
+        score[60, 100], score[150, 40] = 5, 8
+        self.assertEqual(judge(score, [(100, 60)], [(250, 150), (42, 150)], SCALE), [(5.0, 0)])
+
     def test_a_person_a_false_alarm_and_the_lamp(self):
         """One person at (100, 60), found 0.4 m wrong. Something stronger at the lamp does not count."""
         score = np.zeros((200, 300)) - np.inf
-        for right, down, strength in ((100 + 0.4 * PIXELS_PER_METRE, 60, 5), (250, 150, 9), (30, 150, 3)):
+        for right, down, strength in ((100 + 0.4 * SCALE, 60, 5), (250, 150, 9), (30, 150, 3)):
             score[int(down), int(right)] = strength
-        self.assertEqual(judge(score, [(100, 60)], lamp=(250, 150)), [(5.0, 0), (3.0, None)])
+        self.assertEqual(judge(score, [(100, 60)], [(250, 150)], SCALE), [(5.0, 0), (3.0, None)])
 
     def test_the_same_person_only_counts_once(self):
         """The second find is 1.2 m from the person: too far to be right, too near to be a false alarm."""
         score = np.zeros((200, 300)) - np.inf
-        score[60, 110], score[60, int(100 - 1.2 * PIXELS_PER_METRE)] = 5, 4
-        self.assertEqual(judge(score, [(100, 60)], lamp=(250, 150)), [(5.0, 0)])
+        score[60, 110], score[60, int(100 - 1.2 * SCALE)] = 5, 4
+        self.assertEqual(judge(score, [(100, 60)], [(250, 150)], SCALE), [(5.0, 0)])
 
 
 class FoundAt(unittest.TestCase):
