@@ -110,7 +110,7 @@ class Find(NamedTuple):
     score: float
     north: float
     east: float
-    file: str  # a picture with the find in it
+    file: str = ""  # the picture where it was clearest. A candidate has none yet
 
 
 class Search:
@@ -126,12 +126,12 @@ class Search:
 
     def add(self, odd, pose, file):
         """The new finds after one more picture."""
-        self.ground.add(CAMERA, odd, pose)
-        return self.after(pose, file)
+        self.ground.add(CAMERA, odd, pose, file)
+        return self.after(pose)
 
-    def after(self, pose, file):
+    def after(self, pose):
         """The same when the picture is already on the map."""
-        self.candidates += [Find(*place, file) for place in
+        self.candidates += [Find(*place) for place in
                             self.ground.new_finds(*self.rules, self.finds + self.candidates, self.ground.changed)]
         return self.decide([place for place in self.candidates if not in_picture(pose, place)])
 
@@ -141,7 +141,7 @@ class Search:
         for place in list(places):
             self.candidates.remove(place)
             nearby = self.ground.around(place.north, place.east, APART / 2)
-            self.finds += [Find(*best, place.file) for best in self.ground.new_finds(*self.rules, self.finds, nearby)[:1]]
+            self.finds += [Find(*best, self.ground.clearest(*best[1:])) for best in self.ground.new_finds(*self.rules, self.finds, nearby)[:1]]
         return self.finds[before:]
 
 

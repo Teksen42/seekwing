@@ -14,11 +14,13 @@ class GroundMap:
     def __init__(self, grid):
         self.grid = grid
         self.strongest, self.total, self.times = (np.zeros(grid.shape) for _ in range(3))
+        self.files, self.strongest_in = [], np.zeros(grid.shape, np.int32)  # a number in files for each place
         # The rows and columns that the last picture looked at. From the start it is all of them.
         self.changed = tuple(slice(0, number) for number in grid.shape)
 
-    def add(self, camera, odd, pose):
+    def add(self, camera, odd, pose, file=""):
         """odd is the oddness of each pixel, seen from this pose."""
+        self.files.append(file)
         size = max(1, round(PERSON_WIDTH / self.grid.cell))
         rows, columns = self.changed = self.window(camera, pose, size)
         if rows.start >= rows.stop or columns.start >= columns.stop:
@@ -33,7 +35,9 @@ class GroundMap:
         score = average_nearby(score, size)
         self.times[self.changed] += inside
         self.total[self.changed] += score
-        self.strongest[self.changed] = np.maximum(self.strongest[self.changed], score)
+        higher = score > self.strongest[self.changed]
+        self.strongest[self.changed][higher] = score[higher]
+        self.strongest_in[self.changed][higher] = len(self.files) - 1
 
     def window(self, camera, pose, margin):
         """The rows and columns that hold the four corners of the picture, and a little more."""
@@ -49,6 +53,11 @@ class GroundMap:
         if method == "A":
             return self.strongest[part]
         return self.total[part] / np.maximum(self.times[part], 1)
+
+    def clearest(self, north, east):
+        """The picture where this place scored highest."""
+        row, column = (int((place - start) / self.grid.cell) for place, start in ((north, self.grid.north[0]), (east, self.grid.east[0])))
+        return self.files[self.strongest_in[row, column]]
 
     def around(self, north, east, metres):
         """The rows and columns of a square with this place in the middle."""

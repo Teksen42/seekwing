@@ -56,7 +56,7 @@ class DecidedWhenPassed(unittest.TestCase):
             if i < odd_until:
                 u, v = place_to_pixel(CAMERA, pose, north[spot], east[spot])
                 inside = (v >= 0) & (v < CAMERA.height)
-                odd[v[inside].astype(int), u[inside].astype(int)] = 200
+                odd[v[inside].astype(int), u[inside].astype(int)] = 210 if i == 20 else 200
             found += [(position, find) for find in search.add(odd, pose, f"{i}.jpg")]
         return search, found
 
@@ -65,7 +65,7 @@ class DecidedWhenPassed(unittest.TestCase):
         _, ((position, find),) = self.fly(odd_until=99)
         self.assertEqual(position, 74)
         self.assertLess(np.hypot(find.north - 60, find.east - 50), 0.3)
-        self.assertEqual(find.file, "15.jpg")  # the tenth picture with it, and not one where it is gone
+        self.assertEqual(find.file, "20.jpg")  # the only one where it is most odd
 
     def test_a_spot_that_was_only_odd_at_first_is_no_find(self):
         search, found = self.fly(odd_until=17)  # 11 of 28 pictures, so the mean ends at 79
@@ -81,7 +81,7 @@ class WholeFlight(unittest.TestCase):
     def test_a_person_is_found_and_a_stone_is_not(self):
         find, = self.finds("rx")
         self.assertLess(np.hypot(find["north"] - 60, find["east"] - 50), 0.5)
-        self.assertEqual(find["file"], "frames/9.png")  # the tenth picture of the place
+        self.assertIn(find["file"], [f"frames/{i}.png" for i in range(15)])
         self.assertGreaterEqual(find["late_s"], 0)
 
     def test_the_trained_model_has_its_own_threshold(self):

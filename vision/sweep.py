@@ -65,7 +65,7 @@ def one_field(seed, density, step, jacket, pool):
         for odd, pose in zip(looks, poses):
             ground.add(CAMERA, odd, pose)
             for search in searches:
-                search.after(pose, "")
+                search.after(pose)
     person = truth["persons"][0]
     for search in searches:
         search.decide(search.candidates)

@@ -37,6 +37,17 @@ class SameAsSearch(unittest.TestCase):
         self.assertEqual(ground.times.sum(), 0)
 
 
+class ClearestPicture(unittest.TestCase):
+    def test_the_one_with_the_highest_score_of_the_place(self):
+        """The drone stands still over (0, 0). The middle of the picture is most odd in the second picture."""
+        ground, pose = GroundMap(GRID), Pose(0, 0, 40)
+        for score, file in ((50, "a.jpg"), (90, "b.jpg"), (70, "c.jpg")):
+            odd = np.zeros((CAMERA.height, CAMERA.width))
+            odd[50:70, 70:90] = score
+            ground.add(CAMERA, odd, pose, file)
+        self.assertEqual(ground.clearest(0.1, 0.1), "b.jpg")
+
+
 class NewFinds(unittest.TestCase):
     def setUp(self):
         self.ground = GroundMap(GRID)
