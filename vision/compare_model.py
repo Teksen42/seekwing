@@ -3,6 +3,7 @@
     ~/drone-build/venv-model/bin/python vision/compare_model.py --model ~/drone-data/model/trained/checkpoint_best_total.pth \\
         --like docs/resultater/skov-maaling.jsonl --densities 300,400 --out ~/drone-data/model/maaling.jsonl
 
+"--model ordinary" is the model as it comes, before any training of ours.
 --like is the output of compare_simulator.py. Every line with these densities is done again with the
 same pictures and the same rules. Only the finds are new. table.py turns the lines into results.
 """
@@ -44,12 +45,12 @@ def confidence_map(shape, boxes, confidences):
 
 
 class Detector:
-    def __init__(self, path=None):
-        """path is a model from train_model.py. Without it, the one that has only seen ordinary photographs."""
+    def __init__(self, path):
+        """path is a model from train_model.py, or "ordinary" for the one that has only seen ordinary photographs."""
         import torch
         from rfdetr import RFDETRNano
 
-        model = RFDETRNano.from_checkpoint(str(path)) if path else RFDETRNano(resolution=TILE)
+        model = RFDETRNano(resolution=TILE) if path == "ordinary" else RFDETRNano.from_checkpoint(path)
         self.model = model.inference(compile=False, dtype=torch.float16)
 
     def persons(self, pictures):
@@ -89,7 +90,7 @@ def finds_of(detector, pictures, poses, person):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--model", type=Path, required=True)
+    parser.add_argument("--model", required=True)
     parser.add_argument("--like", type=Path, required=True)
     parser.add_argument("--densities", required=True)
     parser.add_argument("--out", type=Path, required=True)

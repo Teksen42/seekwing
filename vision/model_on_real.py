@@ -63,7 +63,7 @@ def main(path, *models):
         print(f"{len(numbers)} pictures with {sum(map(len, persons))} persons")
         print("| Model | " + " | ".join(f"{allowed} false alarms per picture" for allowed in FALSE_ALARMS) + " |\n|" + "---|" * (len(FALSE_ALARMS) + 1))
         for model in models:
-            detector, best, wrong = Detector(None if model == "ordinary" else model), [], []
+            detector, best, wrong = Detector(model), [], []
             for some in batched(zip(numbers, persons), 8):
                 pictures = [np.asarray(Image.open(package.open(f"SARD/gss{number}.jpg")).convert("RGB")) for number, _ in some]
                 for found, (_, there) in zip(detector.persons(pictures), some):
