@@ -3,6 +3,7 @@
 #   scripts/reproduce         counts them again from the raw results in docs/resultater, in seconds
 #   scripts/reproduce --all   flies and measures everything again first, which takes many hours.
 #                             The new raw results go in ~/drone-data/reproduce
+# The trained models are only counted again. docs/resultater/traenet-model.md says how they were made.
 set -euo pipefail
 
 project=$(cd "$(dirname "$0")/.." && pwd)
@@ -46,3 +47,8 @@ files=("${flights[@]/#/$raw/ture/}")
 echo
 echo "A, B and C in forests where the camera is moved"
 "$python" vision/table.py "$raw/skov-justering.jsonl" "$raw/skov-maaling.jsonl"
+for model in ordinary trained-real trained-simulated trained-both; do
+  echo
+  echo "A, B and C in the same forests with a detector in place of RX: $model"
+  "$python" vision/table.py "$project/docs/resultater/model/"{tuning,final}"/$model.jsonl"
+done
