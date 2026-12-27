@@ -254,13 +254,16 @@ Det var ikke nok. Med to ture kæmpede finderen stadig med simulatoren om kerner
 | skov 2021, to gange | 2,7 og 3,1 | 4 | ja |
 | skov 2022 | 2,3 | 4 | ja |
 | skov 2024, to gange | 2,8 og 2,7 | 4 | ja |
-| lavt batteri, skov 2000, to gange | 2,2 og 1,0 | 3 | nej, forbindelsen forsvandt |
+| lavt batteri, skov 2000, første gang | 2,2 | 3 | nej, forbindelsen forsvandt |
+| lavt batteri, skov 2000, anden gang | stod stille | 3 | nej, forbindelsen forsvandt |
 | vind, skov 2002, to gange | 1,6 og 1,8 | 3 | ja |
 
-Farten er i gange virkelig tid. Under 80 % af det, vi bad om, tæller turen som forstyrret. Alle ni er altså forstyrrede efter reglen, og ingen af dem ændrer, hvem der blev fundet. Men en tur, der ikke landede, skal kunne ses.
+Farten er i gange virkelig tid. Under 80 % af det, vi bad om, tæller turen som forstyrret, og det gælder otte af dem. Den niende varede under et sekund i luften. Filernes tider viser, at det sidste billede kom kl. 13.30.20,8, og at programmet opgav forbindelsen kl. 13.30.25,6. Imens gik simulatorens eget ur 0,08 sekund. Den stod altså stille. Reglen kunne ikke se det, for den målte kun farten mellem to billeder, og der kom ingen flere. Det samme skete i turen, hvor grafikkortet faldt ud.
+
+Ingen af de ni ændrer, hvem der blev fundet. Men en tur, der ikke landede, skal kunne ses. Alle ni er nu lagt ind i `docs/resultater/ture/`, og tabellen skriver, hvor mange der er forstyrret.
 
 Læseren fandt også, at reglen var for mild. En tur uden resultat blev fløjet om, også hvis det var vores eget program, der gik ned. Det samme gjaldt enhver mistet forbindelse.
 
-**Ændret:** Nu kræver reglen et tegn fra computeren selv: at simulatoren kom bagud, at den stoppede af sig selv, eller at der er huller i loggen. En tur uden resultat tæller som en fejl og bliver ikke fløjet om (`was_disturbed` i `vision/measure.py`, testene blev skrevet først).
+**Ændret:** Nu kræver reglen et tegn fra computeren selv: at simulatoren kom bagud eller stod stille, at den stoppede af sig selv, eller at der er huller i loggen. En tur uden resultat tæller som en fejl og bliver ikke fløjet om (`was_disturbed` i `vision/measure.py`, testene blev skrevet først).
 
 **Lært:** Et program, der selv prøver igen, skal skrive ned, hver gang det gør det.

@@ -7,7 +7,7 @@ Målt 2026-12-27. Den samme sammenligning som i `skoven-i-simulatoren.md`, men i
 - **En model, der har set simulerede skove, finder næsten alle i nye simulerede skove: 96-98 % ved 300 og 400 træer pr. hektar.** RX fandt 43 og 39 %. Også grøn, brun og sort jakke bliver fundet.
 - **C er stadig sidst.** Med de to bedste modeller er A og B lige gode, og C er 21-22 procentpoint efter. At lægge billederne oven på hinanden først hjælper altså heller ikke en model.
 - **Det gode tal gælder kun simulatoren.** Den model, der kun har set rigtige fotos af folk, finder 12-16 % i de simulerede skove. Den, der kun har set simulerede, er på rigtige fotos ikke bedre end den, vi begyndte med, når der kun må være få falske alarmer. En model lærer den verden, den har set.
-- **En figur, den aldrig har set, finder den lige så tit (98 %).** Men på en ny skovbund giver den fem gange så mange falske alarmer.
+- **En figur, den aldrig har set, finder den lige så tit (98 %).** Men på en ny skovbund med anderledes sol giver den omkring fem gange så mange falske alarmer.
 - **Begge slags billeder er bedst begge steder:** 96-98 % i de simulerede skove og 93 % af personerne på rigtige fotos med én falsk alarm for hver ti billeder.
 
 ## Fire modeller
@@ -84,10 +84,10 @@ Tallene er fra `vision/model_on_real.py`. Både rigtige og simulerede billeder h
 
 ## Er det mennesker, den har lært, eller vores figur?
 
-De 100 skove ved 300 træer er fotograferet igen med én ting skiftet ud ad gangen, og grænserne er de gamle:
+De 100 skove ved 300 træer er fotograferet igen på to nye måder, og grænserne er de gamle:
 
-- **En anden figur:** fra 1,2 til 1,95 m, krummet sammen på siden med hår, hænder og andre farver tøj (`stranger` i `vision/things.py`).
-- **Et andet sted:** en anden skovbund med mere mos og lavere sol fra den modsatte side.
+- **En anden figur:** fra 1,2 til 1,95 m, krummet sammen på siden, med hår og andre farver tøj (`stranger` i `vision/things.py`).
+- **Et andet sted:** en anden skovbund med mere mos, og solen står 10 grader lavere og kommer fra en anden side (103 grader drejet).
 
 | Kigger med | Prøve | A | B | C | Falske alarmer pr. hektar (A / B / C) |
 |---|---|---|---|---|---|
@@ -103,16 +103,18 @@ De 100 skove ved 300 træer er fotograferet igen med én ting skiftet ud ad gang
 
 `python3 vision/table.py docs/resultater/model/tuning/NAVN.jsonl docs/resultater/model/unfamiliar/person-NAVN.jsonl` (`place-` for det andet sted, og for RX er den første fil `docs/resultater/skov-justering.jsonl`). 100 skove i hver række, målt én gang med `vision/unfamiliar.py`.
 
-**Den har altså ikke kun lært vores ene figur udenad.** En ny figur i en ny stilling bliver fundet lige så tit. RX finder flere end før, fordi de nye farver tøj skiller sig mere ud, så rækkerne for RX kan ikke bruges til at sige, om figuren er lettere at se.
+**Den har altså ikke kun lært vores ene figur udenad.** En ny figur i en ny stilling bliver fundet lige så tit. Den er dog lidt mindre sikker: tallet faldt i 78 af de 100 skove (medianen er 0,023 lavere). De to, den overser, er de samme i alle tre prøver (seed 1065 og 1086). RX finder flere end før, fordi de nye farver tøj skiller sig mere ud, så rækkerne for RX kan ikke bruges til at sige, om figuren er lettere at se.
 
-**Men et nyt sted giver fem gange så mange falske alarmer:** 5,3 mod 1,1 pr. hektar. Halvdelen er træstammer på jorden (19 af 39) og en tredjedel buske (13). Det samme sker for RX. En grænse, der er sat ét sted, holder ikke et andet sted. Begge figurer er stadig lavet af enkle former i den samme simulator med de samme træer.
+**Vi ved stadig ikke, om det er mennesker, den har lært.** Den nye figur er lavet af de samme glatte former i ensfarvet maling. Modellen kan have lært "noget glat på størrelse med et menneske, som ikke er en busk, en sten eller en stamme". Det ville kræve en prøve med nye ting, der ikke er mennesker, for eksempel en presenning eller en rygsæk, og den er ikke lavet.
+
+**Et nyt sted giver omkring fem gange så mange falske alarmer:** 5,3 mod 1,1 pr. hektar (39 mod 8, og usikkerheden går fra 2,6 til 15 gange). Skovbund og sol er skiftet samtidig, så vi ved ikke, hvilken af dem der gør det. Halvdelen er træstammer på jorden (19 af 39) og en tredjedel buske (13). Det samme sker for RX. En grænse, der er sat ét sted, holder ikke et andet sted. Begge figurer er stadig lavet af enkle former i den samme simulator med de samme træer.
 
 ## Hvad tallene ikke siger
 
 En uafhængig gennemgang regnede tallene efter og ledte efter et læk. Tallene passer, og der er intet læk, men den fandt disse forbehold:
 
 - Hver person i øvebillederne og i de første to tabeller er den samme figur: ti enkle former i glatte farver uden folder, hår eller ansigt, 1,7 m lang og liggende. Alle 32 slags tøj har været med i træningen. Skovbunden er ét af fem billeder, og dem har modellen også set.
-- De 200 skove har kun 100 personer. Det er den samme person ved 300 og ved 400 træer, og de fire, der bliver overset, er de samme.
+- De 200 skove har kun 100 personer. Det er den samme person ved 300 og ved 400 træer, og de to, der bliver overset ved 300, er også blandt de fire ved 400.
 - A og B er lige gode, fordi begge næsten er i top. Om den ene er bedre, når det bliver sværere, er ikke målt. 600 træer er ikke prøvet med modellen.
 - C er bagud på en måde, vi kender: ingen af modellerne er trænet på sammenlagte billeder. Billedet er også spejlvendt og har den halve opløsning, men det gør ingen forskel, når det prøves på enkelte billeder (30 af dem). En model, der var trænet på sammenlagte billeder, kunne klare sig bedre.
 - RX ser billederne i halv størrelse og modellen i hel. Noget af forspringet til RX kan være det. Hvad træningen gør, ses på forskellen fra `ordinary` til de andre.

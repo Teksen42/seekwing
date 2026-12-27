@@ -147,6 +147,7 @@ def side_by_side(rows, seed, number=6 * RATE):
 
 def everybody(runs, across=10):
     """The person in each forest, first with those that the colours gave away, then with those that the model found."""
+    assert [flight["seed"] for flight in flown("skov")] == [flight["seed"] for flight in flown("skov-model")]
     colours, model = ([flight["finds"]["found"] > 0 for flight in flown(name)] for name in ("skov", "skov-model"))
     views = [portrait(runs / flight["folder"]) for flight in flown("skov-model")]
     side = (WIDTH - 88 + 8) / across - 8

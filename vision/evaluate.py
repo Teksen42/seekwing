@@ -83,8 +83,11 @@ def summary(results):
 
 def counted(flights):
     """The flights that count, in the order of their seeds, and the seeds that have none. A disturbed flight
-    says nothing about the search, and the seed may have been flown again later in the same file."""
-    good = {flight["seed"]: flight for flight in flights if not flight.get("disturbed")}
+    says nothing about the search, so the first one of each seed that was not disturbed is the one that counts."""
+    good = {}
+    for flight in flights:
+        if not flight.get("disturbed"):
+            good.setdefault(flight["seed"], flight)
     return [good[seed] for seed in sorted(good)], sorted({flight["seed"] for flight in flights} - set(good))
 
 
@@ -102,17 +105,23 @@ def table(files):
         return "-" if value is None else f"{value:.{digits}f}".replace(".", ",")
     print("| Ture | Antal | Landet | Fundet (95 % usikkerhed) | Fejl, median | Fejl, største | Falske alarmer pr. tur | Tid til fund, median |")
     print("|---|---|---|---|---|---|---|---|")
-    rows, missing = {}, {}
+    rows, missing, disturbed = {}, {}, {}
     for path in files:
-        flights, missing[path.stem] = counted([json.loads(line) for line in path.read_text().splitlines()])
+        lines = [json.loads(line) for line in path.read_text().splitlines()]
+        flights, missing[path.stem] = counted(lines)
+        disturbed[path.stem] = [str(line["seed"]) for line in lines if line.get("disturbed")]
         rows[path.stem] = flights
         got = summary(flights)
         print(f"| {path.stem} | {got['flights']} | {got['landed']} | {got['found'].replace(' of ', ' af ')} | {number(got['median_metres_wrong'], 2)} m "
               f"| {number(got['largest_metres_wrong'], 2)} m | {number(got['false_alarms'] / got['flights'], 2)} "
               f"| {number(got['median_seconds_to_find'], 0)} s |")
+    print()
+    for name, seeds in disturbed.items():
+        if seeds:
+            print(f"{name}: {len(seeds)} forstyrrede ture er ikke talt med (seed {', '.join(seeds)}).")
     for name, seeds in missing.items():
         if seeds:
-            print(f"\n{name}: seed {', '.join(map(str, seeds))} blev forstyrret og er ikke talt med.")
+            print(f"{name}: seed {', '.join(map(str, seeds))} har ingen tur, der tæller.")
     forests = {name: flights for name, flights in rows.items() if flights and flights[0]["config"]["world"] == "forest"}
     if len(forests) > 1:
         print("\nSkov for skov: fundet/personer\n\n| Seed | Jakke | " + " | ".join(forests) + " |\n|" + "---|" * (len(forests) + 2))

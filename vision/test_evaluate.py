@@ -26,6 +26,9 @@ class Counted(unittest.TestCase):
         first, again, never = flight(1, [None], disturbed=True), flight(1, [0.3]), flight(2, [None], disturbed=True)
         self.assertEqual(counted([first, never, flight(3, [0.1]), again]), ([again, flight(3, [0.1])], [2]))
 
+    def test_a_flight_that_failed_cannot_be_replaced_by_a_better_one(self):
+        self.assertEqual(counted([flight(1, [None]), flight(1, [0.3])]), ([flight(1, [None])], []))
+
 
 class ForestByForest(unittest.TestCase):
     def test_only_forests_that_were_flown_more_than_once_are_shown(self):
