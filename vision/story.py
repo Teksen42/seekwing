@@ -156,7 +156,7 @@ def everybody(runs, across=10):
         picture = empty()
         pen = Pen(picture)
         pen.text((44, 24), f"The same {len(views)} forests, one person in each", INK, 34)
-        pen.text((44, 78), "What the drone's camera saw. The faded ones were not found.", MUTED, 21)
+        pen.text((44, 78), "Each in the clearest picture from before the trained model reported the person. The faded ones were not found.", MUTED, 21)
         for k, view in enumerate(views[:shown]):
             x, y = 44 + k % across * (side + 8), 132 + k // across * (side + 8)
             seen = view.resize(pixels(side, side), Image.LANCZOS)
@@ -171,7 +171,7 @@ def everybody(runs, across=10):
 
 
 def portrait(folder):
-    """The person in the picture where the drone was closest to it, or in the one with the find."""
+    """The person in the picture that the find points at, or in the one where the drone was closest to it."""
     film = Film(folder, 1)
     person, = film.persons
     if any(film.right):
