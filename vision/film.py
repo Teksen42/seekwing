@@ -156,16 +156,33 @@ class Film:
         pen.text((LEFT, y + 30 + 24 * len(self.persons)), f"Falske alarmer: {result['false_alarms']}", INK, font(17))
         return sheet
 
-    def pictures(self):
+    def pictures(self, hold=lambda right: HOLD, after=lambda k: ()):
+        """hold is how many pictures a find is shown in, and after gives pictures to show right after it."""
         found, last = [], None
         for i, new in moments([frame["time"] for frame in self.frames], self.finds, self.every):
             for k in new:
                 found.append(k)
                 last = self.picture(self.frame_of(k), found, zoom=k)
-                yield from [last] * HOLD
+                yield from [last] * hold(self.right[k])
+                yield from after(k)
             last = self.picture(self.frames[i], found)
             yield last
         yield from [self.answer(last)] * (2 * HOLD)
+
+
+def film_file(out, pictures):
+    # https://trac.ffmpeg.org/wiki/Encode/H.264
+    ffmpeg = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{WIDTH}x{HEIGHT}",
+                               "-r", str(RATE), "-i", "-", "-c:v", "libx264", "-threads", "2", "-crf", "30", "-pix_fmt", "yuv420p",
+                               "-movflags", "+faststart", str(out)], stdin=subprocess.PIPE)
+    number = 0
+    for picture in pictures:
+        ffmpeg.stdin.write(picture.tobytes())
+        number += 1
+    ffmpeg.stdin.close()
+    if ffmpeg.wait():
+        raise SystemExit("ffmpeg could not make the film")
+    print(f"{out}: {number / RATE:.0f} seconds")
 
 
 def main():
@@ -174,19 +191,7 @@ def main():
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--every", type=int, default=3, help="show every third picture from the flight")
     arguments = parser.parse_args()
-    # https://trac.ffmpeg.org/wiki/Encode/H.264
-    ffmpeg = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{WIDTH}x{HEIGHT}",
-                               "-r", str(RATE), "-i", "-", "-c:v", "libx264", "-threads", "2", "-crf", "30", "-pix_fmt", "yuv420p",
-                               "-movflags", "+faststart", str(arguments.out)], stdin=subprocess.PIPE)
-    number = 0
-    for folder in arguments.folders:
-        for picture in Film(folder, arguments.every).pictures():
-            ffmpeg.stdin.write(picture.tobytes())
-            number += 1
-    ffmpeg.stdin.close()
-    if ffmpeg.wait():
-        raise SystemExit("ffmpeg could not make the film")
-    print(f"{arguments.out}: {number / RATE:.0f} seconds")
+    film_file(arguments.out, (picture for folder in arguments.folders for picture in Film(folder, arguments.every).pictures()))
 
 
 if __name__ == "__main__":

@@ -1,6 +1,6 @@
 """A flight seen from outside, for the film.
 
-    python3 vision/outside.py take-off ~/drone-data/runs/2026-12-27_091456-forest-search-2006 pictures/
+    python3 vision/outside.py take_off ~/drone-data/runs/2026-12-27_091456-forest-search-2006 pictures/
 
 The flight is over. The same forest is made again from its seed, a drone without motors is moved along
 the track that was flown, and another camera follows it. So nothing here can change a measurement.
@@ -18,12 +18,13 @@ from PIL import Image
 from finder import Poses
 from forest import SEARCH, forest
 from geometry import Pose
-from measure import read_lines
+from measure import judge_finds, read_lines
 from worlds import CAMERA, CAMERA_ABOVE_FEET, FOV_DEG, HEIGHT, WIDTH, draw_textures, world
 
 WIDE = 1280, 720, 65  # width and height in pixels, and degrees across
 BASE = Path.home() / "PX4-Autopilot/Tools/simulation/gz/models/x500_base"
 BODY = 0.24  # metres from the drone's feet to its middle
+FLOOR = -2.4, -2.6, 1.5  # a place on the forest floor near the start: north, east and height
 
 
 def soft(share):
@@ -103,26 +104,37 @@ class Flown:
         for line in read_lines(folder / "flight.jsonl"):
             if "q" in line:
                 self.poses.add(line)
-        self.up = next(time for time, place in zip(self.poses.time, self.poses.place) if place[2] > 0.3)  # when it left the ground
+        in_the_air = [time for time, place in zip(self.poses.time, self.poses.place) if place[2] > 0.3]
+        self.up, self.down = in_the_air[0], in_the_air[-1]  # on the simulator's clock
 
     def track(self, start, seconds, number):
-        """The middle of the drone at each picture. start is in seconds after it left the ground."""
-        poses = [self.poses.at(self.up + start + seconds * i / number) for i in range(number)]
+        """The middle of the drone at each picture."""
+        poses = [self.poses.at(start + seconds * i / number) for i in range(number)]
         lift = BODY - CAMERA_ABOVE_FEET
         return [Pose(pose.north, pose.east, pose.altitude + lift, pose.roll, pose.pitch, pose.yaw) for pose in poses]
 
+    def from_the_ground(self, start, number):
+        track = self.track(start, 14, number)
+        return track, [look_at(FLOOR, (pose.north, pose.east, pose.altitude)) for pose in track]
+
     def take_off(self, number):
-        """From the forest floor, while the drone rises over the trees."""
-        track = self.track(-1, 14, number)
-        return track, [look_at((-3.2, 1.6, 0.9), (pose.north, pose.east, pose.altitude)) for pose in track]
+        return self.from_the_ground(self.up - 1, number)
 
-    def follow(self, start, seconds, number):
-        track = self.track(start, seconds, number)
-        return track, behind(track, back=3.2, up=1.1, width=2 * (number // 8) + 1)
+    def land(self, number):
+        return self.from_the_ground(self.down - 12, number)
 
-    def dive(self, moment, person, number):
-        """From the drone at this moment on the simulator's clock and down to the person."""
-        pose = self.poses.at(moment)
+    def follow(self, number, start=250):
+        """After start seconds it is over the middle of the forest."""
+        track = self.track(self.up + start, 12, number)
+        return track, behind(track, back=2.4, up=1.1, width=2 * (number // 8) + 1)
+
+    def dive(self, number):
+        """From the drone and down to the first person it found."""
+        persons = json.loads((self.folder / "truth.json").read_text())["persons"]
+        finds = read_lines(self.folder / "finds.jsonl")
+        person, find = next((person, finds[k]) for person, k in zip(persons, judge_finds(finds, persons)["first_find"]) if k is not None)
+        frame = next(frame for frame in read_lines(self.folder / "frames.jsonl") if frame["file"] == find["file"])
+        pose = self.poses.at(frame["time"])
         far = np.array([pose.north, pose.east, pose.altitude - 1])
         near = np.array([person["north"], person["east"], 0]) + [-2.6, -1.4, 3.2]
         eyes = [tuple(map(float, far + soft(i / (number - 1)) * (near - far))) for i in range(number)]
@@ -131,24 +143,13 @@ class Flown:
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("shot", choices=["take-off", "follow", "dive"])
+    parser.add_argument("shot", choices=["take_off", "follow", "dive", "land"])
     parser.add_argument("folder", type=Path)
     parser.add_argument("out", type=Path)
-    parser.add_argument("--start", type=float, default=30, help="seconds after take-off, for follow")
     parser.add_argument("--number", type=int, default=6, help="pictures")
     arguments = parser.parse_args()
-    flown = Flown(arguments.folder)
-    if arguments.shot == "take-off":
-        shot = flown.take_off(arguments.number)
-    elif arguments.shot == "follow":
-        shot = flown.follow(arguments.start, 10, arguments.number)
-    else:
-        truth = json.loads((arguments.folder / "truth.json").read_text())
-        find = min(read_lines(arguments.folder / "finds.jsonl"), key=lambda find: np.hypot(
-            find["north"] - truth["persons"][0]["north"], find["east"] - truth["persons"][0]["east"]))
-        frame = next(frame for frame in read_lines(arguments.folder / "frames.jsonl") if frame["file"] == find["file"])
-        shot = flown.dive(frame["time"], truth["persons"][0], arguments.number)
     arguments.out.mkdir(parents=True, exist_ok=True)
+    shot = getattr(Flown(arguments.folder), arguments.shot)(arguments.number)
     for i, picture in enumerate(seen_from_outside(arguments.folder, *shot)):
         Image.fromarray(picture).save(arguments.out / f"{i:04d}.jpg", quality=92)
 
