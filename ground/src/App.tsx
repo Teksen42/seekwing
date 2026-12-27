@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { FindDialog } from './FindDialog'
-import { lastBefore, phase, speed, type Run } from './flight'
+import { inPicture, isPerson, lastBefore, phase, speed, type Run } from './flight'
 import { Map } from './Map'
 import { useRun } from './useRun'
 import { clock, number, outcome, started, what } from './words'
@@ -10,6 +10,7 @@ const SPEEDS = [1, 5, 20]
 export function App() {
   const [runs, setRuns] = useState<Run[] | null>(null)
   const [name, setName] = useState<string | null>(null)
+  const [answer, setAnswer] = useState(false) // stays when another flight is chosen
 
   useEffect(() => {
     let stopped = false
@@ -47,18 +48,19 @@ export function App() {
         </label>
       </header>
       {runs?.length === 0 && <p className="empty">Der er ingen ture endnu. Flyv en med <code>bash scripts/run --world field --mission search --seed 1</code>.</p>}
-      {name && <Flight key={name} name={name} />}
+      {name && <Flight key={name} name={name} answer={answer} onAnswer={setAnswer} />}
     </>
   )
 }
 
-function Flight({ name }: { name: string }) {
+type Props = { name: string; answer: boolean; onAnswer: (show: boolean) => void }
+
+function Flight({ name, answer, onAnswer }: Props) {
   const { recording, trouble } = useRun(name)
   const [time, setTime] = useState<number | null>(null) // null follows the newest moment
   const [playing, setPlaying] = useState(false)
   const [times, setTimes] = useState(5)
   const [chosen, setChosen] = useState<number | null>(null)
-  const [answer, setAnswer] = useState(false)
 
   const moments = recording?.flight.moments ?? []
   const start = recording?.flight.armed ?? moments[0]?.time ?? 0
@@ -102,15 +104,17 @@ function Flight({ name }: { name: string }) {
 
   const at = useMemo(() => lastBefore(moments, now), [moments, now])
   if (!recording) return <p className="empty">{trouble ? 'Turen kan ikke læses. Prøver igen.' : 'Henter turen'}</p>
-  const { run, flight, frames, finds, persons } = recording
+  const { run, flight, frames, finds } = recording
+  const persons = answer ? recording.persons : []
   const known = finds.filter((find) => find.time <= now)
   const frame = frames[lastBefore(frames, now)]
   const moment = moments[at]
+  const taken = frame && moments[lastBefore(moments, frame.time)] // where the drone was when the picture was taken
 
   return (
     <main>
       <section className="where" aria-label="Kort">
-        <Map run={run} moments={moments} at={at} finds={known} persons={answer ? persons : []} onFind={setChosen} />
+        <Map run={run} moments={moments} at={at} finds={known} persons={persons} onFind={setChosen} />
       </section>
 
       <section className="what" aria-label="Kamera og fund">
@@ -126,7 +130,17 @@ function Flight({ name }: { name: string }) {
         </dl>
         <figure className="camera">
           {frame ? <img src={`/api/runs/${name}/files/${frame.file}`} alt="Det, kameraet ser lige nu" /> : <div />}
+          {taken && persons.map((person, i) => {
+            const place = inPicture(taken, person)
+            return place && <span key={i} style={{ left: `${place[0] * 100}%`, top: `${place[1] * 100}%` }}>person</span>
+          })}
         </figure>
+        {recording.persons.length > 0 && (
+          <label className="answer">
+            <input type="checkbox" checked={answer} onChange={(event) => onAnswer(event.target.checked)} />
+            Vis, hvor {recording.persons.length === 1 ? 'personen' : 'personerne'} ligger. Dronen ved det ikke.
+          </label>
+        )}
         <h2>Fund</h2>
         {known.length === 0 ? (
           <p className="none">{now < end || !run.closed ? 'Ingen endnu' : 'Ingen'}</p>
@@ -136,18 +150,15 @@ function Flight({ name }: { name: string }) {
               <li key={i}>
                 <button type="button" onClick={() => setChosen(i)}>
                   <b>{i + 1}</b>
-                  <span>{number(find.north)} m nord, {number(find.east)} m øst</span>
+                  <span>
+                    {number(find.north)} m nord, {number(find.east)} m øst
+                    {answer && <small>{isPerson(find, persons) ? 'Person' : 'Falsk alarm'}</small>}
+                  </span>
                   <span>{clock(find.time - start)}</span>
                 </button>
               </li>
             ))}
           </ol>
-        )}
-        {persons.length > 0 && (
-          <label className="answer">
-            <input type="checkbox" checked={answer} onChange={(event) => setAnswer(event.target.checked)} />
-            Vis, hvor {persons.length === 1 ? 'personen' : 'personerne'} i virkeligheden ligger
-          </label>
         )}
       </section>
 

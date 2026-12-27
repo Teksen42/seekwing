@@ -18,7 +18,8 @@ export type Run = {
   passed: boolean | null // null until it has been measured
 }
 
-export type Moment = { time: number; north: number; east: number; altitude: number; heading: number }
+export type Turn = [w: number, x: number, y: number, z: number] // from the drone's own axes to north, east and down
+export type Moment = { time: number; north: number; east: number; altitude: number; heading: number; q: Turn }
 export type Frame = { time: number; file: string }
 export type Find = { time: number; north: number; east: number; score: number; file: string }
 export type Person = { north: number; east: number }
@@ -37,7 +38,7 @@ type Line = {
   north?: number
   east?: number
   altitude?: number
-  q?: [number, number, number, number]
+  q?: Turn
 }
 
 /** The lines of a file so far. The last one may be missing its end. */
@@ -45,8 +46,8 @@ export function parse<T>(text: string): T[] {
   return text.split('\n').filter(Boolean).map((line) => JSON.parse(line) as T)
 }
 
-/** Degrees clockwise from north. q turns from the drone's own axes to north, east and down. */
-export function heading([w, x, y, z]: [number, number, number, number]): number {
+/** Degrees clockwise from north. */
+export function heading([w, x, y, z]: Turn): number {
   const degrees = (Math.atan2(2 * (w * z + x * y), 1 - 2 * (y * y + z * z)) * 180) / Math.PI
   return (degrees + 360) % 360
 }
@@ -66,6 +67,7 @@ export function addLines(flight: Flight, lines: Line[]): Flight {
         east: line.east ?? 0,
         altitude: line.altitude ?? 0,
         heading: heading(line.q),
+        q: line.q,
       })
     }
     if (line.event === 'armed') armed = line.time
@@ -121,4 +123,23 @@ export function corners({ north, east, altitude, heading }: Moment): Place[] {
     north + a * Math.cos(turn) - b * Math.sin(turn),
     east + a * Math.sin(turn) + b * Math.cos(turn),
   ])
+}
+
+/** Where the camera sees a place on the ground, as shares of the picture from its top left corner. Null outside it. */
+export function inPicture({ north, east, altitude, q: [w, x, y, z] }: Moment, place: Person): [across: number, down: number] | null {
+  const [n, e] = [place.north - north, place.east - east]
+  // The turn backwards: from north, east and down to forward, right and below.
+  const forward = (1 - 2 * (y * y + z * z)) * n + 2 * (x * y + w * z) * e + 2 * (x * z - w * y) * altitude
+  const right = 2 * (x * y - w * z) * n + (1 - 2 * (x * x + z * z)) * e + 2 * (y * z + w * x) * altitude
+  const below = 2 * (x * z + w * y) * n + 2 * (y * z - w * x) * e + (1 - 2 * (x * x + y * y)) * altitude
+  if (below <= 0) return null
+  const across = 0.5 + right / below / HALF_WIDTH / 2
+  const down = 0.5 - forward / below / HALF_WIDTH / 0.75 / 2
+  return across >= 0 && across <= 1 && down >= 0 && down <= 1 ? [across, down] : null
+}
+
+const NEAR = 3 // metres. The same rule as in vision/measure.py.
+
+export function isPerson(find: Person, persons: Person[]): boolean {
+  return persons.some(({ north, east }) => Math.hypot(find.north - north, find.east - east) <= NEAR)
 }

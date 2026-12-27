@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { addLines, corners, heading, lastBefore, parse, phase, speed, type Flight, type Run } from './flight'
+import { addLines, corners, heading, inPicture, isPerson, lastBefore, parse, phase, speed, type Flight, type Run } from './flight'
 
 const RUN: Run = {
   name: 'a', world: 'field', mission: 'search', seed: 1, density: 0, persons: 1, problem: 'none', altitude: 40, started: '', route: [],
@@ -38,7 +38,7 @@ test('the last thing before a time', () => {
 test('up, along the route and down', () => {
   const flight = {
     armed: 1, landed: 50, failed: null,
-    moments: [0, 5, 10, 30, 40, 45, 50].map((time, i) => ({ time, north: 0, east: 0, heading: 0, altitude: [0, 20, 40, 38, 40, 20, 0][i]! })),
+    moments: [0, 5, 10, 30, 40, 45, 50].map((time, i) => ({ time, north: 0, east: 0, heading: 0, q: NORTH, altitude: [0, 20, 40, 38, 40, 20, 0][i]! })),
   }
   expect(flight.moments.map((_, i) => phase(RUN, flight, i)))
     .toEqual(['Gør klar', 'Stiger', 'Søger', 'Søger', 'Søger', 'Lander', 'Landet'])
@@ -54,10 +54,37 @@ test('a flight that stopped says so, also when there is no place to show', () =>
 })
 
 test('from 40 m the camera sees 37.3 by 28 m, and the wide side turns with the drone', () => {
-  const [ahead] = corners({ time: 0, north: 100, east: 50, altitude: 40, heading: 0 })
+  const [ahead] = corners({ time: 0, north: 100, east: 50, altitude: 40, heading: 0, q: NORTH })
   expect(ahead![0]).toBeCloseTo(113.99, 2)
   expect(ahead![1]).toBeCloseTo(31.35, 2)
-  const [turned] = corners({ time: 0, north: 100, east: 50, altitude: 40, heading: 90 })
+  const [turned] = corners({ time: 0, north: 100, east: 50, altitude: 40, heading: 90, q: NORTH })
   expect(turned![0]).toBeCloseTo(118.65, 2)
   expect(turned![1]).toBeCloseTo(63.99, 2)
+})
+
+test('where in the picture a place is, as a share of its width and height', () => {
+  const half = Math.tan((25 * Math.PI) / 180)
+  const level = { time: 0, north: 100, east: 50, altitude: 40, heading: 0, q: NORTH }
+  expect(inPicture(level, { north: 100, east: 50 })).toEqual([0.5, 0.5])
+  const [x, y] = inPicture(level, { north: 110, east: 55 })! // 5 m of 18.65 m to the right, 10 m of 13.99 m up
+  expect(x).toBeCloseTo(0.5 + 5 / 40 / half / 2, 6)
+  expect(y).toBeCloseTo(0.5 - 10 / 40 / half / 0.75 / 2, 6)
+  expect(inPicture(level, { north: 115, east: 50 })).toBeNull()
+})
+
+test('the nose is up in the picture, and a drone that leans to the right looks to the left', () => {
+  const half = Math.tan((25 * Math.PI) / 180)
+  const east = { time: 0, north: 0, east: 0, altitude: 40, heading: 90, q: [Math.SQRT1_2, 0, 0, Math.SQRT1_2] as typeof NORTH }
+  const [x, y] = inPicture(east, { north: 0, east: 10 })!
+  expect(x).toBeCloseTo(0.5, 6)
+  expect(y).toBeCloseTo(0.5 - 10 / 40 / half / 0.75 / 2, 6)
+  const lean = (10 * Math.PI) / 180
+  const right = { ...east, heading: 0, q: [Math.cos(lean / 2), Math.sin(lean / 2), 0, 0] as typeof NORTH }
+  expect(inPicture(right, { north: 0, east: 0 })![0]).toBeCloseTo(0.5 + Math.tan(lean) / half / 2, 6)
+})
+
+test('a find is right within 3 metres of a person', () => {
+  const persons = [{ north: 100, east: 100 }, { north: 10, east: 20 }]
+  expect([[12, 22], [10, 23], [10, 23.1], [50, 50]].map(([north, east]) => isPerson({ north: north!, east: east! }, persons)))
+    .toEqual([true, true, false, false])
 })

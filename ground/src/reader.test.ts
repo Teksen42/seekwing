@@ -40,9 +40,9 @@ test('a question that fails loses nothing', async () => {
   expect([recording.flight.moments.length, recording.finds.length]).toEqual([1, 1])
 })
 
-test('where the person is comes when all is over, and a run without that file still opens', async () => {
+test('where the person is can be read while the drone flies, and a run without that file still opens', async () => {
   const files = { 'truth.json': JSON.stringify({ persons: [{ north: 1, east: 2 }] }) }
-  expect((await new Reader('/run', server(files)).ask()).persons).toEqual([])
+  expect((await new Reader('/run', server(files)).ask()).persons).toHaveLength(1)
   expect((await new Reader('/run', server(files, true)).ask()).persons).toHaveLength(1)
   expect((await new Reader('/run', server({}, true)).ask()).persons).toEqual([])
 })

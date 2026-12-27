@@ -5,6 +5,7 @@ export type Recording = { run: Run; flight: Flight; frames: Frame[]; finds: Find
 /** Reads the files of a run, and only the new lines the next time it is asked. */
 export class Reader {
   private bytes = { flight: 0, frames: 0, finds: 0 }
+  private asked = false // for the right answer
   private read: Omit<Recording, 'run'> = {
     flight: { moments: [], armed: null, landed: null, failed: null }, frames: [], finds: [], persons: [],
   }
@@ -29,10 +30,11 @@ export class Reader {
       finds: finds!.byteLength ? [...this.read.finds, ...parse<Find>(text(finds!))] : this.read.finds,
       persons: this.read.persons,
     }
-    // The right answer is not shown before everything is over.
-    if (run.closed && next.persons.length === 0) {
+    // It is written before the drone takes off. The page only shows it when it is asked to.
+    if (!this.asked) {
       const truth = await this.get(`${this.address}/files/truth.json`)
       if (truth.ok) next.persons = (await truth.json()).persons ?? []
+      this.asked = truth.ok || run.closed
     }
     this.read = next
     this.bytes = {

@@ -59,12 +59,15 @@ main { flex: 1; min-height: 0; display: grid; grid-template: minmax(0, 1fr) auto
 dl { display: grid; grid-template-columns: repeat(4, 1fr); }
 dt { font-size: 13px; color: var(--muted); }
 dd { margin: 0; white-space: nowrap; }
-.camera { margin: 0; }
-.camera img, .camera div { display: block; width: 100%; aspect-ratio: 4 / 3; border-radius: 6px; background: var(--quiet); }
+.camera { position: relative; margin: 0; overflow: hidden; border-radius: 6px; }
+.camera img, .camera div { display: block; width: 100%; aspect-ratio: 4 / 3; background: var(--quiet); }
+.camera span { position: absolute; width: 0; height: 0; display: flex; justify-content: center; line-height: 1; padding-top: 28px; font-size: 13px; font-weight: 600; color: #fff; text-shadow: 0 0 3px #000, 0 0 3px #000; }
+.camera span::before { content: ''; position: absolute; top: 0; left: 0; width: 44px; height: 44px; margin: -22px; border: 2px solid #fff; border-radius: 50%; box-shadow: 0 0 0 1px #000, inset 0 0 0 1px #000; }
 .none { color: var(--muted); }
 .finds { list-style: none; padding: 0; border-top: 1px solid var(--line); }
 .finds button { display: flex; gap: 12px; width: 100%; padding: 10px 4px; text-align: left; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; }
 .finds b { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--find); font-size: 13px; font-weight: 600; }
+.finds small { display: block; font-size: 13px; color: var(--muted); }
 .finds span:last-child { margin-left: auto; color: var(--muted); }
 .answer { display: flex; align-items: center; gap: 8px; color: var(--muted); }
 
