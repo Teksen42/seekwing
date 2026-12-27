@@ -3,7 +3,7 @@ import xml.etree.ElementTree as ElementTree
 
 import numpy as np
 
-from things import JACKETS, as_light, bench, bush, log, person, scatter, stone, stranger
+from things import JACKETS, as_light, bench, bush, heap, log, person, rucksack, scatter, stone, stranger, tarpaulin
 
 
 def visuals(text):
@@ -56,6 +56,39 @@ class Stranger(unittest.TestCase):
             usual = {part.findtext("material/diffuse") for part in visuals(person(np.random.default_rng(seed), 0, 0)[0])}
             self.assertFalse(usual & {part.findtext("material/diffuse") for part in parts})
         self.assertGreater(max(lengths) / min(lengths), 1.4)
+
+
+class NotPeople(unittest.TestCase):
+    """What can lie where a person could, to ask whether the model knows a person from a thing."""
+
+    def parts(self, make, seed):
+        text, name = make(np.random.default_rng(seed), 10, 20)
+        parts = visuals(text)
+        names = [part.get("name") for part in parts]
+        self.assertEqual(len(names), len(set(names)))
+        self.assertTrue(all(one.startswith("person_") for one in names))  # forest() puts it where the person would be
+        return parts, name
+
+    def test_each_is_on_the_ground_at_its_place(self):
+        for make, reach in ((rucksack, 0.5), (tarpaulin, 1.3), (heap, 0.6)):
+            for seed in range(30):
+                places = np.array([middle(part) for part in self.parts(make, seed)[0]])
+                self.assertLess(np.hypot(*(places[:, :2] - (20, 10)).T).max(), reach)
+                self.assertLess(places[:, 2].max(), 0.6)
+
+    def test_a_heap_is_the_parts_of_a_person(self):
+        """The same shapes in the same colours, so only how they lie is different."""
+        def shapes(parts):
+            return sorted((ElementTree.tostring(part.find("geometry")), part.findtext("material/diffuse")) for part in parts)
+        for seed in range(20):
+            somebody, jacket = person(np.random.default_rng(seed), 10, 20)
+            parts, name = self.parts(heap, seed)
+            self.assertEqual((shapes(parts), name), (shapes(visuals(somebody)), jacket))
+
+    def test_the_colours_are_those_of_the_jackets(self):
+        """A colour must not give the answer away."""
+        for make in (rucksack, tarpaulin):
+            self.assertEqual({self.parts(make, seed)[1] for seed in range(100)}, set(JACKETS))
 
 
 class AsLight(unittest.TestCase):

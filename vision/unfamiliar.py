@@ -1,12 +1,16 @@
 """Are the trained models good at people, or only at our own figure on our own ground?
+And do they know a person from a thing?
 
     ~/drone-build/venv-model/bin/python vision/unfamiliar.py --models ordinary ~/drone-data/model/trained-both/checkpoint_best_total.pth \\
         --seeds 1000-1099 --out ~/drone-data/model/unfamiliar
     python3 vision/table.py docs/resultater/model/tuning/trained-both.jsonl docs/resultater/model/unfamiliar/person-trained-both.jsonl
 
-The same forests, places and trees as in the comparison, but one thing at a time is new to every model:
-"person" is another figure (things.stranger), and "place" is another ground and another sun. The thresholds
-must be the old ones. RX looks at the same pictures.
+--changes says which of these to try:
+
+"person" is another figure (things.stranger), and "place" is another ground and another sun. In "heap",
+"rucksack" and "tarpaulin" there is no person at all, but such a thing where the person would lie, and
+"found" in the table is then how often the thing was taken for one. Everything else is as in the comparison:
+the same forests, places and trees. The thresholds must be the old ones. RX looks at the same pictures.
 """
 
 import argparse
@@ -24,11 +28,12 @@ from compare_simulator import in_half_size, what_is_there
 from evaluate import seeds_in
 from forest import forest
 from ground import make_ground
-from things import person, stranger
+from things import heap, person, rucksack, stranger, tarpaulin
 from visibility import along_the_line, for_each_seed, pictures_of
 from worlds import GROUNDS, TEXTURES, texture
 
 DENSITY = 300
+CHANGES = {"person": stranger, "place": person, "heap": heap, "rucksack": rucksack, "tarpaulin": tarpaulin}
 SUN = (-0.6, 0.2, -0.6)  # lower, and from the other side
 TINT = (0.8, 1.05, 0.9)  # darker and with more moss than the ground the models know
 
@@ -43,7 +48,7 @@ def other_ground(seed):
 
 
 def forest_with(change, seed):
-    return forest(seed, DENSITY, somebody=stranger if change == "person" else person)
+    return forest(seed, DENSITY, somebody=CHANGES[change])
 
 
 def photograph(job):
@@ -57,12 +62,13 @@ def photograph(job):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--models", nargs="+", required=True)
+    parser.add_argument("--changes", nargs="+", choices=CHANGES, default=["person", "place"])
     parser.add_argument("--seeds", type=seeds_in, required=True)
     parser.add_argument("--out", type=Path, required=True)
     arguments = parser.parse_args()
     detectors = {name_of(model): Detector(model) for model in arguments.models}
     arguments.out.mkdir(parents=True)
-    jobs = [(change, seed) for change in ("person", "place") for seed in arguments.seeds]
+    jobs = [(change, seed) for change in arguments.changes for seed in arguments.seeds]
     for (change, seed), pictures in zip(jobs, one_ahead(lambda job: next(for_each_seed(photograph, [job], 1)), jobs)):
         truth, poses = forest_with(change, seed)[1], along_the_line(seed, 1.0)
         somebody = truth["persons"][0]

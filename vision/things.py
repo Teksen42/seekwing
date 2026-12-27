@@ -4,6 +4,8 @@ Every function returns <visual> elements, all in metres north and east from the 
 world. Gazebo calls east x and north y, and turns are measured from east towards north.
 """
 
+import re
+
 import numpy as np
 
 # The same clothes as in simple_forest.py, so the drawn forest and the simulator can be compared.
@@ -123,6 +125,45 @@ def stranger(rng, north, east, glow=False):
     if rng.random() < 0.5:
         text += part("bag", box, (0.42, 0.2, 0.3), BAG, 0.12, -0.27, 0.16)
     return text, jacket
+
+
+# Three things that are not a person. They lie where the person would, in the colours of the jackets, for asking
+# whether a trained model knows a person or takes any smooth thing of that size for one.
+
+def heap(rng, north, east, glow=False):
+    """The parts of a person, but thrown about within an arm's length, so that they no longer make a body."""
+    text, jacket = person(rng, north, east, glow=glow)
+
+    def thrown(match):
+        *_, up, roll, pitch, _ = map(float, match[1].split())
+        away, way = 0.45 * np.sqrt(rng.random()), rng.uniform(0, 2 * np.pi)
+        return (f"<pose>{east + away * np.cos(way):.3f} {north + away * np.sin(way):.3f} {up:.3f} "
+                f"{roll:.3f} {pitch:.3f} {rng.uniform(0, 2 * np.pi):.3f}</pose>")
+    return re.sub("<pose>(.*?)</pose>", thrown, text), jacket
+
+
+def rucksack(rng, north, east, glow=False):
+    """A large one for hiking, 0.7 m long, that lies on its back with a rolled mat across the top."""
+    colour, mat = list(JACKETS)[rng.integers(len(JACKETS))], TROUSERS[rng.integers(len(TROUSERS))]
+    part, cloth = body_part(north, east, rng.uniform(0, 2 * np.pi), glow), np.array(JACKETS[colour])
+    text = part("bag", box(0.52, 0.32, 0.22), cloth, 0, 0, 0.11) + part("front", ellipsoid(0.5, 0.3, 0.2), cloth, 0, 0, 0.22)
+    text += part("lid", ellipsoid(0.24, 0.34, 0.24), 0.8 * cloth, 0.28, 0, 0.16) + part("mat", capsule(0.4, 0.07), mat, 0.42, 0, 0.1, np.pi / 2, flat=True)
+    for name, side in (("left", 1), ("right", -1)):
+        text += part(f"{name}_pocket", ellipsoid(0.28, 0.12, 0.18), 0.8 * cloth, -0.08, side * 0.19, 0.1)
+        text += part(f"{name}_strap", box(0.4, 0.05, 0.02), SHOES, -0.02, side * 0.1, 0.32)
+    return text, colour
+
+
+def tarpaulin(rng, north, east, glow=False):
+    """Left on the ground with a few folds in it, from 1.2 x 0.8 to 2.2 x 1.5 m."""
+    colour, length, width = list(JACKETS)[rng.integers(len(JACKETS))], rng.uniform(1.2, 2.2), rng.uniform(0.8, 1.5)
+    part, cloth = body_part(north, east, rng.uniform(0, 2 * np.pi), glow), np.array(JACKETS[colour])
+    text = part("sheet", box(length, width, 0.03), cloth, 0, 0, 0.02)
+    for i in range(rng.integers(3, 6)):
+        text += part(f"fold_{i}", ellipsoid(rng.uniform(0.4, 0.9) * width, rng.uniform(0.08, 0.2), rng.uniform(0.08, 0.2)),
+                     cloth * rng.uniform(0.85, 1), rng.uniform(-0.35, 0.35) * length, rng.uniform(-0.2, 0.2) * width, 0.04, rng.uniform(0, np.pi))
+    text += part("corner", box(0.35 * width, 0.35 * width, 0.04), 0.8 * cloth, 0.4 * length, 0.3 * width, 0.05, np.pi / 4)
+    return text, colour
 
 
 def is_free(place, keep_free):
