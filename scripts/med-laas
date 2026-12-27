@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Venter, til grafikkortet er frit, låser det, kører kommandoen og låser op igen.
+# bash scripts/med-laas <kommando> [argumenter]
+# Låsen er filen ~/.gpu-laas: "<projekt> <pid> <starttid>".
+set -euo pipefail
+
+laas="$HOME/.gpu-laas"
+# noclobber gør, at kun én kan nå at lave filen.
+tag() { (set -o noclobber; echo "drone $$ $(date -Iseconds)" >"$laas") 2>/dev/null; }
+
+until tag; do
+  read -r hvem pid siden <"$laas" || true
+  if [ -n "${pid:-}" ] && ! kill -0 "$pid" 2>/dev/null; then
+    rm -f "$laas"
+    continue
+  fi
+  echo "Grafikkortet bruges af ${hvem:-ukendt} siden ${siden:-ukendt}. Ser efter igen om et minut."
+  sleep 60
+done
+trap 'rm -f "$laas"' EXIT
+trap 'exit 143' TERM INT
+"$@"
