@@ -31,15 +31,16 @@ ALLOWED_TRUE = 0.3  # metres from a marker with the true pose
 FEWEST = 20  # pictures of each marker
 ALLOWED_DELAY = 1.25  # times the planned time, for slowing down and turning
 # Gazebo does not wait for PX4. On a busy computer PX4 gets its measurements late and flies worse,
-# so a flight that fell further behind than this proves nothing.
-KEPT_UP = 0.9
+# so a flight that fell further behind than this for 25 seconds proves nothing.
+KEPT_UP = 0.8
+UP = 0.5  # metres from the right height. Then the climb is over.
 
 
 def when_reached(track, route, altitude):
     """When the drone came to each place after the start, or None. The climb does not count, because
     the first place may be right beside the start.
     """
-    up = np.flatnonzero(np.abs(track.altitude - altitude) <= ALLOWED)
+    up = np.flatnonzero(np.abs(track.altitude - altitude) <= UP)
     if len(up) == 0:
         return [None] * (len(route) - 1)
     return visits(track.between(track.time[up[0]], np.inf), route[1:], ALLOWED)
@@ -195,7 +196,7 @@ def measure(folder):
     result = measure_flight(log, route, config["altitude_m"])
     if result["flown"]:
         up, down = time_in_air(log)
-        frames = read_lines(folder / "frames.jsonl")
+        frames = [frame for frame in read_lines(folder / "frames.jsonl") if up <= frame["time"] <= (down or np.inf)]
         result["slowest_pace"] = round(slowest_pace(*zip(*((frame["time"], frame["wall"]) for frame in frames))), 2)
         draw_route(folder / "route.png", true_track(log).between(up, down or np.inf), route)
         if result["landed"] and config["world"] == "markers":

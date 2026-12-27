@@ -128,7 +128,7 @@ def fly(folder, config, window, number):
             landed = False
         if landed:
             time.sleep(2)  # PX4 closes its log just after the motors stop
-            if looking and looking.wait(60) != 0:  # it has the last pictures left
+            if looking and looking.wait(300) != 0:  # at five times real time it falls behind
                 sys.exit(f"The finder failed. See {folder / 'finder.txt'}")
     logs = sorted(px4_folder.glob("log/**/*.ulg"))
     if not logs:

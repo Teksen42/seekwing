@@ -31,7 +31,10 @@ def visits(track, places, within):
     return moments
 
 
-def slowest_pace(time, wall, pictures=20):
-    """Times real time in the slowest stretch, from the two clocks when each picture came."""
+def slowest_pace(time, wall, pictures=100):
+    """Times real time in the slowest stretch, from the two clocks when each picture came.
+
+    A stretch is 25 seconds of the flight. A hiccup of one second does the drone no harm.
+    """
     time, wall = np.asarray(time), np.asarray(wall)
     return float(((time[pictures:] - time[:-pictures]) / (wall[pictures:] - wall[:-pictures])).min())

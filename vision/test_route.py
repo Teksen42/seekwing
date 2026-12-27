@@ -49,12 +49,18 @@ class Visits(unittest.TestCase):
 class SlowestPace(unittest.TestCase):
     def test_a_slow_stretch_is_not_hidden_by_the_rest(self):
         """Pictures 0.25 s apart. They arrive 5 times as fast, but only 2.5 times for a while."""
-        time = np.arange(100) * 0.25
-        wall = np.cumsum([0.05] * 40 + [0.1] * 20 + [0.05] * 40)
+        time = np.arange(400) * 0.25
+        wall = np.cumsum([0.05] * 150 + [0.1] * 100 + [0.05] * 150)
         self.assertAlmostEqual(slowest_pace(time, wall), 2.5)
 
+    def test_a_hiccup_of_a_second(self):
+        """One picture comes a second late: 100 pictures take 6 s instead of 5."""
+        time = np.arange(400) * 0.25
+        wall = np.cumsum([0.05] * 200 + [1.05] + [0.05] * 199)
+        self.assertAlmostEqual(slowest_pace(time, wall), 25 / 6)
+
     def test_an_even_pace(self):
-        time = np.arange(50) * 0.25
+        time = np.arange(150) * 0.25
         self.assertAlmostEqual(slowest_pace(time, 100 + time / 5), 5)
 
 
