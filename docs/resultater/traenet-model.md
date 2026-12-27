@@ -105,9 +105,41 @@ De 100 skove ved 300 træer er fotograferet igen på to nye måder, og grænsern
 
 **Den har altså ikke kun lært vores ene figur udenad.** En ny figur i en ny stilling bliver fundet lige så tit. Den er dog lidt mindre sikker: tallet faldt i 78 af de 100 skove (medianen er 0,023 lavere). De to, den overser, er de samme i alle tre prøver (seed 1065 og 1086). RX finder flere end før, fordi de nye farver tøj skiller sig mere ud, så rækkerne for RX kan ikke bruges til at sige, om figuren er lettere at se.
 
-**Vi ved stadig ikke, om det er mennesker, den har lært.** Den nye figur er lavet af de samme glatte former i ensfarvet maling. Modellen kan have lært "noget glat på størrelse med et menneske, som ikke er en busk, en sten eller en stamme". Det ville kræve en prøve med nye ting, der ikke er mennesker, for eksempel en presenning eller en rygsæk, og den er ikke lavet.
+**Den nye figur er lavet af de samme glatte former i ensfarvet maling.** Modellen kunne altså have lært "noget glat på størrelse med et menneske". Det er prøvet i det næste afsnit, og sådan er det.
 
 **Et nyt sted giver omkring fem gange så mange falske alarmer:** 5,3 mod 1,1 pr. hektar (39 mod 8, og usikkerheden går fra 2,6 til 15 gange). Skovbund og sol er skiftet samtidig, så vi ved ikke, hvilken af dem der gør det. Halvdelen er træstammer på jorden (19 af 39) og en tredjedel buske (13). Det samme sker for RX. En grænse, der er sat ét sted, holder ikke et andet sted. Begge figurer er stadig lavet af enkle former i den samme simulator med de samme træer.
+
+## Kender den et menneske fra en rygsæk?
+
+Nej. I de samme 100 skove ligger der nu slet ingen person, men en ting på det sted, hvor personen lå. Tingene er lavet i `vision/things.py` i jakkernes farver, så farven ikke røber noget:
+
+- **Rygsæk:** en stor til vandring, 0,7 m lang, med liggeunderlag.
+- **Presenning:** fra 1,2 × 0,8 til 2,2 × 1,5 m med et par folder.
+- **Bunke:** præcis de former, personen er lavet af, smidt tilfældigt inden for en armslængde.
+
+Tallene er, hvor tit tingen blev meldt som et menneske. Her er lavt altså godt:
+
+| Kigger med | Det, der ligger der | A | B | C |
+|---|---|---|---|---|
+| `trained-both` | person (fra før) | 98 % | 98 % | 82 % |
+| `trained-both` | bunke | 97 % (92-99) | 97 % (92-99) | 78 % (69-85) |
+| `trained-both` | rygsæk | 91 % (84-95) | 95 % (89-98) | 57 % (47-66) |
+| `trained-both` | presenning | 68 % (58-76) | 86 % (78-91) | 33 % (25-43) |
+| `ordinary` | person (fra før) | 60 % | 45 % | 26 % |
+| `ordinary` | bunke | 41 % (32-51) | 35 % (26-45) | 26 % (18-35) |
+| `ordinary` | rygsæk | 9 % (5-16) | 12 % (7-20) | 8 % (4-15) |
+| `ordinary` | presenning | 0 % (0-4) | 1 % (0-5) | 0 % (0-4) |
+| RX | person (fra før) | 43 % | 35 % | 29 % |
+| RX | rygsæk | 34 % (25-44) | 26 % (18-35) | 25 % (18-34) |
+| RX | presenning | 48 % (38-58) | 42 % (33-52) | 27 % (19-36) |
+
+`python3 vision/table.py docs/resultater/model/tuning/NAVN.jsonl docs/resultater/model/unfamiliar/rucksack-NAVN.jsonl` (`heap-` og `tarpaulin-` for de andre, og for RX er den første fil `docs/resultater/skov-justering.jsonl`). 100 skove i hver række, målt én gang med `vision/unfamiliar.py --changes heap rucksack tarpaulin` og de gamle grænser (`DECISIONS.md` nr. 74). De falske alarmer andre steder i skoven er de samme som før.
+
+**Modellen har mest lært "noget glat og farvet, der ikke hører til i skoven".** Den er næsten lige så sikker på en rygsæk som på et menneske. Så de 98 % og de 30 af 30 siger, at den finder det fremmede i skoven. De siger ikke, at den kan se, om det er et menneske.
+
+**Det er vores træning, der har gjort det.** Modellen, som den kommer (`ordinary`), har kun set almindelige fotos, og den tager fejl af 9 % af rygsækkene og ingen af presenningerne. Den finder også kun 60 % af personerne. Den sandsynlige grund er, at vores simulerede øvebilleder aldrig havde andet glat og farvet end personen, buskene, stenene og stammerne. Så var der intet, der lærte modellen forskellen. Vejen videre kunne være at træne med sådan nogle ting i skoven, som ikke er mennesker. Det er ikke prøvet.
+
+**Forbehold.** Bunken er den svageste prøve: en krop, et hoved, arme og ben tæt på hinanden ligner et menneske, der er krummet sammen, så at melde den er ikke helt forkert. Rygsækken og presenningen er også lavet af glatte former uden stof og mønster, og hvordan det går med rigtige, er ikke prøvet. For en eftersøgning er en efterladt rygsæk et godt spor, men den skal ikke meldes som et menneske.
 
 ## Hvad tallene ikke siger
 

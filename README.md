@@ -88,12 +88,18 @@ above, at 300 and 400 trees per hectare:
 | trained on both | 97 % | 97 % | 76 % |
 
 The high numbers are for this simulator only. The detector was trained in forests from the same program, with
-the same figure in the same set of clothes. On a figure it had never seen, curled up and from 1.2 to 1.95 m, it found
-98 of 100 as well, but that figure is made of the same smooth shapes. On another forest floor under a lower
-sun it also found 98 of 100, with about five times as many false alarms.
-On 263 photographs of a quarry that no training used, the last model
-finds 93 % of 548 persons with one false alarm for every ten pictures, and the untrained one 82 %. There
-are no trees in those photographs.
+the same figure in the same set of clothes. On a figure it had never seen, curled up and from 1.2 to 1.95 m,
+it found 98 of 100 as well. On another forest floor under a lower sun it also found 98 of 100, with about
+five times as many false alarms.
+
+**It does not know a person from a rucksack.** With no person in the forest but a thing in the same place, in
+the colours of the jackets, method A with the last model reported a person at 91 of 100 rucksacks, 68 of 100
+tarpaulins and 97 of 100 heaps of the figure's own parts. As it came, before our training, it did so at 9, 0
+and 41. Our training made it find far more, and also taught it that anything smooth and coloured on the
+forest floor is a person. The 98 % above say that it finds what does not belong in the forest.
+
+On 263 photographs of a quarry that no training used, the last model finds 93 % of 548 persons with one false
+alarm for every ten pictures, and the untrained one 82 %. There are no trees in those photographs.
 
 **On photographs of a real forest** (20 sets of ten pictures, 35 persons, by Nathan, Kurmi, Schedl and
 Bimber, CC BY, https://zenodo.org/records/5680949) B found 22, C 20 and A 18 with at most one false
