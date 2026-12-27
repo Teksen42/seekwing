@@ -67,7 +67,7 @@ Andel fundet med A ved 300 og 400 træer tilsammen:
 | brun | 24 | 0 % | 33 % | 96 % |
 | sort | 28 | 0 % | 29 % | 93 % |
 
-RX leder efter en sjælden farve. Modellen leder efter noget, der ligner et menneske, og så er farven ikke længere afgørende.
+RX leder efter en sjælden farve. Modellen ser også på formen, og så er farven ikke længere afgørende. Hvor lidt der skal til, før en form ligner et menneske for den, står under rygsækken længere nede.
 
 ## På rigtige mennesker
 

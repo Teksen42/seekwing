@@ -22,6 +22,7 @@ Tøjet betyder mere end metoden. Blå, rød og gul bliver næsten altid fundet. 
 
 - **At lægge billederne sammen først.** Det var projektets idé, og det kom sidst både i den skov, vi selv tegnede, og i simulatorens.
 - **Grøn, brun og sort jakke.** Metoden leder efter farver, der skiller sig ud. Det gør de ikke. En model, der er trænet i at finde mennesker, klarede dem: 93 % af dem med grøn, brun eller sort jakke i simulerede skove mod 0 % før. Bygget ind i dronen fandt den alle 30 på 30 hele ture, hvor farverne gav 16. Men den er trænet på den samme simulator, så det siger intet om en rigtig skov. C var også sidst med den.
+- **At kende et menneske fra en rygsæk.** Vi lagde en rygsæk i skoven i stedet for en person, og den trænede model meldte et menneske i 91 af 100 skove. Før vores træning var det 9. Den har lært at finde det, der ikke hører til i skoven, og det er noget andet.
 - **Alt, der ligner.** På marken råbte dronen op om bænke, i skoven om buske og sten. På marken hjalp det at kræve, at en plet er lang som et menneske og har mere end én farve. I skoven kan man ikke kræve det, for dér ser man sjældent hele personen.
 - **Den første kontrol af turene.** En drone, der landede ved det forkerte hjørne, ville have bestået. Det fandt en uafhængig gennemlæsning, og nu er der en prøve for hver måde at dumpe på.
 - **Kompasset.** Dronen tog fejl af nord med op til 9,6 grader, fordi simulatoren giver jordens magnetfelt spejlvendt. Stederne på jorden blev op til 2,7 m forkerte. Med en anden kompasmodel blev det 0,3 m.

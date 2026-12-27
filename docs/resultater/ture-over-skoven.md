@@ -70,6 +70,8 @@ Modellen er RF-DETR Nano, trænet på rigtige fotos og på 300 andre simulerede 
 
 **Det er ikke en ny prøve af modellen.** Vi havde allerede prøvet den på billederne fra RX-turene over netop disse 30 skove: 30 af 30, 0,14 m og 3,83 falske alarmer pr. tur (`docs/resultater/model/flights.jsonl`). Intet blev ændret efter det, men vi vidste, hvad vi kunne vente. Turene viser noget andet: at den kan følge med i luften, mens simulatoren bruger det samme grafikkort, og at hele turen fra start til landing virker med den.
 
+**30 af 30 betyder ikke, at den kender et menneske.** Lægger man en rygsæk dér, hvor personen lå, melder den også et menneske i 91 af 100 skove (`traenet-model.md`). I disse 30 skove var der ingen rygsække.
+
 **Den følger med.** Simulatoren kører 3 gange virkelig tid, så der kommer 12 billeder i sekundet. Et fund var klar 0,1 sekund efter det billede, der afgjorde det (median af 149 fund, højst 0,2). Vi har kun skrevet det ned for fundene og ikke for hvert billede.
 
 **Fejlen er mindre.** Det passer med, at modellen peger på midten af det, den ser af kroppen, mens RX peger på jakken. Det er ikke undersøgt nærmere. Den største fejl på 0,63 m er skov 2027, hvor personen lå lige ved kanten af billedet, og kun overkroppen kom med. Dronen så hele personen to gange senere på ruten, men et fund bliver låst, når stedet er ude af billedet første gang, og bliver ikke rettet.
