@@ -7,6 +7,7 @@ test('two forests with the same seed can be told apart', () => {
   expect(what(run)).toBe('skov med 300 træer pr. hektar, seed 7')
   expect(what({ ...run, persons: 2, problem: 'wind' })).toBe('skov med 300 træer pr. hektar, 2 personer, vind, seed 7')
   expect(what({ ...run, world: 'field' })).toBe('mark, seed 7')
+  expect(what({ ...run, detector: 'trained' })).toBe('skov med 300 træer pr. hektar, trænet model, seed 7')
 })
 
 test('Danish numbers, and never minus nothing', () => {

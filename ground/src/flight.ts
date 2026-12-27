@@ -10,6 +10,7 @@ export type Run = {
   density: number // trees per hectare
   persons: number
   problem: string // 'none' or what was made difficult
+  detector: string // 'rx' or 'trained'
   altitude: number
   started: string // 2026-12-27_051751
   route: Place[]

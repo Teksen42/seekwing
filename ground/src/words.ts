@@ -14,6 +14,7 @@ export function what(run: Run): string {
     worldName(run.world).toLowerCase() + (run.world === 'forest' ? ` med ${run.density} træer pr. hektar` : ''),
     run.persons > 1 && `${run.persons} personer`,
     PROBLEMS[run.problem],
+    run.detector === 'trained' && 'trænet model',
     `seed ${run.seed}`,
   ].filter(Boolean).join(', ')
 }

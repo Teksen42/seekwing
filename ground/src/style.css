@@ -61,6 +61,7 @@ dt { font-size: 13px; color: var(--muted); }
 dd { margin: 0; white-space: nowrap; }
 .camera { position: relative; margin: 0; overflow: hidden; border-radius: 6px; }
 .camera img, .camera div { display: block; width: 100%; aspect-ratio: 4 / 3; background: var(--quiet); }
+.camera div { display: grid; place-items: center; color: var(--muted); }
 .camera span { position: absolute; width: 0; height: 0; display: flex; justify-content: center; line-height: 1; padding-top: 28px; font-size: 13px; font-weight: 600; color: #fff; text-shadow: 0 0 3px #000, 0 0 3px #000; }
 .camera span::before { content: ''; position: absolute; top: 0; left: 0; width: 44px; height: 44px; margin: -22px; border: 2px solid #fff; border-radius: 50%; box-shadow: 0 0 0 1px #000, inset 0 0 0 1px #000; }
 .none { color: var(--muted); }

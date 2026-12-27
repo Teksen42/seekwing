@@ -61,6 +61,7 @@ function Flight({ name, answer, onAnswer }: Props) {
   const [playing, setPlaying] = useState(false)
   const [times, setTimes] = useState(5)
   const [chosen, setChosen] = useState<number | null>(null)
+  const [deleted, setDeleted] = useState('') // the newest picture that is no longer there
 
   const moments = recording?.flight.moments ?? []
   const start = recording?.flight.armed ?? moments[0]?.time ?? 0
@@ -129,7 +130,11 @@ function Flight({ name, answer, onAnswer }: Props) {
           <div><dt>Øst</dt><dd>{number(moment?.east ?? 0)} m</dd></div>
         </dl>
         <figure className="camera">
-          {frame ? <img src={`/api/runs/${name}/files/${frame.file}`} alt="Det, kameraet ser lige nu" /> : <div />}
+          {frame && frame.file !== deleted ? (
+            <img src={`/api/runs/${name}/files/${frame.file}`} alt="Det, kameraet ser lige nu" onError={() => setDeleted(frame.file)} />
+          ) : (
+            <div>{frame && 'Billedet er slettet'}</div>
+          )}
           {taken && persons.map((person, i) => {
             const place = inPicture(taken, person)
             return place && <span key={i} style={{ left: `${place[0] * 100}%`, top: `${place[1] * 100}%` }}>person</span>

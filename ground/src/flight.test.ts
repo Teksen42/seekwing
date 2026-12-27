@@ -2,7 +2,7 @@ import { expect, test } from 'vitest'
 import { addLines, corners, heading, inPicture, isPerson, lastBefore, parse, phase, speed, type Flight, type Run } from './flight'
 
 const RUN: Run = {
-  name: 'a', world: 'field', mission: 'search', seed: 1, density: 0, persons: 1, problem: 'none', altitude: 40, started: '', route: [],
+  name: 'a', world: 'field', mission: 'search', seed: 1, density: 0, persons: 1, problem: 'none', detector: 'rx', altitude: 40, started: '', route: [],
   flying: false, closed: true, passed: true,
 }
 const EMPTY: Flight = { moments: [], armed: null, landed: null, failed: null }
