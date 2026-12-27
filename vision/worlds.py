@@ -9,17 +9,18 @@ from markers import COLOURS
 
 # The camera of the search drone. geometry.Camera needs the same numbers.
 WIDTH, HEIGHT, FOV_DEG, PICTURES_PER_SECOND = 1280, 960, 50, 4
-CAMERA_BELOW = 0.05  # metres below the middle of the drone, so that no part of it is in the picture
-STANDS_AT = 0.24  # height of the middle of the drone when it stands on the ground
+# PX4 and Gazebo give the place of the drone's feet. Its body is 0.24 m above them, and the camera
+# hangs 0.05 m under the body, so that no part of the drone is in the picture.
+CAMERA_ABOVE_FEET = 0.19
 
 # PX4's x500 with our own camera, which looks straight down with the top of the picture
 # towards the nose. PX4's own camera is too wide: see decision 8.
 DRONE = f"""
     <model name="search_drone">
-      <pose>0 0 {STANDS_AT} 0 0 0</pose>
+      <pose>0 0 0 0 0 0</pose>
       <include merge="true"><uri>model://x500</uri></include>
       <link name="camera_link">
-        <pose>0 0 {-CAMERA_BELOW} 0 1.5707963 0</pose>
+        <pose>0 0 {CAMERA_ABOVE_FEET} 0 1.5707963 0</pose>
         <inertial>
           <mass>0.05</mass>
           <inertia><ixx>4e-5</ixx><iyy>4e-5</iyy><izz>4e-5</izz></inertia>

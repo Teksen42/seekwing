@@ -31,6 +31,11 @@ def true_track(log):
     return Track(data["timestamp"] / 1e6, data["x"], data["y"], -data["z"])
 
 
+def lost_seconds(log):
+    """PX4 leaves holes in its log when the disk cannot keep up."""
+    return sum(gap.duration for gap in log.dropouts) / 1000
+
+
 def time_in_air(log):
     """When the drone left the ground and when it was down again. None if it never was."""
     data = log.get_dataset("vehicle_land_detected").data
@@ -48,14 +53,14 @@ def air_time(time, landed):
 class Poses:
     """The pose of the camera at any moment of the flight."""
 
-    def __init__(self, track, attitude_time, attitude, below):
-        self.track, self.attitude_time, self.attitude, self.below = track, attitude_time, attitude, below
+    def __init__(self, track, attitude_time, attitude, above):
+        self.track, self.attitude_time, self.attitude, self.above = track, attitude_time, attitude, above
 
     def at(self, moment):
         track = self.track
         place = [float(np.interp(moment, track.time, values))
                  for values in (track.north, track.east, track.altitude)]
-        return camera_pose(place, attitude_at(moment, self.attitude_time, self.attitude), self.below)
+        return camera_pose(place, attitude_at(moment, self.attitude_time, self.attitude), self.above)
 
 
 def attitude_of(log, topic):
@@ -63,11 +68,11 @@ def attitude_of(log, topic):
     return data["timestamp"] / 1e6, np.stack([data[f"q[{i}]"] for i in range(4)], axis=1).astype(float)
 
 
-def true_poses(log, below):
-    return Poses(true_track(log), *attitude_of(log, "vehicle_attitude_groundtruth"), below)
+def true_poses(log, above):
+    return Poses(true_track(log), *attitude_of(log, "vehicle_attitude_groundtruth"), above)
 
 
-def own_poses(log, origin, stands_at, below):
+def own_poses(log, origin, above):
     """What the drone believes: its GPS and its other sensors put together by PX4.
 
     It knows its height over the place where it took off, and the ground here is flat.
@@ -77,5 +82,5 @@ def own_poses(log, origin, stands_at, below):
     north, east = to_metres(origin, data["lat"], data["lon"])
     up, _ = time_in_air(log)
     before = time < up
-    altitude = data["alt"] - np.median(data["alt"][before]) + stands_at
-    return Poses(Track(time, north, east, altitude), *attitude_of(log, "vehicle_attitude"), below)
+    altitude = data["alt"] - np.median(data["alt"][before])
+    return Poses(Track(time, north, east, altitude), *attitude_of(log, "vehicle_attitude"), above)

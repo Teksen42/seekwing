@@ -51,15 +51,15 @@ class AttitudeBetweenSamples(unittest.TestCase):
 
 
 class CameraPose(unittest.TestCase):
-    def test_the_camera_sits_below_the_middle_of_the_drone(self):
-        level = camera_pose((3, 4, 40), (1, 0, 0, 0), below=0.05)
-        np.testing.assert_allclose((level.north, level.east, level.altitude), (3, 4, 39.95))
+    def test_the_camera_sits_above_the_feet_of_the_drone(self):
+        level = camera_pose((3, 4, 40), (1, 0, 0, 0), above=0.19)
+        np.testing.assert_allclose((level.north, level.east, level.altitude), (3, 4, 40.19))
 
     def test_the_offset_turns_with_the_drone(self):
-        """Right side down by 90 degrees: what was below now points west."""
+        """Right side down by 90 degrees: what was above now points east."""
         q = (HALF, HALF, 0, 0)
-        turned = camera_pose((3, 4, 40), q, below=0.5)
-        np.testing.assert_allclose((turned.north, turned.east, turned.altitude), (3, 3.5, 40), atol=1e-9)
+        turned = camera_pose((3, 4, 40), q, above=0.5)
+        np.testing.assert_allclose((turned.north, turned.east, turned.altitude), (3, 4.5, 40), atol=1e-9)
 
 
 class ToMetres(unittest.TestCase):

@@ -27,9 +27,13 @@ if [ "$fri" -ge 40 ]; then ok "$fri GB fri plads"; else mangler "40 GB fri plads
 if [ -d "$HOME/drone/.git" ]; then ok "projektet ligger i ~/drone"; else mangler "projektet i ~/drone"; fi
 if [ -n "$(git -C "$HOME/drone" config user.email 2>/dev/null)" ]; then ok "navn og adresse i git"; else mangler "navn og adresse i git"; fi
 
-for v in git gh cmake g++ python3 glxinfo; do
+for v in git cmake g++ python3 glxinfo; do
   if har "$v"; then ok "$v"; else mangler "$v"; fi
 done
+# Projektet sendes til GitHub fra selve computeren, så kassen har ikke brug for gh.
+if [ -z "${CONTAINER_ID:-}" ]; then
+  if har gh; then ok gh; else mangler gh; fi
+fi
 
 if har gz && gz sim --versions 2>/dev/null | grep -q '^8\.'; then
   ok "Gazebo Harmonic ($(gz sim --versions 2>/dev/null | head -1))"

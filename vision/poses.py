@@ -35,9 +35,9 @@ def attitude_at(moment, time, q):
     return mixed / np.linalg.norm(mixed)
 
 
-def camera_pose(place, q, below=0.0):
-    """Pose of a camera that sits this many metres below the middle of the drone."""
+def camera_pose(place, q, above=0.0):
+    """Pose of a camera that sits this many metres above the place that is given for the drone."""
     north, east, altitude = place
     tilt = Pose(north, east, altitude, *angles(q))
-    offset = tilt.rotation() @ [0, 0, below]  # north, east, down
+    offset = tilt.rotation() @ [0, 0, -above]  # north, east, down
     return Pose(north + offset[0], east + offset[1], altitude - offset[2], tilt.roll, tilt.pitch, tilt.yaw)

@@ -84,3 +84,23 @@ Ved 600 træer hjalp det ikke. Ved forkert hældning fandt A og C færre end fø
 **Så kom den næste:** `cmake` kunne ikke installeres i kassen, og bagefter heller ikke `libdirectfb`. `--nvidia` låner alle computerens filer med "nvidia" i navnet, også `NVIDIA-CUDA.cmake` og `libdirectfb_nvidia.so`, som pakkerne selv vil skrive. `scripts/installer-miljoe` fjerner nu lånet af de filer, før den installerer.
 
 **Lært:** Den samme kasse virkede på en computer hos GitHub. Der var intet NVIDIA-kort, og hvilken `runc` den havde, skrev vi ikke op. En prøve på en anden computer fanger ikke det, der er særligt ved den her.
+
+## 2026-12-27: Gazebo kørte, men ingen kunne finde den
+
+**Prøvet:** `scripts/foerste-billede` i kassen. Gazebo startede, men PX4 skrev "Waiting for Gazebo world" til den gav op, og `gz topic -l` viste ingenting.
+
+**Hvorfor:** Gazebos programmer finder hinanden ved at råbe på netværket (multicast), og det kom ikke igennem. Computeren har firewallen `ufw` slået til, og den er nok årsagen. Det er ikke prøvet, for så skulle den slås fra.
+
+**Ændret:** `GZ_IP=127.0.0.1` for alle Gazebos programmer, så snakken bliver inde på computeren. Det skal sættes hos alle: kun hos den, der spurgte, hjalp det ikke.
+
+## 2026-12-27: Den første tur sluttede, før dronen lettede
+
+**Prøvet:** `scripts/run --mission square --seed 1`.
+
+**Skete:** `fly` meldte, at motorerne var stoppet, et øjeblik efter at de var startet.
+
+**Hvorfor:** PX4 sender motorernes tilstand en gang i sekundet. Lige efter start stod der stadig "slukket" i den sidste besked, og `fly` læste det som "landet".
+
+**Ændret:** `fly` venter først på, at dronen er i luften, og derefter på, at motorerne er slukket.
+
+**Lært:** En tilstand, man får tilsendt, er altid lidt gammel. Vent på noget, der ikke kan have været sandt før.

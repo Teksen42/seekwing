@@ -133,8 +133,15 @@ int main(int argc, char** argv)
         log.event("mission item", std::to_string(progress.current) + " of "
                                       + std::to_string(progress.total));
     });
+    // PX4 only looks now and then whether it has a mission, so right after the upload it can
+    // still say no. The motors wait until it has said yes.
+    auto started = mission.start_mission();
+    for (int tries = 1; started != Mission::Result::Success && tries < 20; ++tries) {
+        std::this_thread::sleep_for(500ms);
+        started = mission.start_mission();
+    }
+    require(log, "mission chosen", started);
     require(log, "armed", action.arm());
-    require(log, "mission started", mission.start_mission());
 
     // The status of the motors comes once a second, so just after "armed" it is still old.
     // Being in the air cannot be old: it has not been true before.
