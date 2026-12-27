@@ -20,7 +20,8 @@ class Fly(unittest.TestCase):
     """run.py is replaced by a stand-in that only leaves the folder of a flight, or nothing."""
 
     def fly(self, flights):
-        """flights is the result of each try. None is a try that stopped before it made a folder."""
+        """flights is the result of each try. None is a try that stopped before it made a folder, and
+        "stopped" is one that made a folder and no result."""
         numbers, flights = Queue(), iter(enumerate(flights, 1))
         numbers.put(0)
         with tempfile.TemporaryDirectory() as runs:
@@ -28,7 +29,8 @@ class Fly(unittest.TestCase):
                 folder = Path(runs) / f"2026-01-01_00000{name}-field-search-7"
                 folder.mkdir()
                 (folder / "config.json").write_text('{"times_real_time": 3}')
-                (folder / "result.json").write_text(json.dumps(result))
+                if result != "stopped":
+                    (folder / "result.json").write_text(json.dumps(result))
 
             def run(*_, **__):
                 name, result = next(flights)
@@ -49,6 +51,11 @@ class Fly(unittest.TestCase):
         got = self.fly([disturbed, good])
         self.assertEqual((got["tries"], got["passed"], got["config"]["times_real_time"]), (2, True, 3))
         self.assertEqual(self.fly([disturbed] * 5)["tries"], 3)
+
+    def test_a_flight_without_a_result_is_flown_again_and_says_why_if_it_never_gets_one(self):
+        self.assertEqual(self.fly(["stopped", {"passed": True, "disturbed": False}])["tries"], 2)
+        got = self.fly(["stopped"] * 3)
+        self.assertEqual((got["tries"], got["passed"], got["landed"], got["wrong"]), (3, False, False, ["no result: unknown word"]))
 
     def test_a_flight_that_is_only_bad_is_not_flown_again(self):
         self.assertEqual(self.fly([{"passed": False, "disturbed": False}] * 2)["tries"], 1)

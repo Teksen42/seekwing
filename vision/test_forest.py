@@ -7,6 +7,12 @@ from forest import LINE, SEARCH, forest, plant
 from worlds import world
 
 
+def trunks(root):
+    """The east and north of every tree in a world. A tree is its trunk and its branches."""
+    parts = root.findall("world/model[@name='trees']/link/visual")
+    return np.array([[float(x) for x in part.findtext("pose").split()[:2]] for part in parts if part.get("name").startswith("Bark")])
+
+
 class Plant(unittest.TestCase):
     TREES = plant(np.random.default_rng(1), 300, (-48, 48), (-30, 30), keep_free=[(2, 3, 1), (-20, 10, 6)])
 
@@ -34,7 +40,7 @@ class Forest(unittest.TestCase):
     def test_the_density_is_trees_per_hectare(self):
         """96 x 60 m is 0.576 hectares, so 300 per hectare is 173 trees."""
         root = ElementTree.fromstring(world("forest", forest(7, 300)[0]))
-        self.assertEqual(len(root.findall("world/model[@name='trees']/link")), 173)
+        self.assertEqual(len(trunks(root)), 173)
 
     def test_only_the_trees_change_with_the_density(self):
         """So that the same person can be found at one density and not at the next."""
@@ -57,8 +63,7 @@ class Forest(unittest.TestCase):
         for seed in range(20):
             models, truth = forest(seed, 600)
             person = truth["persons"][0]
-            trees = ElementTree.fromstring(world("forest", models)).findall("world/model[@name='trees']/link/pose")
-            places = np.array([[float(x) for x in pose.text.split()[:2]] for pose in trees])
+            places = trunks(ElementTree.fromstring(world("forest", models)))
             self.assertGreaterEqual(np.hypot(places[:, 1] - person["north"], places[:, 0] - person["east"]).min(), 2)
 
     def test_nobody_there(self):
@@ -84,8 +89,7 @@ class ForestToSearch(unittest.TestCase):
     def test_it_reaches_everything_the_camera_sees(self):
         """240 x 240 m is 5.76 hectares, so 100 per hectare is 576 trees."""
         root = ElementTree.fromstring(world("forest", forest(7, 100, SEARCH)[0]))
-        places = np.array([[float(x) for x in pose.text.split()[:2]]
-                           for pose in root.findall("world/model[@name='trees']/link/pose")])
+        places = trunks(root)
         self.assertEqual(len(places), 576)
         self.assertTrue((places.min(axis=0) > -20).all() and (places.min(axis=0) < -15).all())
         self.assertTrue((places.max(axis=0) < 220).all() and (places.max(axis=0) > 215).all())

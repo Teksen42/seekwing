@@ -202,3 +202,13 @@ Det var ikke nok. Med to ture kæmpede finderen stadig med simulatoren om kerner
 **Ændret:** Alt er rettet, og de 20 ture er fløjet igen med samme fart og samme regler. `scripts/evaluate` skriver nu fart, indstillinger og antal forsøg ved hver tur, og den kan ikke længere tage en gammel tur for en ny. Seed 0-19 er altså målt to gange. Kun fejl i målingen er rettet efter det, vi så første gang, og grænsen er valgt på andre marker.
 
 **Lært:** Et godt tal er ikke det samme som en rigtig måling.
+
+## 2026-12-27: Den store skov ville ikke starte
+
+**Prøvet:** En søgetur over 240 × 240 m skov med 300 træer pr. hektar, altså 1.728 træer. Den lille skov til det flyttede kamera havde virket i timevis.
+
+**Skete:** To ting. PX4 lavede sin egen verden med samme navn og åbnede et vindue, og dronen fandtes ikke i vores. Da `run.py` ventede på vores verden, gik tiden i simulatoren i stå: efter et minut var der ikke regnet ét skridt.
+
+**Hvorfor:** Hvert træ var et fysisk led for sig i den samme model, og Gazebos fysik bliver langsommere og langsommere, jo flere led en model har. Vi tog tid på det: 200 træer tog 5,9 sekunder og 800 træer 59 sekunder. Med alle træer som udseende på ét led tog 800 træer 6,0 og alle 1.728 10,4 sekunder. PX4 leder kun efter en verden i et øjeblik, når den starter. Finder den ingen, starter den sin egen.
+
+**Lært:** Træerne står stille og bliver ikke ramt, så de behøver ikke være fysiske ting, kun noget at se på. Nu er de ét led, `run.py` venter, til verdenen svarer, og PX4 får besked på aldrig at åbne et vindue. En tur over skoven bruger 3,6 GB, og kassen har 6 GB, så der kan kun flyves én ad gangen.

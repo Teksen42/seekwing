@@ -43,7 +43,8 @@ def fly(seed, world, words, numbers):
                 raise RuntimeError(f"Seed {seed} was never flown: {done.stderr[-500:]}")
             folder, = new
             path = folder / "result.json"
-            result = json.loads(path.read_text()) if path.exists() else {"passed": False, "landed": False}
+            result = json.loads(path.read_text()) if path.exists() else {
+                "passed": False, "landed": False, "disturbed": True, "wrong": [f"no result: {done.stderr[-500:]}"]}
             if not result.get("disturbed"):
                 break
         print(f"seed {seed}: {'ok' if result['passed'] else 'NOT PASSED ' + str(result.get('wrong'))}, finds {result.get('finds')}", flush=True)

@@ -76,7 +76,8 @@ def draw_tree(tree, number):
     parts = ""
     for part, picture, light in (("Branch", BRANCHES[tree.kind], tree.light), ("Bark", "bark_diffuse.png", 1)):
         parts += f"""
-        <visual name="{part}">
+        <visual name="{part}_{number}">
+          <pose>{tree.east:.3f} {tree.north:.3f} 0 0 0 {tree.turn:.3f}</pose>
           <geometry><mesh>
             <uri>{folder}/meshes/{tree.kind}_tree.dae</uri><submesh><name>{part}</name></submesh><scale>{scale}</scale>
           </mesh></geometry>
@@ -88,10 +89,7 @@ def draw_tree(tree, number):
             </metal></pbr>
           </material>
         </visual>"""
-    return f"""
-      <link name="tree_{number}">
-        <pose>{tree.east:.3f} {tree.north:.3f} 0 0 0 {tree.turn:.3f}</pose>{parts}
-      </link>"""
+    return parts
 
 
 def forest(seed, density, site=LINE, persons=1, glow=False):
@@ -114,11 +112,14 @@ def forest(seed, density, site=LINE, persons=1, glow=False):
             right_answers.append({"kind": make.__name__, "north": round(where[0], 2), "east": round(where[1], 2)})
     planted = plant(for_trees, round(density * hectares), north, east,
                     [(0, 0, site.clearing)] + [(*place, 2) for place in places])  # so that no root goes through a person
+    # All the trees are one link, because Gazebo needs minutes to start with a link for each of 1,728 trees.
     trees = "".join(draw_tree(tree, i) for i, tree in enumerate(planted))
     models = (ground_tiles("forest floor", seed, *site.ground) + model("things", things) + model("person", bodies)
               + (f"""
     <model name="trees">
-      <static>true</static>{trees}
+      <static>true</static>
+      <link name="link">{trees}
+      </link>
     </model>""" if trees else ""))
     return models, {"persons": found, "things": right_answers}
 

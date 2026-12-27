@@ -102,6 +102,15 @@ def gazebo_environment():
     return environment | {"GZ_IP": "127.0.0.1", "GZ_PARTITION": f"run-{os.getpid()}"}
 
 
+def wait_for_world(name, environment, patience=120):
+    """A large forest takes some seconds to load. If PX4 finds no world by then, it starts one of its own."""
+    give_up = time.monotonic() + patience
+    while f"/world/{name}/clock" not in subprocess.run(["gz", "topic", "-l"], env=environment, capture_output=True, text=True).stdout.split():
+        if time.monotonic() > give_up:
+            sys.exit(f"Gazebo did not start the world {name} in {patience} seconds")
+        time.sleep(0.2)
+
+
 def fly_and_vanish(pilot, folder, patience):
     """Stops our own program in the middle of the flight, as if the radio went dead. PX4 must land by itself."""
     give_up = time.monotonic() + patience
@@ -151,7 +160,7 @@ def fly(folder, config, window, number):
     px4 = [str(PX4 / "bin/px4"), "-i", str(number), "-d", str(px4_folder / "etc")]
     # 4014 is PX4's setup for the x500 with a camera. The drone is already in the world.
     px4_environment = environment | {"PX4_SYS_AUTOSTART": "4014", "PX4_GZ_MODEL_NAME": "search_drone",
-                                     "PX4_GZ_WORLD": world_name,
+                                     "PX4_GZ_WORLD": world_name, "HEADLESS": "1",
                                      "PX4_PARAM_SDLOG_PROFILE": "0",  # nothing but our own list
                                      # A real GPS is 110 ms late, and PX4 allows for it. The simulated
                                      # one is not, and then the drone believed it was 0.4 m ahead.
@@ -175,6 +184,7 @@ def fly(folder, config, window, number):
         looking = None
         if config["mission"] == "search":
             looking = everything.enter_context(running(finder, folder / "finder.txt"))
+        wait_for_world(world_name, environment)
         everything.enter_context(running(px4, folder / "px4.txt", cwd=px4_folder, env=px4_environment))
         try:
             if config["problem"] == "lost connection":
