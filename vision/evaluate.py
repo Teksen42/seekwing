@@ -1,7 +1,7 @@
 """Flies the same search over many seeds and counts what was found.
 
 scripts/evaluate --world field --seeds 0-19 --at-once 2
-scripts/evaluate --world forest --density 300 --seeds 2000-2029 --at-once 2 --problem wind
+scripts/evaluate --world forest --density 300 --seeds 2000-2029 --problem wind
 python3 vision/evaluate.py --read docs/resultater/mark.jsonl     (only counts, one row for each file)
 """
 

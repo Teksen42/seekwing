@@ -46,7 +46,7 @@ Simulatorens billeder mærkes automatisk, fordi vi ved, hvor personen ligger. Tj
 
 En liggende person er 58 × 17 pixel i vores billede. RF-DETR Nano skalerer billedet ned til 384 × 384 og ville gøre personen til omkring 17 × 7 pixel. Derfor skal billedet deles i mindre felter først.
 
-Computeren har ikke et NVIDIA-kort. Installér PyTorch i CPU-udgaven, ellers hentes flere GB, som ikke kan bruges.
+Den stationære har et RTX 3070 med 8 GB, så modellen trænes dér. På en computer uden NVIDIA-kort skal PyTorch installeres i CPU-udgaven, ellers hentes flere GB, som ikke kan bruges.
 
 ## Gratis grafikkort
 
@@ -67,13 +67,32 @@ Adressen er `https://fuel.gazebosim.org/1.0/OpenRobotics/models/<navn>`. Refleks
 
 PX4's egne modeller er BSD-3 [14].
 
+## Det, projektet bruger i dag
+
+Set igennem 2026-12-27 i filerne, i de installerede pakker (`importlib.metadata` og `package.json`) og hos forfatterne.
+
+| Hvad | Hvor | Licens | Ligger det i projektet? |
+|---|---|---|---|
+| Egetræ og fyrretræ fra Gazebo Fuel | skoven, og dermed alle billeder og videoer af den | CC0 (set 2026-12-25) | kun som billeder fra simulatoren |
+| Dronen x500 fra PX4-gazebo-models | alle ture | BSD-3 | nej, den følger med PX4 |
+| Personer, buske, sten, stammer, bænke og jorden | alle verdener | vores egne, lavet i `vision/things.py` og `vision/ground.py` | ja |
+| 20 sæt billeder fra Linz | fase 9, del 1 | CC BY. Kræver kredit | ét udsnit i `docs/billeder/rigtig-skov.png` |
+| SARD | fase 9, del 2 | CC BY 4.0. Kræver kredit | nej |
+| RF-DETR Nano med vægte fra COCO | fase 9, del 2 | Apache-2.0 | nej |
+| PX4, MAVSDK, pyulog, NumPy | | BSD-3 | nej |
+| Gazebo, OpenCV, PyTorch, TypeScript | | Apache-2.0 (PyTorch har flere) | nej |
+| Pillow, React, Vite, Vitest | | MIT eller MIT-CMU | nej |
+| Skrifttypen Geist | jordstationen | OFL-1.1 | nej, den hentes med npm |
+
+Rescue Randy og de andre figurer fra Fuel blev hentet for at blive prøvet, men bruges ikke. Vores egne personer er lavet af enkle former.
+
 ## Før projektet kan blive offentligt
 
-- Lav en liste over hver model, tekstur og hvert datasæt med licens og link, og kredit til Rescue Randy, NOMAD og Linz.
+- Sæt kredit til Linz og SARD i `README.md`.
 - Læg ikke andres billeder i projektet uden at tjekke, at licensen tillader det.
 - Tjek, at ingen kode er kopieret fra JKU-ICG/AOS.
 - Vægte trænet på ForestPersons eller med Ultralytics må ikke være i historikken.
-- NOMAD viser genkendelige personer. Brug helst egne billeder i video og README.
+- SARD viser rigtige mennesker. Brug kun egne billeder i video og README.
 
 ## Kilder
 
