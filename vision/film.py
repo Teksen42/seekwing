@@ -2,7 +2,8 @@
 
     python3 vision/film.py --out film.mp4 ~/drone-data/runs/2026-12-27_055209-field-search-5
 
-Nothing in it is made for the film. It shows the pictures and the finds that the flight left behind.
+Nothing in it is made for the film. It shows the pictures and the finds that the flight left behind,
+and marks where the person is, which the drone never knew.
 """
 
 import argparse
@@ -16,7 +17,7 @@ from PIL import Image, ImageDraw
 from figures import INK, LINES, MUTED, PAPER, font
 from finder import Poses
 from geometry import Camera, place_to_pixel
-from measure import judge_finds, read_lines
+from measure import FOUND_WITHIN, judge_finds, read_lines
 from worlds import FIELD, FOV_DEG
 
 SIZE = WIDTH, HEIGHT = 1280, 720
@@ -48,12 +49,18 @@ def danish(number, digits=1):
     return f"{number:.{digits}f}".replace(".", ",")
 
 
+def ring(pen, x, y, radius, colour):
+    pen.ellipse((x - radius, y - radius, x + radius, y + radius), None, colour, 3)
+
+
 class Film:
     def __init__(self, folder, every):
         self.folder, self.every = folder, every
         self.config = json.loads((folder / "config.json").read_text())
         self.persons = json.loads((folder / "truth.json").read_text())["persons"]
         self.finds = read_lines(folder / "finds.jsonl")
+        self.right = [any(np.hypot(find["north"] - person["north"], find["east"] - person["east"]) <= FOUND_WITHIN
+                          for person in self.persons) for find in self.finds]
         self.poses = Poses()
         for line in read_lines(folder / "flight.jsonl"):
             if "q" in line:
@@ -79,23 +86,31 @@ class Film:
         sheet.paste(photo.resize((VIEW.width, VIEW.height), Image.BILINEAR), (0, 0))
         pen = ImageDraw.Draw(sheet)
         if pose.altitude > 5:
+            for person in self.persons:
+                if at := self.in_view(pose, person):
+                    ring(pen, *at, 48, PAPER)
+                    pen.text((at[0], at[1] + 54), "person", PAPER, font(17), anchor="ma", stroke_width=2, stroke_fill=INK)
             for k in found:
-                u, v = (float(x) for x in place_to_pixel(VIEW, pose, self.finds[k]["north"], self.finds[k]["east"]))
-                if 0 <= u < VIEW.width and 0 <= v < VIEW.height:
-                    pen.ellipse((u - 34, v - 34, u + 34, v + 34), None, PAPER, 3)
+                if at := self.in_view(pose, self.finds[k]):
+                    ring(pen, *at, 34, ORANGE)
                     if k == zoom:
-                        self.close_up(sheet, pen, photo, u, v)
+                        self.close_up(sheet, pen, photo, *at, "Person" if self.right[k] else "Falsk alarm")
         pen.rectangle((VIEW.width, 0, WIDTH, HEIGHT), PAPER)
         self.side(pen, frame, pose, found)
         return sheet
 
-    def close_up(self, sheet, pen, photo, u, v):
+    def in_view(self, pose, place):
+        u, v = (float(x) for x in place_to_pixel(VIEW, pose, place["north"], place["east"]))
+        return (u, v) if 0 <= u < VIEW.width and 0 <= v < VIEW.height else None
+
+    def close_up(self, sheet, pen, photo, u, v, what):
         scale, half = photo.width / VIEW.width, 40
         middle = u * scale, v * scale
         cut = photo.crop([round(m + side * half) for side in (-1, 1) for m in middle]).resize((300, 300), Image.LANCZOS)
         x = 20 if u > VIEW.width / 2 else VIEW.width - 320  # not on top of the find
         sheet.paste(cut, (x, 20))
         pen.rectangle((x, 20, x + 300, 320), None, PAPER, 3)
+        pen.text((x + 14, 308), what, PAPER, font(21), anchor="ls", stroke_width=2, stroke_fill=INK)
 
     def side(self, pen, frame, pose, found):
         world, problem, simulated = self.title()
@@ -109,6 +124,9 @@ class Film:
         flown = self.place[self.time <= frame["time"]][::5]
         if len(flown) > 1:
             pen.line([on_map(north, east) for north, east, _ in flown], BLUE, 2)
+        for person in self.persons:
+            x, y = on_map(person["north"], person["east"])
+            ring(pen, x, y, 16, INK)
         for k in found:
             x, y = on_map(self.finds[k]["north"], self.finds[k]["east"])
             pen.ellipse((x - 11, y - 11, x + 11, y + 11), ORANGE, PAPER, 2)
@@ -118,6 +136,7 @@ class Film:
         for row, k in enumerate(found[-ROWS:]):
             pen.text((LEFT, LIST + 26 * row),
                      f"Fund {k + 1}:  {self.finds[k]['north']:.0f} m nord, {self.finds[k]['east']:.0f} m øst", INK, font(17))
+        pen.text((LEFT, HEIGHT - 62), "Ring på kortet: her er personen", MUTED, font(15))
         pen.text((LEFT, HEIGHT - 40), f"Afspillet {round(self.every * RATE / 4)} gange hurtigere", MUTED, font(15))
 
     def answer(self, last):
@@ -131,10 +150,7 @@ class Film:
         y = LIST + 26 * ROWS + 8
         pen.rectangle((VIEW.width, y, WIDTH, HEIGHT), PAPER)
         pen.text((LEFT, y), "Facit", INK, font(19))
-        for i, (person, metres) in enumerate(zip(self.persons, result["metres_wrong"])):
-            east, north = on_map(person["north"], person["east"])
-            pen.line((east - 9, north, east + 9, north), INK, 2)
-            pen.line((east, north - 9, east, north + 9), INK, 2)
+        for i, metres in enumerate(result["metres_wrong"]):
             text = "Personen blev ikke fundet" if metres is None else f"Person fundet, {danish(metres)} m forkert"
             pen.text((LEFT, y + 30 + 24 * i), text, INK, font(17))
         pen.text((LEFT, y + 30 + 24 * len(self.persons)), f"Falske alarmer: {result['false_alarms']}", INK, font(17))
