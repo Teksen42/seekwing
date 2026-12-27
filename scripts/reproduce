@@ -12,7 +12,7 @@ flights=(aaben-mark skov vind svagt-lys to-personer tre-personer lavt-batteri mi
 cd "$project"
 
 search() {  # <name of the row> <words for evaluate>
-  bash scripts/evaluate --faster 4 --out "$raw/ture/$1.jsonl" "${@:2}" >&2
+  bash scripts/evaluate --faster 3 --out "$raw/ture/$1.jsonl" "${@:2}" >&2
 }
 forests() {  # <name> <seeds>
   bash scripts/med-laas bash scripts/compare --densities 0,100,200,300,400,600 --seeds "$2" --out "$raw/$1.jsonl" >&2
