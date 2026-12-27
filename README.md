@@ -1,4 +1,4 @@
-# Ravn (working name)
+# Seekwing (working name)
 
 The goal is a simulated drone that searches a forest for a missing person with an ordinary colour
 camera, reports the position and lands again.
