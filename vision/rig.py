@@ -40,11 +40,12 @@ RIG = f"""
     </model>"""
 
 
-def take_pictures(world_file, poses, at_a_time=40, seed=0):
+def take_pictures(world_file, poses, at_a_time=40, seed=0, moved={}):
     """Gives one picture (height x width x 3) for each pose. The world must hold RIG for a drone.
 
     Gazebo stops after every at_a_time pictures until they are used, because a thousand of them
-    would fill the memory. seed is for the noise in the camera.
+    would fill the memory. seed is for the noise in the camera. moved has a list of poses for each
+    other model that moves too.
     """
     pictures, arrived = {}, threading.Condition()  # by the step they were taken in
     start = np.inf  # the step of the first pose
@@ -70,12 +71,13 @@ def take_pictures(world_file, poses, at_a_time=40, seed=0):
     def before_step(info, components):
         nonlocal now
         now = round(info.sim_time.total_seconds() / STEP)
-        pose = poses[int(np.clip(now - start, 0, len(poses) - 1))]
-        # Gazebo: x east, y north, z up, and turns the other way than a compass.
-        rig = Model(World(world_entity(components)).model_by_name(components, "rig"))
-        rig.set_world_pose_cmd(components, Pose3d(
-            pose.east, pose.north, pose.altitude,
-            np.radians(pose.roll), -np.radians(pose.pitch), np.radians(90 - pose.yaw)))
+        all_models = World(world_entity(components))
+        for name, places in {"rig": poses, **moved}.items():
+            pose = places[int(np.clip(now - start, 0, len(places) - 1))]
+            # Gazebo: x east, y north, z up, and turns the other way than a compass.
+            Model(all_models.model_by_name(components, name)).set_world_pose_cmd(components, Pose3d(
+                pose.east, pose.north, pose.altitude,
+                np.radians(pose.roll), -np.radians(pose.pitch), np.radians(90 - pose.yaw)))
 
     fixture.on_pre_update(before_step)
     fixture.finalize()
