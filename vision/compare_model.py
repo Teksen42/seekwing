@@ -1,11 +1,12 @@
 """Methods A, B and C with a trained detector instead of RX, in the same forests.
 
-    ~/drone-build/venv-model/bin/python vision/compare_model.py --model ~/drone-data/model/trained/checkpoint_best_total.pth \\
-        --like docs/resultater/skov-maaling.jsonl --densities 300,400 --out ~/drone-data/model/maaling.jsonl
+    ~/drone-build/venv-model/bin/python vision/compare_model.py --models ordinary ~/drone-data/model/trained-real/checkpoint_best_total.pth \\
+        --like docs/resultater/skov-maaling.jsonl --densities 300,400 --out ~/drone-data/model/maaling
 
-"--model ordinary" is the model as it comes, before any training of ours.
+"ordinary" is the model as it comes, before any training of ours. A trained one has the name of its folder.
 --like is the output of compare_simulator.py. Every line with these densities is done again with the
-same pictures and the same rules. Only the finds are new. table.py turns the lines into results.
+same pictures and the same rules. Only the finds are new. There is one file for each model in the folder
+--out, and table.py turns the lines into results.
 """
 
 import argparse
@@ -74,6 +75,11 @@ class Detector:
                 for picture, found in zip(pictures, self.persons(pictures))]
 
 
+def name_of(model):
+    """ "ordinary", or the folder where the training ended."""
+    return Path(model).parent.name or model
+
+
 def photograph(job):
     seed, density = job
     return list(pictures_of(forest(seed, density)[0], along_the_line(seed, 1.0), seed))
@@ -90,24 +96,25 @@ def finds_of(detector, pictures, poses, person):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--model", required=True)
+    parser.add_argument("--models", nargs="+", required=True)
     parser.add_argument("--like", type=Path, required=True)
     parser.add_argument("--densities", required=True)
     parser.add_argument("--out", type=Path, required=True)
     arguments = parser.parse_args()
     densities = list(map(int, arguments.densities.split(",")))
     lines = [line for line in map(json.loads, arguments.like.read_text().splitlines()) if line["density"] in densities]
-    detector = Detector(arguments.model)
-    with open(arguments.out, "w") as out:
-        for line in lines:
-            seed, density = line["seed"], line["density"]
-            pictures, = for_each_seed(photograph, [(seed, density)], 1)
-            truth = forest(seed, density)[1]
-            person = truth["persons"][0]
+    detectors = {name_of(model): Detector(model) for model in arguments.models}
+    arguments.out.mkdir(parents=True)
+    for line in lines:
+        seed, density = line["seed"], line["density"]
+        pictures, = for_each_seed(photograph, [(seed, density)], 1)
+        truth = forest(seed, density)[1]
+        person = truth["persons"][0]
+        for name, detector in detectors.items():
             finds = finds_of(detector, pictures, along_the_line(seed, 1.0), (person["north"], person["east"]))
             finds = {method: [(*find, what_is_there(truth["things"], *find[2:])) for find in some] for method, some in finds.items()}
-            out.write(json.dumps(line | {"finds": finds}) + "\n")
-            out.flush()
+            with open(arguments.out / f"{name}.jsonl", "a") as out:
+                out.write(json.dumps(line | {"finds": finds}) + "\n")
 
 
 if __name__ == "__main__":

@@ -2,7 +2,7 @@ import unittest
 
 import numpy as np
 
-from compare_model import SMALL, TILE, confidence_map, corners
+from compare_model import SMALL, TILE, confidence_map, corners, name_of
 
 
 class Corners(unittest.TestCase):
@@ -27,6 +27,12 @@ class ConfidenceMap(unittest.TestCase):
         self.assertEqual(got[210 // SMALL, 130 // SMALL], np.float32(0.8))
         self.assertEqual(got[0, 0], 0)
         self.assertEqual((got > 0).sum(), 30 * 10)
+
+
+class NameOf(unittest.TestCase):
+    def test_a_trained_model_has_the_name_of_its_folder(self):
+        self.assertEqual(name_of("ordinary"), "ordinary")
+        self.assertEqual(name_of("/data/trained-real/checkpoint_best_total.pth"), "trained-real")
 
 
 if __name__ == "__main__":
