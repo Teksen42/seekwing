@@ -111,7 +111,9 @@ def forest(seed, density, site=LINE, persons=1, glow=False):
             things += make(for_things, *where, f"{make.__name__}_{i}")
             right_answers.append({"kind": make.__name__, "north": round(where[0], 2), "east": round(where[1], 2)})
     planted = plant(for_trees, round(density * hectares), north, east,
-                    [(0, 0, site.clearing)] + [(*place, 2) for place in places])  # so that no root goes through a person
+                    # 1 m, though a root may then touch a person. With 2 m there is a clearing around everyone,
+                    # and 68 % of a person can be seen among 300 trees per hectare instead of 58 %.
+                    [(0, 0, site.clearing)] + [(*place, 1) for place in places])
     # All the trees are one link, because Gazebo needs minutes to start with a link for each of 1,728 trees.
     trees = "".join(draw_tree(tree, i) for i, tree in enumerate(planted))
     models = (ground_tiles("forest floor", seed, *site.ground) + model("things", things) + model("person", bodies)

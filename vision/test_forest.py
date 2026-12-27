@@ -58,13 +58,16 @@ class Forest(unittest.TestCase):
             self.assertAlmostEqual(stone["east"], east, places=1)
         self.assertEqual({thing["kind"] for thing in truth["things"]}, {"stone", "log", "bush"})
 
-    def test_no_trunk_or_root_goes_through_the_person(self):
-        """The person reaches 0.9 m from its middle, and the roots of an oak about as far from the trunk."""
-        for seed in range(20):
+    def test_no_trunk_on_top_of_the_person_and_no_clearing_around_it_either(self):
+        nearest = []
+        for seed in range(40):
             models, truth = forest(seed, 600)
             person = truth["persons"][0]
             places = trunks(ElementTree.fromstring(world("forest", models)))
-            self.assertGreaterEqual(np.hypot(places[:, 1] - person["north"], places[:, 0] - person["east"]).min(), 2)
+            nearest.append(np.hypot(places[:, 1] - person["north"], places[:, 0] - person["east"]).min())
+        self.assertGreaterEqual(min(nearest), 1)
+        # A circle of 2 m is 12.6 m2. At 600 trees per hectare there is a trunk in half of them.
+        self.assertGreater(sum(metres < 2 for metres in nearest), 10)
 
     def test_nobody_there(self):
         self.assertEqual(forest(7, 100, persons=0)[1]["persons"], [])
