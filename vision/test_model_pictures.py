@@ -26,7 +26,7 @@ class TileWith(unittest.TestCase):
 
 class AsCoco(unittest.TestCase):
     def test_one_picture_with_a_person_and_one_without(self):
-        got = as_coco([("a.jpg", (10, 5, 40, 20)), ("b.jpg", None)])
+        got = as_coco([("a.jpg", [(10, 5, 40, 20)]), ("b.jpg", [])])
         self.assertEqual([picture["file_name"] for picture in got["images"]], ["a.jpg", "b.jpg"])
         (person,) = got["annotations"]
         self.assertEqual((person["image_id"], person["bbox"], person["area"]), (got["images"][0]["id"], [10, 5, 40, 20], 800))

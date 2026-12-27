@@ -33,15 +33,15 @@ def box_around(mask):
     return left, top, int(columns[-1]) - left + 1, int(rows[-1]) - top + 1
 
 
-def tile_with(rng, box):
+def tile_with(rng, box, size=(WIDTH, HEIGHT)):
     """The left and top of a random part of the picture that holds all of the box."""
     return tuple(int(rng.integers(max(start + length - TILE, 0), min(start, whole - TILE) + 1))
-                 for start, length, whole in ((box[0], box[2], WIDTH), (box[1], box[3], HEIGHT)))
+                 for start, length, whole in ((box[0], box[2], size[0]), (box[1], box[3], size[1])))
 
 
 def as_coco(pictures):
-    """https://cocodataset.org/#format-data"""
-    people = [(number, box) for number, (_, box) in enumerate(pictures, 1) if box]
+    """Each picture is its name and the boxes in it. https://cocodataset.org/#format-data"""
+    people = [(number, box) for number, (_, boxes) in enumerate(pictures, 1) for box in boxes]
     return {
         "categories": [{"id": 1, "name": "person"}],
         "images": [{"id": number, "file_name": name, "width": TILE, "height": TILE} for number, (name, _) in enumerate(pictures, 1)],
@@ -51,7 +51,7 @@ def as_coco(pictures):
 
 
 def one_seed(seed, folder):
-    """Saves the pictures of one forest. Returns the name and the box of each."""
+    """Saves the pictures of one forest. Returns the name of each and the boxes in it, which is one or none."""
     rng = np.random.default_rng([seed, 9])
     density = int(rng.choice(DENSITIES))
     poses = along_the_line(seed, STEP)
@@ -67,7 +67,7 @@ def one_seed(seed, folder):
         left, top = tile_with(rng, box or (*rng.integers((WIDTH, HEIGHT)), 0, 0))
         name = f"{seed}-{density}-{i}.jpg"
         Image.fromarray(picture[top:top + TILE, left:left + TILE]).save(folder / name, quality=95, subsampling=0)
-        saved.append((name, box and (box[0] - left, box[1] - top, *box[2:])))
+        saved.append((name, [(box[0] - left, box[1] - top, *box[2:])] if box else []))
     return saved
 
 
@@ -84,7 +84,7 @@ def main():
         folder.mkdir(parents=True)
         pictures = [picture for some in for_each_seed(partial(one_seed, folder=folder), seeds, arguments.processes) for picture in some]
         (folder / "_annotations.coco.json").write_text(json.dumps(as_coco(pictures)))
-        print(f"{name}: {len(pictures)} pictures, {sum(box is not None for _, box in pictures)} with a person")
+        print(f"{name}: {len(pictures)} pictures, {sum(bool(boxes) for _, boxes in pictures)} with a person")
 
 
 if __name__ == "__main__":

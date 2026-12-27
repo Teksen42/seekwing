@@ -16,8 +16,8 @@ Slået op 2026-12-25. Tjek igen, før noget hentes.
 |---|---|---|---|---|
 | AOS, farvekamera [1] | 20 sæt med 10 farvebilleder og 1 samlet, taget 1 m fra hinanden over skov | CC BY (README: 4.0, Zenodo: 3.0 AT) | ja, 361 MB | ja, fase 9 |
 | AOS, samlede billeder [2] | farve og varme fra 18 flyvninger, med mærkede personer | CC BY 4.0 | ja, 5,0 GB | måske |
-| NOMAD [3] | 42.825 billeder, 100 personer, 10–90 m afstand, 10 trin for hvor synlig personen er | CC BY 4.0 | ja, Google Drev. Størrelsen er ikke oplyst, og billederne er 5472 × 3078 | ja, en del af det |
-| SARD [4] | 1.981 billeder fra drone | CC BY 4.0 | kræver betalt adgang hos IEEE, 4,4 GB | nej |
+| NOMAD [3] | 42.825 billeder, 100 personer, 10–90 m afstand, 10 trin for hvor synlig personen er | CC BY 4.0 | på Google Drev, men 2026-12-27 svarede alle filer, at kvoten var brugt op. Hele sættet er 297 GB, og billederne er 5472 × 3078 | nej, SARD i stedet |
+| SARD [4] | 1.981 billeder fra drone, 6.532 mærkede personer, 1920 × 1080 | CC BY 4.0 | ja, forfatterne har lagt det på Zenodo: https://zenodo.org/records/24034563, 4,8 GB (set 2026-12-27) | ja, fase 9, del 2 |
 | HERIDAL | omkring 1.650 store billeder fra Kroatien, set oppefra | uklar. En kopi hos Roboflow siger CC BY 4.0, men er lagt op af en anden | den officielle side svarede ikke | nej |
 | WiSARD [5] | 55.942 billeder, farve og varme, 20–120 m | ikke oplyst i artiklen | ja, via Google Sites | nej |
 | VisDrone [6] | 10.209 billeder, mest byer | ingen licensfil | ja | nej |

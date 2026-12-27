@@ -44,23 +44,33 @@ def confidence_map(shape, boxes, confidences):
 
 
 class Detector:
-    def __init__(self, path):
+    def __init__(self, path=None):
+        """path is a model from train_model.py. Without it, the one that has only seen ordinary photographs."""
         import torch
         from rfdetr import RFDETRNano
 
-        self.model = RFDETRNano.from_checkpoint(str(path)).inference(compile=False, dtype=torch.float16)
+        model = RFDETRNano.from_checkpoint(str(path)) if path else RFDETRNano(resolution=TILE)
+        self.model = model.inference(compile=False, dtype=torch.float16)
 
-    def look(self, pictures):
-        """A confidence map in half size for each full-size picture."""
+    def persons(self, pictures):
+        """For each picture the corners of every box with a person, and how sure the model is of each.
+
+        The tiles lie over each other, so the same person may come more than once.
+        """
         places = [(i, top, left) for i, picture in enumerate(pictures) for top, left in corners(*picture.shape[:2])]
         tiles = [np.ascontiguousarray(pictures[i][top:top + TILE, left:left + TILE]) for i, top, left in places]
         answers = self.model.predict(tiles, threshold=LEAST, batch=AT_ONCE, include_source_image=False)
-        boxes = [([], []) for _ in pictures]
+        found = [([], []) for _ in pictures]
         for (i, top, left), answer in zip(places, answers):
-            person = answer.class_id == 0  # the only class it was trained on. The model has one more, for "nothing".
-            boxes[i][0].extend(answer.xyxy[person] + (left, top, left, top))
-            boxes[i][1].extend(answer.confidence[person])
-        return [confidence_map((picture.shape[0] // SMALL, picture.shape[1] // SMALL), *found) for picture, found in zip(pictures, boxes)]
+            person = answer.data["class_name"] == "person"
+            found[i][0].extend(answer.xyxy[person] + (left, top, left, top))
+            found[i][1].extend(answer.confidence[person])
+        return found
+
+    def look(self, pictures):
+        """A confidence map in half size for each full-size picture."""
+        return [confidence_map((picture.shape[0] // SMALL, picture.shape[1] // SMALL), *found)
+                for picture, found in zip(pictures, self.persons(pictures))]
 
 
 def photograph(job):
