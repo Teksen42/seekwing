@@ -52,8 +52,9 @@ def pictures_of(models, poses, seed):
 
 def glowing(picture):
     """The pixels that show a person who glows."""
-    red, green, blue = np.moveaxis(picture, 2, 0)
-    return (red > 128) & (blue > 128) & (green < 128)
+    red, green, blue = np.moveaxis(picture.astype(np.int16), 2, 0)
+    # The camera has noise of 3 (grain.py), so a grey pixel never comes this far from grey.
+    return (red > 128) & (blue > 128) & (green < 128) & (np.minimum(red, blue) - green > 32)
 
 
 def person_in(seed, density, poses):

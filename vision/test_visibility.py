@@ -17,6 +17,11 @@ class Shares(unittest.TestCase):
         picture = np.array([[(255, 0, 255), (250, 60, 240), (255, 255, 255), (190, 30, 35), (60, 80, 40)]], dtype=np.uint8)
         self.assertEqual(int(glowing(picture).sum()), 2)
 
+    def test_a_grey_pixel_with_noise_does_not_glow(self):
+        """From seed 509 with 400 trees, far from the person. The other lies half behind a sunlit leaf."""
+        picture = np.array([[(132, 126, 129), (172, 126, 170)]], dtype=np.uint8)
+        self.assertEqual(glowing(picture).tolist(), [[False, True]])
+
 
 def sometimes(seed, folder):
     """Fails the first time it is asked about seed 2. Each try is a new process, so it remembers with a file."""
