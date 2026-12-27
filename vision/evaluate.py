@@ -19,6 +19,7 @@ from run import RUNS
 from scoring import wilson
 
 TRIES = 3  # only for a flight that was disturbed because the computer was busy
+NO_FINDS = {"persons": 1, "found": 0, "metres_wrong": [None], "false_alarms": 0, "jackets": ["?"], "found_after_s": [None]}
 
 
 def seeds_in(text):
@@ -55,8 +56,7 @@ def fly(seed, world, words, numbers):
 
 def summary(results):
     """The numbers for the documents. A flight that failed counts as a person who was not found."""
-    finds = [result.get("finds", {"persons": 1, "found": 0, "metres_wrong": [None], "false_alarms": 0, "jackets": ["?"], "found_after_s": [None]})
-             for result in results]
+    finds = [result.get("finds", NO_FINDS) for result in results]
     persons, found = sum(f["persons"] for f in finds), sum(f["found"] for f in finds)
     metres = [m for f in finds for m in f["metres_wrong"] if m is not None]
     seconds = [s for f in finds for s in f["found_after_s"] if s is not None]
@@ -74,18 +74,43 @@ def summary(results):
     }
 
 
+def counted(flights):
+    """The flights that count, in the order of their seeds, and the seeds that have none. A disturbed flight
+    says nothing about the search, and the seed may have been flown again later in the same file."""
+    good = {flight["seed"]: flight for flight in flights if not flight.get("disturbed")}
+    return [good[seed] for seed in sorted(good)], sorted({flight["seed"] for flight in flights} - set(good))
+
+
+def forest_by_forest(rows):
+    """rows is the flights by name. For each seed in more than one of them: the jacket, and found/persons in each."""
+    by_seed = [{flight["seed"]: flight.get("finds", NO_FINDS) for flight in flights} for flights in rows.values()]
+    shared = [seed for seed in sorted(set().union(*by_seed)) if sum(seed in row for row in by_seed) > 1]
+    return [(seed, next(row[seed]["jackets"][0] for row in by_seed if seed in row),
+             [f"{row[seed]['found']}/{row[seed]['persons']}" if seed in row else "" for row in by_seed]) for seed in shared]
+
+
 def table(files):
     """One row for each file of flights. The words are Danish, because the documents are."""
     def number(value, digits):
         return "-" if value is None else f"{value:.{digits}f}".replace(".", ",")
     print("| Ture | Antal | Landet | Fundet (95 % usikkerhed) | Fejl, median | Fejl, største | Falske alarmer pr. tur | Tid til fund, median |")
     print("|---|---|---|---|---|---|---|---|")
+    rows, missing = {}, {}
     for path in files:
-        flights = [json.loads(line) for line in path.read_text().splitlines()]
+        flights, missing[path.stem] = counted([json.loads(line) for line in path.read_text().splitlines()])
+        rows[path.stem] = flights
         got = summary(flights)
         print(f"| {path.stem} | {got['flights']} | {got['landed']} | {got['found'].replace(' of ', ' af ')} | {number(got['median_metres_wrong'], 2)} m "
               f"| {number(got['largest_metres_wrong'], 2)} m | {number(got['false_alarms'] / got['flights'], 2)} "
               f"| {number(got['median_seconds_to_find'], 0)} s |")
+    for name, seeds in missing.items():
+        if seeds:
+            print(f"\n{name}: seed {', '.join(map(str, seeds))} blev forstyrret og er ikke talt med.")
+    forests = {name: flights for name, flights in rows.items() if flights and flights[0]["config"]["world"] == "forest"}
+    if len(forests) > 1:
+        print("\nSkov for skov: fundet/personer\n\n| Seed | Jakke | " + " | ".join(forests) + " |\n|" + "---|" * (len(forests) + 2))
+        for seed, jacket, cells in forest_by_forest(forests):
+            print(f"| {seed} | {jacket} | " + " | ".join(cells) + " |")
 
 
 def main():

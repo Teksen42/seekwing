@@ -7,13 +7,31 @@ from types import SimpleNamespace
 from unittest import mock
 
 import evaluate
-from evaluate import fly, seeds_in, summary
+from evaluate import counted, fly, forest_by_forest, seeds_in, summary
 
 
 class SeedsIn(unittest.TestCase):
     def test_single_seeds_and_rows_of_them(self):
         self.assertEqual(seeds_in("2,7,10-12"), [2, 7, 10, 11, 12])
         self.assertEqual(seeds_in("0-3"), [0, 1, 2, 3])
+
+
+def flight(seed, metres, disturbed=False, jackets=("red",)):
+    return {"seed": seed, "disturbed": disturbed, "finds": {
+        "persons": len(metres), "found": sum(m is not None for m in metres), "metres_wrong": list(metres), "jackets": list(jackets)}}
+
+
+class Counted(unittest.TestCase):
+    def test_a_disturbed_flight_gives_way_to_the_one_that_was_flown_later_and_is_never_counted(self):
+        first, again, never = flight(1, [None], disturbed=True), flight(1, [0.3]), flight(2, [None], disturbed=True)
+        self.assertEqual(counted([first, never, flight(3, [0.1]), again]), ([again, flight(3, [0.1])], [2]))
+
+
+class ForestByForest(unittest.TestCase):
+    def test_only_forests_that_were_flown_more_than_once_are_shown(self):
+        rows = forest_by_forest({"plain": [flight(1, [0.3]), flight(2, [None]), flight(9, [0.1])],
+                                 "two": [flight(1, [0.3, None], jackets=("red", "grey"))], "wind": [flight(2, [0.42])]})
+        self.assertEqual(rows, [(1, "red", ["1/1", "1/2", ""]), (2, "red", ["0/1", "", "1/1"])])
 
 
 class Fly(unittest.TestCase):
