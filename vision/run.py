@@ -10,6 +10,7 @@ import argparse
 import contextlib
 import json
 import os
+import shutil
 import signal
 import subprocess
 import sys
@@ -40,6 +41,7 @@ WORLDS = {
     "field": lambda config: field(config["seed"]),
     "forest": lambda config: forest(config["seed"], config["density"], SEARCH, config["persons"]),
 }
+ROOM = 20e9  # bytes. A flight over the forest takes 2 GB, and a full disk stops every program on the computer.
 FASTER = 5  # times real time, when nobody is watching and the computer has nothing else to do
 
 DIM = 0.25  # of the light on a clear day
@@ -237,6 +239,8 @@ def main():
 
     if subprocess.run(["pgrep", "-f", rf"^\S*/px4 -i {arguments.number} "], capture_output=True).returncode == 0:
         sys.exit(f"Drone number {arguments.number} is already flying. Stop it, or choose another --number.")
+    if shutil.disk_usage(RUNS).free < ROOM:
+        sys.exit(f"Less than {ROOM / 1e9:.0f} GB free on the disk. Old flights are in {RUNS}")
     # So that everything is stopped when this program is told to stop.
     for stop in (signal.SIGTERM, signal.SIGHUP):  # HUP comes when its terminal is closed
         signal.signal(stop, lambda *_: sys.exit("Stopped"))
