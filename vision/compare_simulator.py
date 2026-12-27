@@ -1,6 +1,7 @@
 """Methods A, B and C over forests in the simulator. The same rules as compare.py has for drawn forests.
 
     scripts/compare --densities 0,100,200,300,400,600 --seeds 1000-1099 --out ~/drone-data/final.jsonl
+    scripts/compare --densities 300 --seeds 7-7 --show docs/billeder/skoven.png
 
 The camera is moved along a line of 48 m, 40 m up, and takes a picture for every metre. The person
 lies in the middle field of 20 x 37 m, where each place is in about 28 pictures. Each line in the
@@ -11,11 +12,13 @@ import argparse
 import json
 from pathlib import Path
 
-from compare import CAMERA, ERRORS, try_methods  # before NumPy, because it sets the number of threads
+from compare import ALTITUDE, CAMERA, ERRORS, FIELD, try_methods  # before NumPy, because it sets the number of threads
 
 import numpy as np
 from PIL import Image
 
+from figures import beside_each_other, on_the_field
+from finding import look, search
 from forest import forest
 from visibility import along_the_line, person_in, pictures_of, shares
 from worlds import WIDTH
@@ -43,17 +46,40 @@ def one_seed(seed, densities, errors, step, lined_up):
                    "finds": finds}
 
 
+def show(path, seed, density):
+    """A typical picture of the person, all the pictures laid together, and the same place without trees."""
+    poses = along_the_line(seed, 1.0)
+    models, truth = forest(seed, density)
+    person = truth["persons"][0]
+    seen = {i: share for i, share in enumerate(shares(person_in(seed, 0, poses), person_in(seed, density, poses)))
+            if share is not None}
+    typical = sorted(seen, key=seen.get)[len(seen) // 2]
+    pictures = [in_half_size(picture) for picture in pictures_of(models, poses, seed)]
+    bare = in_half_size(next(iter(pictures_of(forest(seed, 0)[0], [poses[typical]], seed))))
+    _, combined = search(CAMERA, pictures, look(CAMERA, pictures, ALTITUDE), poses, FIELD)
+    beside_each_other(path, (person["north"], person["east"]), (
+        (f"Ét billede. Personen er {100 * seen[typical]:.0f} % synlig", on_the_field(pictures[typical], poses[typical])),
+        (f"{len(seen)} billeder af stedet lagt sammen", combined),
+        ("Samme sted uden træer", on_the_field(bare, poses[typical]))))
+    print(f"seed {seed}, {density} trees per hectare, {person['jacket']} jacket, visible in the {len(seen)} pictures: "
+          f"{min(seen.values()):.0%} to {max(seen.values()):.0%}, typical {seen[typical]:.0%}")
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--densities", required=True, help="trees per hectare, such as 0,100,200")
     parser.add_argument("--seeds", required=True, help="first and last, such as 0-199")
-    parser.add_argument("--out", required=True, type=Path)
+    parser.add_argument("--out", type=Path)
+    parser.add_argument("--show", metavar="PICTURE", help="only draw the first forest and stop")
     parser.add_argument("--errors", default="none", help="names from ERRORS in compare.py with commas")
     parser.add_argument("--step", type=float, default=1.0, help="metres between pictures")
     parser.add_argument("--line-up", action="store_true",
                         help="also try with the pictures moved into place after each other")
     arguments = parser.parse_args()
     first, last = map(int, arguments.seeds.split("-"))
+    if arguments.show:
+        show(arguments.show, first, int(arguments.densities.split(",")[0]))
+        return
     arguments.out.parent.mkdir(parents=True, exist_ok=True)
     with open(arguments.out, "w") as out:
         for seed in range(first, last + 1):

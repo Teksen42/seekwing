@@ -103,6 +103,34 @@ def visible(path, lines):
     save_half(picture, path)
 
 
+def on_the_field(picture, pose):
+    """The part of a picture that shows compare.FIELD, seen straight from above."""
+    u, v = place_to_pixel(CAMERA, pose, *FIELD.places())
+    return picture[np.clip(v, 0, CAMERA.height - 1).astype(int), np.clip(u, 0, CAMERA.width - 1).astype(int)]
+
+
+def beside_each_other(path, place, panels):
+    """11 x 9 m around a place, cut out of each picture of compare.FIELD, with a ring around the place."""
+    north, east = place
+    row = int(np.clip((north - FIELD.north[0] - 4.5) / FIELD.cell, 0, FIELD.shape[0] - 150))
+    column = int(np.clip((east - FIELD.east[0] - 5.5) / FIELD.cell, 0, FIELD.shape[1] - 183))
+    centre = ((east - FIELD.east[0]) / FIELD.cell - column, (north - FIELD.north[0]) / FIELD.cell - row)
+    scale, gap, head = 2, 20, 44
+    wide, tall = 183 * scale, 150 * scale
+    sheet = Image.new("RGB", (3 * wide + 2 * gap, tall + head), PAPER)
+    pen = ImageDraw.Draw(sheet)
+    for i, (text, picture) in enumerate(panels):
+        cut = np.clip(picture[row:row + 150, column:column + 183], 0, 255).astype(np.uint8)
+        # Rows go north, and north is up on the page.
+        shown = Image.fromarray(cut[::-1]).resize((wide, tall), Image.LANCZOS)
+        x = i * (wide + gap)
+        sheet.paste(shown, (x, head))
+        u, v = x + centre[0] * scale, head + tall - centre[1] * scale
+        pen.ellipse((u - 36, v - 36, u + 36, v + 36), None, PAPER, 2)
+        pen.text((x, 10), text, INK, font(19))
+    sheet.save(path)
+
+
 def idea(path, seed, density):
     """One picture, all the pictures laid together, and the same place without trees."""
     forest = make_forest(seed, density)
@@ -118,33 +146,10 @@ def idea(path, seed, density):
     typical = sorted(seen, key=seen.get)[len(seen) // 2]
     bare = draw(make_forest(seed, 0), CAMERA, poses[typical], np.random.default_rng(0)).picture
 
-    def on_ground(picture):
-        u, v = place_to_pixel(CAMERA, poses[typical], *FIELD.places())
-        return picture[np.clip(v, 0, CAMERA.height - 1).astype(int),
-                       np.clip(u, 0, CAMERA.width - 1).astype(int)]
-
-    # Cut out 11 x 9 m around the person, in the same place in all three.
-    north, east = forest.person_place
-    row = int(np.clip((north - FIELD.north[0] - 4.5) / FIELD.cell, 0, FIELD.shape[0] - 150))
-    column = int(np.clip((east - FIELD.east[0] - 5.5) / FIELD.cell, 0, FIELD.shape[1] - 183))
-    centre = ((east - FIELD.east[0]) / FIELD.cell - column, (north - FIELD.north[0]) / FIELD.cell - row)
-    panels = ((f"Ét billede. Personen er {100 * seen[typical]:.0f} % synlig", on_ground(shots[typical].picture)),
-              (f"{len(seen)} billeder af stedet lagt sammen", combined),
-              ("Samme sted uden træer", on_ground(bare)))
-    scale, gap, head = 2, 20, 44
-    wide, tall = 183 * scale, 150 * scale
-    sheet = Image.new("RGB", (3 * wide + 2 * gap, tall + head), PAPER)
-    pen = ImageDraw.Draw(sheet)
-    for i, (text, picture) in enumerate(panels):
-        cut = np.clip(picture[row:row + 150, column:column + 183], 0, 255).astype(np.uint8)
-        # Rows go north, and north is up on the page.
-        shown = Image.fromarray(cut[::-1]).resize((wide, tall), Image.LANCZOS)
-        x = i * (wide + gap)
-        sheet.paste(shown, (x, head))
-        u, v = x + centre[0] * scale, head + tall - centre[1] * scale
-        pen.ellipse((u - 36, v - 36, u + 36, v + 36), None, PAPER, 2)
-        pen.text((x, 10), text, INK, font(19))
-    sheet.save(path)
+    beside_each_other(path, forest.person_place, (
+        (f"Ét billede. Personen er {100 * seen[typical]:.0f} % synlig", on_the_field(shots[typical].picture, poses[typical])),
+        (f"{len(seen)} billeder af stedet lagt sammen", combined),
+        ("Samme sted uden træer", on_the_field(bare, poses[typical]))))
     print(f"seed {seed}, {density} trees per hectare, {forest.clothes} jacket, "
           f"visible in the {len(seen)} pictures: {min(seen.values()):.0%} to {max(seen.values()):.0%}, "
           f"typical {seen[typical]:.0%}")
