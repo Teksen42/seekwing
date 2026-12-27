@@ -15,11 +15,27 @@ from pathlib import Path
 import numpy as np
 
 from simple_forest import EAST, FERNS, LOGS, NORTH, PERSON_EAST, PERSON_NORTH, STONES
-from things import bush, log, person, scatter, stone
-from worlds import draw_textures, ground_tiles, model, world
+from things import bush, is_free, log, person, scatter, stone
+from worlds import FIELD, draw_textures, ground_tiles, model, world
 
-AREA = NORTH, EAST  # metres, 96 x 60: all that the camera sees from a line of 48 m
-PERSON_AREA = PERSON_NORTH, PERSON_EAST  # where every place is in about 28 pictures
+
+@dataclass(frozen=True)
+class Site:
+    """Where a forest stands, and where people can lie in it. Metres north and east."""
+    north: tuple
+    east: tuple
+    person_north: tuple
+    person_east: tuple
+    ground: tuple  # the same both ways
+    clearing: float = 0  # metres around (0, 0) without trunks, for a drone to take off from
+
+
+# 96 x 60 m is all that the camera sees from a line of 48 m. Where the person can lie, every place
+# is in about 28 pictures.
+LINE = Site(NORTH, EAST, PERSON_NORTH, PERSON_EAST, ground=(-60, 60))
+# The same field as in worlds.py. The forest goes on for 20 m around it, because the camera sees that far.
+AROUND = (-20, FIELD + 20)
+SEARCH = Site(AROUND, AROUND, (5, FIELD - 5), (5, FIELD - 5), ground=AROUND, clearing=6)
 
 MODELS = Path.home() / "drone-data/fuel"
 # The size of each model as it comes, in metres: how wide the crown is, and how tall it is.
@@ -39,14 +55,13 @@ class Tree:
 
 
 def plant(rng, number, north, east, keep_free):
-    """Trees at random, 1.5 m apart, and no trunk within a metre of the person."""
+    """Trees at random, 1.5 m apart. keep_free is the places without a trunk, as in things.is_free."""
     trees = []
-    places = np.full((number + 1, 2), np.inf)
-    places[number] = keep_free
+    places = np.full((number, 2), np.inf)
     while len(trees) < number:
         place = rng.uniform(*north), rng.uniform(*east)
         away = np.hypot(places[:, 0] - place[0], places[:, 1] - place[1])
-        if away[:number].min(initial=np.inf) < 1.5 or away[number] < 1:
+        if away.min(initial=np.inf) < 1.5 or not is_free(place, keep_free):
             continue
         kind, radius = ("pine", rng.uniform(1.4, 2.4)) if rng.random() < 0.5 else ("oak", rng.uniform(2.5, 4.5))
         places[len(trees)] = place
@@ -79,23 +94,32 @@ def draw_tree(tree, number):
       </link>"""
 
 
-def forest(seed, density, glow=False):
-    """What stands in the forest, and where the person is. density is trees per hectare."""
+def forest(seed, density, site=LINE, persons=1, glow=False):
+    """What stands in the forest, and where the persons are. density is trees per hectare."""
     # A stream for each part, so that the ground and the person are the same at every density.
     for_person, for_things, for_trees = (np.random.default_rng([seed, i]) for i in range(3))
-    (north, east), hectares = AREA, np.ptp(AREA[0]) * np.ptp(AREA[1]) / 10_000
-    place = tuple(round(float(for_person.uniform(*side)), 2) for side in PERSON_AREA)
-    body, jacket = person(for_person, *place, glow=glow)
+    north, east, hectares = site.north, site.east, np.ptp(site.north) * np.ptp(site.east) / 10_000
+    bodies, found = "", []
+    while len(found) < persons:
+        place = tuple(round(float(for_person.uniform(*side)), 2) for side in (site.person_north, site.person_east))
+        if is_free(place, [(other["north"], other["east"], 10) for other in found]):
+            body, jacket = person(for_person, *place, glow=glow)
+            bodies += body.replace('"person_', f'"person{len(found)}_') if found else body
+            found.append({"north": place[0], "east": place[1], "jacket": jacket})
+    places = [(one["north"], one["east"]) for one in found]
     things = "".join(make(for_things, *where, f"{make.__name__}_{i}")
                      for make, per_hectare in ((stone, STONES), (log, LOGS), (bush, FERNS))
-                     for i, where in enumerate(scatter(for_things, round(per_hectare * hectares), north, east, place, 1.5)))
-    trees = "".join(draw_tree(tree, i) for i, tree in enumerate(plant(for_trees, round(density * hectares), north, east, place)))
-    models = (ground_tiles("forest floor", seed, -60, 60) + model("things", things) + model("person", body)
+                     for i, where in enumerate(scatter(for_things, round(per_hectare * hectares), north, east,
+                                                       [(*place, 1.5) for place in places])))
+    planted = plant(for_trees, round(density * hectares), north, east,
+                    [(0, 0, site.clearing)] + [(*place, 1) for place in places])
+    trees = "".join(draw_tree(tree, i) for i, tree in enumerate(planted))
+    models = (ground_tiles("forest floor", seed, *site.ground) + model("things", things) + model("person", bodies)
               + (f"""
     <model name="trees">
       <static>true</static>{trees}
     </model>""" if trees else ""))
-    return models, {"persons": [{"north": place[0], "east": place[1], "jacket": jacket}]}
+    return models, {"persons": found}
 
 
 def main():

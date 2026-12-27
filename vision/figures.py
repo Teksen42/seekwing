@@ -3,9 +3,11 @@
     python3 vision/figures.py idea --seed 31 --density 300 docs/billeder/ideen.png
     python3 vision/figures.py density tuning.jsonl final.jsonl out.png
     python3 vision/figures.py errors tuning.jsonl final.jsonl out.png
+    python3 vision/figures.py visible visible.jsonl out.png
 """
 
 import argparse
+import json
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
@@ -31,8 +33,8 @@ def font(size):
     return ImageFont.load_default(size)  # has no Danish letters
 
 
-def chart(path, title, below, x_title, positions, names, results):
-    """Share found, one line per method, with the 95 % interval. Drawn double size, then halved."""
+def shares_by(title, below, x_title, positions, names):
+    """An empty chart from 0 to 100 %. Everything is drawn double size, and save_half halves it."""
     width, height, left, right, top, bottom = 1640, 1040, 130, 60, 190, 150
     picture = Image.new("RGB", (width, height), PAPER)
     pen = ImageDraw.Draw(picture)
@@ -44,18 +46,27 @@ def chart(path, title, below, x_title, positions, names, results):
 
     pen.text((left - 90, 28), title, INK, font(36))
     pen.text((left - 90, 78), below, MUTED, font(24))
-    x = left - 90
-    for method in METHODS:
-        pen.line((x, 146, x + 44, 146), COLOURS[method], 6)
-        pen.text((x + 58, 130), NAMES[method], INK, font(26))
-        x += 110 + pen.textlength(NAMES[method], font(26))
     for share in (0, 0.2, 0.4, 0.6, 0.8, 1):
         pen.line((left, y_of(share), width - right, y_of(share)), LINES, 2)
         pen.text((left - 16, y_of(share)), f"{100 * share:.0f} %", MUTED, font(24), anchor="rm")
     for position, name in zip(positions, names):
         pen.text((x_of(position), height - bottom + 18), name, MUTED, font(24), anchor="ma")
     pen.text(((left + width - right) / 2, height - 70), x_title, MUTED, font(26), anchor="ma")
+    return picture, pen, x_of, y_of
 
+
+def save_half(picture, path):
+    picture.resize((picture.width // 2, picture.height // 2), Image.LANCZOS).save(path)
+
+
+def chart(path, title, below, x_title, positions, names, results):
+    """Share found, one line per method, with the 95 % interval."""
+    picture, pen, x_of, y_of = shares_by(title, below, x_title, positions, names)
+    x = 40
+    for method in METHODS:
+        pen.line((x, 146, x + 44, 146), COLOURS[method], 6)
+        pen.text((x + 58, 130), NAMES[method], INK, font(26))
+        x += 110 + pen.textlength(NAMES[method], font(26))
     for offset, method in zip((-9, 0, 9), METHODS):  # side by side, so the intervals can be seen
         points = []
         for position, result in zip(positions, results):
@@ -67,7 +78,29 @@ def chart(path, title, below, x_title, positions, names, results):
         pen.line(points, COLOURS[method], 5, joint="curve")
         for x, y in points:
             pen.ellipse((x - 10, y - 10, x + 10, y + 10), COLOURS[method], PAPER, 3)
-    picture.resize((width // 2, height // 2), Image.LANCZOS).save(path)
+    save_half(picture, path)
+
+
+def visible(path, lines):
+    """How much of the person the camera sees. A dot is one forest, and the line is the mean of them."""
+    forests = {}
+    for line in lines:
+        forests.setdefault(line["density"], []).append(line["mean"])
+    densities = sorted(forests)
+    picture, pen, x_of, y_of = shares_by(
+        "Så meget af personen kan kameraet se", "Hver prik er en skov: gennemsnit af alle billeder af personen. "
+        f"{len(forests[densities[0]])} skove ved hver tæthed. Simuleret.",
+        "Træer pr. hektar", densities, [str(density) for density in densities])
+    for density in densities:
+        for i, share in enumerate(forests[density]):
+            x, y = x_of(density) + (i % 5 - 2) * 9, y_of(share)  # a little apart, so that they can be counted
+            pen.ellipse((x - 7, y - 7, x + 7, y + 7), "#a9c9f1", PAPER, 2)
+    means = [(x_of(density), y_of(np.mean(forests[density]))) for density in densities]
+    pen.line(means, COLOURS["B"], 5, joint="curve")
+    for density, (x, y) in zip(densities, means):
+        pen.ellipse((x - 10, y - 10, x + 10, y + 10), COLOURS["B"], PAPER, 3)
+        pen.text((x + 34, y - 30), f"{100 * np.mean(forests[density]):.0f} %", INK, font(26), anchor="lm")
+    save_half(picture, path)
 
 
 def idea(path, seed, density):
@@ -187,13 +220,23 @@ def main():
         kind.add_argument("tuning")
         kind.add_argument("final")
         kind.add_argument("out")
+    one = kinds.add_parser("visible")
+    one.add_argument("lines")
+    one.add_argument("out")
     arguments = parser.parse_args()
     if arguments.kind == "idea":
         idea(arguments.out, arguments.seed, arguments.density)
         return
-    results = use(read(arguments.tuning), read(arguments.final))
+    if arguments.kind == "visible":
+        with open(arguments.lines) as file:
+            visible(arguments.out, [json.loads(line) for line in file])
+        return
+    final = read(arguments.final)
+    results = use(read(arguments.tuning), final)
     forests = len(next(iter(results.values()))["A"][0])
-    below = (f"{forests} tegnede skove pr. punkt. Stregerne op og ned er 95 %-intervaller. "
+    # Only the drawn forests know how much of the ground is seen.
+    drawn = "ground_visible" in next(iter(final.values()))[0]
+    below = (f"{forests} {'tegnede' if drawn else 'simulerede'} skove pr. punkt. Stregerne op og ned er 95 %-intervaller. "
              "Grænsen er sat på andre skove.")
     if arguments.kind == "density":
         keys = [key for key in results if key[1] == "none"]

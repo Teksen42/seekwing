@@ -11,10 +11,11 @@ import argparse
 import json
 from pathlib import Path
 
+from compare import CAMERA, ERRORS, try_methods  # before NumPy, because it sets the number of threads
+
 import numpy as np
 from PIL import Image
 
-from compare import CAMERA, ERRORS, try_methods
 from forest import forest
 from visibility import along_the_line, person_in, pictures_of, shares
 from worlds import WIDTH

@@ -120,6 +120,16 @@ class WhatIsWrong(unittest.TestCase):
         log.data["vehicle_land_detected"]["landed"][:] = 1
         self.assertEqual(self.wrong(log), ["it never took off"])
 
+    def test_a_flight_that_must_come_home_early(self):
+        """It turns back at the third corner, so nothing but the landing is as planned."""
+        early = measure_flight(FakeLog([*SQUARE[:3], (0, 0)]), SQUARE, 10) | {"slowest_pace": 5.0}
+        self.assertEqual(what_is_wrong(early, 5, 10, cut_short=True), [])
+        self.assertIn("place 3 of the route was never reached", what_is_wrong(early, 5, 10))
+        whole = measure_flight(FakeLog(SQUARE), SQUARE, 10) | {"slowest_pace": 5.0}
+        self.assertEqual(what_is_wrong(whole, 5, 10, cut_short=True), ["it flew the whole route, so nothing cut it short"])
+        away = measure_flight(FakeLog(SQUARE[:3]), SQUARE, 10) | {"slowest_pace": 5.0}
+        self.assertIn("it landed 56.6 m from the end of the route", what_is_wrong(away, 5, 10, cut_short=True))
+
     def markers(self, **changes):
         good = {"pictures": 50, "median_m": 0.01, "largest_m": 0.1}
         own = {"pictures": 50, "median_m": 0.5, "largest_m": 1.5}

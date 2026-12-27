@@ -32,6 +32,14 @@ class PoseBetweenLines(unittest.TestCase):
         pose = poses.at(1.5)
         np.testing.assert_allclose((pose.north, pose.east, pose.altitude), (12, 1, 40.5 + CAMERA_ABOVE_FEET))
 
+    def test_only_one_line_so_far(self):
+        """The first picture can come before the second line. Nothing may be divided by zero then."""
+        poses = Poses()
+        poses.add({"time": 1.0, "north": 10, "east": 0, "altitude": 40, "q": [1, 0, 0, 0]})
+        for moment in (0.5, 1.0):
+            pose = poses.at(moment)
+            np.testing.assert_allclose((pose.north, pose.east, pose.altitude), (10, 0, 40 + CAMERA_ABOVE_FEET))
+
 
 class WholeFlight(unittest.TestCase):
     def test_a_person_is_found_and_a_stone_is_not(self):
@@ -40,7 +48,7 @@ class WholeFlight(unittest.TestCase):
         u, v = np.meshgrid(np.arange(CAMERA.width) + 0.5, np.arange(CAMERA.height) + 0.5)
         with tempfile.TemporaryDirectory() as folder:
             folder = Path(folder)
-            (folder / "config.json").write_text('{"altitude_m": 40}')
+            (folder / "config.json").write_text('{"altitude_m": 40, "world": "field"}')
             (folder / "frames").mkdir()
             flight, frames = [], []
             for i in range(15):

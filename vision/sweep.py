@@ -1,6 +1,7 @@
-"""Tries the finder on whole fields without flying, to choose its method and threshold.
+"""Tries the finder on whole fields or forests without flying, to choose its method and threshold.
 
     python3 vision/sweep.py --seeds 100-119 --out ~/drone-data/sweep.jsonl      (in the box)
+    python3 vision/sweep.py --density 300 --seeds 200-219 --out ~/drone-data/sweep-300.jsonl
     python3 vision/sweep.py --read ~/drone-data/sweep.jsonl
 
 The movable camera goes along the search tracks of a flight. Every threshold is tried on the same
@@ -12,6 +13,7 @@ import json
 import tempfile
 from collections import defaultdict
 from concurrent.futures import ProcessPoolExecutor
+from functools import partial
 from itertools import batched
 from multiprocessing import get_context
 from pathlib import Path
@@ -19,7 +21,8 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-from finder import APART, CAMERA, GRID, LEAST, look_for_people
+from finder import APART, CAMERA, GRID, LEAST, SETTINGS, look_for_people
+from forest import SEARCH, forest
 from geometry import Pose
 from ground_map import GroundMap
 from scoring import FOUND_WITHIN
@@ -28,7 +31,7 @@ from worlds import FIELD, draw_textures, field, world
 
 ALTITUDE, SPACING = 40, 28
 SAFE = get_context("spawn")  # a copy of a program where Gazebo's threads already run can get stuck
-THRESHOLDS = (25, 50, 100, 200, 400)
+THRESHOLDS = (10, 15, 25, 35, 50, 70, 100, 140, 200, 280, 400)
 
 
 def along_the_tracks(rng, step):
@@ -39,22 +42,24 @@ def along_the_tracks(rng, step):
             for north in np.arange(start, end + np.sign(end - start) / 2, np.sign(end - start) * step)]
 
 
-def look_at(picture):
+def look_at(picture, whole_person):
     """The same as the finder does with a picture from a flight."""
-    return look_for_people(Image.fromarray(picture), ALTITUDE)
+    return look_for_people(Image.fromarray(picture), ALTITUDE, whole_person)
 
 
-def one_field(seed, step, jacket, pool):
+def one_field(seed, density, step, jacket, pool):
+    """density is None for the open field."""
     from rig import RIG, STEP, take_pictures  # needs Gazebo, and --read does not
 
-    models, truth = field(seed, jacket)
+    models, truth = field(seed, jacket) if density is None else forest(seed, density, SEARCH)
+    *_, whole_person = SETTINGS["field" if density is None else "forest"]
     draw_textures(seed)
     poses = along_the_tracks(np.random.default_rng([seed, 1]), step)
     ground, finds = GroundMap(GRID), defaultdict(list)
     with tempfile.TemporaryDirectory() as folder:
         path = Path(folder) / "field.sdf"
         path.write_text(world("field", models, 0, STEP, RIG))
-        looks = (odd for some in batched(take_pictures(path, poses), 40) for odd in pool.map(look_at, some))
+        looks = (odd for some in batched(take_pictures(path, poses), 40) for odd in pool.map(partial(look_at, whole_person=whole_person), some))
         for odd, pose in zip(looks, poses):
             ground.add(CAMERA, odd, pose)
             for method in "AB":
@@ -64,7 +69,7 @@ def one_field(seed, step, jacket, pool):
                     earlier += ground.new_finds(method, threshold, LEAST / step, APART, earlier)
     person = truth["persons"][0]
     for (method, threshold), places in finds.items():
-        yield {"seed": seed, "jacket": person["jacket"], "method": method, "threshold": threshold,
+        yield {"seed": seed, "density": density, "jacket": person["jacket"], "method": method, "threshold": threshold,
                "metres": [round(float(np.hypot(north - person["north"], east - person["east"])), 2)
                           for _, north, east in places]}
 
@@ -86,14 +91,15 @@ def main():
     parser.add_argument("--read", type=Path)
     parser.add_argument("--seeds", help="first and last, such as 100-119")
     parser.add_argument("--out", type=Path)
-    parser.add_argument("--jacket", help="the same for everyone")
+    parser.add_argument("--jacket", help="the same for everyone on the open field")
+    parser.add_argument("--density", type=int, help="trees per hectare. Without it, the open field")
     parser.add_argument("--step", type=float, default=4, help="metres between pictures")
     arguments = parser.parse_args()
     if not arguments.read:
         first, last = map(int, arguments.seeds.split("-"))
         with open(arguments.out, "w") as out, ProcessPoolExecutor(4, SAFE) as pool:
             for seed in range(first, last + 1):
-                for line in one_field(seed, arguments.step, arguments.jacket, pool):
+                for line in one_field(seed, arguments.density, arguments.step, arguments.jacket, pool):
                     out.write(json.dumps(line) + "\n")
                 out.flush()
     table(json.loads(line) for line in open(arguments.read or arguments.out))

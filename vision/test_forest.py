@@ -3,12 +3,12 @@ import xml.etree.ElementTree as ElementTree
 
 import numpy as np
 
-from forest import AREA, PERSON_AREA, forest, plant
+from forest import LINE, SEARCH, forest, plant
 from worlds import world
 
 
 class Plant(unittest.TestCase):
-    TREES = plant(np.random.default_rng(1), 300, (-48, 48), (-30, 30), keep_free=(2, 3))
+    TREES = plant(np.random.default_rng(1), 300, (-48, 48), (-30, 30), keep_free=[(2, 3, 1), (-20, 10, 6)])
 
     def test_trunks_stand_apart_and_not_on_the_person(self):
         places = np.array([(tree.north, tree.east) for tree in self.TREES])
@@ -16,6 +16,7 @@ class Plant(unittest.TestCase):
         between = np.hypot(*(places[:, None] - places[None]).transpose(2, 0, 1)) + 99 * np.eye(300)
         self.assertGreaterEqual(between.min(), 1.5)
         self.assertGreaterEqual(np.hypot(*(places - (2, 3)).T).min(), 1)
+        self.assertGreaterEqual(np.hypot(*(places - (-20, 10)).T).min(), 6)
 
     def test_half_are_pines_and_all_have_the_right_size(self):
         pines = [tree for tree in self.TREES if tree.kind == "pine"]
@@ -42,8 +43,8 @@ class Forest(unittest.TestCase):
     def test_the_person_lies_in_the_middle_field(self):
         for seed in range(30):
             person = forest(seed, 0)[1]["persons"][0]
-            self.assertTrue(PERSON_AREA[0][0] <= person["north"] <= PERSON_AREA[0][1])
-            self.assertTrue(PERSON_AREA[1][0] <= person["east"] <= PERSON_AREA[1][1])
+            self.assertTrue(LINE.person_north[0] <= person["north"] <= LINE.person_north[1])
+            self.assertTrue(LINE.person_east[0] <= person["east"] <= LINE.person_east[1])
 
     def test_the_glowing_person_is_the_only_difference(self):
         """The share that can be seen is counted on a copy where the person glows."""
@@ -51,6 +52,31 @@ class Forest(unittest.TestCase):
         changed = [line for line, other in zip(plain, glowing) if line != other]
         self.assertEqual(len(plain), len(glowing))
         self.assertTrue(changed and all("<material>" in line for line in changed))
+
+
+class ForestToSearch(unittest.TestCase):
+    """The forest that the drone flies over: 200 x 200 m, and 20 m more on each side."""
+
+    def test_it_reaches_everything_the_camera_sees(self):
+        """240 x 240 m is 5.76 hectares, so 100 per hectare is 576 trees."""
+        root = ElementTree.fromstring(world("forest", forest(7, 100, SEARCH)[0]))
+        places = np.array([[float(x) for x in pose.text.split()[:2]]
+                           for pose in root.findall("world/model[@name='trees']/link/pose")])
+        self.assertEqual(len(places), 576)
+        self.assertTrue((places.min(axis=0) > -20).all() and (places.min(axis=0) < -15).all())
+        self.assertTrue((places.max(axis=0) < 220).all() and (places.max(axis=0) > 215).all())
+        self.assertGreaterEqual(np.hypot(*places.T).min(), 6, "the drone takes off from a clearing")
+
+    def test_three_persons_who_lie_apart(self):
+        persons = forest(7, 0, SEARCH, persons=3)[1]["persons"]
+        places = np.array([(person["north"], person["east"]) for person in persons])
+        self.assertEqual(len(places), 3)
+        between = np.hypot(*(places[:, None] - places[None]).transpose(2, 0, 1)) + 999 * np.eye(3)
+        self.assertGreaterEqual(between.min(), 10)
+        self.assertTrue(((places >= 5) & (places <= 195)).all())
+
+    def test_the_first_person_is_the_same_when_there_are_more(self):
+        self.assertEqual(forest(7, 0, SEARCH, persons=3)[1]["persons"][0], forest(7, 0, SEARCH)[1]["persons"][0])
 
 
 if __name__ == "__main__":

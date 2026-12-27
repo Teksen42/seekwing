@@ -78,12 +78,16 @@ def person(rng, north, east, jacket=None, glow=False):
     return text, jacket
 
 
-def scatter(rng, number, north, east, keep_away, distance):
-    """Random places, none of them nearer than distance to the place that is kept free."""
+def is_free(place, keep_free):
+    """keep_free is a list of (north, east, metres): the places that nothing may be too close to."""
+    return all(np.hypot(place[0] - north, place[1] - east) >= metres for north, east, metres in keep_free)
+
+
+def scatter(rng, number, north, east, keep_free):
     places = []
     while len(places) < number:
         place = float(rng.uniform(*north)), float(rng.uniform(*east))
-        if np.hypot(place[0] - keep_away[0], place[1] - keep_away[1]) >= distance:
+        if is_free(place, keep_free):
             places.append(place)
     return places
 

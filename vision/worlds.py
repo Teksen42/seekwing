@@ -55,11 +55,13 @@ DRONE = f"""
     </model>"""
 
 
-def world(name, models="", times_real_time=1, step=0.004, eye=DRONE):
+def world(name, models="", times_real_time=1, step=0.004, eye=DRONE, light=1, wind=(0, 0)):
     """The parts that every world has. The middle is the place PX4 uses in its own worlds.
 
-    eye is what carries the camera: the drone, or the RIG in rig.py. step is in seconds.
+    eye is what carries the camera: the drone, or the RIG in rig.py. step is in seconds. light is
+    how much of a clear day there is, and wind is where the air moves to: metres per second north and east.
     """
+    sky, sun = (f"{part * light:.4g}" for part in (0.4, 0.9))
     return f"""<?xml version="1.0"?>
 <sdf version="1.9">
   <world name="{name}">
@@ -70,6 +72,7 @@ def world(name, models="", times_real_time=1, step=0.004, eye=DRONE):
     <gravity>0 0 -9.8</gravity>
     <magnetic_field>6e-06 2.3e-05 -4.2e-05</magnetic_field>
     <atmosphere type="adiabatic"/>
+    <wind><linear_velocity>{wind[1]:g} {wind[0]:g} 0</linear_velocity></wind>
     <spherical_coordinates>
       <surface_model>EARTH_WGS84</surface_model>
       <world_frame_orientation>ENU</world_frame_orientation>
@@ -78,14 +81,14 @@ def world(name, models="", times_real_time=1, step=0.004, eye=DRONE):
       <elevation>0</elevation>
     </spherical_coordinates>
     <scene>
-      <ambient>0.4 0.4 0.4 1</ambient>
+      <ambient>{sky} {sky} {sky} 1</ambient>
       <background>0.7 0.7 0.7 1</background>
       <shadows>true</shadows>
     </scene>
     <light name="sun" type="directional">
       <cast_shadows>true</cast_shadows>
       <direction>0.3 0.5 -0.8</direction>
-      <diffuse>0.9 0.9 0.9 1</diffuse>
+      <diffuse>{sun} {sun} {sun} 1</diffuse>
       <specular>0.2 0.2 0.2 1</specular>
     </light>
     <model name="ground">
@@ -153,7 +156,7 @@ def field(seed, jacket=None):
     body, jacket = person(rng, north, east, jacket)
     things = "".join(make(rng, *place, f"{make.__name__}_{i}")
                      for make, number in ON_THE_FIELD
-                     for i, place in enumerate(scatter(rng, number, (0, FIELD), (0, FIELD), (north, east), 3)))
+                     for i, place in enumerate(scatter(rng, number, (0, FIELD), (0, FIELD), [(north, east, 3)])))
     models = ground_tiles("grass", seed, -20, FIELD + 20) + model("things", things) + model("person", body)
     return models, {"persons": [{"north": north, "east": east, "jacket": jacket}]}
 

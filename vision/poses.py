@@ -26,6 +26,8 @@ def angles(q):
 
 def attitude_at(moment, time, q):
     """The attitude between two samples. They are so close that a straight line is good enough."""
+    if len(time) == 1:
+        return q[0]
     after = int(np.clip(np.searchsorted(time, moment), 1, len(time) - 1))
     first, second = q[after - 1], q[after]
     if first @ second < 0:  # q and -q are the same attitude, so take the short way

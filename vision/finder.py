@@ -7,9 +7,16 @@ answers in truth.json are never opened here.
 """
 
 import json
+import os
 import sys
 import time
+from collections import deque
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
+
+# NumPy starts a thread for every core in each process, and they get in the way of the simulator.
+# It has to be set before NumPy is loaded.
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 
 import numpy as np
 from PIL import Image
@@ -24,7 +31,10 @@ from worlds import CAMERA_ABOVE_FEET, FIELD, FOV_DEG, HEIGHT, WIDTH
 SMALLER = 2  # the pictures are halved, which is enough for a person and four times as fast
 CAMERA = Camera(WIDTH // SMALLER, HEIGHT // SMALLER, FOV_DEG)
 GRID = Grid(north=(0, FIELD), east=(0, FIELD), cell=0.1)
-METHOD, THRESHOLD = "B", 100.0  # chosen with sweep.py
+# The method, its threshold, and whether to ask for the length and colours of a person. That takes a
+# whole person, and among trees there is rarely one to see. Chosen with sweep.py.
+SETTINGS = {"field": ("B", 100.0, True), "forest": ("B", 100.0, False)}
+AT_ONCE = 3  # pictures looked at in parallel, to keep up with a drone at five times real time
 LEAST = 10  # pictures of a place before it can be a find. A place on the track is in about 28.
 APART = 3.0  # metres between two finds
 
@@ -66,31 +76,40 @@ class Poses:
                            CAMERA_ABOVE_FEET)
 
 
-def look_for_people(picture, altitude):
-    """How odd each pixel of a full-size picture is, in half size. 0 where nothing is like a person."""
+def look_for_people(picture, altitude, whole_person=True):
+    """How odd each pixel of a full-size picture is, in half size. 0 where nothing is like a person,
+    if a whole person is what to look for."""
     small = np.asarray(picture.reduce(SMALLER))
-    return person_like(look(CAMERA, [small], altitude)[0], small, altitude / CAMERA.focal)
+    odd = look(CAMERA, [small], altitude)[0]
+    return person_like(odd, small, altitude / CAMERA.focal) if whole_person else odd
+
+
+def look_at_file(path, altitude, whole_person):
+    return look_for_people(Image.open(path), altitude, whole_person)
 
 
 def main(folder):
     folder = Path(folder)
-    altitude = json.loads((folder / "config.json").read_text())["altitude_m"]
+    config = json.loads((folder / "config.json").read_text())
+    altitude, (method, threshold, whole_person) = config["altitude_m"], SETTINGS[config["world"]]
     flight, frames = Lines(folder / "flight.jsonl"), Lines(folder / "frames.jsonl")
-    poses, ground, finds, waiting, down = Poses(), GroundMap(GRID), [], [], False
-    with open(folder / "finds.jsonl", "w") as out:
+    poses, ground, finds, waiting, down = Poses(), GroundMap(GRID), [], deque(), False
+    with open(folder / "finds.jsonl", "w") as out, ProcessPoolExecutor(AT_ONCE) as pool:
         while not down or waiting:
-            waiting += frames.new()  # before the flight log, so that no picture is left when it ends
+            for frame in frames.new():  # before the flight log, so that no picture is left when it ends
+                waiting.append((frame, pool.submit(look_at_file, folder / frame["file"], altitude, whole_person)))
             for line in flight.new():
                 if "q" in line:
                     poses.add(line)
                 down |= line.get("event") in ("landed", "failed")
-            while waiting and poses.time and (down or poses.time[-1] >= waiting[0]["time"]):
-                frame = waiting.pop(0)
+            while waiting and poses.time and (down or poses.time[-1] >= waiting[0][0]["time"]):
+                frame, odd = waiting.popleft()
                 pose = poses.at(frame["time"])
                 if abs(pose.altitude - altitude) > 3:  # on the way up or down
+                    odd.cancel()
                     continue
-                ground.add(CAMERA, look_for_people(Image.open(folder / frame["file"]), altitude), pose)
-                for score, north, east in ground.new_finds(METHOD, THRESHOLD, LEAST, APART, finds):
+                ground.add(CAMERA, odd.result(), pose)
+                for score, north, east in ground.new_finds(method, threshold, LEAST, APART, finds):
                     finds.append((score, north, east))
                     out.write(json.dumps({"time": frame["time"], "north": round(north, 2), "east": round(east, 2),
                                           "score": round(score, 1), "file": frame["file"]}) + "\n")

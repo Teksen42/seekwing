@@ -19,7 +19,7 @@ from figures import draw_coverage, draw_route
 from flight_log import lost_seconds, own_poses, read_log, time_in_air, true_poses, true_track
 from geometry import Camera, pixel_to_place
 from markers import find_markers, time_shift
-from missions import ALTITUDE, MISSIONS, SPEED
+from missions import ALTITUDE, CUT_SHORT, MISSIONS, SPEED
 from route import distance_to_route, slowest_pace, visits
 from scoring import FOUND_WITHIN
 from tracks import path_length, pictures_of_each_place
@@ -72,8 +72,11 @@ def was_disturbed(result, times_real_time):
     return result["flown"] and (result["lost_from_log_s"] > 0 or result["slowest_pace"] < KEPT_UP * times_real_time)
 
 
-def what_is_wrong(result, times_real_time, altitude):
-    """Every reason why the flight does not count. An empty list is a good flight."""
+def what_is_wrong(result, times_real_time, altitude, cut_short=False):
+    """Every reason why the flight does not count. An empty list is a good flight.
+
+    cut_short is for the flights that must give up on the way: then only the landing has to be right.
+    """
     if not result["flown"]:
         return ["it never took off"]
     wrong = []
@@ -83,12 +86,16 @@ def what_is_wrong(result, times_real_time, altitude):
         wrong.append(f"{result['lost_from_log_s']:.1f} s are missing from the log")
     if result["slowest_pace"] < KEPT_UP * times_real_time:
         wrong.append(f"the simulator fell behind: {result['slowest_pace']} instead of {times_real_time} times real time")
+    if result["landed_m_from_end"] > ALLOWED:
+        wrong.append(f"it landed {result['landed_m_from_end']:.1f} m from the end of the route")
+    if cut_short:
+        if result["places_reached"] == result["places_on_route"]:
+            wrong.append("it flew the whole route, so nothing cut it short")
+        return wrong
     if result["largest_distance_m"] > ALLOWED:
         wrong.append(f"it was {result['largest_distance_m']:.1f} m from the route")
     if result["places_reached"] < result["places_on_route"]:
         wrong.append(f"place {result['places_reached'] + 1} of the route was never reached")
-    if result["landed_m_from_end"] > ALLOWED:
-        wrong.append(f"it landed {result['landed_m_from_end']:.1f} m from the end of the route")
     if result["height_wrong_m"] > ALLOWED:
         wrong.append(f"it was {result['height_wrong_m']:.1f} m from the right height")
     if "markers" in result:
@@ -117,8 +124,11 @@ def measure_search(folder, route):
     track, poses = true_track(log), true_poses(log, CAMERA_ABOVE_FEET)
     tracks = route[1:-1]
     start, *_, end, _ = when_reached(track, route, ALTITUDE["field"])
-    if start is None or end is None:
-        return {"seen_share": 0.0, "seconds": None}  # it is already known that a place was missed
+    if start is None:
+        return {"seen_share": 0.0, "seconds": None}
+    if end is None:  # it was cut short: until it left the height it searches from
+        after = track.between(start, np.inf)
+        end = float(after.time[np.argmax(np.abs(after.altitude - ALTITUDE["field"]) > ALLOWED)])
     pictures = pictures_of_each_place(
         Camera(WIDTH, HEIGHT, FOV_DEG),
         [poses.at(frame["time"]) for frame in read_lines(folder / "frames.jsonl") if start <= frame["time"] <= end],
@@ -132,7 +142,7 @@ def measure_search(folder, route):
     }
 
 
-def measure_finds(folder):
+def measure_finds(folder, took_off):
     """The only place where the finds meet the right answers."""
     persons = json.loads((folder / "truth.json").read_text())["persons"]
     finds = read_lines(folder / "finds.jsonl")
@@ -143,7 +153,7 @@ def measure_finds(folder):
         "persons": len(persons),
         "found": sum(bool(hit) for hit in hits),
         "metres_wrong": [round(away[i][hit[0]], 2) if hit else None for i, hit in enumerate(hits)],
-        "found_at_s": [finds[hit[0]]["time"] if hit else None for hit in hits],
+        "found_after_s": [round(finds[hit[0]]["time"] - took_off, 1) if hit else None for hit in hits],
         "false_alarms": len(finds) - len({i for hit in hits for i in hit}),
         "jackets": [person["jacket"] for person in persons],
     }
@@ -203,9 +213,10 @@ def measure(folder):
             result["markers"] = measure_markers(folder)
         if result["landed"] and config["mission"] == "search":
             result["search"] = measure_search(folder, route)
-            result["finds"] = measure_finds(folder)
+            result["finds"] = measure_finds(folder, up)
     result["disturbed"] = was_disturbed(result, config["times_real_time"])
-    result["wrong"] = what_is_wrong(result, config["times_real_time"], config["altitude_m"])
+    result["wrong"] = what_is_wrong(result, config["times_real_time"], config["altitude_m"],
+                                    config.get("problem") in CUT_SHORT)
     result["passed"] = not result["wrong"]
     (folder / "result.json").write_text(json.dumps(result, indent=2) + "\n")
     return result

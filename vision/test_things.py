@@ -48,7 +48,7 @@ class AsLight(unittest.TestCase):
 class Scatter(unittest.TestCase):
     def test_nothing_lies_on_the_person(self):
         rng = np.random.default_rng(1)
-        places = scatter(rng, 500, (0, 50), (0, 50), keep_away=(25, 25), distance=2)
+        places = scatter(rng, 500, (0, 50), (0, 50), keep_free=[(25, 25, 2), (10, 40, 5)])
         self.assertEqual(len(places), 500)
         self.assertGreaterEqual(min(np.hypot(n - 25, e - 25) for n, e in places), 2)
         self.assertTrue(all(0 <= value <= 50 for place in places for value in place))
