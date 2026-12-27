@@ -80,12 +80,15 @@ def own_position(own, truth):
             "own_late_s": round(-time_shift(error, velocity), 3)}
 
 
-def was_disturbed(result, times_real_time):
+def was_disturbed(result, times_real_time, events=(), problem=None):
     """The computer was too busy. That says nothing about the drone, so the flight may be flown again.
 
     Nothing here depends on what was found. A drone that never took off was refused by PX4 before the search.
+    Our program and the drone are on the same computer, so a connection that nobody cut has not failed: the
+    simulator stood still, or the graphics card was gone.
     """
-    return not result["flown"] or (result["lost_from_log_s"] > 0 or result["slowest_pace"] < KEPT_UP * times_real_time
+    lost = problem != "lost connection" and any(event.get("text") == "lost the connection to the drone" for event in events)
+    return lost or not result["flown"] or (result["lost_from_log_s"] > 0 or result["slowest_pace"] < KEPT_UP * times_real_time
                                    or result["own_late_s"] > LATE)
 
 
@@ -227,12 +230,13 @@ def measure(folder):
     """All the numbers of one flight. They are written in result.json."""
     config = json.loads((folder / "config.json").read_text())
     route, log = MISSIONS[config["mission"]][1], read_log(folder / "flight.ulg")
+    written = read_lines(folder / "flight.jsonl")
     result = measure_flight(log, route, config["altitude_m"])
     if result["flown"]:
         up, down = time_in_air(log)
         frames = [frame for frame in read_lines(folder / "frames.jsonl") if up <= frame["time"] <= (down or np.inf)]
         result["slowest_pace"] = round(slowest_pace(*zip(*((frame["time"], frame["wall"]) for frame in frames))), 2)
-        lines = [line for line in read_lines(folder / "flight.jsonl") if "q" in line and up <= line["time"] <= (down or np.inf)]
+        lines = [line for line in written if "q" in line and up <= line["time"] <= (down or np.inf)]
         own = Track(*(np.array([line[name] for line in lines]) for name in ("time", "north", "east", "altitude")))
         result |= own_position(own, true_track(log))
         draw_route(folder / "route.png", true_track(log).between(up, down or np.inf), route)
@@ -241,7 +245,7 @@ def measure(folder):
         if result["landed"] and config["mission"] == "search":
             result["search"] = measure_search(folder, route)
             result["finds"] = measure_finds(folder, up)
-    result["disturbed"] = was_disturbed(result, config["times_real_time"])
+    result["disturbed"] = was_disturbed(result, config["times_real_time"], written, config.get("problem"))
     result["wrong"] = what_is_wrong(result, config["times_real_time"], config["altitude_m"],
                                     config.get("problem") in CUT_SHORT)
     result["passed"] = not result["wrong"]

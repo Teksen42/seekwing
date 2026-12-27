@@ -232,3 +232,13 @@ Det var ikke nok. Med to ture kæmpede finderen stadig med simulatoren om kerner
 **Skete:** Klokken 11.23 var alle 16 GB brugt, og systemet lukkede træningen. Den var lige stoppet af sig selv, og den bedste model var gemt, så intet gik tabt.
 
 **Ændret:** Hvert stort job får nu et loft over sin hukommelse, så det kun er jobbet selv, der kan blive lukket. Træning kører ikke længere samtidig med flyvninger: den trak også simulatorens fart ned fra 3,6 til 2,2-2,8 gange virkelig tid.
+
+## 2026-12-27: Computeren gik ned, da to projekter delte grafikkortet
+
+**Prøvet:** At flyve over skoven, mens computeren også lavede noget andet tungt. Der var plads i hukommelsen på kortet (7,1 af 8 GB), og simulatoren holdt farten.
+
+**Skete:** Efter 50 minutter forsvandt grafikkortet: `Xid 79, GPU has fallen off the bus` i systemets log kl. 14.12.46. Kort efter måtte computeren startes igen. Turen over skov 2002 i vind stoppede midt i det hele. Den er fløjet igen, og linjen står stadig i de rå resultater, mærket som forstyrret.
+
+**Hvorfor:** Kortet var på 84 grader og næsten fuld effekt, og processoren var på sin grænse på 100 grader. Fejlen kommer af varme, strømforsyning eller stikket til kortet. Hvilken af dem, ved vi ikke. Hver for sig har de to job kørt i timevis uden fejl.
+
+**Ændret:** Kun ét tungt job ad gangen. Udkast til tekster lå i en mappe, der bliver tømt ved genstart. De ligger nu i `~/drone-data`.

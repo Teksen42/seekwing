@@ -137,6 +137,14 @@ class WhatIsWrong(unittest.TestCase):
             self.assertEqual(was_disturbed(measure_flight(log, SQUARE, 10) | {"slowest_pace": pace, "own_late_s": late}, 5), answer)
         self.assertTrue(was_disturbed({"flown": False}, 5))
 
+    def test_a_connection_that_nobody_cut_is_the_computer(self):
+        """Our program and the drone are on the same computer, so nothing else can come between them."""
+        good = {"flown": True, "lost_from_log_s": 0, "slowest_pace": 5.0, "own_late_s": 0.01}
+        lost = [{"time": 1, "event": "in the air"}, {"time": 9, "event": "failed", "text": "lost the connection to the drone"}]
+        self.assertTrue(was_disturbed(good, 5, lost))
+        self.assertFalse(was_disturbed(good, 5, lost, problem="lost connection"))
+        self.assertFalse(was_disturbed(good, 5, [{"time": 9, "event": "failed", "text": "the drone did not take the route"}]))
+
     def test_never_up(self):
         log = FakeLog(SQUARE)
         log.data["vehicle_land_detected"]["landed"][:] = 1
