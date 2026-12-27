@@ -145,6 +145,34 @@ def draw_route(path, flight, corners):
     picture.resize((picture.width // 2, picture.height // 2), Image.LANCZOS).save(path)
 
 
+def draw_coverage(path, pictures, track):
+    """How many pictures each square metre of the field is in, north up. Not seen is orange."""
+    size, margin, top = 1400, 150, 170
+    scale = (size - 2 * margin) / max(pictures.shape)
+    most = pictures.max()
+    share = pictures[::-1, :, None] / most  # row 0 is the south edge
+    low, high = np.array([222, 235, 250]), np.array([37, 90, 165])
+    colours = np.where(pictures[::-1, :, None] > 0, low + share * (high - low), [244, 114, 48])
+    field = Image.fromarray(colours.astype(np.uint8)).resize(
+        (round(pictures.shape[1] * scale), round(pictures.shape[0] * scale)), Image.NEAREST)
+    picture = Image.new("RGB", (size, size + top - margin), PAPER)
+    picture.paste(field, (margin, top))
+    pen = ImageDraw.Draw(picture)
+    pen.text((60, 28), "Hvor mange billeder hvert sted er med i", INK, font(36))
+    x = 60
+    for colour, text in ((COLOURS["C"], "ikke set"), (tuple(low), "1"), (tuple(high), f"{most}")):
+        pen.rectangle((x, 92, x + 32, 116), colour)
+        pen.text((x + 44, 88), text, INK, font(26))
+        x += 84 + pen.textlength(text, font(26))
+    pen.line((x, 104, x + 44, 104), INK, 3)
+    pen.text((x + 58, 88), "dronens sande vej", INK, font(26))
+    pen.line([(margin + east * scale, top + (pictures.shape[0] - north) * scale)
+              for north, east in zip(track.north, track.east)], INK, 3)
+    pen.text((margin, top + field.height + 14), f"Marken er {pictures.shape[1]} m bred og {pictures.shape[0]} m lang. Nord er op.",
+             MUTED, font(24))
+    picture.resize((picture.width // 2, picture.height // 2), Image.LANCZOS).save(path)
+
+
 def main():
     parser = argparse.ArgumentParser()
     kinds = parser.add_subparsers(dest="kind", required=True)

@@ -1,0 +1,67 @@
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+import numpy as np
+from PIL import Image
+
+from finder import CAMERA, Lines, Poses, main
+from geometry import Pose, pixel_to_place
+from worlds import CAMERA_ABOVE_FEET
+
+
+class NewLines(unittest.TestCase):
+    def test_a_half_written_line_waits_until_it_is_whole(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "log.jsonl"
+            lines = Lines(path)
+            self.assertEqual(lines.new(), [])
+            path.write_text('{"a": 1}\n{"a": ')
+            self.assertEqual(lines.new(), [{"a": 1}])
+            path.write_text('{"a": 1}\n{"a": 2}\n')
+            self.assertEqual(lines.new(), [{"a": 2}])
+            self.assertEqual(lines.new(), [])
+
+
+class PoseBetweenLines(unittest.TestCase):
+    def test_half_way(self):
+        poses = Poses()
+        poses.add({"time": 1.0, "north": 10, "east": 0, "altitude": 40, "q": [1, 0, 0, 0]})
+        poses.add({"time": 2.0, "north": 14, "east": 2, "altitude": 41, "q": [1, 0, 0, 0]})
+        pose = poses.at(1.5)
+        np.testing.assert_allclose((pose.north, pose.east, pose.altitude), (12, 1, 40.5 + CAMERA_ABOVE_FEET))
+
+
+class WholeFlight(unittest.TestCase):
+    def test_a_red_spot_is_found_where_it_is(self):
+        """Fifteen pictures of noisy grass along a line, with a red spot on (60, 50)."""
+        rng = np.random.default_rng(1)
+        u, v = np.meshgrid(np.arange(CAMERA.width) + 0.5, np.arange(CAMERA.height) + 0.5)
+        with tempfile.TemporaryDirectory() as folder:
+            folder = Path(folder)
+            (folder / "config.json").write_text('{"altitude_m": 40}')
+            (folder / "frames").mkdir()
+            flight, frames = [], []
+            for i in range(15):
+                north = 53 + i
+                flight.append({"time": float(i), "north": north, "east": 48, "altitude": 40 - CAMERA_ABOVE_FEET,
+                               "q": [1, 0, 0, 0]})
+                picture = rng.normal((80, 100, 50), 8, (CAMERA.height, CAMERA.width, 3))
+                on_the_ground = pixel_to_place(CAMERA, Pose(north, 48, 40), u, v)
+                picture[np.hypot(on_the_ground[0] - 60, on_the_ground[1] - 50) < 0.5] = (200, 30, 30)
+                Image.fromarray(np.clip(picture, 0, 255).astype(np.uint8).repeat(2, axis=0).repeat(2, axis=1)).save(
+                    folder / f"frames/{i}.png")
+                frames.append({"time": float(i), "file": f"frames/{i}.png"})
+            flight.append({"time": 15.0, "event": "landed"})
+            (folder / "flight.jsonl").write_text("".join(json.dumps(line) + "\n" for line in flight))
+            (folder / "frames.jsonl").write_text("".join(json.dumps(line) + "\n" for line in frames))
+            main(folder)
+            finds = [json.loads(line) for line in (folder / "finds.jsonl").read_text().splitlines()]
+        self.assertEqual(len(finds), 1)
+        self.assertLess(np.hypot(finds[0]["north"] - 60, finds[0]["east"] - 50), 0.5)
+        self.assertEqual(finds[0]["file"], "frames/9.png")  # the tenth picture of the place
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -16,6 +16,29 @@ def distance_to_route(north, east, corners):
     return nearest
 
 
-def nearest_to_corners(north, east, corners):
-    """How close the flight came to each corner."""
-    return [float(np.hypot(north - n, east - e).min()) for n, e in corners]
+def visits(track, places, within):
+    """When each place was reached, in the order they are given. None from the first one that was missed.
+
+    How near the flight came to each place is not enough: it takes off from the last one.
+    """
+    moments, start = [], 0
+    for north, east in places:
+        near = np.flatnonzero(np.hypot(track.north[start:] - north, track.east[start:] - east) <= within)
+        if len(near) == 0:
+            return moments + [None] * (len(places) - len(moments))
+        start += near[0]
+        moments.append(float(track.time[start]))
+    return moments
+
+
+def time_between(track, first, last, altitude):
+    """When the flight was nearest to two places, once it was up. Not the climb and not the way home."""
+    up = track.altitude > 0.95 * altitude
+    return tuple(float(track.time[up][np.argmin(np.hypot(track.north[up] - north, track.east[up] - east))])
+                 for north, east in (first, last))
+
+
+def slowest_pace(time, wall, pictures=20):
+    """Times real time in the slowest stretch, from the two clocks when each picture came."""
+    time, wall = np.asarray(time), np.asarray(wall)
+    return float(((time[pictures:] - time[:-pictures]) / (wall[pictures:] - wall[:-pictures])).min())

@@ -1,0 +1,39 @@
+"""Needs Gazebo, so it runs in the box and is skipped everywhere else."""
+
+import tempfile
+import unittest
+from pathlib import Path
+
+import numpy as np
+
+from geometry import Camera, Pose, pixel_to_place
+from markers import find_markers
+from worlds import FOV_DEG, HEIGHT, WIDTH, markers, world
+
+try:
+    from rig import RIG, STEP, take_pictures
+except ImportError:
+    take_pictures = None
+
+
+@unittest.skipIf(take_pictures is None, "Gazebo is not installed here")
+class TakePictures(unittest.TestCase):
+    def test_every_picture_belongs_to_its_pose(self):
+        """The poses are far apart and tilted all ways, so a picture too early or late is metres wrong."""
+        models, truth = markers(1)
+        rng = np.random.default_rng(0)
+        poses = [Pose(*rng.uniform(10, 30, 2), 40 + rng.normal(), *rng.uniform(-8, 8, 2), rng.uniform(0, 360))
+                 for _ in range(20)]
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "markers.sdf"
+            path.write_text(world("markers", models, 0, STEP, RIG))
+            pictures = list(take_pictures(path, poses, at_a_time=7))
+        errors = [np.hypot(*np.subtract(pixel_to_place(Camera(WIDTH, HEIGHT, FOV_DEG), pose, *pixel),
+                                        truth["markers"][name]))
+                  for picture, pose in zip(pictures, poses) for name, pixel in find_markers(picture).items()]
+        self.assertGreater(len(errors), 20)
+        self.assertLess(max(errors), 0.05)
+
+
+if __name__ == "__main__":
+    unittest.main()

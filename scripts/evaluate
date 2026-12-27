@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Many flights and one table: scripts/evaluate --world field --seeds 0-19 [--at-once 3]
+set -euo pipefail
+
+project=$(cd "$(dirname "$0")/.." && pwd)
+build="$HOME/drone-build/flight"
+cmake -S "$project/flight" -B "$build" >/dev/null
+cmake --build "$build" >/dev/null
+exec bash "$project/scripts/med-laas" "$HOME/drone-build/venv/bin/python" "$project/vision/evaluate.py" "$@"

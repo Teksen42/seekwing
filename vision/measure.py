@@ -1,0 +1,196 @@
+"""From the folder of a flight to the numbers in result.json, and whether the flight counts.
+
+    python3 vision/measure.py <run folder>      measures an old flight again
+
+Everything comes from PX4's log and the pictures, and not from the program that flew.
+"""
+
+import json
+import sys
+import xml.etree.ElementTree as ElementTree
+from concurrent.futures import ProcessPoolExecutor
+from pathlib import Path
+
+import numpy as np
+from PIL import Image
+
+from coverage import field_places, seen_share
+from figures import draw_coverage, draw_route
+from flight_log import lost_seconds, own_poses, read_log, time_in_air, true_poses, true_track
+from geometry import Camera, pixel_to_place
+from markers import find_markers, time_shift
+from missions import ALTITUDE, MISSIONS, SPEED
+from route import distance_to_route, slowest_pace, time_between, visits
+from scoring import FOUND_WITHIN
+from tracks import path_length, pictures_of_each_place
+from worlds import CAMERA_ABOVE_FEET, FIELD, FOV_DEG, HEIGHT, WIDTH, middle_of
+
+ALLOWED = 2.0  # metres: from the lines, from the places on the route, from the right height, and
+               # from a marker with the pose that the drone itself believes
+ALLOWED_TRUE = 0.3  # metres from a marker with the true pose
+FEWEST = 20  # pictures of each marker
+ALLOWED_DELAY = 1.25  # times the planned time, for slowing down and turning
+# Gazebo does not wait for PX4. On a busy computer PX4 gets its measurements late and flies worse,
+# so a flight that fell further behind than this proves nothing.
+KEPT_UP = 0.9
+
+
+def measure_flight(log, route, altitude):
+    """How well the drone followed the route, from the simulator's own answer."""
+    up, down = time_in_air(log)
+    if up is None:
+        return {"flown": False}
+    flight = true_track(log).between(up, down or np.inf)
+    reached = [moment for moment in visits(flight, route[1:], ALLOWED) if moment is not None]
+    on_route = flight.between(reached[0], reached[-1]) if reached else flight
+    return {
+        "flown": True,
+        "landed": down is not None,
+        "lost_from_log_s": lost_seconds(log),
+        "seconds_in_air": round(float(flight.time[-1] - flight.time[0]), 1),
+        "largest_distance_m": round(float(distance_to_route(flight.north, flight.east, route).max()), 2),
+        "places_on_route": len(route) - 1,
+        "places_reached": len(reached),
+        "landed_m_from_end": round(float(np.hypot(flight.north[-1] - route[-1][0], flight.east[-1] - route[-1][1])), 2),
+        "height_wrong_m": round(float(np.abs(on_route.altitude - altitude).max()), 2),
+    }
+
+
+def what_is_wrong(result, times_real_time, altitude):
+    """Every reason why the flight does not count. An empty list is a good flight."""
+    if not result["flown"]:
+        return ["it never took off"]
+    wrong = []
+    if not result["landed"]:
+        wrong.append("it did not land")
+    if result["lost_from_log_s"]:
+        wrong.append(f"{result['lost_from_log_s']:.1f} s are missing from the log")
+    if result["slowest_pace"] < KEPT_UP * times_real_time:
+        wrong.append(f"the simulator fell behind: {result['slowest_pace']} instead of {times_real_time} times real time")
+    if result["largest_distance_m"] > ALLOWED:
+        wrong.append(f"it was {result['largest_distance_m']:.1f} m from the route")
+    if result["places_reached"] < result["places_on_route"]:
+        wrong.append(f"place {result['places_reached'] + 1} of the route was never reached")
+    if result["landed_m_from_end"] > ALLOWED:
+        wrong.append(f"it landed {result['landed_m_from_end']:.1f} m from the end of the route")
+    if result["height_wrong_m"] > ALLOWED:
+        wrong.append(f"it was {result['height_wrong_m']:.1f} m from the right height")
+    if "markers" in result:
+        for pose, name, allowed in (("true", "the true pose", ALLOWED_TRUE), ("own", "the drone's own pose", ALLOWED)):
+            for marker, numbers in result["markers"][pose].items():
+                if numbers["pictures"] < FEWEST:
+                    wrong.append(f"{marker} was only in {numbers['pictures']} pictures")
+                elif numbers["largest_m"] > allowed:
+                    wrong.append(f"{marker} is up to {numbers['largest_m']:.1f} m wrong with {name}")
+    if "search" in result:
+        search = result["search"]
+        if search["seen_share"] < 1:
+            wrong.append(f"only {100 * search['seen_share']:.2f} % of the field was seen")
+        if search["seconds"] > ALLOWED_DELAY * search["planned_seconds"]:
+            wrong.append(f"the search took {search['seconds']} s and should take {search['planned_seconds']} s")
+    return wrong
+
+
+def read_lines(path):
+    return [json.loads(line) for line in path.read_text().splitlines()]
+
+
+def measure_search(folder, route):
+    """What the camera has seen of the field, and how long it took."""
+    log = read_log(folder / "flight.ulg")
+    track, poses = true_track(log), true_poses(log, CAMERA_ABOVE_FEET)
+    tracks = route[1:-1]
+    start, end = time_between(track, tracks[0], tracks[-1], ALTITUDE["field"])
+    pictures = pictures_of_each_place(
+        Camera(WIDTH, HEIGHT, FOV_DEG),
+        [poses.at(frame["time"]) for frame in read_lines(folder / "frames.jsonl") if start <= frame["time"] <= end],
+        *field_places(FIELD, FIELD))
+    draw_coverage(folder / "coverage.png", pictures, track.between(start, end))
+    return {
+        "seen_share": seen_share(pictures),
+        "fewest_pictures_of_a_place": int(pictures.min()),
+        "seconds": round(end - start, 1),
+        "planned_seconds": round(path_length(tracks) / SPEED, 1),
+    }
+
+
+def measure_finds(folder):
+    """The only place where the finds meet the right answers."""
+    persons = json.loads((folder / "truth.json").read_text())["persons"]
+    finds = read_lines(folder / "finds.jsonl")
+    away = [[float(np.hypot(find["north"] - person["north"], find["east"] - person["east"])) for find in finds]
+            for person in persons]
+    hits = [[i for i, metres in enumerate(row) if metres <= FOUND_WITHIN] for row in away]
+    return {
+        "persons": len(persons),
+        "found": sum(bool(hit) for hit in hits),
+        "metres_wrong": [round(away[i][hit[0]], 2) if hit else None for i, hit in enumerate(hits)],
+        "found_at_s": [finds[hit[0]]["time"] if hit else None for hit in hits],
+        "false_alarms": len(finds) - len({i for hit in hits for i in hit}),
+        "jackets": [person["jacket"] for person in persons],
+    }
+
+
+def markers_in(path):
+    return find_markers(Image.open(path))
+
+
+def measure_markers(folder):
+    """How far from each marker its pixel lands, with the true pose and with the drone's own."""
+    log = read_log(folder / "flight.ulg")
+    truth = json.loads((folder / "truth.json").read_text())["markers"]
+    origin = middle_of(ElementTree.parse(folder / "world.sdf").getroot())
+    camera = Camera(WIDTH, HEIGHT, FOV_DEG)
+    track = true_track(log)
+    sources = {"true": true_poses(log, CAMERA_ABOVE_FEET), "own": own_poses(log, origin, CAMERA_ABOVE_FEET)}
+    speed_north, speed_east = (np.gradient(values, track.time) for values in (track.north, track.east))
+    frames = [frame for frame in read_lines(folder / "frames.jsonl")
+              if frame["time"] <= track.time[-1] and np.interp(frame["time"], track.time, track.altitude) >= 20]
+    with ProcessPoolExecutor(6) as pool:
+        found = list(pool.map(markers_in, [folder / frame["file"] for frame in frames], chunksize=8))
+    seen = []
+    for frame, pixels in zip(frames, found):
+        moment = frame["time"]
+        poses = {source: at.at(moment) for source, at in sources.items()}
+        velocity = [np.interp(moment, track.time, speed) for speed in (speed_north, speed_east)]
+        for name, pixel in pixels.items():
+            errors = {source: np.subtract(pixel_to_place(camera, pose, *pixel), truth[name]).tolist()
+                      for source, pose in poses.items()}
+            seen.append({"time": moment, "marker": name, "pixel": pixel, "velocity": velocity} | errors)
+    (folder / "markers.jsonl").write_text("".join(json.dumps(line) + "\n" for line in seen))
+
+    result = {}
+    for source in sources:
+        result[source] = {}
+        for name in truth:
+            errors = [np.hypot(*line[source]) for line in seen if line["marker"] == name]
+            result[source][name] = {"pictures": len(errors)} | ({} if not errors else {
+                "median_m": round(float(np.median(errors)), 3), "largest_m": round(float(np.max(errors)), 3)})
+    result["clock_shift_s"] = round(time_shift(np.array([line["true"] for line in seen]),
+                                               np.array([line["velocity"] for line in seen])), 4)
+    return result
+
+
+def measure(folder):
+    """All the numbers of one flight. They are written in result.json."""
+    config = json.loads((folder / "config.json").read_text())
+    route, log = MISSIONS[config["mission"]][1], read_log(folder / "flight.ulg")
+    result = measure_flight(log, route, config["altitude_m"])
+    if result["flown"]:
+        up, down = time_in_air(log)
+        frames = read_lines(folder / "frames.jsonl")
+        result["slowest_pace"] = round(slowest_pace(*zip(*((frame["time"], frame["wall"]) for frame in frames))), 2)
+        draw_route(folder / "route.png", true_track(log).between(up, down or np.inf), route)
+        if result["landed"] and config["world"] == "markers":
+            result["markers"] = measure_markers(folder)
+        if result["landed"] and config["mission"] == "search":
+            result["search"] = measure_search(folder, route)
+            result["finds"] = measure_finds(folder)
+    result["wrong"] = what_is_wrong(result, config["times_real_time"], config["altitude_m"])
+    result["passed"] = not result["wrong"]
+    (folder / "result.json").write_text(json.dumps(result, indent=2) + "\n")
+    return result
+
+
+if __name__ == "__main__":
+    print(json.dumps(measure(Path(sys.argv[1])), indent=2))

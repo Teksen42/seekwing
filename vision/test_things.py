@@ -1,0 +1,74 @@
+import unittest
+import xml.etree.ElementTree as ElementTree
+
+import numpy as np
+
+from things import JACKETS, as_light, bench, bush, log, person, scatter, stone
+
+
+def visuals(text):
+    return ElementTree.fromstring(f"<link>{text}</link>").findall("visual")
+
+
+def middle(visual):
+    return np.array([float(value) for value in visual.findtext("pose").split()[:3]])
+
+
+class Person(unittest.TestCase):
+    def test_a_grown_person_who_lies_down(self):
+        """1.7 m from head to shoes, whichever way they lie, and nothing far above the ground."""
+        for seed in range(20):
+            text, _ = person(np.random.default_rng(seed), 10, 20)
+            middles = np.array([middle(visual) for visual in visuals(text)])
+            longest = max(np.hypot(*(a - b)[:2]) for a in middles for b in middles)
+            self.assertGreater(longest, 1.3)
+            self.assertLess(longest, 1.75)
+            self.assertLess(middles[:, 2].max(), 0.3)
+
+    def test_the_place_is_the_middle_of_the_body(self):
+        text, _ = person(np.random.default_rng(3), 10, 20)
+        east, north, _ = np.mean([middle(visual) for visual in visuals(text)], axis=0)
+        self.assertLess(np.hypot(north - 10, east - 20), 0.4)
+
+    def test_every_jacket_is_used(self):
+        worn = {person(np.random.default_rng(seed), 0, 0)[1] for seed in range(100)}
+        self.assertEqual(worn, set(JACKETS))
+
+    def test_the_jacket_can_be_chosen(self):
+        self.assertEqual(person(np.random.default_rng(1), 0, 0, jacket="red")[1], "red")
+
+
+class AsLight(unittest.TestCase):
+    def test_known_values(self):
+        """https://en.wikipedia.org/wiki/SRGB: half of the light is 188 of 255, not 128."""
+        np.testing.assert_allclose(as_light([0, 188, 255]), [0, 0.5, 1], atol=0.005)
+        np.testing.assert_allclose(as_light([128, 28]), [0.2159, 0.0116], atol=0.0005)
+
+
+class Scatter(unittest.TestCase):
+    def test_nothing_lies_on_the_person(self):
+        rng = np.random.default_rng(1)
+        places = scatter(rng, 500, (0, 50), (0, 50), keep_away=(25, 25), distance=2)
+        self.assertEqual(len(places), 500)
+        self.assertGreaterEqual(min(np.hypot(n - 25, e - 25) for n, e in places), 2)
+        self.assertTrue(all(0 <= value <= 50 for place in places for value in place))
+
+
+class Things(unittest.TestCase):
+    def test_they_are_valid_and_near_their_place(self):
+        for make in (stone, log, bush, bench):
+            parts = visuals(make(np.random.default_rng(1), 10, 20, "a"))
+            self.assertGreater(len(parts), 0)
+            for part in parts:
+                east, north, _ = middle(part)
+                self.assertLess(np.hypot(north - 10, east - 20), 1.5)
+
+    def test_no_two_parts_have_the_same_name(self):
+        rng = np.random.default_rng(1)
+        text = "".join(make(rng, i, i, f"{make.__name__}{i}") for make in (stone, log, bush, bench) for i in range(5))
+        names = [part.get("name") for part in visuals(text + person(rng, 0, 0)[0])]
+        self.assertEqual(len(names), len(set(names)))
+
+
+if __name__ == "__main__":
+    unittest.main()

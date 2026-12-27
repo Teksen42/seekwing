@@ -1,9 +1,12 @@
 // Flies one mission in the simulator: takes off, follows the route, lands.
 //
-//   fly LATITUDE LONGITUDE SIDE ALTITUDE SPEED LOG
+//   fly PORT LATITUDE LONGITUDE ALTITUDE SPEED LOG square SIDE
+//   fly PORT LATITUDE LONGITUDE ALTITUDE SPEED LOG search WIDTH LENGTH SPACING
 //
-// The first two are the middle of the world. The rest are metres and metres per second.
-// LOG gets one line of JSON for each thing that happens.
+// PORT is where PX4 sends its messages: 14540 for the first drone, 14541 for the next. Then comes
+// the place it takes off from. The rest are metres and metres per second.
+// LOG gets one line of JSON for each thing that happens, and for each place the drone believes it
+// is in: metres from where it took off, and its attitude as a quaternion.
 
 #include "route.hpp"
 
@@ -12,7 +15,6 @@
 #include <mavsdk/plugins/mission/mission.hpp>
 #include <mavsdk/plugins/telemetry/telemetry.hpp>
 
-#include <atomic>
 #include <chrono>
 #include <cstdlib>
 #include <fstream>
@@ -30,10 +32,19 @@ class Log {
 public:
     explicit Log(const std::string& path) : file(path)
     {
-        file << std::fixed << std::setprecision(3);
+        file << std::fixed << std::setprecision(5);
     }
 
-    void clock(double seconds) { now = seconds; }
+    void pose(const Telemetry::Odometry& drone)
+    {
+        const std::lock_guard guard(lock);
+        now = drone.time_usec / 1e6;
+        const auto& place = drone.position_body;
+        const auto& q = drone.q;
+        file << "{\"time\": " << now << ", \"north\": " << place.x_m << ", \"east\": " << place.y_m
+             << ", \"altitude\": " << -place.z_m << ", \"q\": [" << q.w << ", " << q.x << ", " << q.y
+             << ", " << q.z << "]}" << std::endl;
+    }
 
     void event(const std::string& name, const std::string& text = "")
     {
@@ -49,7 +60,7 @@ public:
 private:
     std::ofstream file;
     std::mutex lock;
-    std::atomic<double> now{0};
+    double now = 0;
 };
 
 static Mission::MissionItem waypoint(GlobalPlace place, double altitude, double speed)
@@ -59,6 +70,9 @@ static Mission::MissionItem waypoint(GlobalPlace place, double altitude, double 
     item.longitude_deg = place.longitude;
     item.relative_altitude_m = static_cast<float>(altitude);
     item.speed_m_s = static_cast<float>(speed);
+    // The nose points north all the way. Then the wide side of the picture always lies across
+    // the search tracks, and the drone does not have to turn at the end of each one.
+    item.yaw_deg = 0;
     return item;
 }
 
@@ -88,21 +102,35 @@ static void require(Log& log, const std::string& step, Result result)
     log.event(step);
 }
 
+// The words after LOG. An empty route means that they were not understood.
+static std::vector<Place> read_route(const std::vector<std::string>& words)
+{
+    if (words.size() == 2 && words[0] == "square") {
+        return square(std::stod(words[1]));
+    }
+    if (words.size() == 4 && words[0] == "search") {
+        return search(std::stod(words[1]), std::stod(words[2]), std::stod(words[3]));
+    }
+    return {};
+}
+
 int main(int argc, char** argv)
 {
-    if (argc != 7) {
-        std::cerr << "Usage: fly LATITUDE LONGITUDE SIDE ALTITUDE SPEED LOG\n";
+    const std::vector<std::string> words(argv + 1, argv + argc);
+    const auto route = words.size() < 7 ? std::vector<Place>{} : read_route({words.begin() + 6, words.end()});
+    if (route.empty()) {
+        std::cerr << "Usage: fly PORT LATITUDE LONGITUDE ALTITUDE SPEED LOG square SIDE\n"
+                     "       fly PORT LATITUDE LONGITUDE ALTITUDE SPEED LOG search WIDTH LENGTH SPACING\n";
         return EXIT_FAILURE;
     }
-    const GlobalPlace origin{std::stod(argv[1]), std::stod(argv[2])};
-    const double side = std::stod(argv[3]);
-    const double altitude = std::stod(argv[4]);
-    const double speed = std::stod(argv[5]);
-    Log log(argv[6]);
+    const GlobalPlace origin{std::stod(words[1]), std::stod(words[2])};
+    const double altitude = std::stod(words[3]);
+    const double speed = std::stod(words[4]);
+    Log log(words[5]);
 
     // PX4 does not take off without a ground station. This program is the ground station.
     Mavsdk mavsdk{Mavsdk::Configuration{ComponentType::GroundStation}};
-    require(log, "listening", mavsdk.add_any_connection("udpin://0.0.0.0:14540"));
+    require(log, "listening", mavsdk.add_any_connection("udpin://0.0.0.0:" + words[0]));
     const auto system = mavsdk.first_autopilot(60);
     if (!system) {
         log.event("failed", "no drone within 60 seconds");
@@ -112,8 +140,7 @@ int main(int argc, char** argv)
     Mission mission{*system};
     Action action{*system};
 
-    telemetry.subscribe_odometry(
-        [&log](Telemetry::Odometry odometry) { log.clock(odometry.time_usec / 1e6); });
+    telemetry.subscribe_odometry([&log](Telemetry::Odometry drone) { log.pose(drone); });
     telemetry.subscribe_status_text([&log](Telemetry::StatusText status) {
         // PX4 ends some of its texts with a tab, which is not allowed inside JSON.
         log.event("px4", status.text.substr(0, status.text.find('\t')));
@@ -128,7 +155,7 @@ int main(int argc, char** argv)
     }
 
     require(log, "mission uploaded",
-            mission.upload_mission(make_mission(origin, square(side), altitude, speed)));
+            mission.upload_mission(make_mission(origin, route, altitude, speed)));
     mission.subscribe_mission_progress([&log](Mission::MissionProgress progress) {
         log.event("mission item", std::to_string(progress.current) + " of "
                                       + std::to_string(progress.total));

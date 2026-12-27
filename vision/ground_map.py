@@ -1,0 +1,78 @@
+"""What all the pictures so far say about each place on the ground.
+
+These are methods A and B from finding.py, but one picture at a time and only where the picture
+looks. That way it keeps up with a flight over a large field.
+"""
+
+import numpy as np
+
+from finding import PERSON_WIDTH, Grid, average_nearby
+from geometry import pixel_to_place, place_to_pixel
+
+
+class GroundMap:
+    def __init__(self, grid):
+        self.grid = grid
+        self.strongest, self.total, self.times = (np.zeros(grid.shape) for _ in range(3))
+        # The rows and columns that the last picture looked at. From the start it is all of them.
+        self.changed = tuple(slice(0, number) for number in grid.shape)
+
+    def add(self, camera, odd, pose):
+        """odd is the oddness of each pixel, seen from this pose."""
+        size = max(1, round(PERSON_WIDTH / self.grid.cell))
+        rows, columns = self.changed = self.window(camera, pose, size)
+        if rows.start >= rows.stop or columns.start >= columns.stop:
+            return
+        cell, south, west = self.grid.cell, self.grid.north[0], self.grid.east[0]
+        part = Grid((south + rows.start * cell, south + rows.stop * cell),
+                    (west + columns.start * cell, west + columns.stop * cell), cell)
+        u, v = place_to_pixel(camera, pose, *part.places())
+        inside = (u >= 0) & (u < camera.width) & (v >= 0) & (v < camera.height)
+        score = np.zeros(part.shape)
+        score[inside] = odd[v[inside].astype(np.int32), u[inside].astype(np.int32)]
+        score = average_nearby(score, size)
+        self.times[self.changed] += inside
+        self.total[self.changed] += score
+        self.strongest[self.changed] = np.maximum(self.strongest[self.changed], score)
+
+    def window(self, camera, pose, margin):
+        """The rows and columns that hold the four corners of the picture, and a little more."""
+        corners = pixel_to_place(camera, pose, np.array([0, camera.width, 0, camera.width]),
+                                 np.array([0, 0, camera.height, camera.height]))
+        ranges = []
+        for places, start, number in zip(corners, (self.grid.north[0], self.grid.east[0]), self.grid.shape):
+            cells = (places - start) / self.grid.cell
+            ranges.append(slice(max(int(cells.min()) - margin, 0), min(int(cells.max()) + margin + 2, number)))
+        return tuple(ranges)
+
+    def score(self, method, part=...):
+        if method == "A":
+            return self.strongest[part]
+        return self.total[part] / np.maximum(self.times[part], 1)
+
+    def new_finds(self, method, threshold, least, apart, earlier):
+        """Places over the threshold in the last picture's part, as (score, north, east), highest first.
+
+        They must have been in at least this many pictures and lie this far from every earlier find.
+        """
+        score = np.where(self.times[self.changed] >= least, self.score(method, self.changed), -np.inf)
+        south = self.grid.north[0] + (self.changed[0].start + 0.5) * self.grid.cell
+        west = self.grid.east[0] + (self.changed[1].start + 0.5) * self.grid.cell
+        north = south + self.grid.cell * np.arange(score.shape[0])[:, None]
+        east = west + self.grid.cell * np.arange(score.shape[1])[None]
+
+        def leave_out(find):
+            # Only the rows near the find, because most of the map is far away.
+            rows = np.flatnonzero(np.abs(north[:, 0] - find[1]) < apart)
+            if len(rows):
+                near = slice(rows[0], rows[-1] + 1)
+                score[near][np.hypot(north[near] - find[1], east - find[2]) < apart] = -np.inf
+
+        for find in earlier:
+            leave_out(find)
+        new = []
+        while score.size and score.max() > threshold:
+            row, column = np.unravel_index(np.argmax(score), score.shape)
+            new.append((float(score[row, column]), float(north[row, 0]), float(east[0, column])))
+            leave_out(new[-1])
+        return new
