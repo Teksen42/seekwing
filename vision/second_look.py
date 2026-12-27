@@ -15,7 +15,8 @@ CAMERA = Camera(WIDTH, HEIGHT, FOV_DEG)
 TILE = 640  # pixels both ways, the size of picture that the model knows
 NEAR = 1.5  # metres from the find to the middle of a box that still belongs to it
 EDGE = 1.0  # metres from the edge of the picture to a find that is seen
-ENOUGH = 25  # pictures. Straight past on the way to another find gives at most 21, and all the way around about 34.
+AWAY = 12  # metres from the find. The corners of the square are 8.5 m from it, so then the drone has left.
+ENOUGH = 30  # pictures. Straight past on the way to another find gives about 21, and all the way around about 80.
 # On average, or it is not a person. In 100 practice forests (closer.py) the persons that the search found got
 # 0.45 or more, and everything else 0.11 or less. It is nearer to the latter, because a lost person costs most.
 SURE = 0.2
@@ -61,7 +62,8 @@ class SecondLook:
                 boxes, confidences = persons(file, corner)
                 boxes = [np.asarray(box) + np.tile(corner, 2) for box in boxes]
                 self.seen[i].append((*surest(CAMERA, pose, *place, boxes, confidences), file))
-        return self.decide([i for i, place in enumerate(self.places) if not sees(pose, *place)])
+        # Not as soon as it is out of the picture: the drone leans in the corners, and then it often is for a moment.
+        return self.decide([i for i, (north, east) in enumerate(self.places) if np.hypot(pose.north - north, pose.east - east) > AWAY])
 
     def decide(self, finds=None):
         """The answers for these finds, or for all that are left. A find that was hardly seen again gets no answer."""

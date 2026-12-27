@@ -4,7 +4,7 @@ import numpy as np
 
 from closer import around
 from geometry import Pose, place_to_pixel
-from second_look import AROUND, CAMERA, LOWER, TILE, SecondLook, sees, tile_at
+from second_look import CAMERA, LOWER, TILE, SecondLook, sees, tile_at
 from worlds import HEIGHT, WIDTH
 
 
@@ -19,9 +19,10 @@ class Around(unittest.TestCase):
     def test_the_find_is_in_every_picture(self):
         """From 25 m the picture is 23.3 x 17.5 m, so a place 6 m to the side is 2.7 m inside its nearest edge."""
         for pose in around(0, 0, 25):
+            self.assertTrue(sees(pose, 0, 0))
+            u, v = place_to_pixel(CAMERA, pose, 0, 0)
             left, top = tile_at(CAMERA, pose, 0, 0)
-            self.assertTrue(0 <= left <= WIDTH - TILE and 0 <= top <= HEIGHT - TILE)
-        self.assertLess(AROUND + 2.5, 17.5 / 2)
+            self.assertTrue(left < u < left + TILE and top < v < top + TILE)
 
 
 class TileAt(unittest.TestCase):
@@ -45,12 +46,14 @@ class TheSecondLook(unittest.TestCase):
     ROUND = [(-6, -20), (-6, 6), (6, 6), (6, -20)]
     PAST = [(-7, -20), (-7, 20)]  # straight past, 7 m to the side
 
-    def fly(self, sure, route=ROUND, altitude=LOWER, box_at=(0.0, 0.0)):
+    def fly(self, sure, route=ROUND, altitude=LOWER, box_at=(0.0, 0.0), leaning=0):
+        """leaning is how many degrees the camera is turned away from the find just after each corner."""
         look, answers, number = SecondLook([(0.0, 0.0)]), [], 0
         for (north, east), (to_north, to_east) in zip(route, route[1:]):
             steps = abs(to_north - north) + abs(to_east - east)
             for i in range(steps):
-                pose = Pose(north + (to_north - north) * i / steps, east + (to_east - east) * i / steps, altitude)
+                pose = Pose(north + (to_north - north) * i / steps, east + (to_east - east) * i / steps, altitude,
+                            pitch=leaning * np.sign(north) if number and i < 3 else 0)
 
                 def persons(file, corner):
                     middle = np.array(place_to_pixel(CAMERA, pose, *box_at)) - corner
@@ -59,11 +62,20 @@ class TheSecondLook(unittest.TestCase):
                 number += 1
         return look, answers
 
-    def test_the_answer_comes_when_the_find_has_left_the_picture(self):
+    def test_the_answer_comes_when_the_drone_has_left(self):
         _, ((east, answer),) = self.fly(lambda _: 0.9)
-        self.assertEqual(east, -11)
+        self.assertEqual(east, -11)  # 12.5 m away
         self.assertEqual((answer["find"], answer["person"], answer["score"]), (0, True, 0.9))
         self.assertEqual(answer["pictures"], 16 + 12 + 17)  # in from -10, across, and out to -10
+
+    def test_a_find_that_is_out_of_the_picture_in_a_corner_is_not_decided_there(self):
+        """The drone brakes and leans in each corner, and for a moment the camera looks beside the find. In the
+        trial flight every find was decided there, after one side of the square and half of the pictures."""
+        leaning = 12  # degrees, which moves the picture 5 m on the ground
+        self.assertFalse(sees(Pose(6, 6, LOWER, pitch=leaning), 0, 0))
+        _, ((east, answer),) = self.fly(lambda _: 0.9, leaning=leaning)
+        self.assertEqual(east, -11)
+        self.assertEqual(answer["pictures"], 45 - 2 * 3)
 
     def test_nothing_like_a_person_from_lower_down(self):
         _, ((_, answer),) = self.fly(lambda _: 0.1)

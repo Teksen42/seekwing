@@ -3,10 +3,13 @@
     ~/drone-build/venv-model/bin/python vision/closer.py --like docs/resultater/model/tuning/trained-both.jsonl \\
         --density 300 --altitudes 25,32,40 --out ~/drone-data/model/closer.jsonl
     python3 vision/closer.py --read docs/resultater/ekstra-kig/oeveskove.jsonl
+    python3 vision/closer.py --show ~/drone-data/runs/2026-12-27_221452-forest-search-3 docs/billeder/ekstra-kig.jpg
 
 --like has the finds of the model in some forests, right and wrong. Each find is photographed again from nine
 places around it, without flying, and the model that has seen both real and simulated people looks at every
 picture. A line in the output is one find with how sure the model was in each of them, and where it saw it.
+--show draws the finds of a flight that looked at them again: above as the search saw them, and below as they
+were clearest from lower down.
 --change is for finds from unfamiliar.py, where something else lies in the forest than the usual person.
 """
 
@@ -18,11 +21,15 @@ from compare_model import Detector, one_ahead  # before NumPy, because it sets t
 
 import numpy as np
 
-from finder import MODEL, TRAINED
+from PIL import Image, ImageDraw
+
+from figures import INK, PAPER, font
+from finder import MODEL, TRAINED, Poses
 from forest import forest
-from geometry import Pose
+from geometry import Pose, place_to_pixel
+from measure import read_lines
 from scoring import FOUND_WITHIN
-from second_look import AROUND, CAMERA, TILE, surest, tile_at
+from second_look import AROUND, CAMERA, LOWER, TILE, surest, tile_at
 from things import person
 from unfamiliar import CHANGES
 from visibility import for_each_seed, pictures_of
@@ -62,9 +69,32 @@ def table(lines, threshold):
             print(f"| {altitude} m | {name} | {len(person)} | {person[0]:.2f} | {len(other)} | {other[-1]:.2f} |")
 
 
+def show(folder, path):
+    poses, side, head, gap = Poses(), 230, 30, 8
+    for line in read_lines(folder / "flight.jsonl"):
+        if "q" in line:
+            poses.add(line)
+    taken = {frame["file"]: frame["time"] for frame in read_lines(folder / "frames.jsonl")}
+    finds, answers = read_lines(folder / "finds.jsonl"), sorted(read_lines(folder / "answers.jsonl"), key=lambda answer: answer["find"])
+    sheet = Image.new("RGB", (len(answers) * (side + gap) - gap, 2 * (side + head)), PAPER)
+    pen = ImageDraw.Draw(sheet)
+    for column, answer in enumerate(answers):
+        find = finds[answer["find"]]
+        for row, (seen, words) in enumerate(((find, f"40 m: {find['score']:.2f}"), (answer, f"{LOWER} m: {answer['score']:.2f}, {'person' if answer['person'] else 'no'}"))):
+            pose = poses.at(taken[seen["file"]])
+            u, v = map(float, place_to_pixel(CAMERA, pose, find["north"], find["east"]))
+            half = 2.2 * CAMERA.focal / pose.altitude  # 4.4 m across
+            cut = Image.open(folder / seen["file"]).convert("RGB").crop(tuple(round(x) for x in (u - half, v - half, u + half, v + half)))
+            x, y = column * (side + gap), row * (side + head)
+            pen.text((x, y + 5), words, INK, font(16))
+            sheet.paste(cut.resize((side, side), Image.LANCZOS), (x, y + head))
+    sheet.save(path, quality=92)
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--read", type=Path, help="look at nothing, but show what is in this file")
+    parser.add_argument("--show", nargs=2, type=Path, metavar=("RUN", "PICTURE"))
     parser.add_argument("--like", type=Path)
     parser.add_argument("--density", type=int)
     parser.add_argument("--altitudes")
@@ -73,6 +103,9 @@ def main():
     arguments = parser.parse_args()
     if arguments.read:
         table([json.loads(line) for line in arguments.read.read_text().splitlines()], TRAINED[1])
+        return
+    if arguments.show:
+        show(*arguments.show)
         return
     altitudes = list(map(int, arguments.altitudes.split(",")))
     lines = [line for line in map(json.loads, arguments.like.read_text().splitlines()) if line["density"] == arguments.density]

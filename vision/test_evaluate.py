@@ -7,7 +7,7 @@ from types import SimpleNamespace
 from unittest import mock
 
 import evaluate
-from evaluate import counted, fly, forest_by_forest, seeds_in, summary
+from evaluate import before_second_look, counted, fly, forest_by_forest, second_look, seeds_in, summary
 
 
 class SeedsIn(unittest.TestCase):
@@ -28,6 +28,29 @@ class Counted(unittest.TestCase):
 
     def test_a_flight_that_failed_cannot_be_replaced_by_a_better_one(self):
         self.assertEqual(counted([flight(1, [None]), flight(1, [0.3])]), ([flight(1, [None])], []))
+
+
+class SecondLook(unittest.TestCase):
+    """Two flights that saw their finds again. The first lost its person by that, and the second lost two false alarms."""
+
+    def setUp(self):
+        def seen_again(before, after, asked, alarms):
+            return after | {"seconds_in_air": 800 + asked, "finds": after["finds"] | {"false_alarms": alarms[1]}, "second_look": {
+                "asked": asked, "answers": asked, "finds_before": before["finds"] | {"false_alarms": alarms[0]}}}
+        self.flights = [seen_again(flight(1, [0.3]), flight(1, [None]), 1, (0, 0)),
+                        seen_again(flight(2, [0.5]), flight(2, [0.1]), 4, (3, 1))]
+
+    def test_what_it_changed(self):
+        self.assertEqual(second_look(self.flights), {"asked": 5, "answers": 5, "persons_lost": [1], "alarms_gone": 2, "seconds_in_air": 802.5})
+
+    def test_a_flight_that_ends_in_the_second_look_loses_its_person_there(self):
+        crashed = {key: value for key, value in self.flights[1].items() if key != "finds"}
+        self.assertEqual(second_look([crashed])["persons_lost"], [2])
+        self.assertEqual(before_second_look([crashed])[0]["finds"]["found"], 1)
+
+    def test_what_the_search_alone_had_found(self):
+        self.assertEqual([one["finds"]["metres_wrong"] for one in before_second_look(self.flights)], [[0.3], [0.5]])
+        self.assertEqual(before_second_look([flight(3, [0.2])]), [flight(3, [0.2])])
 
 
 class ForestByForest(unittest.TestCase):

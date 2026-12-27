@@ -149,8 +149,9 @@ static std::optional<std::vector<Place>> read_finds(const std::string& path)
 }
 
 // Nothing here may stop the program. Until PX4 has the whole new mission it keeps the old one, which goes
-// home and lands, and the new one ends in the same way.
-static void look_again(Log& log, Mission& mission, GlobalPlace origin, Place from, const SecondLook& look, double speed)
+// home and lands, and the new one ends in the same way. going_home is true while the last item is flown.
+static void look_again(Log& log, Mission& mission, const Action& action, const Telemetry& telemetry, GlobalPlace origin,
+                       Place from, const SecondLook& look, double speed, const std::atomic<bool>& going_home)
 {
     const auto finds = read_finds(look.finds);
     if (!finds) {
@@ -162,12 +163,25 @@ static void look_again(Log& log, Mission& mission, GlobalPlace origin, Place fro
         log.event("not looking again", "nothing was found");
         return;
     }
+    // From lower down it would fly up at a slant between the trees. Before the first message this is not a number.
+    if (!(telemetry.position().relative_altitude_m > look.altitude)) {
+        log.event("not looking again", "it is already on its way down");
+        return;
+    }
     route.push_back({0, 0});
     const auto result = mission.upload_mission(make_mission(origin, route, look.altitude, speed, false));
-    if (result == Mission::Result::Success) {
-        log.event("looking again", std::to_string(finds->size()) + " finds");
-    } else {
+    if (result != Mission::Result::Success) {
         log.event("not looking again", std::string(to_string(result)));
+        return;
+    }
+    log.event("looking again", std::to_string(finds->size()) + " finds");
+    // PX4 says yes before it has checked the mission. If it then finds a fault, it stays where it is.
+    for (int waited = 0; going_home; ++waited) {
+        if (waited == 50) {
+            log.event("going home", "the new mission did not begin: " + std::string(to_string(action.return_to_launch())));
+            return;
+        }
+        std::this_thread::sleep_for(100ms);
     }
 }
 
@@ -229,13 +243,17 @@ int main(int argc, char** argv)
 
     require(log, "mission uploaded",
             mission.upload_mission(make_mission(origin, route, altitude, speed, true)));
-    std::atomic<bool> route_is_flown = false;  // and the drone is on its way home
+    std::atomic<bool> going_home = false;
+    bool route_is_flown = false;
     mission.subscribe_mission_progress([&](Mission::MissionProgress progress) {
         log.event("mission item", std::to_string(progress.current) + " of "
                                       + std::to_string(progress.total));
-        if (progress.current > 0 && progress.current == progress.total - 1 && !route_is_flown.exchange(true)) {
+        const bool last = progress.current > 0 && progress.current == progress.total - 1;
+        if (last && !route_is_flown) {
+            route_is_flown = true;
             log.event("route flown");
         }
+        going_home = last;
     });
     // PX4 only looks now and then whether it has a mission, so right after the upload it can
     // still say no. The motors wait until it has said yes.
@@ -260,8 +278,8 @@ int main(int argc, char** argv)
             log.event("failed", "lost the connection to the drone");
             return EXIT_FAILURE;
         }
-        if (second_look && route_is_flown) {
-            look_again(log, mission, origin, route[route.size() - 2], *second_look, speed);
+        if (second_look && going_home) {
+            look_again(log, mission, action, telemetry, origin, route[route.size() - 2], *second_look, speed, going_home);
             second_look.reset();
         }
         std::this_thread::sleep_for(200ms);

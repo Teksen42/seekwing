@@ -88,7 +88,7 @@ def measure_second_look(track, left_route, end):
 def answers_after(finds, answers):
     """The finds that are left after the second look. A find without an answer stays: only a clear no takes it away."""
     by_find = {answer["find"]: answer for answer in answers}
-    return [find | {key: by_find[i][key] for key in ("time", "north", "east", "file")} if i in by_find else find
+    return [find | {key: by_find[i][key] for key in ("time", "north", "east", "file", "score", "late_s")} if i in by_find else find
             for i, find in enumerate(finds) if by_find.get(i, {}).get("person", True)]
 
 
@@ -168,7 +168,7 @@ def what_is_wrong(result, times_real_time, altitude, cut_short=False):
             wrong.append(f"the search took {search['seconds']} s and should take {search['planned_seconds']} s")
     if "second_look" in result:
         look = result["second_look"]
-        if look["lowest_m"] < look["lower_m"] - ALLOWED:
+        if look.get("lowest_m", np.inf) < look["lower_m"] - ALLOWED:
             wrong.append(f"it came down to {look['lowest_m']:.1f} m between the trees")
         if look["answers"] < look["asked"]:
             wrong.append(f"only {look['answers']} of {look['asked']} finds were seen again")
@@ -224,6 +224,15 @@ def measure_finds(folder, took_off, answers=()):
     result["found_after_s"] = [None if i is None else round(finds[i]["time"] - took_off, 1) for i in result["first_find"]]
     result["latest_report_s"] = max((find["late_s"] for find in finds if "late_s" in find), default=None)
     return result
+
+
+def before_and_after(folder, took_off):
+    """What the second look changed: the finds when the route was flown, and the ones that are left. There are no
+    answers if the drone never went back, and then all the finds are left."""
+    path = folder / "answers.jsonl"
+    answers = read_lines(path) if path.exists() else []
+    return ({"asked": len(read_lines(folder / "finds.jsonl")), "answers": len(answers), "finds_before": measure_finds(folder, took_off)},
+            measure_finds(folder, took_off, answers))
 
 
 def markers_in(path):
@@ -283,14 +292,13 @@ def measure(folder):
         draw_route(folder / "route.png", true_track(log).between(up, down or np.inf), route)
         if result["landed"] and config["world"] == "markers":
             result["markers"] = measure_markers(folder)
+        if config.get("lower_m"):  # also if it did not land, because the finds from the search were good until then
+            look, after = before_and_after(folder, up)
+            lowest = measure_second_look(true_track(log), left_route, route[-1]) if left_route else {}
+            result["second_look"] = {"lower_m": config["lower_m"]} | lowest | look
         if result["landed"] and config["mission"] == "search":
             result["search"] = measure_search(folder, route)
-            result["finds"] = measure_finds(folder, up)
-            if left_route:
-                answers, asked = read_lines(folder / "answers.jsonl"), read_lines(folder / "finds.jsonl")
-                result["second_look"] = measure_second_look(true_track(log), left_route, route[-1]) | {
-                    "lower_m": config["lower_m"], "asked": len(asked), "answers": len(answers), "finds_before": result["finds"]}
-                result["finds"] = measure_finds(folder, up, answers)
+            result["finds"] = after if config.get("lower_m") else measure_finds(folder, up)
     result["disturbed"] = was_disturbed(result, config["times_real_time"], written)
     result["wrong"] = what_is_wrong(result, config["times_real_time"], config["altitude_m"],
                                     config.get("problem") in CUT_SHORT)

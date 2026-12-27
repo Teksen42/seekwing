@@ -112,7 +112,7 @@ class WholeFlight(unittest.TestCase):
             with mock.patch.object(finder, "trained_eyes", eyes(confidence)):
                 (find,), (answer,), places = self.finds("trained", lower=True)
             self.assertEqual(places, f"{find['north']} {find['east']}\n")
-            self.assertEqual((answer["find"], answer["person"], answer["pictures"]), (0, person, 30))
+            self.assertEqual((answer["find"], answer["person"], answer["pictures"]), (0, person, 50))
             self.assertGreater(answer["time"], find["time"])
 
     def finds(self, detector, lower=False):
@@ -139,10 +139,10 @@ class WholeFlight(unittest.TestCase):
                 frames.append({"time": float(i), "wall": 0.0, "file": f"frames/{i}.png"})
             if lower:  # hanging still over the find, and the picture does not matter to the stand-in
                 flight.append({"time": 14.5, "event": "route flown"})
-                for i in range(15, 45):
+                for i in range(15, 65):
                     flight.append({"time": float(i), "north": 60, "east": 50, "altitude": 25 - CAMERA_ABOVE_FEET, "q": [1, 0, 0, 0]})
                     frames.append({"time": float(i), "wall": 0.0, "file": "frames/14.png"})
-            flight.append({"time": 45.0, "event": "landed"})
+            flight.append({"time": 65.0, "event": "landed"})
             (folder / "flight.jsonl").write_text("".join(json.dumps(line) + "\n" for line in flight))
             (folder / "frames.jsonl").write_text("".join(json.dumps(line) + "\n" for line in frames))
             main(folder)

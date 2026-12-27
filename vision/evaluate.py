@@ -91,6 +91,22 @@ def counted(flights):
     return [good[seed] for seed in sorted(good)], sorted({flight["seed"] for flight in flights} - set(good))
 
 
+def before_second_look(flights):
+    """The same flights with the finds from when the route was flown. A flight without a second look goes on
+    searching on its way home, so it is not quite the same."""
+    return [flight | {"finds": flight["second_look"]["finds_before"]} if "second_look" in flight else flight for flight in flights]
+
+
+def second_look(flights):
+    """What the second look changed, over all the flights that had one."""
+    flights = [flight for flight in flights if "second_look" in flight]
+    looks = [flight["second_look"] for flight in flights]
+    return {"asked": sum(look["asked"] for look in looks), "answers": sum(look["answers"] for look in looks),
+            "persons_lost": [flight["seed"] for look, flight in zip(looks, flights) if finds_of(flight)["found"] < look["finds_before"]["found"]],
+            "alarms_gone": sum(look["finds_before"]["false_alarms"] - finds_of(flight)["false_alarms"] for look, flight in zip(looks, flights)),
+            "seconds_in_air": float(np.median([flight["seconds_in_air"] for flight in flights]))}
+
+
 def forest_by_forest(rows):
     """rows is the flights by name. For each seed in more than one of them: the jacket, and found/persons in each."""
     by_seed = [{flight["seed"]: finds_of(flight) for flight in flights} for flights in rows.values()]
@@ -111,11 +127,20 @@ def table(files):
         flights, missing[path.stem] = counted(lines)
         disturbed[path.stem] = [str(line["seed"]) for line in lines if line.get("disturbed")]
         rows[path.stem] = flights
-        got = summary(flights)
-        print(f"| {path.stem} | {got['flights']} | {got['landed']} | {got['found'].replace(' of ', ' af ')} | {number(got['median_metres_wrong'], 2)} m "
-              f"| {number(got['largest_metres_wrong'], 2)} m | {number(got['false_alarms'] / got['flights'], 2)} "
-              f"| {number(got['median_seconds_to_find'], 0)} s |")
+        versions = {path.stem: flights}
+        if any("second_look" in flight for flight in flights):
+            versions = {f"{path.stem}, fund fra søgningen": before_second_look(flights), f"{path.stem}, efter det ekstra kig": flights}
+        for name, some in versions.items():
+            got = summary(some)
+            print(f"| {name} | {got['flights']} | {got['landed']} | {got['found'].replace(' of ', ' af ')} | {number(got['median_metres_wrong'], 2)} m "
+                  f"| {number(got['largest_metres_wrong'], 2)} m | {number(got['false_alarms'] / got['flights'], 2)} "
+                  f"| {number(got['median_seconds_to_find'], 0)} s |")
     print()
+    for name, flights in rows.items():
+        if any("second_look" in flight for flight in flights):
+            got = second_look(flights)
+            print(f"{name}: {got['answers']} af {got['asked']} fund blev set igen, og {got['alarms_gone']} falske alarmer blev afvist. Personer, der gik tabt "
+                  f"ved det: {', '.join(f'seed {seed}' for seed in got['persons_lost']) or 'ingen'}. Turene varede {got['seconds_in_air']:.0f} s (median).")
     for name, seeds in disturbed.items():
         if seeds:
             print(f"{name}: {len(seeds)} forstyrrede ture er ikke talt med (seed {', '.join(seeds)}).")

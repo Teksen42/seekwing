@@ -10,7 +10,7 @@ from unittest.mock import patch
 import numpy as np
 
 from flight_log import Track, lost_seconds, own_poses, true_poses, true_track
-from measure import PROGRAM_ENDED, answers_after, judge_finds, measure_finds, measure_second_look, measure_flight, measure_search, own_position, pace_of, was_disturbed, what_is_wrong, when_reached
+from measure import PROGRAM_ENDED, answers_after, before_and_after, judge_finds, measure_finds, measure_second_look, measure_flight, measure_search, own_position, pace_of, was_disturbed, what_is_wrong, when_reached
 from run import MISSIONS
 
 SQUARE = [(0, 0), (40, 0), (40, 40), (0, 40), (0, 0)]
@@ -230,12 +230,38 @@ class SecondLook(unittest.TestCase):
     def test_never_lower_than_agreed_before_it_is_home(self):
         self.assertEqual(measure_second_look(true_track(self.log(lower=6)), self.LEFT, end=(0, 0))["lowest_m"], 6)
 
+    FINDS = [{"time": 1, "north": n, "east": 0, "score": 0.7, "file": "a", "late_s": 0.1} for n in (10, 20, 30)]
+    ANSWERS = [{"find": 1, "person": False, "north": 20, "east": 0, "time": 9, "file": "b", "score": 0.1, "late_s": 0},
+               {"find": 0, "person": True, "north": 10.5, "east": 0.5, "time": 8, "file": "c", "score": 0.8, "late_s": 0}]
+
     def test_only_a_clear_no_takes_a_find_away(self):
-        finds = [{"time": 1, "north": n, "east": 0, "score": 0.7, "file": "a", "late_s": 0.1} for n in (10, 20, 30)]
-        answers = [{"find": 1, "person": False, "north": 20, "east": 0, "time": 9, "file": "b"},
-                   {"find": 0, "person": True, "north": 10.5, "east": 0.5, "time": 8, "file": "c"}]
+        finds, answers = self.FINDS, self.ANSWERS
         self.assertEqual([(find["north"], find["time"], find["file"]) for find in answers_after(finds, answers)],
                          [(10.5, 8, "c"), (30, 1, "a")])
+
+
+    def folder(self, answers):
+        folder = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        (folder / "truth.json").write_text(json.dumps({"persons": [{"north": 20, "east": 1, "jacket": "red"}]}))
+        (folder / "finds.jsonl").write_text("".join(json.dumps(find) + "\n" for find in self.FINDS))
+        if answers is not None:
+            (folder / "answers.jsonl").write_text("".join(json.dumps(answer) + "\n" for answer in answers))
+        return folder
+
+    def test_a_person_who_is_taken_for_nobody_is_lost(self):
+        look, after = before_and_after(self.folder(self.ANSWERS), took_off=0)
+        self.assertEqual((look["asked"], look["answers"], look["finds_before"]["found"], after["found"]), (3, 2, 1, 0))
+        self.assertEqual((look["finds_before"]["false_alarms"], after["false_alarms"]), (2, 2))
+
+    def test_a_second_look_that_never_came_is_no_good_flight(self):
+        look, after = before_and_after(self.folder(None), took_off=0)
+        self.assertEqual((look["asked"], look["answers"], after["found"]), (3, 0, 1))
+        good = measure_flight(FakeLog(SQUARE), SQUARE, 10) | {"slowest_pace": 5.0, "own_late_s": 0.01}
+        def wrong(**changes):
+            return what_is_wrong(good | {"second_look": look | {"lower_m": 6} | changes}, times_real_time=5, altitude=10)
+        self.assertEqual(wrong(), ["only 0 of 3 finds were seen again"])
+        self.assertEqual(wrong(answers=3, lowest_m=5.9), [])
+        self.assertEqual(wrong(answers=3, lowest_m=3.9), ["it came down to 3.9 m between the trees"])
 
 
 class TheSearch(unittest.TestCase):
