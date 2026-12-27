@@ -34,7 +34,8 @@ CAMERA = Camera(WIDTH // SMALLER, HEIGHT // SMALLER, FOV_DEG)
 GRID = Grid(north=(0, FIELD), east=(0, FIELD), cell=0.1)
 # The method, its threshold, and whether to ask for the length and colours of a person. That takes a
 # whole person, and among trees there is rarely one to see. Chosen with sweep.py.
-SETTINGS = {"field": ("B", 35.0, True), "forest": ("B", 100.0, False)}
+# The forest has the method that found most among 300 and 400 trees per hectare, with its threshold at 300.
+SETTINGS = {"field": ("B", 35.0, True), "forest": ("A", 65.5, False)}
 AT_ONCE = 3  # pictures looked at in parallel, to keep up with a drone at five times real time
 LEAST = 10  # pictures of a place before it can be a find. A place on the track is in about 28.
 APART = 3.0  # metres between two finds
