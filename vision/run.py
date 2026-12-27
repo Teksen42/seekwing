@@ -239,6 +239,7 @@ def main():
 
     if subprocess.run(["pgrep", "-f", rf"^\S*/px4 -i {arguments.number} "], capture_output=True).returncode == 0:
         sys.exit(f"Drone number {arguments.number} is already flying. Stop it, or choose another --number.")
+    RUNS.mkdir(parents=True, exist_ok=True)
     if shutil.disk_usage(RUNS).free < ROOM:
         sys.exit(f"Less than {ROOM / 1e9:.0f} GB free on the disk. Old flights are in {RUNS}")
     # So that everything is stopped when this program is told to stop.

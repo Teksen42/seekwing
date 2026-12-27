@@ -55,8 +55,9 @@ def jackets():
             best = 0, None, None
             for file, time in times.items():
                 pose = poses.at(time)
-                u, v = map(int, place_to_pixel(CAMERA, pose, person["north"], person["east"]))
+                u, v = place_to_pixel(CAMERA, pose, person["north"], person["east"])  # not a number behind the camera
                 if pose.altitude > HEIGHT - 3 and ABOUT <= u < CAMERA.width - ABOUT and ABOUT <= v < CAMERA.height - ABOUT:
+                    u, v = int(u), int(v)
                     picture = Image.open(folder / file).convert("RGB")
                     box = [SMALLER * at for at in (u - ABOUT, v - ABOUT, u + ABOUT, v + ABOUT)]
                     best = max(best, (score_near(picture, u, v, ABOUT), file, box), key=lambda one: one[0])
