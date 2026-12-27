@@ -142,13 +142,14 @@ def main():
                  for i, line in enumerate(lines) if line["person_visible_best"] is not None]
     if not in_forest:
         return
-    print("\nBy how much of the person the best picture shows, all densities above 0 together\n")
-    print("| Best view | Forests | A | B | C |\n|---|---|---|---|---|")
-    for low, high in ((0, 0.25), (0.25, 0.5), (0.5, 0.75), (0.75, 1.01)):
-        rows = [found for line, found in in_forest if low <= line["person_visible_best"] < high]
-        if rows:
-            print(f"| {percent(low, min(high, 1))} % | {len(rows)} | "
-                  + " | ".join(f"{100 * share:.0f} %" for share in np.mean(rows, axis=0)) + " |")
+    for name, field in (("the best picture shows", "person_visible_best"), ("the pictures show on average", "person_visible_mean")):
+        print(f"\nBy how much of the person {name}, all densities above 0 together\n")
+        print("| Visible | Forests | A | B | C |\n|---|---|---|---|---|")
+        for low, high in ((0, 0.25), (0.25, 0.5), (0.5, 0.75), (0.75, 1.01)):
+            rows = [found for line, found in in_forest if low <= line[field] < high]
+            if rows:
+                print(f"| {percent(low, min(high, 1))} % | {len(rows)} | "
+                      + " | ".join(f"{100 * share:.0f} %" for share in np.mean(rows, axis=0)) + " |")
 
     print("\nBy the colour of the jacket, all densities above 0 together\n")
     print("| Jacket | Persons | Forests | A | B | C |\n|---|---|---|---|---|---|")
