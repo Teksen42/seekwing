@@ -11,6 +11,7 @@ same pictures and the same rules. Only the finds are new. There is one file for 
 
 import argparse
 import json
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from compare import CAMERA, FIELD, strongest  # before NumPy, because it sets the number of threads
@@ -85,6 +86,16 @@ def photograph(job):
     return list(pictures_of(forest(seed, density)[0], along_the_line(seed, 1.0), seed))
 
 
+def one_ahead(work, jobs):
+    """What work gives for each job, in order. The next one is made while the caller uses this one."""
+    with ThreadPoolExecutor(1) as ahead:
+        coming = None
+        for job in [*jobs, None]:
+            ready, coming = coming, ahead.submit(work, job) if job is not None else None
+            if ready:
+                yield ready.result()
+
+
 def finds_of(detector, pictures, poses, person):
     """The same as compare.try_methods, but the detector looks and not RX."""
     small = [in_half_size(picture) for picture in pictures]
@@ -105,9 +116,9 @@ def main():
     lines = [line for line in map(json.loads, arguments.like.read_text().splitlines()) if line["density"] in densities]
     detectors = {name_of(model): Detector(model) for model in arguments.models}
     arguments.out.mkdir(parents=True)
-    for line in lines:
+    forests = [(line["seed"], line["density"]) for line in lines]
+    for line, pictures in zip(lines, one_ahead(lambda job: next(for_each_seed(photograph, [job], 1)), forests)):
         seed, density = line["seed"], line["density"]
-        pictures, = for_each_seed(photograph, [(seed, density)], 1)
         truth = forest(seed, density)[1]
         person = truth["persons"][0]
         for name, detector in detectors.items():

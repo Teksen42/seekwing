@@ -2,7 +2,7 @@ import unittest
 
 import numpy as np
 
-from compare_model import SMALL, TILE, confidence_map, corners, name_of
+from compare_model import SMALL, TILE, confidence_map, corners, name_of, one_ahead
 
 
 class Corners(unittest.TestCase):
@@ -27,6 +27,20 @@ class ConfidenceMap(unittest.TestCase):
         self.assertEqual(got[210 // SMALL, 130 // SMALL], np.float32(0.8))
         self.assertEqual(got[0, 0], 0)
         self.assertEqual((got > 0).sum(), 30 * 10)
+
+
+class OneAhead(unittest.TestCase):
+    def test_everything_comes_in_order_and_only_one_is_made_ahead(self):
+        begun = []
+        def work(job):
+            begun.append(job)
+            return 10 * job
+        got = []
+        for answer in one_ahead(work, [1, 2, 3, 4]):
+            got.append(answer)
+            self.assertLessEqual(len(begun), len(got) + 1)
+        self.assertEqual(got, [10, 20, 30, 40])
+        self.assertEqual(list(one_ahead(work, [])), [])
 
 
 class NameOf(unittest.TestCase):
