@@ -1,0 +1,139 @@
+# A, B og C med en trænet model
+
+Målt 2026-12-27. Den samme sammenligning som i `skoven-i-simulatoren.md`, men i stedet for RX er det en model, der er trænet i at finde mennesker (RF-DETR Nano), som kigger. Skovene, billederne og reglerne er de samme.
+
+## Kort svar
+
+- **En model, der har set simulerede skove, finder næsten alle i nye simulerede skove: 96-98 % ved 300 og 400 træer pr. hektar.** RX fandt 43 og 39 %. Også grøn, brun og sort jakke bliver fundet.
+- **C er stadig sidst.** Med de to bedste modeller er A og B lige gode, og C er 21-22 procentpoint efter. At lægge billederne oven på hinanden først hjælper altså heller ikke en model.
+- **Det gode tal gælder kun simulatoren.** Den model, der kun har set rigtige fotos af folk, finder 12-16 % i de simulerede skove. Den, der kun har set simulerede, er på rigtige fotos ikke bedre end den, vi begyndte med, når der kun må være få falske alarmer. En model lærer den verden, den har set.
+- **En figur, den aldrig har set, finder den lige så tit (98 %).** Men på en ny skovbund giver den fem gange så mange falske alarmer.
+- **Begge slags billeder er bedst begge steder:** 96-98 % i de simulerede skove og 93 % af personerne på rigtige fotos med én falsk alarm for hver ti billeder.
+
+## Fire modeller
+
+| Navn | Trænet på | Billeder | Stoppet efter |
+|---|---|---|---|
+| `ordinary` | almindelige fotos (COCO), som den kommer | | |
+| `trained-real` | også SARD: skuespillere set fra en drone, i alt undtagen stenbruddet | 1.859 | 9 runder, bedst efter 5 |
+| `trained-simulated` | også simulerede skove, seed 300-599 med 0 til 600 træer pr. hektar | 2.349 | 9 runder, bedst efter 5 |
+| `trained-both` | også begge dele | 4.208 | 9 runder, bedst efter 5 |
+
+Hver træning tog 12-23 minutter på et RTX 3070. Efter hver runde bliver modellen prøvet på billeder, den ikke har set, og den bedste bliver gemt. Træningen stopper, når fire runder i træk ikke er bedre.
+
+## I de simulerede skove
+
+| Kigger med | Træer pr. hektar | A | B | C | Falske alarmer pr. hektar (A / B / C) |
+|---|---|---|---|---|---|
+| RX | 300 | 43 % (34-53) | 35 % (26-45) | 29 % (21-39) | 1,6 / 1,1 / 1,2 |
+| RX | 400 | 39 % (30-49) | 33 % (25-43) | 23 % (16-32) | 1,5 / 1,4 / 1,5 |
+| `ordinary` | 300 | 60 % (50-69) | 45 % (36-55) | 26 % (18-35) | 1,5 / 1,2 / 0,7 |
+| `ordinary` | 400 | 51 % (41-61) | 33 % (25-43) | 16 % (10-24) | 1,6 / 1,2 / 0,9 |
+| `trained-real` | 300 | 12 % (7-20) | 12 % (7-20) | 19 % (13-28) | 0,7 / 1,2 / 1,4 |
+| `trained-real` | 400 | 16 % (10-24) | 9 % (5-16) | 10 % (6-17) | 0,4 / 1,2 / 0,3 |
+| `trained-simulated` | 300 | 98 % (93-99) | 98 % (93-99) | 81 % (72-87) | 1,9 / 2,4 / 0,9 |
+| `trained-simulated` | 400 | 97 % (92-99) | 96 % (90-98) | 69 % (59-77) | 1,2 / 2,6 / 0,9 |
+| `trained-both` | 300 | 98 % (93-99) | 98 % (93-99) | 82 % (73-88) | 1,1 / 1,8 / 1,2 |
+| `trained-both` | 400 | 96 % (90-98) | 96 % (90-98) | 70 % (60-78) | 0,9 / 1,8 / 1,1 |
+
+100 skove i hver række (seed 1000-1099), målt én gang, `python3 vision/table.py docs/resultater/model/tuning/NAVN.jsonl docs/resultater/model/final/NAVN.jsonl`.
+
+Gennemsnittet af 300 og 400 træer, i procentpoint, med grænserne sat på ny i hver trækning:
+
+| Kigger med | B minus A | C minus A | C minus B |
+|---|---|---|---|
+| RX | −7 (−14 til −1) | −15 (−23 til −7) | −8 (−13 til −3) |
+| `ordinary` | −16 (−26 til −9) | −34 (−44 til −24) | −18 (−27 til −7) |
+| `trained-real` | −4 (−14 til +7) | +1 (−9 til +11) | +4 (−2 til +11) |
+| `trained-simulated` | −1 (−2 til 0) | −22 (−31 til −15) | −22 (−30 til −15) |
+| `trained-both` | 0 (−2 til 0) | −21 (−29 til −14) | −21 (−29 til −13) |
+
+`trained-real` finder så få, at de tre ikke kan skilles ad. Den er meget sikker på en busk: dens grænse må sættes ved 0,9, og over den er der næsten ingen personer.
+
+Grænserne er sat på 100 øveskove (seed 0-99) og ikke 200 som for RX, for målingen tager 6 sekunder pr. skov. Med de samme 100 øveskove finder RX det samme som før: 43 og 40 % for A, 35 og 33 % for B, 29 og 23 % for C.
+
+## Tøjet
+
+Andel fundet med A ved 300 og 400 træer tilsammen:
+
+| Jakke | Skove | RX | `ordinary` | `trained-both` |
+|---|---|---|---|---|
+| blå | 36 | 97 % | 81 % | 100 % |
+| rød | 14 | 100 % | 64 % | 100 % |
+| gul | 22 | 100 % | 64 % | 100 % |
+| hvid | 18 | 56 % | 56 % | 100 % |
+| grå | 18 | 11 % | 61 % | 100 % |
+| grøn | 40 | 0 % | 55 % | 92 % |
+| brun | 24 | 0 % | 33 % | 96 % |
+| sort | 28 | 0 % | 29 % | 93 % |
+
+RX leder efter en sjælden farve. Modellen leder efter noget, der ligner et menneske, og så er farven ikke længere afgørende.
+
+## På rigtige mennesker
+
+263 billeder fra stenbruddet i SARD med 548 personer, som ingen af modellerne er trænet på. Her er ingen skov, og der er kun ét billede ad gangen, så A, B og C kan ikke prøves. Tallet er, hvor mange personer modellen finder, når den i gennemsnit må give så mange falske alarmer pr. billede:
+
+| Model | 0,1 | 0,5 | 1,0 |
+|---|---|---|---|
+| `ordinary` | 82 % | 85 % | 87 % |
+| `trained-real` | 90 % | 95 % | 96 % |
+| `trained-simulated` | 79 % | 87 % | 90 % |
+| `trained-both` | 93 % | 97 % | 98 % |
+
+Tallene er fra `vision/model_on_real.py`. Både rigtige og simulerede billeder hjælper, men de rigtige hjælper mest. `trained-both` er mindst lige så god som `trained-real`, så de simulerede billeder tog ikke noget fra den.
+
+## Er det mennesker, den har lært, eller vores figur?
+
+De 100 skove ved 300 træer er fotograferet igen med én ting skiftet ud ad gangen, og grænserne er de gamle:
+
+- **En anden figur:** fra 1,2 til 1,95 m, krummet sammen på siden med hår, hænder og andre farver tøj (`stranger` i `vision/things.py`).
+- **Et andet sted:** en anden skovbund med mere mos og lavere sol fra den modsatte side.
+
+| Kigger med | Prøve | A | B | C | Falske alarmer pr. hektar (A / B / C) |
+|---|---|---|---|---|---|
+| RX | kendt | 43 % | 35 % | 29 % | 1,6 / 1,1 / 1,2 |
+| RX | anden figur | 58 % (48-67) | 48 % (38-58) | 39 % (30-49) | 1,5 / 1,2 / 1,5 |
+| RX | andet sted | 46 % (37-56) | 41 % (32-51) | 38 % (29-48) | 5,4 / 4,7 / 3,9 |
+| `ordinary` | kendt | 60 % | 45 % | 26 % | 1,5 / 1,2 / 0,7 |
+| `ordinary` | anden figur | 54 % (44-63) | 46 % (37-56) | 40 % (31-50) | 1,2 / 1,2 / 1,1 |
+| `ordinary` | andet sted | 54 % (44-63) | 40 % (31-50) | 29 % (21-39) | 0,3 / 0,3 / 2,8 |
+| `trained-both` | kendt | 98 % | 98 % | 82 % | 1,1 / 1,8 / 1,2 |
+| `trained-both` | anden figur | 98 % (93-99) | 99 % (95-100) | 85 % (77-91) | 1,1 / 1,9 / 1,1 |
+| `trained-both` | andet sted | 98 % (93-99) | 98 % (93-99) | 85 % (77-91) | 5,3 / 7,6 / 2,7 |
+
+`python3 vision/table.py docs/resultater/model/tuning/NAVN.jsonl docs/resultater/model/unfamiliar/person-NAVN.jsonl` (`place-` for det andet sted, og for RX er den første fil `docs/resultater/skov-justering.jsonl`). 100 skove i hver række, målt én gang med `vision/unfamiliar.py`.
+
+**Den har altså ikke kun lært vores ene figur udenad.** En ny figur i en ny stilling bliver fundet lige så tit. RX finder flere end før, fordi de nye farver tøj skiller sig mere ud, så rækkerne for RX kan ikke bruges til at sige, om figuren er lettere at se.
+
+**Men et nyt sted giver fem gange så mange falske alarmer:** 5,3 mod 1,1 pr. hektar. Halvdelen er træstammer på jorden (19 af 39) og en tredjedel buske (13). Det samme sker for RX. En grænse, der er sat ét sted, holder ikke et andet sted. Begge figurer er stadig lavet af enkle former i den samme simulator med de samme træer.
+
+## Hvad tallene ikke siger
+
+En uafhængig gennemgang regnede tallene efter og ledte efter et læk. Tallene passer, og der er intet læk, men den fandt disse forbehold:
+
+- Hver person i øvebillederne og i de første to tabeller er den samme figur: ti enkle former i glatte farver uden folder, hår eller ansigt, 1,7 m lang og liggende. Alle 32 slags tøj har været med i træningen. Skovbunden er ét af fem billeder, og dem har modellen også set.
+- De 200 skove har kun 100 personer. Det er den samme person ved 300 og ved 400 træer, og de fire, der bliver overset, er de samme.
+- A og B er lige gode, fordi begge næsten er i top. Om den ene er bedre, når det bliver sværere, er ikke målt. 600 træer er ikke prøvet med modellen.
+- C er bagud på en måde, vi kender: ingen af modellerne er trænet på sammenlagte billeder. Billedet er også spejlvendt og har den halve opløsning, men det gør ingen forskel, når det prøves på enkelte billeder (30 af dem). En model, der var trænet på sammenlagte billeder, kunne klare sig bedre.
+- RX ser billederne i halv størrelse og modellen i hel. Noget af forspringet til RX kan være det. Hvad træningen gør, ses på forskellen fra `ordinary` til de andre.
+- De falske alarmer er flere end den ene pr. hektar, grænserne blev sat til: op til 2,6. Med lige mange for alle flytter andelene sig højst 1 point for de to bedste modeller.
+- Stenbruddet er ét sted, filmet mange gange, og skuespillerne ligner dem fra træningen. Grænsen er valgt på de samme billeder. Det viser, at modellen virker ét sted til, ikke hvor mange den finder.
+- Hver model er trænet én gang. Et andet seed ville give lidt andre tal.
+
+## Kør det igen
+
+```
+python3 vision/sard.py ~/drone-data/model/hentet/sard/SARD-fixed.zip ~/drone-data/model/real
+python3 vision/model_pictures.py --seeds 300-599 --out ~/drone-data/model/simulated
+cd ~/drone-data/model
+~/drone-build/venv-model/bin/python ~/drone/vision/train_model.py trained-real real
+~/drone-build/venv-model/bin/python ~/drone/vision/train_model.py trained-simulated simulated
+~/drone-build/venv-model/bin/python ~/drone/vision/train_model.py trained-both real simulated
+cd ~/drone
+~/drone-build/venv-model/bin/python vision/compare_model.py --models ordinary ~/drone-data/model/trained-*/checkpoint_best_total.pth --like docs/resultater/skov-maaling.jsonl --densities 300,400 --out ~/drone-data/model/maalt/final
+~/drone-build/venv-model/bin/python vision/model_on_real.py ~/drone-data/model/hentet/sard/SARD-fixed.zip ordinary ~/drone-data/model/trained-*/checkpoint_best_total.pth
+```
+
+Træningen af `trained-simulated` blev lukket af systemet, lige efter at den var stoppet, fordi computeren løb tør for hukommelse. Derfor er `checkpoint_best_ema.pth` brugt i stedet for `checkpoint_best_total.pth`. Det er de samme tal: den sidste er en kopi af den første.
+
+SARD er lavet af Sasa Sambolek og Marina Ivasic-Kos, CC BY 4.0: https://zenodo.org/records/24034563

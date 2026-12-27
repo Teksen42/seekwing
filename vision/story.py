@@ -18,6 +18,7 @@ from figures import COLOURS, INK, LINES, MUTED, PAPER
 from film import HEIGHT, RATE, WIDTH, Film, Pen, empty, film_file, pixels
 from finder import CAMERA, SMALLER
 from finding import Grid, look, search
+from geometry import place_to_pixel
 from table import read, use
 
 RESULTS = Path(__file__).parent.parent / "docs/resultater"
@@ -63,7 +64,7 @@ def the_search(film, dive):
     def after(k):
         if film.right[k]:
             metres = min(np.hypot(film.finds[k]["north"] - person["north"], film.finds[k]["east"] - person["east"]) for person in film.persons)
-            yield from from_outside(dive, ("Here is the person.", f"The drone reported a place {metres:.2f} metres away."))
+            yield from from_outside(dive, ("Here is the person.", f"The drone reported a place {metres:.2f} metres away. This is an easy one: red, and out in the open."))
     yield from film.pictures(hold=lambda right: RATE if right else RATE // 2, after=after)
 
 
@@ -107,7 +108,7 @@ def three_ways(film, person):
                 pen.box((x, 562, x + 376 * share, 572), COLOURS[method])
                 pen.text((x, 578), f"found {100 * share:.0f} %", INK, 31)
         if with_numbers:
-            pen.text((44, 652), f"Persons found in {len(counts['A'][0])} simulated forests with 300 trees per hectare. Each way may give equally many false alarms.", MUTED, 21)
+            pen.text((44, 652), f"Persons found in {len(counts['A'][0])} simulated forests with 300 trees per hectare. Each limit was set for one false alarm per hectare.", MUTED, 21)
         return picture
 
     yield from (sheet(n, False) for n in spread(range(len(steps)), 5 * RATE))
@@ -118,7 +119,7 @@ def side_by_side(rows, seed, number=6 * RATE):
     """The same forest on four flights, from 9 seconds before the first person is found to 9 after."""
     parts = []
     for name, words, runs in rows:
-        flights, _ = counted([json.loads(line) for line in (RESULTS / f"ture/{name}.jsonl").read_text().splitlines()])
+        flights = flown(name)
         folder = next(flight["folder"] for flight in flights if flight["seed"] == seed)
         got = [flight["finds"] for flight in flights if flight["seed"] < 2010]
         film = Film(runs / folder, 1)
@@ -144,22 +145,65 @@ def side_by_side(rows, seed, number=6 * RATE):
         yield picture
 
 
+def everybody(runs, across=10):
+    """The person in each forest, first with those that the colours gave away, then with those that the model found."""
+    colours, model = ([flight["finds"]["found"] > 0 for flight in flown(name)] for name in ("skov", "skov-model"))
+    views = [portrait(runs / flight["folder"]) for flight in flown("skov-model")]
+    side = (WIDTH - 88 + 8) / across - 8
+
+    def sheet(shown, found, words):
+        picture = empty()
+        pen = Pen(picture)
+        pen.text((44, 24), f"The same {len(views)} forests, one person in each", INK, 34)
+        pen.text((44, 78), "What the drone's camera saw. The faded ones were not found.", MUTED, 21)
+        for k, view in enumerate(views[:shown]):
+            x, y = 44 + k % across * (side + 8), 132 + k // across * (side + 8)
+            seen = view.resize(pixels(side, side), Image.LANCZOS)
+            picture.paste(seen if found[k] else Image.blend(seen, Image.new("RGB", seen.size, PAPER), 0.75), pixels(x, y))
+        if words:
+            pen.text((44, 550), f"{words}: found {sum(found)} of {len(found)}", INK, 40)
+        return picture
+
+    yield from (sheet(n + 1, [True] * len(views), "") for n in spread(range(len(views)), 2 * RATE))
+    yield from [sheet(len(views), colours, "Looking for odd colours")] * (3 * RATE)
+    yield from [sheet(len(views), model, "A trained model")] * (4 * RATE)
+
+
+def portrait(folder):
+    """The person in the picture where the drone was closest to it, or in the one with the find."""
+    film = Film(folder, 1)
+    person, = film.persons
+    if any(film.right):
+        file = film.finds[film.right.index(True)]["file"]
+    else:
+        file = min(film.frames, key=lambda frame: distance(film.poses.at(frame["time"]), person))["file"]
+    time = next(frame["time"] for frame in film.frames if frame["file"] == file)
+    u, v = (SMALLER * pixel for pixel in place_to_pixel(CAMERA, film.poses.at(time), person["north"], person["east"]))
+    picture = Image.open(folder / file).convert("RGB")
+    left, top = (round(np.clip(at - 40, 0, length - 80)) for at, length in zip((u, v), picture.size))
+    return picture.crop((left, top, left + 80, top + 80))
+
+
+def flown(name):
+    return counted([json.loads(line) for line in (RESULTS / f"ture/{name}.jsonl").read_text().splitlines()])[0]
+
+
 def distance(pose, place):
     return float(np.hypot(pose.north - place["north"], pose.east - place["east"]))
 
 
 def ending(land):
-    flights, _ = counted([json.loads(line) for line in (RESULTS / "ture/skov.jsonl").read_text().splitlines()])
-    got = summary(flights)
+    flights = flown("skov")
+    got, model = summary(flights), summary(flown("skov-model"))
     found = {flight["finds"]["jackets"][0] for flight in flights if flight["finds"]["found"]}
     missed = {flight["finds"]["jackets"][0] for flight in flights if not flight["finds"]["found"]}
     assert not found & missed  # or the last sentence is wrong
     yield from from_outside(
         land,
-        (f"{got['flights']} flights over {got['flights']} forests. {got['landed']} landed. {got['found'].split()[0]} found the person.",
-         f"Typically {got['median_metres_wrong']:.2f} m off, with {got['false_alarms'] / got['flights']:.1f} false alarms per flight."),
-        (f"Found: every {in_words(found)} jacket.",
-         f"Missed: every {in_words(missed)} one. The drone looks for colours that stand out. Everything is simulated."))
+        (f"By colour: {got['found'].split()[0]} of {got['flights']} found, and {got['false_alarms'] / got['flights']:.1f} false alarms per flight.",
+         f"Every {in_words(found)} jacket, and no {in_words(missed)} one."),
+        (f"With the model: {model['found'].split()[0]} of {model['flights']} found, and {model['false_alarms'] / model['flights']:.1f} false alarms per flight.",
+         "In simulated forests like the ones it was trained in. How well it does in a real forest is not measured."))
 
 
 def in_words(jackets):
@@ -182,6 +226,7 @@ def main():
         the_search(film, arguments.scenes / "dive"),
         three_ways(film, film.persons[0]),
         side_by_side(rows, film.config["seed"]),
+        everybody(runs),
         ending(arguments.scenes / "land"),
     ]))
 
