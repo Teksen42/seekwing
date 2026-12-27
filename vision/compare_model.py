@@ -48,7 +48,7 @@ class Detector:
         import torch
         from rfdetr import RFDETRNano
 
-        self.model = RFDETRNano.from_checkpoint(str(path)).inference(batch_size=None, dtype=torch.float16)
+        self.model = RFDETRNano.from_checkpoint(str(path)).inference(compile=False, dtype=torch.float16)
 
     def look(self, pictures):
         """A confidence map in half size for each full-size picture."""
@@ -57,8 +57,9 @@ class Detector:
         answers = self.model.predict(tiles, threshold=LEAST, batch=AT_ONCE, include_source_image=False)
         boxes = [([], []) for _ in pictures]
         for (i, top, left), answer in zip(places, answers):
-            boxes[i][0].extend(answer.xyxy + (left, top, left, top))
-            boxes[i][1].extend(answer.confidence)
+            person = answer.class_id == 0  # the only class it was trained on. The model has one more, for "nothing".
+            boxes[i][0].extend(answer.xyxy[person] + (left, top, left, top))
+            boxes[i][1].extend(answer.confidence[person])
         return [confidence_map((picture.shape[0] // SMALL, picture.shape[1] // SMALL), *found) for picture, found in zip(pictures, boxes)]
 
 
