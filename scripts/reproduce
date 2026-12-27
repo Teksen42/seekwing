@@ -12,7 +12,7 @@ flights=(aaben-mark skov vind svagt-lys to-personer tre-personer lavt-batteri mi
 cd "$project"
 
 search() {  # <name of the row> <words for evaluate>
-  bash scripts/evaluate --faster 4 --at-once 2 --out "$raw/ture/$1.jsonl" "${@:2}" >&2
+  bash scripts/evaluate --faster 4 --out "$raw/ture/$1.jsonl" "${@:2}" >&2
 }
 forests() {  # <name> <seeds>
   bash scripts/med-laas bash scripts/compare --densities 0,100,200,300,400,600 --seeds "$2" --out "$raw/$1.jsonl" >&2
@@ -25,10 +25,12 @@ if [ "${1:-}" = --all ]; then
     exit 1
   fi
   mkdir -p "$raw/ture"
-  search aaben-mark --world field --seeds 0-19
+  search aaben-mark --world field --at-once 2 --seeds 0-19
   forests skov-justering 0-199
   forests skov-maaling 1000-1099
-  wood=(--world forest --density 300 --seeds)
+  bash scripts/med-laas bash scripts/compare --densities 300,400 --seeds 400-499 --no-person --out "$raw/skov-uden-person.jsonl" >&2
+  # One at a time: a forest takes 3.6 GB, and the box has 6.
+  wood=(--world forest --density 300 --at-once 1 --seeds)
   search skov "${wood[@]}" 2000-2029
   search vind "${wood[@]}" 2000-2009 --problem wind
   search svagt-lys "${wood[@]}" 2000-2009 --problem "dim light"
