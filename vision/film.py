@@ -24,6 +24,8 @@ VIEW = Camera(960, 720, FOV_DEG)
 RATE = 30  # pictures in a second
 HOLD = 2 * RATE  # how long the film stops at a find
 MAP, LEFT, TOP = 272, 984, 150  # the map of the field, in pixels
+ROWS = 5  # the newest finds that have a line of text. A forest can give twice as many.
+LIST = TOP + MAP + 24
 BLUE, ORANGE = "#257de0", "#f47230"
 PROBLEMS = {"wind": "Vind på 8 m/s", "dim light": "Svagt lys", "low battery": "Lavt batteri",
             "lost connection": "Forbindelsen forsvinder"}
@@ -113,8 +115,8 @@ class Film:
             pen.text((x, y), str(k + 1), PAPER, font(14), anchor="mm")
         x, y = on_map(pose.north, pose.east)
         pen.ellipse((x - 6, y - 6, x + 6, y + 6), INK, PAPER, 2)
-        for row, k in enumerate(found):
-            pen.text((LEFT, TOP + MAP + 24 + 26 * row),
+        for row, k in enumerate(found[-ROWS:]):
+            pen.text((LEFT, LIST + 26 * row),
                      f"Fund {k + 1}:  {self.finds[k]['north']:.0f} m nord, {self.finds[k]['east']:.0f} m øst", INK, font(17))
         pen.text((LEFT, HEIGHT - 40), f"Afspillet {round(self.every * RATE / 4)} gange hurtigere", MUTED, font(15))
 
@@ -126,7 +128,8 @@ class Film:
         if right:
             sheet.paste(self.picture(self.frame_of(right[0]), right[:1], zoom=right[0]).crop((0, 0, VIEW.width, HEIGHT)))
         pen = ImageDraw.Draw(sheet)
-        y = TOP + MAP + 24 + 26 * len(self.finds) + 16
+        y = LIST + 26 * ROWS + 8
+        pen.rectangle((VIEW.width, y, WIDTH, HEIGHT), PAPER)
         pen.text((LEFT, y), "Facit", INK, font(19))
         for i, (person, metres) in enumerate(zip(self.persons, result["metres_wrong"])):
             east, north = on_map(person["north"], person["east"])
