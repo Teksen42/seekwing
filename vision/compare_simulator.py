@@ -1,0 +1,67 @@
+"""Methods A, B and C over forests in the simulator. The same rules as compare.py has for drawn forests.
+
+    scripts/compare --densities 0,100,200,300,400,600 --seeds 1000-1099 --out ~/drone-data/final.jsonl
+
+The camera is moved along a line of 48 m, 40 m up, and takes a picture for every metre. The person
+lies in the middle field of 20 x 37 m, where each place is in about 28 pictures. Each line in the
+output is one forest and one kind of error, and table.py turns the lines into results.
+"""
+
+import argparse
+import json
+from pathlib import Path
+
+import numpy as np
+from PIL import Image
+
+from compare import CAMERA, ERRORS, try_methods
+from forest import forest
+from visibility import along_the_line, person_in, pictures_of, shares
+from worlds import WIDTH
+
+LOOK_AT = 4  # how much of the person is seen is measured in every fourth picture, to save time
+
+
+def in_half_size(picture):
+    """What the finder does with a picture from a flight. It makes compare.CAMERA right for it."""
+    return np.asarray(Image.fromarray(picture).reduce(WIDTH // CAMERA.width))
+
+
+def one_seed(seed, densities, errors, step, lined_up):
+    poses = along_the_line(seed, step)
+    alone = person_in(seed, 0, poses[::LOOK_AT])
+    for density in densities:
+        models, truth = forest(seed, density)
+        person = truth["persons"][0]
+        seen = [share for share in shares(alone, person_in(seed, density, poses[::LOOK_AT]) if density else alone)
+                if share is not None]
+        pictures = [in_half_size(picture) for picture in pictures_of(models, poses, seed)]
+        for name, finds in try_methods(pictures, poses, seed, errors, lined_up, (person["north"], person["east"])):
+            yield {"seed": seed, "density": density, "error": name, "clothes": person["jacket"],
+                   "person_visible_mean": round(float(np.mean(seen)), 3), "person_visible_best": round(max(seen), 3),
+                   "finds": finds}
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--densities", required=True, help="trees per hectare, such as 0,100,200")
+    parser.add_argument("--seeds", required=True, help="first and last, such as 0-199")
+    parser.add_argument("--out", required=True, type=Path)
+    parser.add_argument("--errors", default="none", help="names from ERRORS in compare.py with commas")
+    parser.add_argument("--step", type=float, default=1.0, help="metres between pictures")
+    parser.add_argument("--line-up", action="store_true",
+                        help="also try with the pictures moved into place after each other")
+    arguments = parser.parse_args()
+    first, last = map(int, arguments.seeds.split("-"))
+    arguments.out.parent.mkdir(parents=True, exist_ok=True)
+    with open(arguments.out, "w") as out:
+        for seed in range(first, last + 1):
+            for line in one_seed(seed, list(map(int, arguments.densities.split(","))),
+                                 list(ERRORS) if arguments.errors == "all" else arguments.errors.split(","),
+                                 arguments.step, arguments.line_up):
+                out.write(json.dumps(line) + "\n")
+            out.flush()
+
+
+if __name__ == "__main__":
+    main()

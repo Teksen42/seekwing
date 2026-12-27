@@ -1,0 +1,110 @@
+// What a run is, and what it looked like at any moment. Nothing here knows about the page.
+
+export type Place = [north: number, east: number]
+
+export type Run = {
+  name: string
+  world: 'empty' | 'markers' | 'field' | 'forest'
+  mission: string
+  seed: number
+  altitude: number
+  started: string // 2026-12-27_051751
+  route: Place[]
+  flying: boolean
+  passed: boolean | null // null until it has been measured
+}
+
+export type Moment = { time: number; north: number; east: number; altitude: number; heading: number }
+export type Frame = { time: number; file: string }
+export type Find = { time: number; north: number; east: number; score: number; file: string }
+export type Person = { north: number; east: number; jacket: string }
+
+export type Flight = { moments: Moment[]; armed: number | null; landed: number | null }
+
+type Line = {
+  time: number
+  event?: string
+  north?: number
+  east?: number
+  altitude?: number
+  q?: [number, number, number, number]
+}
+
+/** The lines of a file so far. The last one may be missing its end. */
+export function parse<T>(text: string): T[] {
+  return text.split('\n').filter(Boolean).map((line) => JSON.parse(line) as T)
+}
+
+/** Degrees clockwise from north. q turns from the drone's own axes to north, east and down. */
+export function heading([w, x, y, z]: [number, number, number, number]): number {
+  const degrees = (Math.atan2(2 * (w * z + x * y), 1 - 2 * (y * y + z * z)) * 180) / Math.PI
+  return (degrees + 360) % 360
+}
+
+const APART = 0.1 // seconds between two moments. The log has three times as many.
+
+export function addLines(flight: Flight, lines: Line[]): Flight {
+  const moments = [...flight.moments]
+  let { armed, landed } = flight
+  for (const line of lines) {
+    if (line.q) {
+      const last = moments.at(-1)
+      if (last && line.time - last.time < APART) continue
+      moments.push({
+        time: line.time,
+        north: line.north ?? 0,
+        east: line.east ?? 0,
+        altitude: line.altitude ?? 0,
+        heading: heading(line.q),
+      })
+    }
+    if (line.event === 'armed') armed = line.time
+    if (line.event === 'landed') landed = line.time
+  }
+  return { moments, armed, landed }
+}
+
+/** The number of the last thing that had happened at this time, or -1. The list is in order. */
+export function lastBefore(list: { time: number }[], time: number): number {
+  let low = 0
+  let high = list.length
+  while (low < high) {
+    const middle = (low + high) >> 1
+    if (list[middle]!.time <= time) low = middle + 1
+    else high = middle
+  }
+  return low - 1
+}
+
+/** Metres per second, measured over the last second. */
+export function speed(moments: Moment[], at: number): number {
+  const now = moments[at]
+  const before = moments[Math.max(at - 10, 0)]
+  if (!now || !before || now.time === before.time) return 0
+  return Math.hypot(now.north - before.north, now.east - before.east) / (now.time - before.time)
+}
+
+export type Phase = 'Gør klar' | 'Stiger' | 'Søger' | 'Flyver ruten' | 'Lander' | 'Landet'
+
+export function phase(run: Run, flight: Flight, at: number): Phase {
+  const now = flight.moments[at]
+  if (!now || flight.armed === null || now.time < flight.armed) return 'Gør klar'
+  if (flight.landed !== null && now.time >= flight.landed - 1) return 'Landet'
+  if (now.altitude > run.altitude - 1.5) return run.mission === 'search' ? 'Søger' : 'Flyver ruten'
+  const hasBeenUp = flight.moments.slice(0, at).some((moment) => moment.altitude > run.altitude - 1.5)
+  return hasBeenUp ? 'Lander' : 'Stiger'
+}
+
+// The camera: 50 degrees wide, 4:3, looking straight down. The same numbers as in vision/worlds.py.
+const HALF_WIDTH = Math.tan((25 * Math.PI) / 180)
+
+/** The four corners on the ground of what the camera sees when the drone is level. */
+export function corners({ north, east, altitude, heading }: Moment): Place[] {
+  const across = altitude * HALF_WIDTH
+  const ahead = across * 0.75
+  const turn = (heading * Math.PI) / 180
+  return ([[ahead, -across], [ahead, across], [-ahead, across], [-ahead, -across]] as Place[]).map(([a, b]) => [
+    north + a * Math.cos(turn) - b * Math.sin(turn),
+    east + a * Math.sin(turn) + b * Math.cos(turn),
+  ])
+}

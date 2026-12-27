@@ -13,18 +13,13 @@ from pathlib import Path
 
 import numpy as np
 
+from compare import fly
 from forest import forest
-from geometry import Pose
 from worlds import draw_textures, world
 
-ALTITUDE, LINE = 40.0, (-24.0, 24.0)  # metres above the ground, and from where to where the camera goes north
-
-
-def along_the_line(seed, step=1.0):
-    """The camera of a drone that never hangs quite still: the same as fly() in compare.py."""
-    rng = np.random.default_rng([seed, 5])
-    return [Pose(north + rng.normal(0, 0.2), rng.normal(0, 0.2), ALTITUDE + rng.normal(0, 0.2), *rng.normal(0, 1, 3))
-            for north in np.arange(LINE[0], LINE[1] + step / 2, step)]
+def along_the_line(seed, step):
+    """The camera at each picture. The same as over the drawn forests, so that the two can be compared."""
+    return fly(np.random.default_rng([seed, 5]), step, nose_down=0)
 
 
 def pictures_of(models, poses, seed):
@@ -42,14 +37,13 @@ def glowing_pixels(picture):
     return int(((red > 128) & (blue > 128) & (green < 128)).sum())
 
 
-def visible_shares(seed, density, poses):
-    """For each picture the share of the person that is seen, or None if it is half out of the picture."""
-    alone, among_trees = ([glowing_pixels(picture) for picture in pictures_of(forest(seed, number, glow=True)[0], poses, seed)]
-                          for number in (0, density))
-    return shares(alone, among_trees)
+def person_in(seed, density, poses):
+    """How many pixels of the person each picture shows."""
+    return [glowing_pixels(picture) for picture in pictures_of(forest(seed, density, glow=True)[0], poses, seed)]
 
 
 def shares(alone, among_trees):
+    """For each picture the share of the person that is seen, or None if it is half out of the picture."""
     whole = max(alone)
     return [seen / all_of_it if all_of_it > whole / 2 else None for all_of_it, seen in zip(alone, among_trees)]
 
@@ -62,10 +56,14 @@ def main():
     parser.add_argument("--step", type=float, default=2.0, help="metres between pictures")
     arguments = parser.parse_args()
     first, last = map(int, arguments.seeds.split("-"))
+    densities = list(map(int, arguments.densities.split(",")))
+
     with open(arguments.out, "w") as out:
-        for density in map(int, arguments.densities.split(",")):
-            for seed in range(first, last + 1):
-                seen = [share for share in visible_shares(seed, density, along_the_line(seed, arguments.step))
+        for seed in range(first, last + 1):
+            poses = along_the_line(seed, arguments.step)
+            alone = person_in(seed, 0, poses)
+            for density in densities:
+                seen = [share for share in shares(alone, person_in(seed, density, poses) if density else alone)
                         if share is not None]
                 out.write(json.dumps({"seed": seed, "density": density, "pictures": len(seen),
                                       "mean": round(float(np.mean(seen)), 3), "best": round(max(seen), 3),

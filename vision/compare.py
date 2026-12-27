@@ -63,6 +63,20 @@ def believed(poses, error, rng):
                     pitch=p.pitch + rng.normal(0, degrees)) for p in poses]
 
 
+def try_methods(pictures, poses, seed, errors, lined_up, person):
+    """What each method finds, for each kind of error: the score and the metres from the person."""
+    looks = look(CAMERA, pictures, ALTITUDE)
+    tries = [(name, believed(poses, ERRORS[name], np.random.default_rng([seed, 6]))) for name in errors]
+    if lined_up:
+        tries += [(name + ", lined up", line_up(CAMERA, pictures, poses_we_have, ALTITUDE))
+                  for name, poses_we_have in tries]
+    for name, poses_we_have in tries:
+        scores, _ = search(CAMERA, pictures, looks, poses_we_have, FIELD)
+        yield name, {method: [(round(strength, 2), round(float(np.hypot(north - person[0], east - person[1])), 2))
+                              for strength, north, east in peaks(score, FIELD, APART, most=5)]
+                     for method, score in scores.items()}
+
+
 def one_forest(job, errors, step, nose_down, leaf_share, pale_share, person, lined_up):
     seed, density = job
     forest = make_forest(seed, density, leaf_share, pale_share, person)
@@ -72,29 +86,13 @@ def one_forest(job, errors, step, nose_down, leaf_share, pale_share, person, lin
     whole = max(shot.person_pixels for shot in shots)
     shares = [shot.person_visible / shot.person_pixels for shot in shots
               if whole and shot.person_pixels > whole / 2]
-    pictures = [shot.picture for shot in shots]
-    looks = look(CAMERA, pictures, ALTITUDE)
-    lines = []
-    tries = [(name, believed(poses, ERRORS[name], np.random.default_rng([seed, 6])))
-             for name in errors]
-    if lined_up:
-        tries += [(name + ", lined up", line_up(CAMERA, pictures, poses_we_have, ALTITUDE))
-                  for name, poses_we_have in tries]
-    for name, poses_we_have in tries:
-        scores, _ = search(CAMERA, pictures, looks, poses_we_have, FIELD)
-        finds = {}
-        for method, score in scores.items():
-            finds[method] = [
-                (round(strength, 2), round(float(np.hypot(north - forest.person_place[0],
-                                                          east - forest.person_place[1])), 2))
-                for strength, north, east in peaks(score, FIELD, APART, most=5)]
-        lines.append({
-            "seed": seed, "density": density, "error": name, "clothes": forest.clothes,
-            "ground_visible": round(float(np.mean([shot.ground_visible for shot in shots])), 3),
-            "person_visible_mean": round(float(np.mean(shares)), 3) if shares else None,
-            "person_visible_best": round(max(shares), 3) if shares else None,
-            "finds": finds})
-    return lines
+    return [{
+        "seed": seed, "density": density, "error": name, "clothes": forest.clothes,
+        "ground_visible": round(float(np.mean([shot.ground_visible for shot in shots])), 3),
+        "person_visible_mean": round(float(np.mean(shares)), 3) if shares else None,
+        "person_visible_best": round(max(shares), 3) if shares else None,
+        "finds": finds,
+    } for name, finds in try_methods([shot.picture for shot in shots], poses, seed, errors, lined_up, forest.person_place)]
 
 
 def main():

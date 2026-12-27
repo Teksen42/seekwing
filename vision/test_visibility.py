@@ -17,9 +17,9 @@ class Shares(unittest.TestCase):
 
 class TheLine(unittest.TestCase):
     def test_a_picture_for_every_metre_and_the_same_every_time(self):
-        poses = along_the_line(3)
+        poses = along_the_line(3, step=1)
         self.assertEqual(len(poses), 49)
-        self.assertEqual(poses, along_the_line(3))
+        self.assertEqual(poses, along_the_line(3, step=1))
         self.assertLess(abs(poses[0].north + 24), 1)
         self.assertLess(abs(poses[-1].north - 24), 1)
 

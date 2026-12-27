@@ -1,0 +1,178 @@
+import { useEffect, useMemo, useState } from 'react'
+import { FindDialog } from './FindDialog'
+import { lastBefore, phase, speed, type Run } from './flight'
+import { Map } from './Map'
+import { useRun } from './useRun'
+import { clock, number, outcome, started, worldName } from './words'
+
+const SPEEDS = [1, 5, 20]
+
+export function App() {
+  const [runs, setRuns] = useState<Run[] | null>(null)
+  const [name, setName] = useState<string | null>(null)
+
+  useEffect(() => {
+    let stopped = false
+    async function ask() {
+      try {
+        const list: Run[] = await (await fetch('/api/runs')).json()
+        if (stopped) return
+        setRuns(list)
+        setName((now) => now ?? list[0]?.name ?? null)
+      } catch {
+        // The server is not there. The next question comes in a moment.
+      }
+    }
+    void ask()
+    const timer = window.setInterval(ask, 5000)
+    return () => {
+      stopped = true
+      clearInterval(timer)
+    }
+  }, [])
+
+  return (
+    <>
+      <header className="top">
+        <h1>Jordstation</h1>
+        <label>
+          <span>Tur</span>
+          <select value={name ?? ''} onChange={(event) => setName(event.target.value)}>
+            {runs?.map((run) => (
+              <option key={run.name} value={run.name}>
+                {started(run.started)}, {worldName(run.world).toLowerCase()}, seed {run.seed}, {outcome(run)}
+              </option>
+            ))}
+          </select>
+        </label>
+      </header>
+      {runs?.length === 0 && <p className="empty">Der er ingen ture endnu. Flyv en med <code>bash scripts/run --world field --mission search --seed 1</code>.</p>}
+      {name && <Flight key={name} name={name} />}
+    </>
+  )
+}
+
+function Flight({ name }: { name: string }) {
+  const recording = useRun(name)
+  const [time, setTime] = useState<number | null>(null) // null follows the newest moment
+  const [playing, setPlaying] = useState(false)
+  const [times, setTimes] = useState(5)
+  const [chosen, setChosen] = useState<number | null>(null)
+  const [answer, setAnswer] = useState(false)
+
+  const moments = recording?.flight.moments ?? []
+  const start = recording?.flight.armed ?? moments[0]?.time ?? 0
+  const end = moments.at(-1)?.time ?? 0
+  const flying = recording?.run.flying ?? false
+  const now = Math.min(time ?? (flying ? end : start), end)
+
+  useEffect(() => {
+    if (!playing) return
+    let last = performance.now()
+    let request = requestAnimationFrame(function step(moment) {
+      const passed = ((moment - last) / 1000) * times
+      last = moment
+      setTime((before) => Math.min((before ?? start) + passed, end))
+      request = requestAnimationFrame(step)
+    })
+    return () => cancelAnimationFrame(request)
+  }, [playing, times, start, end])
+
+  useEffect(() => {
+    if (playing && !flying && now >= end) setPlaying(false)
+  }, [playing, flying, now, end])
+
+  function play() {
+    if (!playing && now >= end) setTime(start)
+    else if (time === null) setTime(now)
+    setPlaying(!playing)
+  }
+
+  useEffect(() => {
+    function onKey(event: KeyboardEvent) {
+      const busy = event.target instanceof HTMLElement && event.target.closest('button, select, dialog, [role=button]')
+      if (event.key === ' ' && !busy) {
+        event.preventDefault()
+        play()
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  })
+
+  const at = useMemo(() => lastBefore(moments, now), [moments, now])
+  if (!recording) return <p className="empty">Henter turen</p>
+  const { run, flight, frames, finds, persons } = recording
+  const known = finds.filter((find) => find.time <= now)
+  const frame = frames[lastBefore(frames, now)]
+  const moment = moments[at]
+
+  return (
+    <main>
+      <section className="where" aria-label="Kort">
+        <Map run={run} moments={moments} at={at} finds={known} persons={answer ? persons : []} onFind={setChosen} />
+      </section>
+
+      <section className="what" aria-label="Kamera og fund">
+        <p className="phase" role="status">{phase(run, flight, at)}</p>
+        <dl>
+          <div><dt>Højde</dt><dd>{number(moment?.altitude ?? 0)} m</dd></div>
+          <div><dt>Fart</dt><dd>{number(speed(moments, at))} m/s</dd></div>
+          <div><dt>Nord</dt><dd>{number(moment?.north ?? 0)} m</dd></div>
+          <div><dt>Øst</dt><dd>{number(moment?.east ?? 0)} m</dd></div>
+        </dl>
+        <figure className="camera">
+          {frame ? <img src={`/api/runs/${name}/files/${frame.file}`} alt="Det, kameraet ser lige nu" /> : <div />}
+        </figure>
+        <h2>Fund</h2>
+        {known.length === 0 ? (
+          <p className="none">Ingen endnu</p>
+        ) : (
+          <ol className="finds">
+            {known.map((find, i) => (
+              <li key={i}>
+                <button type="button" onClick={() => setChosen(i)}>
+                  <b>{i + 1}</b>
+                  <span>{number(find.north)} m nord, {number(find.east)} m øst</span>
+                  <span>{clock(find.time - start)}</span>
+                </button>
+              </li>
+            ))}
+          </ol>
+        )}
+        {persons.length > 0 && (
+          <label className="answer">
+            <input type="checkbox" checked={answer} onChange={(event) => setAnswer(event.target.checked)} />
+            Vis, hvor personen i virkeligheden ligger
+          </label>
+        )}
+      </section>
+
+      <section className="when" aria-label="Tid">
+        <button type="button" className="play" onClick={play}>{playing ? 'Pause' : 'Afspil'}</button>
+        <div className="line">
+          <input type="range" min={start} max={end} step={0.1} value={now} aria-label="Tid på turen"
+            aria-valuetext={clock(now - start)} onChange={(event) => { setTime(+event.target.value) }} />
+          <div className="ticks" aria-hidden="true">
+            {finds.map((find, i) => <i key={i} style={{ left: `${((find.time - start) / Math.max(end - start, 1)) * 100}%` }} />)}
+          </div>
+        </div>
+        <output>{clock(now - start)} / {clock(end - start)}</output>
+        <fieldset>
+          <legend>Hastighed</legend>
+          {SPEEDS.map((value) => (
+            <label key={value}>
+              <input type="radio" name="speed" checked={times === value} onChange={() => setTimes(value)} />
+              <span>{value}×</span>
+            </label>
+          ))}
+        </fieldset>
+        {flying && time !== null && (
+          <button type="button" onClick={() => { setPlaying(false); setTime(null) }}>Følg med live</button>
+        )}
+      </section>
+
+      <FindDialog run={run} start={start} finds={known} chosen={chosen} onChoose={setChosen} />
+    </main>
+  )
+}

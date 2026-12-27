@@ -1,0 +1,90 @@
+import json
+import tempfile
+import threading
+import unittest
+import urllib.error
+import urllib.request
+from http.server import ThreadingHTTPServer
+from pathlib import Path
+
+import numpy as np
+
+from finder import CAMERA
+from finding import Grid
+from geometry import Pose, pixel_to_place
+from serve import Handler, describe, lines_from, on_the_ground
+
+CONFIG = {"world": "field", "mission": "search", "seed": 3, "altitude_m": 40}
+
+
+class LinesFrom(unittest.TestCase):
+    def test_only_whole_new_lines(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "finds.jsonl"
+            self.assertEqual(lines_from(path, 0), b"")
+            path.write_bytes(b'{"a": 1}\n{"a": 2}\n{"a"')
+            self.assertEqual(lines_from(path, 0), b'{"a": 1}\n{"a": 2}\n')
+            self.assertEqual(lines_from(path, 9), b'{"a": 2}\n')
+            self.assertEqual(lines_from(path, 18), b"")
+
+
+class OverHttp(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.run_folder = Path(folder.name) / "runs/2026-12-27_010203-field-search-3"
+        self.run_folder.mkdir(parents=True)
+        (self.run_folder / "config.json").write_text(json.dumps(CONFIG))
+        (self.run_folder / "finds.jsonl").write_text('{"north": 1}\n')
+        (Path(folder.name) / "secret.json").write_text("{}")
+        Handler.runs = Path(folder.name) / "runs"
+        server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        self.address = f"http://127.0.0.1:{server.server_port}/api/runs"
+
+    def get(self, path):
+        try:
+            with urllib.request.urlopen(self.address + path) as answer:
+                return answer.status, answer.read()
+        except urllib.error.HTTPError as error:
+            return error.code, b""
+
+    def test_the_list_and_a_file(self):
+        (run,) = json.loads(self.get("")[1])
+        self.assertEqual((run["seed"], run["flying"], run["passed"], run["route"][1]), (3, True, None, [0, 2]))
+        self.assertEqual(self.get(f"/{run['name']}/files/finds.jsonl?from=0"), (200, b'{"north": 1}\n'))
+        self.assertEqual(self.get(f"/{run['name']}/files/finds.jsonl?from=13"), (200, b""))
+        self.assertEqual(self.get(f"/{run['name']}/files/frames/000001.jpg")[0], 404)
+        self.assertEqual(self.get(f"/{run['name']}/finds/7/one.png")[0], 404)
+
+    def test_nothing_else_can_be_read(self):
+        for path in ("/../secret.json", "/..%2f..%2fsecret.json", "/2026-12-27_010203-field-search-3/files/config.json",
+                     "/2026-12-27_010203-field-search-3/files/../../secret.json"):
+            self.assertEqual(self.get(path)[0], 404, path)
+
+    def test_nobody_has_written_for_a_while(self):
+        written = (self.run_folder / "config.json").stat().st_mtime
+        self.assertTrue(describe(self.run_folder, written + 5)["flying"])
+        self.assertFalse(describe(self.run_folder, written + 60)["flying"])
+
+
+class OnTheGround(unittest.TestCase):
+    def test_a_red_place_in_the_north_east(self):
+        """Seen from two poses, it is in the same corner, and north is up."""
+        u, v = np.meshgrid(np.arange(CAMERA.width) + 0.5, np.arange(CAMERA.height) + 0.5)
+        poses, pictures = [Pose(8, 2, 40), Pose(12, -1, 40, yaw=30)], []
+        for pose in poses:
+            north, east = pixel_to_place(CAMERA, pose, u, v)
+            picture = np.full((*u.shape, 3), 100.0)
+            picture[(north > 11) & (east > 1)] = (200, 0, 0)
+            pictures.append(picture)
+        seen = on_the_ground(pictures, poses, Grid((8, 14), (-2, 4), 0.1))
+        np.testing.assert_array_equal(seen[5, 55], (200, 0, 0))
+        np.testing.assert_array_equal(seen[5, 5], (100, 100, 100))
+        np.testing.assert_array_equal(seen[55, 55], (100, 100, 100))
+
+
+if __name__ == "__main__":
+    unittest.main()

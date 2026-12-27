@@ -66,7 +66,9 @@ def main():
     print("| Trees | Error | Forests | Ground hidden | A | B | C | False alarms A / B / C |")
     print("|---|---|---|---|---|---|---|---|")
     for key, lines in final.items():
-        hidden = 1 - np.mean([line["ground_visible"] for line in lines])
+        # In the simulator only the person is measured. The person lies in a random place, so the
+        # mean over many forests is how much can be seen of the ground.
+        hidden = 1 - np.mean([line.get("ground_visible", line["person_visible_mean"]) for line in lines])
         shares = [f"{100 * found.mean():.0f} % ({percent(*wilson(found.sum(), len(found)))})"
                   for found, _ in results[key].values()]
         alarms = " / ".join(f"{rate:.1f}" for _, rate in results[key].values())

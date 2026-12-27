@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# Methods A, B and C over forests in the simulator: scripts/compare --densities 0,300 --seeds 0-9 --out finds.jsonl
+export OPENBLAS_NUM_THREADS=1
+exec "$HOME/drone-build/venv/bin/python" "$(dirname "$0")/../vision/compare_simulator.py" "$@"

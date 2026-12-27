@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# The ground station: scripts/ground, then open http://localhost:8130
+set -euo pipefail
+here="$(cd "$(dirname "$0")/.." && pwd)"
+site="$HOME/drone-build/ground/index.html"
+export PATH="$HOME/drone-build/node/bin:$PATH"
+
+# Built the first time, and again when something in it has changed.
+if [ ! -f "$site" ] || [ -n "$(find "$here/ground" -path "$here/ground/node_modules" -prune -o -type f -newer "$site" -print -quit)" ]; then
+    cd "$here/ground"
+    npm ci --ignore-scripts --no-fund --no-audit
+    npm run build
+fi
+exec "$HOME/drone-build/venv/bin/python" "$here/vision/serve.py" "$@"

@@ -1,0 +1,157 @@
+"""Shows the runs to the ground station, at http://localhost:8130.
+
+    scripts/ground
+
+It only reads, and it only listens on this computer. The page asks for the new lines of a file once
+a second, by saying how many bytes it has already.
+"""
+
+import argparse
+import io
+import json
+import re
+import sys
+import time
+from functools import lru_cache
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
+
+import numpy as np
+from PIL import Image
+
+from finder import CAMERA, SMALLER, Poses
+from finding import Grid
+from geometry import place_to_pixel
+from missions import MISSIONS
+
+RUNS = Path.home() / "drone-data/runs"
+SITE = Path.home() / "drone-build/ground"
+PORT = 8130
+STILL_FLYING = 20  # seconds since the last line. After that nobody writes any more.
+
+RUN = r"/api/runs/([\w-]+)"
+FILE = re.compile(RUN + r"/files/((?:result|truth)\.json|(?:flight|frames|finds)\.jsonl|frames/\d{6}\.jpg)")
+ONE_RUN = re.compile(RUN)
+FIND = re.compile(RUN + r"/finds/(\d+)/(one|all)\.png")
+AROUND = 4.0  # metres to each side of a find in the two small pictures
+CELL = 0.03
+
+
+def lines_from(path, start):
+    """The whole lines of a file after its first start bytes. The last one may be half written."""
+    if not path.exists():
+        return b""
+    with open(path, "rb") as file:
+        file.seek(start)
+        text = file.read()
+    return text[:text.rfind(b"\n") + 1]
+
+
+def describe(folder, now):
+    """What the page needs to know about a run before it reads the long files."""
+    config, result, flight = (folder / name for name in ("config.json", "result.json", "flight.jsonl"))
+    if not config.exists():
+        return None
+    config = json.loads(config.read_text())
+    last_word = max((path.stat().st_mtime for path in (flight, folder / "config.json") if path.exists()))
+    return {
+        "name": folder.name, "world": config["world"], "mission": config["mission"], "seed": config["seed"],
+        "altitude": config["altitude_m"], "started": folder.name[:17],
+        "route": [list(map(float, place)) for place in MISSIONS[config["mission"]][1]],
+        "flying": not result.exists() and now - last_word < STILL_FLYING,
+        "passed": json.loads(result.read_text())["passed"] if result.exists() else None,
+    }
+
+
+def on_the_ground(pictures, poses, grid):
+    """The mean colour of each place on the ground, north up, over the pictures that see it."""
+    total, times = np.zeros((*grid.shape, 3)), np.zeros(grid.shape)
+    for picture, pose in zip(pictures, poses):
+        u, v = place_to_pixel(CAMERA, pose, *grid.places())
+        inside = (u >= 0) & (u < CAMERA.width) & (v >= 0) & (v < CAMERA.height)
+        total[inside] += picture[v[inside].astype(int), u[inside].astype(int)]
+        times += inside
+    return (total / np.maximum(times, 1)[..., None])[::-1].round().astype(np.uint8)
+
+
+@lru_cache(maxsize=64)
+def picture_of_find(folder, number, which):
+    """A find seen in one picture, or in all the pictures of the place laid on top of each other."""
+    find = json.loads((folder / "finds.jsonl").read_text().splitlines()[number])
+    poses = Poses()
+    for line in map(json.loads, lines_from(folder / "flight.jsonl", 0).splitlines()):
+        if "q" in line:
+            poses.add(line)
+    frames = [json.loads(line) for line in lines_from(folder / "frames.jsonl", 0).splitlines()]
+    chosen = []
+    for frame in frames:
+        pose = poses.at(frame["time"])
+        u, v = place_to_pixel(CAMERA, pose, find["north"], find["east"])
+        if pose.altitude > 5 and 0 <= u < CAMERA.width and 0 <= v < CAMERA.height:
+            chosen.append((float(np.hypot(u - CAMERA.width / 2, v - CAMERA.height / 2)), frame["file"], pose))
+    if which == "one":
+        chosen = [min(chosen, key=lambda one: one[0])]  # the picture where the place is nearest to the middle
+    pictures = (np.asarray(Image.open(folder / file).reduce(SMALLER)) for _, file, _ in chosen)
+    grid = Grid((find["north"] - AROUND, find["north"] + AROUND), (find["east"] - AROUND, find["east"] + AROUND), CELL)
+    out = io.BytesIO()
+    Image.fromarray(on_the_ground(pictures, [pose for *_, pose in chosen], grid)).save(out, "PNG")
+    return out.getvalue()
+
+
+class Handler(SimpleHTTPRequestHandler):
+    runs = RUNS
+
+    def do_GET(self):
+        url = urlsplit(self.path)
+        if not url.path.startswith("/api/"):
+            return super().do_GET()
+        if url.path == "/api/runs":
+            runs = (describe(folder, time.time()) for folder in sorted(self.runs.iterdir(), reverse=True))
+            return self.answer(json.dumps([run for run in runs if run]).encode(), "application/json")
+        if match := FILE.fullmatch(url.path):
+            path = self.runs / match[1] / match[2]
+            if path.suffix == ".jsonl":
+                start = parse_qs(url.query).get("from", ["0"])[0]
+                return self.answer(lines_from(path, int(start)) if start.isdigit() else None, "application/x-ndjson")
+            return self.answer(path.read_bytes() if path.exists() else None,
+                               "image/jpeg" if path.suffix == ".jpg" else "application/json")
+        if match := FIND.fullmatch(url.path):
+            folder = self.runs / match[1]
+            known = len(lines_from(folder / "finds.jsonl", 0).splitlines())
+            return self.answer(picture_of_find(folder, int(match[2]), match[3]) if int(match[2]) < known else None, "image/png")
+        if match := ONE_RUN.fullmatch(url.path):
+            folder = self.runs / match[1]
+            run = describe(folder, time.time()) if folder.is_dir() else None
+            return self.answer(run and json.dumps(run).encode(), "application/json")
+        self.answer(None, "")
+
+    def answer(self, content, kind):
+        """None is a page that does not exist."""
+        self.send_response(404 if content is None else 200)
+        self.send_header("Content-Type", kind or "text/plain")
+        self.send_header("Content-Length", str(len(content or b"")))
+        # A picture never changes. Everything else may have grown since the last time.
+        self.send_header("Cache-Control", "max-age=3600" if kind.startswith("image") else "no-store")
+        self.end_headers()
+        self.wfile.write(content or b"")
+
+    def log_message(self, *_):
+        pass
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--port", type=int, default=PORT)
+    parser.add_argument("--runs", type=Path, default=RUNS)
+    arguments = parser.parse_args()
+    if not (SITE / "index.html").exists():
+        sys.exit("The page is not built yet. Run scripts/ground, which does it.")
+    Handler.runs = arguments.runs
+    server = ThreadingHTTPServer(("127.0.0.1", arguments.port), lambda *a: Handler(*a, directory=SITE))
+    print(f"http://localhost:{arguments.port}", flush=True)
+    server.serve_forever()
+
+
+if __name__ == "__main__":
+    main()
