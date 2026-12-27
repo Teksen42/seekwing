@@ -18,6 +18,7 @@ a bush. It shows how much of the result comes from the things we put in the fore
 
 import argparse
 import json
+from collections import Counter
 
 import numpy as np
 
@@ -64,14 +65,23 @@ def main_comparison(tuning, final, within):
         for first, second in (("B", "A"), ("C", "A"), ("C", "B"))) + " |")
 
 
+def thresholds(lines, within):
+    """The threshold of each method after these practice forests."""
+    forests = {method: [line["finds"][method] for line in lines] for method in METHODS}
+    return {method: threshold_for(finds, allowed_in(finds), within) for method, finds in forests.items()}
+
+
+def false_alarms_by_kind(lines, method, threshold, within):
+    """How many false alarms lie at each kind of thing on the ground. "" is where there is nothing."""
+    return dict(Counter(kind for line in lines for score, metres, *_, kind in line["finds"][method] if score > threshold and metres > within))
+
+
 def use(tuning, final, within=FOUND_WITHIN):
     """For each group: which forests each method solved, and its false alarms per hectare."""
     results = {}
     for key, lines in final.items():
         results[key] = {}
-        for method in METHODS:
-            practice = [line["finds"][method] for line in tuning[key]]
-            threshold = threshold_for(practice, allowed_in(practice), within)
+        for method, threshold in thresholds(tuning[key], within).items():
             found, false_alarms = count([line["finds"][method] for line in lines], threshold, within)
             results[key][method] = found, false_alarms.sum() / (HECTARES * len(lines))
     return results
@@ -118,6 +128,14 @@ def main():
 
     if all((density, "none") in groups for density in MAIN for groups in (tuning, final)):
         main_comparison(tuning, final, arguments.within)
+
+    if all(len(find) == 5 for lines in final.values() for line in lines for finds in line["finds"].values() for find in finds):
+        print("\nThe threshold of each method, and what its false alarms were\n")
+        print("| Trees | Error | Method | Threshold | Bush | Stone | Log | Nothing there |\n|---|---|---|---|---|---|---|---|")
+        for key, lines in final.items():
+            for method, threshold in thresholds(tuning[key], arguments.within).items():
+                kinds = false_alarms_by_kind(lines, method, threshold, arguments.within)
+                print(f"| {key[0]} | {key[1]} | {method} | {threshold:.4g} | " + " | ".join(str(kinds.get(kind, 0)) for kind in ("bush", "stone", "log", "")) + " |")
 
     in_forest = [(line, [results[key][method][0][i] for method in METHODS])
                  for key, lines in final.items() if key[0] > 0 and key[1] == "none"
