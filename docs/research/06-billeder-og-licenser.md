@@ -74,7 +74,8 @@ Set igennem 2026-12-27 i filerne, i de installerede pakker (`importlib.metadata`
 | Hvad | Hvor | Licens | Ligger det i projektet? |
 |---|---|---|---|
 | Egetræ og fyrretræ fra Gazebo Fuel | skoven, og dermed alle billeder og videoer af den | CC0 (set 2026-12-25) | kun som billeder fra simulatoren |
-| Dronen x500 fra PX4-gazebo-models | alle ture | BSD-3 | nej, den følger med PX4 |
+| Dronen x500 fra PX4-gazebo-models | alle ture, og set udefra i videoen | BSD-3 | kun som billeder fra simulatoren |
+| Himlen (`skybox.dds`) | scenerne udefra i videoen | Apache-2.0, følger med gz-rendering 8.3.0 (`/usr/share/doc/libgz-rendering8-ogre2-dev/copyright`) | kun som billeder fra simulatoren |
 | Personer, buske, sten, stammer, bænke og jorden | alle verdener | vores egne, lavet i `vision/things.py` og `vision/ground.py` | ja |
 | 20 sæt billeder fra Linz | fase 9, del 1 | CC BY. Kræver kredit | ét udsnit i `docs/billeder/rigtig-skov.png` |
 | SARD | fase 9, del 2 | CC BY 4.0. Kræver kredit | nej |

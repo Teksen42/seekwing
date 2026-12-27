@@ -31,7 +31,7 @@ I alt 80 ture, og alle landede. Skov for skov, fundet af personer i skoven:
 
 En person er fundet, når et fund ligger højst 3 m væk. En række er en slags ture. Skov 2000-2009 går igen i alle rækker, så to rækker kan sammenlignes skov for skov, og de fem med lavt batteri og mistet forbindelse er skov 2000-2004.
 
-`python3 vision/evaluate.py --read docs/resultater/ture/*.jsonl` (den skriver også rækken `aaben-mark` fra fase 6)
+`python3 vision/evaluate.py --read docs/resultater/ture/*.jsonl` (den skriver også rækken `aaben-mark`, turene over den åbne mark fra fase 4)
 
 Tre ture mere står i filerne, men tæller ikke: skov 2021 og 2024, hvor computeren ikke kunne følge med, og 2002 i vind, hvor grafikkortet faldt ud midt i turen (`docs/forsoeg.md`). De er mærket som forstyrrede og fløjet igen. Reglen for det ser aldrig på, hvad der blev fundet.
 

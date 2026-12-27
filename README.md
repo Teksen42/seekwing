@@ -1,45 +1,145 @@
 # Seekwing (working name)
 
-The goal is a simulated drone that searches a forest for a missing person with an ordinary colour
-camera, reports the position and lands again.
+A simulated drone searches a forest for a missing person with an ordinary colour camera, reports where
+the person is, and lands. Everything here is simulated, apart from one comparison on photographs of a
+real forest that other people took.
 
-**What works today is the calculation, not the drone.** Nothing flies yet. The code in `vision/` can:
+The question behind it: when the trees get denser, what finds people best?
 
-- turn a pixel into a place on the ground and back, also when the drone leans (`geometry.py`)
-- plan parallel search tracks and say how much of a field the camera sees (`tracks.py`)
-- find colours that differ from the forest floor, in three ways (`finding.py`): in each picture alone
-  (A), added up over many pictures (B), or in all the pictures combined into one (C)
-- slide the pictures into place after each other when the drone was wrong about its position
-  (`lining_up.py`); so far this helps at 300 trees per hectare and not at 600
-- compare the three at the same rate of false alarms (`compare.py`, `scoring.py`, `table.py`)
-- draw a simple forest from a seed to try them on (`simple_forest.py`)
+- **A**: look for the person in each picture alone
+- **B**: look in each picture, and add up the finds at the same spot on the ground
+- **C**: lay the pictures on top of each other on the ground first, and look once (airborne optical
+  sectioning)
 
-![One picture, 14 pictures combined, and the same place without trees](docs/billeder/ideen.png)
+[![The drone over the forest](docs/billeder/film.jpg)](docs/billeder/film.mp4)
 
-*A drawn forest: seed 31, 300 trees per hectare. Left: one picture, where a third of the person is
-visible. Middle: 14 pictures of the same place combined. Right: the same place without trees.*
+*The film (one minute, Danish text): flights over seed 2006. The scenes from outside are drawn afterwards,
+along the track the drone flew.*
 
-The forest is our own simplified drawing. It is not a photograph and does not come from a drone
-simulator. It has no branches, bushes, wind or lens errors, so its numbers do not say how well the
-methods work in a real forest. In this drawing, looking in the combined picture (C) was never
-measurably better than adding up the finds (B), which is not what we expected. The numbers, how they
-were made and what they do not show are in `docs/resultater/regnedelen.md` (Danish).
+![One picture, all pictures of the place combined, and the same place without trees](docs/billeder/skoven.png)
+
+*A simulated forest from seed 8, 300 trees per hectare. Left: one picture, where a third of a person in a
+yellow jacket can be seen. Middle: all pictures of the place averaged on the ground. Right: the same place
+without trees.*
+
+## Results
+
+**Which method finds most?** 100 simulated forests at each density, with the camera moved along a line at
+40 m. Each method has a threshold that gave at most one false alarm per hectare in 200 other forests.
+
+| Trees per hectare | A | B | C |
+|---|---|---|---|
+| 0 | 57 % | 57 % | 50 % |
+| 100 | 51 % | 44 % | 38 % |
+| 200 | 43 % | 39 % | 34 % |
+| 300 | 43 % | 35 % | 29 % |
+| 400 | 39 % | 33 % | 23 % |
+| 600 | 35 % | 25 % | 15 % |
+
+With 100 forests each number can be about 10 points off. The false alarms in these forests were 0.9 to
+2.0 per hectare.
+
+Before measuring we wrote down one question: the mean at 300 and 400 trees per hectare. A found 41 %,
+B 34 % and C 26 %. A is 7 percentage points ahead of B (95 % interval 1 to 14), and that lead is
+uncertain: over the practice forests as well it is 2 points and could be chance. C came last both times.
+A wins on people who are nearly hidden, where one glimpse of a jacket is enough and an average washes it
+out. Clothes matter more than the method: blue, red and yellow jackets are nearly always found by A;
+black, brown and green ones almost never by any of them.
+
+**Whole flights.** The drone takes off, searches 200 x 200 m, reports and lands on its own. The
+forests have 300 trees per hectare.
+
+| | Flights | Landed | Persons found | False alarms per flight |
+|---|---|---|---|---|
+| open field, no trees | 20 | 20 | 19 of 20 | 0.25 |
+| forest, no trouble | 30 | 30 | 16 of 30 | 6.5 |
+| wind, 8 m/s | 10 | 10 | 5 of 10 | 7.1 |
+| dim light, a quarter of the light | 10 | 10 | 5 of 10 | 3.7 |
+| two persons | 10 | 10 | 9 of 20 | 5.6 |
+| three persons | 10 | 10 | 14 of 30 | 6.0 |
+| low battery, flies home early | 5 | 5 | 2 of 5 | 4.4 |
+| lost connection, flies home early | 5 | 5 | 1 of 5 | 3.4 |
+
+A person who was found was reported 0.26 m from the right place (median of 16, at most 0.54 m). The jacket
+decided it: on the 30 forest flights without trouble all 16 in red, yellow, white or blue were found, and
+none of the 14 in green, brown, black or grey. The rows with trouble fly ten of the same forests, or five
+of them, and in wind and dim light the same five persons were found as without. Ten flights can only show
+a collapse, not a small difference.
+
+"Found" means within 3 m of the middle of the body.
+
+**With a trained detector instead of the colour detector.** RF-DETR Nano, trained further on photographs of
+people seen from a drone (SARD) and on 300 other simulated forests, with the same pictures and rules as
+above, at 300 and 400 trees per hectare:
+
+| Detector | A | B | C |
+|---|---|---|---|
+| colour (RX), which the drone uses | 41 % | 34 % | 26 % |
+| RF-DETR Nano as it comes | 56 % | 39 % | 21 % |
+| trained on real photographs | 14 % | 11 % | 15 % |
+| trained on simulated forests | 98 % | 97 % | 75 % |
+| trained on both | 97 % | 97 % | 76 % |
+
+The high numbers are for this simulator only. Every simulated person is the same figure in other clothes, and
+the detector was trained on that figure. On 263 photographs of a quarry that no training used, the last model
+finds 93 % of 548 persons with one false alarm for every ten pictures, and the untrained one 82 %. There
+are no trees in those photographs.
+
+**On photographs of a real forest** (20 sets of ten pictures, 35 persons, by Nathan, Kurmi, Schedl and
+Bimber, CC BY, https://zenodo.org/records/5680949) B found 22, C 20 and A 18 with at most one false
+alarm in all. The order is not the one from the simulator, and 35 persons are too few to settle it.
+
+## How it works
+
+1. `flight/` (C++, MAVSDK) plans parallel tracks over the area and sends them to the flight software PX4,
+   which flies them in the simulator Gazebo.
+2. `vision/finder.py` looks at each picture while the drone flies. It scores how much every pixel differs
+   from its surroundings (RX), places the score on the ground from the drone's own position and tilt, and
+   reports a spot when enough pictures agree.
+3. `vision/measure.py` compares the finds with the right answers after the landing. Nothing before that
+   step can read them.
+4. `ground/` (TypeScript, React) replays a flight, or follows one that is in the air. It can show where the
+   person is, which the drone never knows.
+
+The parts share files. One flight is one folder with the route, the pictures, the finds and PX4's own log.
 
 ## Run it
 
-Python 3.12 or newer with NumPy and Pillow:
+It needs Ubuntu 24.04 (a Distrobox box is fine) and a graphics card. `START_HER.md` (Danish) has the
+installation step by step.
 
 ```
-python3 -m unittest discover vision
-python3 vision/tracks.py
-python3 vision/figures.py idea --seed 31 --density 300 docs/billeder/ideen.png
+scripts/run --world field --mission search --seed 1            # one search over an open field
+scripts/run --world forest --density 300 --mission search --seed 1
+scripts/ground                                                 # http://localhost:8130
+scripts/make-film FLIGHT-FOLDER film.mp4                       # the film, when the flights are flown
+scripts/reproduce                                              # the tables above, from the raw results
 ```
 
-On Windows, write `py -3` instead of `python3`.
+## What it does not show
+
+- Nothing here has flown outside a simulator, and nothing here says how many people a real drone would find.
+- The forest has flat ground, two tree models, one sun, no leaves that glitter, and people who lie still.
+- Every false alarm in the comparison was a bush or a stone that we placed there, in one plain colour.
+  With other clutter the order of A and B could change.
+- The simulated position is about 0.2 m wrong. A real satellite receiver is metres wrong. With
+  the same pictures and a position 1.7 m wrong each way, 14 of the 30 persons were found instead of 16, and
+  the median error was 1.25 m instead of 0.26 m.
+- The colours of the clothes are drawn from a list, so the share found depends on that list.
+
+## Made with work by others
+
+- The photographs of a real forest: Nathan, Kurmi, Schedl and Bimber, CC BY, https://zenodo.org/records/5680949.
+  One cut-out of them is in `docs/billeder/rigtig-skov.png`.
+- SARD, the photographs of people seen from a drone: CC BY 4.0, https://zenodo.org/records/24034563. Used
+  for training and testing, and not shown here.
+- The trees are models by OpenRobotics (CC0), and the drone is PX4's x500 (BSD-3).
+- The rest, with licences, is in `docs/research/06-billeder-og-licenser.md` (Danish).
 
 ## Documents (Danish)
 
 - `PLAN.md`: the phases, `PROGRESS.md`: how far it is, `DECISIONS.md`: what was chosen and why
 - `docs/forklaring/`: short explanations with worked examples
+- `docs/resultater/`: the numbers, how they were made, and the raw results
 - `docs/forsoeg.md`: what did not work
 - `docs/research/`: sources, formulas and licences
