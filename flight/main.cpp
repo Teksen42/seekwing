@@ -76,7 +76,8 @@ static Mission::MissionItem waypoint(GlobalPlace place, double altitude, double 
     return item;
 }
 
-// Landing is part of the mission, so the drone comes down even if this program stops.
+// Landing is part of the mission. If this program stops, PX4 notices that nobody answers, and then
+// it flies home and lands (NAV_DLL_ACT).
 static Mission::MissionPlan make_mission(
     GlobalPlace origin, const std::vector<Place>& route, double altitude, double speed)
 {

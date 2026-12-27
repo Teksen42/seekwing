@@ -1,1 +1,2 @@
 pyulog==1.4.0
+opencv-python-headless==5.1.0.95

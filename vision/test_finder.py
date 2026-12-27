@@ -34,8 +34,8 @@ class PoseBetweenLines(unittest.TestCase):
 
 
 class WholeFlight(unittest.TestCase):
-    def test_a_red_spot_is_found_where_it_is(self):
-        """Fifteen pictures of noisy grass along a line, with a red spot on (60, 50)."""
+    def test_a_person_is_found_and_a_stone_is_not(self):
+        """Fifteen pictures of noisy grass along a line. The person is 1.7 m of red and blue on (60, 50)."""
         rng = np.random.default_rng(1)
         u, v = np.meshgrid(np.arange(CAMERA.width) + 0.5, np.arange(CAMERA.height) + 0.5)
         with tempfile.TemporaryDirectory() as folder:
@@ -49,7 +49,10 @@ class WholeFlight(unittest.TestCase):
                                "q": [1, 0, 0, 0]})
                 picture = rng.normal((80, 100, 50), 8, (CAMERA.height, CAMERA.width, 3))
                 on_the_ground = pixel_to_place(CAMERA, Pose(north, 48, 40), u, v)
-                picture[np.hypot(on_the_ground[0] - 60, on_the_ground[1] - 50) < 0.5] = (200, 30, 30)
+                along, aside = on_the_ground[0] - 60, on_the_ground[1] - 50
+                picture[(np.abs(along - 0.4) < 0.45) & (np.abs(aside) < 0.3)] = (200, 30, 30)
+                picture[(np.abs(along + 0.45) < 0.4) & (np.abs(aside) < 0.2)] = (30, 40, 90)
+                picture[np.hypot(along, aside + 7) < 0.4] = (190, 190, 180)
                 Image.fromarray(np.clip(picture, 0, 255).astype(np.uint8).repeat(2, axis=0).repeat(2, axis=1)).save(
                     folder / f"frames/{i}.png")
                 frames.append({"time": float(i), "file": f"frames/{i}.png"})

@@ -19,8 +19,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-from finder import APART, CAMERA, GRID, LEAST, SMALLER
-from finding import look
+from finder import APART, CAMERA, GRID, LEAST, look_for_people
 from geometry import Pose
 from ground_map import GroundMap
 from scoring import FOUND_WITHIN
@@ -29,7 +28,7 @@ from worlds import FIELD, draw_textures, field, world
 
 ALTITUDE, SPACING = 40, 28
 SAFE = get_context("spawn")  # a copy of a program where Gazebo's threads already run can get stuck
-THRESHOLDS = (8, 10, 12, 15, 20, 25, 30, 40, 50, 70, 100, 150, 200)
+THRESHOLDS = (25, 50, 100, 200, 400)
 
 
 def along_the_tracks(rng, step):
@@ -42,7 +41,7 @@ def along_the_tracks(rng, step):
 
 def look_at(picture):
     """The same as the finder does with a picture from a flight."""
-    return look(CAMERA, [np.asarray(Image.fromarray(picture).reduce(SMALLER))], ALTITUDE)[0]
+    return look_for_people(Image.fromarray(picture), ALTITUDE)
 
 
 def one_field(seed, step, jacket, pool):
@@ -88,11 +87,11 @@ def main():
     parser.add_argument("--seeds", help="first and last, such as 100-119")
     parser.add_argument("--out", type=Path)
     parser.add_argument("--jacket", help="the same for everyone")
-    parser.add_argument("--step", type=float, default=2, help="metres between pictures")
+    parser.add_argument("--step", type=float, default=4, help="metres between pictures")
     arguments = parser.parse_args()
     if not arguments.read:
         first, last = map(int, arguments.seeds.split("-"))
-        with open(arguments.out, "w") as out, ProcessPoolExecutor(6, SAFE) as pool:
+        with open(arguments.out, "w") as out, ProcessPoolExecutor(4, SAFE) as pool:
             for seed in range(first, last + 1):
                 for line in one_field(seed, arguments.step, arguments.jacket, pool):
                     out.write(json.dumps(line) + "\n")

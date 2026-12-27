@@ -18,12 +18,13 @@ from finding import Grid, look
 from geometry import Camera
 from ground_map import GroundMap
 from poses import attitude_at, camera_pose
+from spots import person_like
 from worlds import CAMERA_ABOVE_FEET, FIELD, FOV_DEG, HEIGHT, WIDTH
 
 SMALLER = 2  # the pictures are halved, which is enough for a person and four times as fast
 CAMERA = Camera(WIDTH // SMALLER, HEIGHT // SMALLER, FOV_DEG)
 GRID = Grid(north=(0, FIELD), east=(0, FIELD), cell=0.1)
-METHOD, THRESHOLD = "B", 25.0
+METHOD, THRESHOLD = "B", 100.0  # chosen with sweep.py
 LEAST = 10  # pictures of a place before it can be a find. A place on the track is in about 28.
 APART = 3.0  # metres between two finds
 
@@ -65,8 +66,10 @@ class Poses:
                            CAMERA_ABOVE_FEET)
 
 
-def open_picture(path):
-    return np.asarray(Image.open(path).reduce(SMALLER))
+def look_for_people(picture, altitude):
+    """How odd each pixel of a full-size picture is, in half size. 0 where nothing is like a person."""
+    small = np.asarray(picture.reduce(SMALLER))
+    return person_like(look(CAMERA, [small], altitude)[0], small, altitude / CAMERA.focal)
 
 
 def main(folder):
@@ -86,7 +89,7 @@ def main(folder):
                 pose = poses.at(frame["time"])
                 if abs(pose.altitude - altitude) > 3:  # on the way up or down
                     continue
-                ground.add(CAMERA, look(CAMERA, [open_picture(folder / frame["file"])], altitude)[0], pose)
+                ground.add(CAMERA, look_for_people(Image.open(folder / frame["file"]), altitude), pose)
                 for score, north, east in ground.new_finds(METHOD, THRESHOLD, LEAST, APART, finds):
                     finds.append((score, north, east))
                     out.write(json.dumps({"time": frame["time"], "north": round(north, 2), "east": round(east, 2),

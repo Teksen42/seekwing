@@ -104,3 +104,25 @@ Ved 600 træer hjalp det ikke. Ved forkert hældning fandt A og C færre end fø
 **Ændret:** `fly` venter først på, at dronen er i luften, og derefter på, at motorerne er slukket.
 
 **Lært:** En tilstand, man får tilsendt, er altid lidt gammel. Vent på noget, der ikke kan have været sandt før.
+
+## 2026-12-27: Fire fejl på vejen til fem ens ture
+
+**Ingen drone i verdenen (kl. 04:41 og 04:42).** PX4 fik sin egen `etc`-mappe, så den kunne læse vores liste over, hvad loggen skal gemme. Mappen manglede startprogrammet `rcS`, og så startede PX4 uden at sætte noget i gang. Nu peger mappen på PX4's egne filer, og kun listen er vores.
+
+**"Denied" (kl. 04:47).** PX4 sagde af og til nej til at skifte til mission lige efter start. `fly` vælger nu missionen, før motorerne starter, og prøver igen i op til 10 sekunder.
+
+**Huller i loggen (kl. 04:38, seed 4).** Loggen manglede 2,0 sekunder, og det var landingen. Turen dumpede, selv om dronen var landet. En tur på 29 MB mistede 3,8 sekunder. PX4 skriver nu kun ti slags linjer, og en tur med huller tæller ikke.
+
+**Dronen var 0,4 m foran sig selv.** Se beslutning 36. Det blev fundet ved at skyde dronens egen position frem og tilbage i tid, til den passede bedst med den sande.
+
+**Lært:** Alle fire så først ud som fejl i flyvningen, og ingen af dem var det. Kig i loggen, før du retter på dronen.
+
+## 2026-12-27: Kontrollen fandt, at en dårlig tur kunne bestå
+
+**Prøvet:** En uafhængig gennemlæsning af fase 0-2 med de rå logfiler.
+
+**Skete:** Den fandt blandt andet, at en drone, der lander ved det tredje hjørne, ville bestå. Det sidste hjørne er nemlig startstedet, og dér havde den været. En tur med en markør 2,19 m forkert bestod også, selv om grænsen er 2 m, fordi ingen spurgte.
+
+**Ændret:** Reglerne ligger nu ét sted, `what_is_wrong` i `vision/measure.py`, med prøver for hver måde at dumpe på. Hjørnerne skal nås i rækkefølge, dronen skal lande det rigtige sted og holde højden, og markørerne er med.
+
+**Lært:** Skriv prøven på en dårlig tur, før du stoler på, at en tur er god.
