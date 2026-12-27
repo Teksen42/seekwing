@@ -139,6 +139,8 @@ def draw_route(path, flight, corners):
     pen.line(on_page(flight.north, flight.east), COLOURS["B"], 5, joint="curve")
     for (north, east), (x, y) in zip(corners[:-1], on_page(*wanted[:-1].T)):
         pen.ellipse((x - 8, y - 8, x + 8, y + 8), PAPER, INK, 3)
+        if len(corners) > 6:  # there is no room for the words
+            continue
         above = north > wanted[:, 0].mean()
         pen.text((x, y + (-22 if above else 22)), f"{north:.0f} m nord, {east:.0f} m øst", MUTED,
                  font(24), anchor="mb" if above else "ma")

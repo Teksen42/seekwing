@@ -31,13 +31,6 @@ def visits(track, places, within):
     return moments
 
 
-def time_between(track, first, last, altitude):
-    """When the flight was nearest to two places, once it was up. Not the climb and not the way home."""
-    up = track.altitude > 0.95 * altitude
-    return tuple(float(track.time[up][np.argmin(np.hypot(track.north[up] - north, track.east[up] - east))])
-                 for north, east in (first, last))
-
-
 def slowest_pace(time, wall, pictures=20):
     """Times real time in the slowest stretch, from the two clocks when each picture came."""
     time, wall = np.asarray(time), np.asarray(wall)

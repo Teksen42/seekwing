@@ -20,7 +20,7 @@ from flight_log import lost_seconds, own_poses, read_log, time_in_air, true_pose
 from geometry import Camera, pixel_to_place
 from markers import find_markers, time_shift
 from missions import ALTITUDE, MISSIONS, SPEED
-from route import distance_to_route, slowest_pace, time_between, visits
+from route import distance_to_route, slowest_pace, visits
 from scoring import FOUND_WITHIN
 from tracks import path_length, pictures_of_each_place
 from worlds import CAMERA_ABOVE_FEET, FIELD, FOV_DEG, HEIGHT, WIDTH, middle_of
@@ -35,13 +35,23 @@ ALLOWED_DELAY = 1.25  # times the planned time, for slowing down and turning
 KEPT_UP = 0.9
 
 
+def when_reached(track, route, altitude):
+    """When the drone came to each place after the start, or None. The climb does not count, because
+    the first place may be right beside the start.
+    """
+    up = np.flatnonzero(np.abs(track.altitude - altitude) <= ALLOWED)
+    if len(up) == 0:
+        return [None] * (len(route) - 1)
+    return visits(track.between(track.time[up[0]], np.inf), route[1:], ALLOWED)
+
+
 def measure_flight(log, route, altitude):
     """How well the drone followed the route, from the simulator's own answer."""
     up, down = time_in_air(log)
     if up is None:
         return {"flown": False}
     flight = true_track(log).between(up, down or np.inf)
-    reached = [moment for moment in visits(flight, route[1:], ALLOWED) if moment is not None]
+    reached = [moment for moment in when_reached(flight, route, altitude) if moment is not None]
     on_route = flight.between(reached[0], reached[-1]) if reached else flight
     return {
         "flown": True,
@@ -54,6 +64,11 @@ def measure_flight(log, route, altitude):
         "landed_m_from_end": round(float(np.hypot(flight.north[-1] - route[-1][0], flight.east[-1] - route[-1][1])), 2),
         "height_wrong_m": round(float(np.abs(on_route.altitude - altitude).max()), 2),
     }
+
+
+def was_disturbed(result, times_real_time):
+    """The computer was too busy. That says nothing about the drone, so the flight may be flown again."""
+    return result["flown"] and (result["lost_from_log_s"] > 0 or result["slowest_pace"] < KEPT_UP * times_real_time)
 
 
 def what_is_wrong(result, times_real_time, altitude):
@@ -86,7 +101,7 @@ def what_is_wrong(result, times_real_time, altitude):
         search = result["search"]
         if search["seen_share"] < 1:
             wrong.append(f"only {100 * search['seen_share']:.2f} % of the field was seen")
-        if search["seconds"] > ALLOWED_DELAY * search["planned_seconds"]:
+        if search["seconds"] and search["seconds"] > ALLOWED_DELAY * search["planned_seconds"]:
             wrong.append(f"the search took {search['seconds']} s and should take {search['planned_seconds']} s")
     return wrong
 
@@ -100,7 +115,9 @@ def measure_search(folder, route):
     log = read_log(folder / "flight.ulg")
     track, poses = true_track(log), true_poses(log, CAMERA_ABOVE_FEET)
     tracks = route[1:-1]
-    start, end = time_between(track, tracks[0], tracks[-1], ALTITUDE["field"])
+    start, *_, end, _ = when_reached(track, route, ALTITUDE["field"])
+    if start is None or end is None:
+        return {"seen_share": 0.0, "seconds": None}  # it is already known that a place was missed
     pictures = pictures_of_each_place(
         Camera(WIDTH, HEIGHT, FOV_DEG),
         [poses.at(frame["time"]) for frame in read_lines(folder / "frames.jsonl") if start <= frame["time"] <= end],
@@ -186,6 +203,7 @@ def measure(folder):
         if result["landed"] and config["mission"] == "search":
             result["search"] = measure_search(folder, route)
             result["finds"] = measure_finds(folder)
+    result["disturbed"] = was_disturbed(result, config["times_real_time"])
     result["wrong"] = what_is_wrong(result, config["times_real_time"], config["altitude_m"])
     result["passed"] = not result["wrong"]
     (folder / "result.json").write_text(json.dumps(result, indent=2) + "\n")

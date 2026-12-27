@@ -126,3 +126,15 @@ Ved 600 træer hjalp det ikke. Ved forkert hældning fandt A og C færre end fø
 **Ændret:** Reglerne ligger nu ét sted, `what_is_wrong` i `vision/measure.py`, med prøver for hver måde at dumpe på. Hjørnerne skal nås i rækkefølge, dronen skal lande det rigtige sted og holde højden, og markørerne er med.
 
 **Lært:** Skriv prøven på en dårlig tur, før du stoler på, at en tur er god.
+
+## 2026-12-27: Dronen vidste ikke, hvor nord var
+
+**Prøvet:** Øvemarkerne igen (`scripts/run --world markers --seed 1`), efter at positionen var rettet.
+
+**Skete:** Med den sande position ramte vi inden for 9 cm. Med dronens egen var fejlen op til 2,7 m, altså værre end før.
+
+**Hvorfor:** Kompasretningen var op til 9,6 grader forkert. Fejlen voksede langsomt til den ene side, når dronen fløj mod nord, og til den anden side mod syd. PX4 skrev også i loggen, at den havde rettet kompassets lodrette akse med 0,41 gauss, og det er næsten hele jordens magnetfelt. Gazebo giver nemlig magnetfeltet i et spejlvendt koordinatsystem. Står dronen lige, bliver misvisningen regnet med forkert fortegn. Hælder den, bliver det lodrette felt trukket fra i stedet for lagt til.
+
+**Ændret:** PX4's egen kompasmodel bruges i stedet (beslutning 40). Fejlen faldt til højst 0,6 grader og 0,31 m.
+
+**Lært:** Det var næsten gået galt den anden vej: tallet før var under grænsen for det meste, og så havde vi troet, at A, B og C blev prøvet med en almindelig drone. Når en fejl har et mønster, er den ikke støj.

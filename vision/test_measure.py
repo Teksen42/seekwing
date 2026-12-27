@@ -5,8 +5,8 @@ from types import SimpleNamespace
 
 import numpy as np
 
-from flight_log import lost_seconds, own_poses, true_poses, true_track
-from measure import measure_flight, what_is_wrong
+from flight_log import Track, lost_seconds, own_poses, true_poses, true_track
+from measure import measure_flight, was_disturbed, what_is_wrong, when_reached
 
 SQUARE = [(0, 0), (40, 0), (40, 40), (0, 40), (0, 0)]
 ORIGIN = (47.397971057728974, 8.546163739800146)
@@ -64,6 +64,18 @@ class ReadingTheLog(unittest.TestCase):
         self.assertEqual(lost_seconds(FakeLog(SQUARE, holes=(500, 1500))), 2)
 
 
+class WhenReached(unittest.TestCase):
+    def test_a_first_place_beside_the_start(self):
+        """Up for 10 s, 1 m sideways to (0, 1), 100 m north, back past the first place and home."""
+        track = Track(np.array([0, 10, 12.5, 37.5, 63.0, 80.0]), north=np.array([0, 0, 0, 100, 0, 0.0]),
+                      east=np.array([0, 0, 1, 1, 0, 0.0]), altitude=np.array([0, 40, 40, 40, 40, 0.0]))
+        self.assertEqual(when_reached(track, [(0, 0), (0, 1), (100, 1), (0, 0)], 40), [10, 37.5, 63])
+
+    def test_never_up(self):
+        track = Track(np.arange(3.0), np.zeros(3), np.zeros(3), np.array([0, 5.0, 0]))
+        self.assertEqual(when_reached(track, SQUARE, 40), [None] * 4)
+
+
 class WhatIsWrong(unittest.TestCase):
     def wrong(self, log, pace=5.0, height=10):
         result = measure_flight(log, SQUARE, height) | {"slowest_pace": pace}
@@ -89,11 +101,19 @@ class WhatIsWrong(unittest.TestCase):
         self.assertIn("it did not land", self.wrong(FakeLog(SQUARE, lands=False)))
 
     def test_too_low(self):
-        self.assertIn("it was 4.0 m from the right height", self.wrong(FakeLog(SQUARE, height=6), height=10))
+        self.assertIn("place 1 of the route was never reached", self.wrong(FakeLog(SQUARE, height=6), height=10))
+        sinks = FakeLog(SQUARE)
+        sinks.data["vehicle_local_position_groundtruth"]["z"][60:80] = -6
+        self.assertIn("it was 4.0 m from the right height", self.wrong(sinks))
 
     def test_a_hole_in_the_log_and_a_busy_computer(self):
         self.assertIn("2.0 s are missing from the log", self.wrong(FakeLog(SQUARE, holes=(2000,))))
         self.assertIn("the simulator fell behind: 3.2 instead of 5 times real time", self.wrong(FakeLog(SQUARE), pace=3.2))
+
+    def test_only_a_disturbed_flight_may_be_flown_again(self):
+        for log, pace, answer in ((FakeLog(SQUARE), 5.0, False), (FakeLog(SQUARE), 3.2, True),
+                                  (FakeLog(SQUARE, holes=(2000,)), 5.0, True), (FakeLog(SQUARE[:4]), 5.0, False)):
+            self.assertEqual(was_disturbed(measure_flight(log, SQUARE, 10) | {"slowest_pace": pace}, 5), answer)
 
     def test_never_up(self):
         log = FakeLog(SQUARE)

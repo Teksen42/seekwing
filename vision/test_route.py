@@ -5,7 +5,7 @@ import unittest
 import numpy as np
 
 from flight_log import Track
-from route import distance_to_route, slowest_pace, time_between, visits
+from route import distance_to_route, slowest_pace, visits
 
 SQUARE = [(0, 0), (40, 0), (40, 40), (0, 40), (0, 0)]
 
@@ -44,20 +44,6 @@ class Visits(unittest.TestCase):
 
     def test_the_wrong_order(self):
         self.assertEqual(visits(self.track([(0, 40), (40, 0)]), [(40, 0), (0, 40)], within=2), [1, None])
-
-
-class TimeBetween(unittest.TestCase):
-    def test_the_climb_and_the_way_home_do_not_count(self):
-        """Up for 10 s, 10 m sideways to (0, 10), 100 m north at 4 m/s, and home and down."""
-        time = np.array([0, 10, 12.5, 37.5, 63.0, 80.0])
-        track = Track(time, north=np.array([0, 0, 0, 100, 0, 0.0]), east=np.array([0, 0, 10, 10, 0, 0.0]),
-                      altitude=np.array([0, 40, 40, 40, 40, 0.0]))
-        self.assertEqual(time_between(track, (0, 10), (100, 10), altitude=40), (12.5, 37.5))
-
-    def test_the_first_place_may_be_where_it_took_off(self):
-        time = np.array([0, 10, 35.0, 50])
-        track = Track(time, north=np.array([0, 0, 100, 100.0]), east=np.zeros(4), altitude=np.array([0, 40, 40, 0.0]))
-        self.assertEqual(time_between(track, (0, 0), (100, 0), altitude=40), (10, 35))
 
 
 class SlowestPace(unittest.TestCase):

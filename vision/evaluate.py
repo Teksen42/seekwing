@@ -16,7 +16,7 @@ import numpy as np
 from run import RUNS
 from scoring import wilson
 
-TRIES = 2  # a flight that was disturbed, because the computer was busy, is flown again
+TRIES = 3  # only for a flight that was disturbed because the computer was busy
 
 
 def fly(seed, world, numbers):
@@ -29,7 +29,7 @@ def fly(seed, world, numbers):
             folder = max(RUNS.glob(f"*-{world}-search-{seed}"))
             path = folder / "result.json"
             result = json.loads(path.read_text()) if path.exists() else {"passed": False, "landed": False}
-            if result["passed"]:
+            if not result.get("disturbed"):
                 break
         print(f"seed {seed}: {'ok' if result['passed'] else 'NOT PASSED ' + str(result.get('wrong'))}, finds {result.get('finds')}", flush=True)
         return {"seed": seed, "folder": folder.name} | result

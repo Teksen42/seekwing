@@ -78,6 +78,11 @@ def fly(folder, config, window, number):
     world_name, times_real_time = config["world"], config["times_real_time"]
     route_words, route = MISSIONS[config["mission"]]
     environment = gazebo_environment()
+    # Gazebo's compass is mirrored, which PX4 calls "a weird left handed coordinate system", and then
+    # the drone was up to 10 degrees wrong about north. PX4 has a compass of its own (SENS_EN_MAGSIM).
+    sensors = Path(environment["GZ_SIM_SERVER_CONFIG_PATH"]).read_text().splitlines(keepends=True)
+    (folder / "server.config").write_text("".join(line for line in sensors if "magnetometer" not in line))
+    environment["GZ_SIM_SERVER_CONFIG_PATH"] = str(folder / "server.config")
     world_file = folder / "world.sdf"
     latitude, longitude = middle_of(ElementTree.parse(world_file).getroot())
     # A folder of its own for each flight. PX4 remembers its settings there, and a setting
@@ -99,6 +104,7 @@ def fly(folder, config, window, number):
                                      # A real GPS is 110 ms late, and PX4 allows for it. The simulated
                                      # one is not, and then the drone believed it was 0.4 m ahead.
                                      "PX4_PARAM_SENS_GPS0_DELAY": "0",
+                                     "PX4_PARAM_SENS_EN_MAGSIM": "1",
                                      # PX4 then waits longer, in its own time, for our program.
                                      "PX4_SIM_SPEED_FACTOR": str(times_real_time)}
     pilot = [str(FLY), str(14540 + number), repr(latitude), repr(longitude), str(config["altitude_m"]),
