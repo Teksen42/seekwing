@@ -28,12 +28,15 @@ from missions import MISSIONS
 RUNS = Path.home() / "drone-data/runs"
 SITE = Path.home() / "drone-build/ground"
 PORT = 8130
-STILL_FLYING = 20  # seconds since the last line. After that nobody writes any more.
+STILL_FLYING = 20  # seconds since something was written
+CLOSED = 330  # after so long nobody writes any more. run.py waits up to 300 s for the finder.
 
+WRITTEN = ("config.json", "flight.jsonl", "frames.jsonl", "finds.jsonl")
 RUN = r"/api/runs/([\w-]+)"
 FILE = re.compile(RUN + r"/files/((?:result|truth)\.json|(?:flight|frames|finds)\.jsonl|frames/\d{6}\.jpg)")
 ONE_RUN = re.compile(RUN)
 FIND = re.compile(RUN + r"/finds/(\d+)/(one|all)\.png")
+NUMBER = re.compile(r"[0-9]{1,12}")
 AROUND = 4.0  # metres to each side of a find in the two small pictures
 CELL = 0.03
 
@@ -50,16 +53,18 @@ def lines_from(path, start):
 
 def describe(folder, now):
     """What the page needs to know about a run before it reads the long files."""
-    config, result, flight = (folder / name for name in ("config.json", "result.json", "flight.jsonl"))
+    config, result = folder / "config.json", folder / "result.json"
     if not config.exists():
         return None
     config = json.loads(config.read_text())
-    last_word = max((path.stat().st_mtime for path in (flight, folder / "config.json") if path.exists()))
+    quiet = now - max(path.stat().st_mtime for path in (folder / name for name in WRITTEN) if path.exists())
     return {
         "name": folder.name, "world": config["world"], "mission": config["mission"], "seed": config["seed"],
+        "density": config.get("density", 0), "persons": config.get("persons", 1), "problem": config.get("problem", "none"),
         "altitude": config["altitude_m"], "started": folder.name[:17],
         "route": [list(map(float, place)) for place in MISSIONS[config["mission"]][1]],
-        "flying": not result.exists() and now - last_word < STILL_FLYING,
+        "flying": not result.exists() and quiet < STILL_FLYING,
+        "closed": result.exists() or quiet > CLOSED,
         "passed": json.loads(result.read_text())["passed"] if result.exists() else None,
     }
 
@@ -75,7 +80,6 @@ def on_the_ground(pictures, poses, grid):
     return (total / np.maximum(times, 1)[..., None])[::-1].round().astype(np.uint8)
 
 
-@lru_cache(maxsize=64)
 def picture_of_find(folder, number, which):
     """A find seen in one picture, or in all the pictures of the place laid on top of each other."""
     find = json.loads((folder / "finds.jsonl").read_text().splitlines()[number])
@@ -99,6 +103,10 @@ def picture_of_find(folder, number, which):
     return out.getvalue()
 
 
+# While the drone flies, more pictures of the place may come, so only a finished run is remembered.
+finished_picture_of_find = lru_cache(maxsize=64)(picture_of_find)
+
+
 class Handler(SimpleHTTPRequestHandler):
     runs = RUNS
 
@@ -107,32 +115,34 @@ class Handler(SimpleHTTPRequestHandler):
         if not url.path.startswith("/api/"):
             return super().do_GET()
         if url.path == "/api/runs":
-            runs = (describe(folder, time.time()) for folder in sorted(self.runs.iterdir(), reverse=True))
+            folders = sorted(self.runs.iterdir(), reverse=True) if self.runs.exists() else []
+            runs = (describe(folder, time.time()) for folder in folders)
             return self.answer(json.dumps([run for run in runs if run]).encode(), "application/json")
         if match := FILE.fullmatch(url.path):
             path = self.runs / match[1] / match[2]
             if path.suffix == ".jsonl":
                 start = parse_qs(url.query).get("from", ["0"])[0]
-                return self.answer(lines_from(path, int(start)) if start.isdigit() else None, "application/x-ndjson")
-            return self.answer(path.read_bytes() if path.exists() else None,
-                               "image/jpeg" if path.suffix == ".jpg" else "application/json")
+                return self.answer(lines_from(path, int(start)) if NUMBER.fullmatch(start) else None, "application/x-ndjson")
+            jpg = path.suffix == ".jpg"
+            return self.answer(path.read_bytes() if path.exists() else None, "image/jpeg" if jpg else "application/json", keep=jpg)
         if match := FIND.fullmatch(url.path):
             folder = self.runs / match[1]
             known = len(lines_from(folder / "finds.jsonl", 0).splitlines())
-            return self.answer(picture_of_find(folder, int(match[2]), match[3]) if int(match[2]) < known else None, "image/png")
+            finished = (folder / "result.json").exists()
+            draw = finished_picture_of_find if finished else picture_of_find
+            return self.answer(draw(folder, int(match[2]), match[3]) if int(match[2]) < known else None, "image/png", keep=finished)
         if match := ONE_RUN.fullmatch(url.path):
             folder = self.runs / match[1]
             run = describe(folder, time.time()) if folder.is_dir() else None
             return self.answer(run and json.dumps(run).encode(), "application/json")
         self.answer(None, "")
 
-    def answer(self, content, kind):
-        """None is a page that does not exist."""
+    def answer(self, content, kind, keep=False):
+        """None is a page that does not exist. keep is for what never changes."""
         self.send_response(404 if content is None else 200)
         self.send_header("Content-Type", kind or "text/plain")
         self.send_header("Content-Length", str(len(content or b"")))
-        # A picture never changes. Everything else may have grown since the last time.
-        self.send_header("Cache-Control", "max-age=3600" if kind.startswith("image") else "no-store")
+        self.send_header("Cache-Control", "max-age=3600" if keep else "no-store")
         self.end_headers()
         self.wfile.write(content or b"")
 

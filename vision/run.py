@@ -39,7 +39,7 @@ WORLDS = {
     "field": lambda config: field(config["seed"]),
     "forest": lambda config: forest(config["seed"], config["density"], SEARCH, config["persons"]),
 }
-FASTER = 5  # times real time, when nobody is watching
+FASTER = 5  # times real time, when nobody is watching and the computer has nothing else to do
 
 DIM = 0.25  # of the light on a clear day
 WIND = (0, 8)  # metres per second towards north and east, across the search tracks
@@ -203,6 +203,7 @@ def main():
     parser.add_argument("--persons", type=int, default=1, help="in the forest")
     parser.add_argument("--problem", choices=PROBLEMS, default="none")
     parser.add_argument("--window", "--vindue", action="store_true", help="show the flight")
+    parser.add_argument("--faster", type=int, default=FASTER, help="times real time")
     parser.add_argument("--number", type=int, default=0, help="of the drone, when several fly at the same time")
     arguments = parser.parse_args()
     if (arguments.mission == "search") != (arguments.world in ("field", "forest")):
@@ -219,7 +220,7 @@ def main():
     config = {"mission": arguments.mission, "world": arguments.world, "seed": arguments.seed,
               "density": arguments.density, "persons": arguments.persons, "problem": arguments.problem,
               "route": MISSIONS[arguments.mission][0], "altitude_m": ALTITUDE[arguments.world], "speed_m_s": SPEED,
-              "times_real_time": 1 if arguments.window else FASTER}
+              "times_real_time": 1 if arguments.window else arguments.faster}
     (folder / "config.json").write_text(json.dumps(config, indent=2) + "\n")
     models, truth = WORLDS[arguments.world](config)
     draw_textures(arguments.seed)

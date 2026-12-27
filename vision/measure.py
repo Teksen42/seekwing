@@ -142,10 +142,8 @@ def measure_search(folder, route):
     }
 
 
-def measure_finds(folder, took_off):
-    """The only place where the finds meet the right answers."""
-    persons = json.loads((folder / "truth.json").read_text())["persons"]
-    finds = read_lines(folder / "finds.jsonl")
+def judge_finds(finds, persons):
+    """The only place where the finds meet the right answers. first_find is the number of the find of each person."""
     away = [[float(np.hypot(find["north"] - person["north"], find["east"] - person["east"])) for find in finds]
             for person in persons]
     hits = [[i for i, metres in enumerate(row) if metres <= FOUND_WITHIN] for row in away]
@@ -153,10 +151,17 @@ def measure_finds(folder, took_off):
         "persons": len(persons),
         "found": sum(bool(hit) for hit in hits),
         "metres_wrong": [round(away[i][hit[0]], 2) if hit else None for i, hit in enumerate(hits)],
-        "found_after_s": [round(finds[hit[0]]["time"] - took_off, 1) if hit else None for hit in hits],
+        "first_find": [hit[0] if hit else None for hit in hits],
         "false_alarms": len(finds) - len({i for hit in hits for i in hit}),
         "jackets": [person["jacket"] for person in persons],
     }
+
+
+def measure_finds(folder, took_off):
+    finds = read_lines(folder / "finds.jsonl")
+    result = judge_finds(finds, json.loads((folder / "truth.json").read_text())["persons"])
+    result["found_after_s"] = [None if i is None else round(finds[i]["time"] - took_off, 1) for i in result["first_find"]]
+    return result
 
 
 def markers_in(path):

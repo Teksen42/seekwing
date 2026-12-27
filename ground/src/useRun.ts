@@ -1,55 +1,30 @@
 import { useEffect, useState } from 'react'
-import { addLines, parse, type Find, type Flight, type Frame, type Person, type Run } from './flight'
+import { Reader, type Recording } from './reader'
 
-export type Recording = { run: Run; flight: Flight; frames: Frame[]; finds: Find[]; persons: Person[] }
-
-const PAUSE = 1000 // milliseconds between two questions to the server
-
-/** Reads a run, and keeps asking for new lines for as long as it flies. */
-export function useRun(name: string | null): Recording | null {
+/** Reads a run, and keeps asking for new lines until nothing more can come. */
+export function useRun(name: string): { recording: Recording | null; trouble: boolean } {
   const [recording, setRecording] = useState<Recording | null>(null)
+  const [trouble, setTrouble] = useState(false)
 
   useEffect(() => {
-    setRecording(null)
-    if (!name) return
     let stopped = false
     let timer = 0
-    const address = `/api/runs/${name}`
-    const read = { flight: 0, frames: 0, finds: 0 } // bytes
-    let now: Recording = {
-      run: null!, flight: { moments: [], armed: null, landed: null }, frames: [], finds: [], persons: [],
-    }
-
-    async function newLines(file: keyof typeof read): Promise<string> {
-      const answer = await fetch(`${address}/files/${file}.jsonl?from=${read[file]}`)
-      const bytes = await answer.arrayBuffer()
-      read[file] += bytes.byteLength
-      return new TextDecoder().decode(bytes)
-    }
+    const reader = new Reader(`/api/runs/${name}`)
 
     async function ask() {
+      let pause = 1000 // milliseconds
       try {
-        const run: Run = await (await fetch(address)).json()
-        const [flight, frames, finds] = await Promise.all([newLines('flight'), newLines('frames'), newLines('finds')])
-        if (stopped) return
-        now = {
-          ...now,
-          run,
-          flight: flight ? addLines(now.flight, parse(flight)) : now.flight,
-          frames: frames ? [...now.frames, ...parse<Frame>(frames)] : now.frames,
-          finds: finds ? [...now.finds, ...parse<Find>(finds)] : now.finds,
-        }
-        // The right answer is not shown before the flight is over.
-        if (!run.flying && now.persons.length === 0) {
-          const truth = await (await fetch(`${address}/files/truth.json`)).json()
-          now.persons = truth.persons ?? []
-        }
+        const now = await reader.ask()
         if (stopped) return
         setRecording(now)
-        if (run.flying) timer = window.setTimeout(ask, PAUSE)
+        setTrouble(false)
+        if (now.run.closed) return
+        if (!now.run.flying) pause = 5000 // before the start, or while the last pictures are searched
       } catch {
-        if (!stopped) timer = window.setTimeout(ask, PAUSE) // the server was restarted
+        if (stopped) return
+        setTrouble(true)
       }
+      timer = window.setTimeout(ask, pause)
     }
 
     void ask()
@@ -59,5 +34,5 @@ export function useRun(name: string | null): Recording | null {
     }
   }, [name])
 
-  return recording
+  return { recording, trouble }
 }

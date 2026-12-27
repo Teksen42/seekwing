@@ -88,12 +88,31 @@ def look_at_file(path, altitude, whole_person):
     return look_for_people(Image.open(path), altitude, whole_person)
 
 
+class Search:
+    """The map of one flight, and what has been found on it so far."""
+
+    def __init__(self, world, altitude):
+        self.method, self.threshold, _ = SETTINGS[world]
+        self.altitude, self.ground, self.finds = altitude, GroundMap(GRID), []
+
+    def add(self, odd, pose):
+        """The new finds after one more picture, as (score, north, east)."""
+        self.ground.add(CAMERA, odd, pose)
+        new = self.ground.new_finds(self.method, self.threshold, LEAST, APART, self.finds)
+        self.finds += new
+        return new
+
+    def is_searching(self, pose):
+        """Not on the way up or down."""
+        return abs(pose.altitude - self.altitude) <= 3
+
+
 def main(folder):
     folder = Path(folder)
     config = json.loads((folder / "config.json").read_text())
-    altitude, (method, threshold, whole_person) = config["altitude_m"], SETTINGS[config["world"]]
+    altitude, (*_, whole_person) = config["altitude_m"], SETTINGS[config["world"]]
     flight, frames = Lines(folder / "flight.jsonl"), Lines(folder / "frames.jsonl")
-    poses, ground, finds, waiting, down = Poses(), GroundMap(GRID), [], deque(), False
+    poses, search, waiting, down = Poses(), Search(config["world"], altitude), deque(), False
     with open(folder / "finds.jsonl", "w") as out, ProcessPoolExecutor(AT_ONCE) as pool:
         while not down or waiting:
             for frame in frames.new():  # before the flight log, so that no picture is left when it ends
@@ -105,12 +124,10 @@ def main(folder):
             while waiting and poses.time and (down or poses.time[-1] >= waiting[0][0]["time"]):
                 frame, odd = waiting.popleft()
                 pose = poses.at(frame["time"])
-                if abs(pose.altitude - altitude) > 3:  # on the way up or down
+                if not search.is_searching(pose):
                     odd.cancel()
                     continue
-                ground.add(CAMERA, odd.result(), pose)
-                for score, north, east in ground.new_finds(method, threshold, LEAST, APART, finds):
-                    finds.append((score, north, east))
+                for score, north, east in search.add(odd.result(), pose):
                     out.write(json.dumps({"time": frame["time"], "north": round(north, 2), "east": round(east, 2),
                                           "score": round(score, 1), "file": frame["file"]}) + "\n")
                     out.flush()

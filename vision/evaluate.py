@@ -20,6 +20,12 @@ from scoring import wilson
 TRIES = 3  # only for a flight that was disturbed because the computer was busy
 
 
+def seeds_in(text):
+    """0-3,7 is 0, 1, 2, 3 and 7."""
+    parts = [part.split("-") for part in text.split(",")]
+    return [seed for part in parts for seed in range(int(part[0]), int(part[-1]) + 1)]
+
+
 def fly(seed, world, words, numbers):
     """Flies one seed with a drone number that nobody else uses, and returns its result.
 
@@ -65,18 +71,20 @@ def summary(results):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--world", required=True)
-    parser.add_argument("--seeds", required=True, help="first and last, such as 0-19")
+    parser.add_argument("--seeds", required=True, help="such as 0-19 or 2,7,10-19")
     parser.add_argument("--at-once", type=int, default=1, help="flights at the same time")
-    parser.add_argument("--out", type=Path, help="one line of JSON for each flight")
+    parser.add_argument("--out", type=Path, help="add one line of JSON for each flight")
     arguments, words = parser.parse_known_args()  # the rest is for run.py
-    first, last = map(int, arguments.seeds.split("-"))
     numbers = Queue()
     for number in range(arguments.at_once):
         numbers.put(number)
+    results = []
     with ThreadPoolExecutor(arguments.at_once) as pool:
-        results = list(pool.map(lambda seed: fly(seed, arguments.world, words, numbers), range(first, last + 1)))
-    if arguments.out:
-        arguments.out.write_text("".join(json.dumps(result) + "\n" for result in results))
+        for result in pool.map(lambda seed: fly(seed, arguments.world, words, numbers), seeds_in(arguments.seeds)):
+            results.append(result)
+            if arguments.out:
+                with open(arguments.out, "a") as out:  # at once, so that nothing is lost if the rest is stopped
+                    out.write(json.dumps(result) + "\n")
     print(json.dumps(summary(results), indent=2))
 
 

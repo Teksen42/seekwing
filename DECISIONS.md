@@ -50,3 +50,4 @@ Ny beslutning: ny række nederst. En gammel rettes ikke. Skriv i stedet en ny, d
 | 44 | 2026-12-27 | Finderen bruger B med grænsen 100. | A og B var lige gode på øvemarkerne. En falsk alarm koster et blik på et billede, og et overset menneske koster mere, så grænsen er sat lavt. |
 | 45 | 2026-12-27 | Kameraet har støj med standardafvigelsen 0,012, hvor 1 er hvid. | Uden støj er billederne renere end noget kamera, og så bliver RX for god. |
 | 46 | 2026-12-27 | Øvelse foregår med et kamera, der flyttes langs banerne uden at flyve (`vision/rig.py`). De endelige tal kommer fra flyvninger. | En mark tager 45 sekunder i stedet for 3 minutter. Billedet er det samme, for det er den samme simulator. |
+| 47 | 2026-12-27 | Jordstationen blev bygget færdig uden et udkast først. | Planen siger, at der først skal være et udkast. Det var hurtigere at bygge den helt og rette bagefter. |

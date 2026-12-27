@@ -5,7 +5,7 @@
   --paper: #ffffff;
   --quiet: #f6f6f6;
   --route: #1f6fd0;
-  --seen: #dfeafb;
+  --seen: #cfe0f8;
   --find: #f47230;
   font: 15px/1.45 'Geist Variable', system-ui, sans-serif;
   font-variant-numeric: tabular-nums;
@@ -45,7 +45,7 @@ main { flex: 1; min-height: 0; display: grid; grid-template: minmax(0, 1fr) auto
 .map .grid line { stroke: #d4d4d4; }
 .map .grid text { fill: var(--muted); }
 .map polyline { fill: none; stroke-linejoin: round; }
-.map .planned { stroke: #8c8c8c; }
+.map .planned { stroke: #6f6f6f; }
 .map .flown { stroke: var(--route); }
 .map .drone { fill: var(--ink); stroke: var(--paper); }
 .map .person circle { fill: none; stroke: var(--ink); }

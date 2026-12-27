@@ -61,7 +61,7 @@ export function Map({ run, moments, at, finds, persons, onFind }: Props) {
       {persons.map((person) => (
         <g key={`${person.north} ${person.east}`} className="person" strokeWidth={size * 0.4}>
           <circle cx={person.east} cy={-person.north} r={size * 2.6} />
-          <text x={person.east} y={-person.north + size * 5.4} fontSize={size * 2} textAnchor="middle">personen</text>
+          <text x={person.east} y={-person.north + size * 5.4} fontSize={size * 2} textAnchor="middle">person</text>
         </g>
       ))}
       {drone && (

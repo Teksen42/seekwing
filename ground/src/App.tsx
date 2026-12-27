@@ -3,7 +3,7 @@ import { FindDialog } from './FindDialog'
 import { lastBefore, phase, speed, type Run } from './flight'
 import { Map } from './Map'
 import { useRun } from './useRun'
-import { clock, number, outcome, started, worldName } from './words'
+import { clock, number, outcome, started, what } from './words'
 
 const SPEEDS = [1, 5, 20]
 
@@ -40,7 +40,7 @@ export function App() {
           <select value={name ?? ''} onChange={(event) => setName(event.target.value)}>
             {runs?.map((run) => (
               <option key={run.name} value={run.name}>
-                {started(run.started)}, {worldName(run.world).toLowerCase()}, seed {run.seed}, {outcome(run)}
+                {started(run.started)}, {what(run)}, {outcome(run)}
               </option>
             ))}
           </select>
@@ -53,7 +53,7 @@ export function App() {
 }
 
 function Flight({ name }: { name: string }) {
-  const recording = useRun(name)
+  const { recording, trouble } = useRun(name)
   const [time, setTime] = useState<number | null>(null) // null follows the newest moment
   const [playing, setPlaying] = useState(false)
   const [times, setTimes] = useState(5)
@@ -90,7 +90,7 @@ function Flight({ name }: { name: string }) {
 
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
-      const busy = event.target instanceof HTMLElement && event.target.closest('button, select, dialog, [role=button]')
+      const busy = event.target instanceof HTMLElement && event.target.closest('button, select, dialog, input:not([type=range])')
       if (event.key === ' ' && !busy) {
         event.preventDefault()
         play()
@@ -101,7 +101,7 @@ function Flight({ name }: { name: string }) {
   })
 
   const at = useMemo(() => lastBefore(moments, now), [moments, now])
-  if (!recording) return <p className="empty">Henter turen</p>
+  if (!recording) return <p className="empty">{trouble ? 'Turen kan ikke læses. Prøver igen.' : 'Henter turen'}</p>
   const { run, flight, frames, finds, persons } = recording
   const known = finds.filter((find) => find.time <= now)
   const frame = frames[lastBefore(frames, now)]
@@ -115,6 +115,9 @@ function Flight({ name }: { name: string }) {
 
       <section className="what" aria-label="Kamera og fund">
         <p className="phase" role="status">{phase(run, flight, at)}</p>
+        {flight.failed && <p className="none">Programmet skrev: <span lang="en">{flight.failed.text}</span></p>}
+        {trouble && <p className="none">Ingen kontakt til serveren. Prøver igen.</p>}
+        {run.closed && moments.length === 0 && <p className="none">Der er ingen positioner fra turen.</p>}
         <dl>
           <div><dt>Højde</dt><dd>{number(moment?.altitude ?? 0)} m</dd></div>
           <div><dt>Fart</dt><dd>{number(speed(moments, at))} m/s</dd></div>
@@ -126,7 +129,7 @@ function Flight({ name }: { name: string }) {
         </figure>
         <h2>Fund</h2>
         {known.length === 0 ? (
-          <p className="none">Ingen endnu</p>
+          <p className="none">{now < end || !run.closed ? 'Ingen endnu' : 'Ingen'}</p>
         ) : (
           <ol className="finds">
             {known.map((find, i) => (
@@ -143,7 +146,7 @@ function Flight({ name }: { name: string }) {
         {persons.length > 0 && (
           <label className="answer">
             <input type="checkbox" checked={answer} onChange={(event) => setAnswer(event.target.checked)} />
-            Vis, hvor personen i virkeligheden ligger
+            Vis, hvor {persons.length === 1 ? 'personen' : 'personerne'} i virkeligheden ligger
           </label>
         )}
       </section>
@@ -151,7 +154,7 @@ function Flight({ name }: { name: string }) {
       <section className="when" aria-label="Tid">
         <button type="button" className="play" onClick={play}>{playing ? 'Pause' : 'Afspil'}</button>
         <div className="line">
-          <input type="range" min={start} max={end} step={0.1} value={now} aria-label="Tid på turen"
+          <input type="range" min={start} max={end} step={1} value={now} aria-label="Tid på turen"
             aria-valuetext={clock(now - start)} onChange={(event) => { setTime(+event.target.value) }} />
           <div className="ticks" aria-hidden="true">
             {finds.map((find, i) => <i key={i} style={{ left: `${((find.time - start) / Math.max(end - start, 1)) * 100}%` }} />)}

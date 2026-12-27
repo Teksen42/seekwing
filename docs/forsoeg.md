@@ -138,3 +138,37 @@ Ved 600 træer hjalp det ikke. Ved forkert hældning fandt A og C færre end fø
 **Ændret:** PX4's egen kompasmodel bruges i stedet (beslutning 40). Fejlen faldt til højst 0,6 grader og 0,31 m.
 
 **Lært:** Det var næsten gået galt den anden vej: tallet før var under grænsen for det meste, og så havde vi troet, at A, B og C blev prøvet med en almindelig drone. Når en fejl har et mønster, er den ikke støj.
+
+## 2026-12-27: Finderen gik ned på det første billede
+
+**Prøvet:** `scripts/evaluate --world field --seeds 0-19`. Tur nummer to gav intet resultat.
+
+**Skete:** Finderen stoppede med "cannot convert float NaN to integer", før dronen var oppe.
+
+**Hvorfor:** Stedet for et billede regnes mellem to linjer i loggen. Det første billede kom, da der kun var skrevet én linje. Så blev linjen brugt som begge ender, og afstanden mellem dem er nul. Det skete i én tur ud af otte, fordi det afhænger af, hvem der når først.
+
+**Ændret:** Er der kun én linje, bruges den, som den er. Prøven blev skrevet først og fejlede.
+
+**Lært:** To programmer, der kører samtidig, kan mødes i en rækkefølge, man ikke har set før. Det opdager man først ved at køre mange gange.
+
+## 2026-12-27: Finderen brugte ti gange så meget regnekraft som nødvendigt
+
+**Prøvet:** To ture ad gangen. Simulatoren kom bagud, og turene måtte flyves om.
+
+**Hvorfor:** NumPy starter en tråd for hver kerne. Billederne er for små til, at de når at hjælpe, så trådene ventede mest på hinanden. Finderen brugte 34 minutters processortid på en tur på 2,6 minutter. Med én tråd til hver proces bruger den 3,4 minutter og finder nøjagtig det samme.
+
+Det var ikke nok. Med to ture kæmpede finderen stadig med simulatoren om kernerne. Finderen må gerne komme lidt bagefter, men det må simulatoren ikke, for så passer uret i dronen ikke. Finderen kører nu med lavere prioritet (`nice -n 10`).
+
+**Lært:** Mål processortiden og ikke kun, hvor lang tid det tager. Ellers ser spild ud som travlhed.
+
+## 2026-12-27: Facit var lavet med den ene metodes briller på
+
+**Prøvet:** A, B og C på 20 sæt rigtige billeder (`vision/real_pictures.py`), hvor vi selv har markeret personerne.
+
+**Skete:** Uden falske alarmer fandt A 8 personer og C 24. Det lignede en stor sejr til C.
+
+**Hvorfor:** Listen over personer var lavet ved at kigge i det samlede billede. Fem personer var kun tydelige i enkelte billeder og manglede. A fandt dem, og det blev talt som falske alarmer.
+
+**Ændret:** Vi så på de stærkeste falske alarmer med egne øjne og ledte efter personer i hvert enkelt billede. Så fandt A 20, B 25 og C 23.
+
+**Lært:** Kig på det, metoden tager fejl af, før du tror på tallet. Og lav ikke facit med en af de metoder, der skal prøves.

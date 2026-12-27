@@ -2,9 +2,10 @@ import { expect, test } from 'vitest'
 import { addLines, corners, heading, lastBefore, parse, phase, speed, type Flight, type Run } from './flight'
 
 const RUN: Run = {
-  name: 'a', world: 'field', mission: 'search', seed: 1, altitude: 40, started: '', route: [], flying: false, passed: true,
+  name: 'a', world: 'field', mission: 'search', seed: 1, density: 0, persons: 1, problem: 'none', altitude: 40, started: '', route: [],
+  flying: false, closed: true, passed: true,
 }
-const EMPTY: Flight = { moments: [], armed: null, landed: null }
+const EMPTY: Flight = { moments: [], armed: null, landed: null, failed: null }
 const NORTH: [number, number, number, number] = [1, 0, 0, 0]
 
 test('a quarter turn to the right is east', () => {
@@ -36,11 +37,20 @@ test('the last thing before a time', () => {
 
 test('up, along the route and down', () => {
   const flight = {
-    armed: 1, landed: 50,
-    moments: [0, 5, 10, 40, 45, 50].map((time, i) => ({ time, north: 0, east: 0, heading: 0, altitude: [0, 20, 40, 40, 20, 0][i]! })),
+    armed: 1, landed: 50, failed: null,
+    moments: [0, 5, 10, 30, 40, 45, 50].map((time, i) => ({ time, north: 0, east: 0, heading: 0, altitude: [0, 20, 40, 38, 40, 20, 0][i]! })),
   }
   expect(flight.moments.map((_, i) => phase(RUN, flight, i)))
-    .toEqual(['Gør klar', 'Stiger', 'Søger', 'Søger', 'Lander', 'Landet'])
+    .toEqual(['Gør klar', 'Stiger', 'Søger', 'Søger', 'Søger', 'Lander', 'Landet'])
+})
+
+test('a flight that stopped says so, also when there is no place to show', () => {
+  expect(phase(RUN, addLines(EMPTY, [{ time: 0, event: 'failed', text: 'no drone' }]), -1)).toBe('Afbrudt')
+  const lost = addLines(EMPTY, [
+    { time: 1, event: 'armed' }, { time: 9, altitude: 40, q: NORTH }, { time: 20, altitude: 40, q: NORTH },
+    { time: 20, event: 'failed', text: 'lost the connection' },
+  ])
+  expect([0, 1].map((at) => phase(RUN, lost, at))).toEqual(['Søger', 'Afbrudt'])
 })
 
 test('from 40 m the camera sees 37.3 by 28 m, and the wide side turns with the drone', () => {

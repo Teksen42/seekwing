@@ -1,6 +1,12 @@
 import unittest
 
-from evaluate import summary
+from evaluate import seeds_in, summary
+
+
+class SeedsIn(unittest.TestCase):
+    def test_single_seeds_and_rows_of_them(self):
+        self.assertEqual(seeds_in("2,7,10-12"), [2, 7, 10, 11, 12])
+        self.assertEqual(seeds_in("0-3"), [0, 1, 2, 3])
 
 
 class Summary(unittest.TestCase):

@@ -1,0 +1,48 @@
+import { expect, test } from 'vitest'
+import { Reader } from './reader'
+
+const Q = [1, 0, 0, 0]
+const line = (value: object) => JSON.stringify(value) + '\n'
+
+/** A server with these files. It answers like vision/serve.py. */
+function server(files: Record<string, string>, closed = false) {
+  return async (address: string) => {
+    const [path, query] = address.split('?from=')
+    if (path === '/run') return Response.json({ name: 'run', flying: !closed, closed })
+    const file = files[path!.split('/').at(-1)!]
+    if (file === undefined) return path!.endsWith('.jsonl') ? new Response('') : new Response('', { status: 404 })
+    return new Response(file.slice(+(query ?? 0)))
+  }
+}
+
+test('the next question only brings the new lines', async () => {
+  const files: Record<string, string> = { 'flight.jsonl': line({ time: 1, north: 0, east: 0, altitude: 9, q: Q }) }
+  const reader = new Reader('/run', server(files))
+  expect((await reader.ask()).flight.moments).toHaveLength(1)
+  files['flight.jsonl'] += line({ time: 2, north: 4, east: 0, altitude: 9, q: Q })
+  files['finds.jsonl'] = line({ time: 2, north: 4, east: 0 })
+  const recording = await reader.ask()
+  expect(recording.flight.moments.map((moment) => moment.time)).toEqual([1, 2])
+  expect(recording.finds).toHaveLength(1)
+})
+
+test('a question that fails loses nothing', async () => {
+  const files = { 'flight.jsonl': line({ time: 1, north: 0, east: 0, altitude: 9, q: Q }), 'finds.jsonl': line({ time: 1 }) }
+  const good = server(files)
+  let broken = true
+  const reader = new Reader('/run', async (address) => {
+    if (broken && address.includes('finds')) throw new Error('the server was stopped')
+    return good(address)
+  })
+  await expect(reader.ask()).rejects.toThrow()
+  broken = false
+  const recording = await reader.ask()
+  expect([recording.flight.moments.length, recording.finds.length]).toEqual([1, 1])
+})
+
+test('where the person is comes when all is over, and a run without that file still opens', async () => {
+  const files = { 'truth.json': JSON.stringify({ persons: [{ north: 1, east: 2 }] }) }
+  expect((await new Reader('/run', server(files)).ask()).persons).toEqual([])
+  expect((await new Reader('/run', server(files, true)).ask()).persons).toHaveLength(1)
+  expect((await new Reader('/run', server({}, true)).ask()).persons).toEqual([])
+})

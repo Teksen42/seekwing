@@ -2,7 +2,21 @@ import type { Run } from './flight'
 
 const WORLDS: Record<Run['world'], string> = { empty: 'Tom verden', markers: 'Øvemærker', field: 'Mark', forest: 'Skov' }
 
-export const worldName = (world: Run['world']) => WORLDS[world] ?? world
+const worldName = (world: Run['world']) => WORLDS[world] ?? world
+
+const PROBLEMS: Record<string, string> = {
+  wind: 'vind', 'dim light': 'svagt lys', 'low battery': 'lavt batteri', 'lost connection': 'forbindelsen forsvinder',
+}
+
+/** What was flown over, as in "skov med 300 træer pr. hektar, 2 personer, vind, seed 7". */
+export function what(run: Run): string {
+  return [
+    worldName(run.world).toLowerCase() + (run.world === 'forest' ? ` med ${run.density} træer pr. hektar` : ''),
+    run.persons > 1 && `${run.persons} personer`,
+    PROBLEMS[run.problem],
+    `seed ${run.seed}`,
+  ].filter(Boolean).join(', ')
+}
 
 // Adding 0 turns -0 into 0.
 export const number = (value: number, decimals = 1) =>
@@ -24,6 +38,7 @@ export function started(text: string): string {
 
 export function outcome(run: Run): string {
   if (run.flying) return 'flyver nu'
+  if (!run.closed) return 'bliver målt'
   if (run.passed === null) return 'ikke målt'
   return run.passed ? 'gennemført' : 'ikke godkendt'
 }

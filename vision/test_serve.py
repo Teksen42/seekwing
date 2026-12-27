@@ -1,3 +1,4 @@
+import io
 import json
 import tempfile
 import threading
@@ -8,6 +9,7 @@ from http.server import ThreadingHTTPServer
 from pathlib import Path
 
 import numpy as np
+from PIL import Image
 
 from finder import CAMERA
 from finding import Grid
@@ -65,9 +67,38 @@ class OverHttp(unittest.TestCase):
             self.assertEqual(self.get(path)[0], 404, path)
 
     def test_nobody_has_written_for_a_while(self):
-        written = (self.run_folder / "config.json").stat().st_mtime
-        self.assertTrue(describe(self.run_folder, written + 5)["flying"])
-        self.assertFalse(describe(self.run_folder, written + 60)["flying"])
+        """The finder may still be busy a while after the landing, so the run is not closed at once."""
+        written = (self.run_folder / "finds.jsonl").stat().st_mtime
+        got = [describe(self.run_folder, written + seconds) for seconds in (5, 60, 400)]
+        self.assertEqual([(run["flying"], run["closed"]) for run in got], [(True, False), (False, False), (False, True)])
+        (self.run_folder / "result.json").write_text('{"passed": true}')
+        run = describe(self.run_folder, written + 5)
+        self.assertEqual((run["flying"], run["closed"]), (False, True))
+
+    def test_strange_questions(self):
+        name = self.run_folder.name
+        for start in ("%C2%B2", "9" * 30, "-1", ""):
+            self.assertIn(self.get(f"/{name}/files/finds.jsonl?from={start}")[0], (200, 404), start)
+        Handler.runs = self.run_folder / "nothing here"
+        self.assertEqual(self.get(""), (200, b"[]"))
+
+    def test_the_picture_of_a_find_grows_while_the_drone_flies(self):
+        """The first picture is black. The second is white, and comes later."""
+        def add(number, light):
+            (self.run_folder / "frames").mkdir(exist_ok=True)
+            Image.new("RGB", (1280, 960), (light,) * 3).save(self.run_folder / f"frames/00000{number}.jpg")
+            with open(self.run_folder / "frames.jsonl", "a") as file:
+                file.write(json.dumps({"time": number, "file": f"frames/00000{number}.jpg"}) + "\n")
+
+        (self.run_folder / "flight.jsonl").write_text(
+            "".join(json.dumps({"time": t, "north": 0, "east": 0, "altitude": 40, "q": [1, 0, 0, 0]}) + "\n" for t in (0, 9)))
+        (self.run_folder / "finds.jsonl").write_text(json.dumps({"north": 1, "east": 1}) + "\n")
+        add(1, 0)
+        address = f"/{self.run_folder.name}/finds/0/all.png"
+        first = self.get(address)[1]
+        add(2, 255)
+        second = self.get(address)[1]
+        self.assertEqual([int(np.asarray(Image.open(io.BytesIO(png))).max()) for png in (first, second)], [0, 128])
 
 
 class OnTheGround(unittest.TestCase):

@@ -30,7 +30,7 @@ sudo apt-get install -y wget lsb-release ca-certificates
 bash "$opsaetning" --no-nuttx
 
 sudo apt-get install -y mesa-utils python3-venv python3-numpy python3-pil \
-  python3-gz-transport13 python3-gz-msgs10 "$pakke"
+  python3-gz-transport13 python3-gz-msgs10 ffmpeg "$pakke"
 
 echo
 echo "Installeret."

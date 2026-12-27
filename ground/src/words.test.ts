@@ -1,5 +1,13 @@
 import { expect, test } from 'vitest'
-import { clock, number } from './words'
+import type { Run } from './flight'
+import { clock, number, what } from './words'
+
+test('two forests with the same seed can be told apart', () => {
+  const run = { world: 'forest', density: 300, persons: 1, problem: 'none', seed: 7 } as Run
+  expect(what(run)).toBe('skov med 300 træer pr. hektar, seed 7')
+  expect(what({ ...run, persons: 2, problem: 'wind' })).toBe('skov med 300 træer pr. hektar, 2 personer, vind, seed 7')
+  expect(what({ ...run, world: 'field' })).toBe('mark, seed 7')
+})
 
 test('Danish numbers, and never minus nothing', () => {
   expect(number(1234.56)).toBe('1.234,6')

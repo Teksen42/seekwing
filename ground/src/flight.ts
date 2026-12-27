@@ -7,23 +7,33 @@ export type Run = {
   world: 'empty' | 'markers' | 'field' | 'forest'
   mission: string
   seed: number
+  density: number // trees per hectare
+  persons: number
+  problem: string // 'none' or what was made difficult
   altitude: number
   started: string // 2026-12-27_051751
   route: Place[]
   flying: boolean
+  closed: boolean // nothing more is written
   passed: boolean | null // null until it has been measured
 }
 
 export type Moment = { time: number; north: number; east: number; altitude: number; heading: number }
 export type Frame = { time: number; file: string }
 export type Find = { time: number; north: number; east: number; score: number; file: string }
-export type Person = { north: number; east: number; jacket: string }
+export type Person = { north: number; east: number }
 
-export type Flight = { moments: Moment[]; armed: number | null; landed: number | null }
+export type Flight = {
+  moments: Moment[]
+  armed: number | null
+  landed: number | null
+  failed: { time: number; text: string } | null // why the program that watched the flight stopped
+}
 
 type Line = {
   time: number
   event?: string
+  text?: string
   north?: number
   east?: number
   altitude?: number
@@ -45,7 +55,7 @@ const APART = 0.1 // seconds between two moments. The log has three times as man
 
 export function addLines(flight: Flight, lines: Line[]): Flight {
   const moments = [...flight.moments]
-  let { armed, landed } = flight
+  let { armed, landed, failed } = flight
   for (const line of lines) {
     if (line.q) {
       const last = moments.at(-1)
@@ -60,8 +70,9 @@ export function addLines(flight: Flight, lines: Line[]): Flight {
     }
     if (line.event === 'armed') armed = line.time
     if (line.event === 'landed') landed = line.time
+    if (line.event === 'failed') failed = { time: line.time, text: line.text ?? '' }
   }
-  return { moments, armed, landed }
+  return { moments, armed, landed, failed }
 }
 
 /** The number of the last thing that had happened at this time, or -1. The list is in order. */
@@ -84,15 +95,18 @@ export function speed(moments: Moment[], at: number): number {
   return Math.hypot(now.north - before.north, now.east - before.east) / (now.time - before.time)
 }
 
-export type Phase = 'Gør klar' | 'Stiger' | 'Søger' | 'Flyver ruten' | 'Lander' | 'Landet'
+export type Phase = 'Afbrudt' | 'Gør klar' | 'Stiger' | 'Søger' | 'Flyver ruten' | 'Lander' | 'Landet'
+
+const NEARLY_UP = 3 // metres below the planned height. The drone dips a little when it turns.
 
 export function phase(run: Run, flight: Flight, at: number): Phase {
   const now = flight.moments[at]
+  if (flight.failed && (now?.time ?? 0) >= flight.failed.time - 1) return 'Afbrudt'
   if (!now || flight.armed === null || now.time < flight.armed) return 'Gør klar'
   if (flight.landed !== null && now.time >= flight.landed - 1) return 'Landet'
-  if (now.altitude > run.altitude - 1.5) return run.mission === 'search' ? 'Søger' : 'Flyver ruten'
-  const hasBeenUp = flight.moments.slice(0, at).some((moment) => moment.altitude > run.altitude - 1.5)
-  return hasBeenUp ? 'Lander' : 'Stiger'
+  const up = (moment: Moment) => moment.altitude > run.altitude - NEARLY_UP
+  if (up(now)) return run.mission === 'search' ? 'Søger' : 'Flyver ruten'
+  return flight.moments.slice(0, at).some(up) ? 'Lander' : 'Stiger'
 }
 
 // The camera: 50 degrees wide, 4:3, looking straight down. The same numbers as in vision/worlds.py.
