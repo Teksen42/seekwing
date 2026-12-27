@@ -76,6 +76,10 @@ mission_result 0 0
 """
 
 
+# The window looks at the drone from behind and above, and goes where it goes.
+FOLLOW = "track_mode: FOLLOW, follow_target: {name: 'search_drone'}, follow_offset: {x: -3, y: -3, z: 2}, follow_pgain: 1, track_pgain: 1"
+
+
 @contextlib.contextmanager
 def running(command, output, **options):
     """A program with a process group of its own, so that what it starts is stopped with it."""
@@ -102,12 +106,11 @@ def gazebo_environment():
     return environment | {"GZ_IP": "127.0.0.1", "GZ_PARTITION": f"run-{os.getpid()}"}
 
 
-def wait_for_world(name, environment, patience=120):
-    """A large forest takes some seconds to load. If PX4 finds no world by then, it starts one of its own."""
+def wait_for_topic(name, environment, patience=120):
     give_up = time.monotonic() + patience
-    while f"/world/{name}/clock" not in subprocess.run(["gz", "topic", "-l"], env=environment, capture_output=True, text=True).stdout.split():
+    while name not in subprocess.run(["gz", "topic", "-l"], env=environment, capture_output=True, text=True).stdout.split():
         if time.monotonic() > give_up:
-            sys.exit(f"Gazebo did not start the world {name} in {patience} seconds")
+            sys.exit(f"Gazebo was not ready with {name} in {patience} seconds")
         time.sleep(0.2)
 
 
@@ -184,7 +187,11 @@ def fly(folder, config, window, number):
         looking = None
         if config["mission"] == "search":
             looking = everything.enter_context(running(finder, folder / "finder.txt"))
-        wait_for_world(world_name, environment)
+        # A large forest takes some seconds to load. If PX4 finds no world by then, it starts one of its own.
+        wait_for_topic(f"/world/{world_name}/clock", environment)
+        if window:
+            wait_for_topic("/gui/track", environment)
+            subprocess.run(["gz", "topic", "-t", "/gui/track", "-m", "gz.msgs.CameraTrack", "-p", FOLLOW], env=environment, check=True)
         everything.enter_context(running(px4, folder / "px4.txt", cwd=px4_folder, env=px4_environment))
         try:
             if config["problem"] == "lost connection":
