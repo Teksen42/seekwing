@@ -21,8 +21,8 @@ class Joined(unittest.TestCase):
 
 
 class InWords(unittest.TestCase):
-    def test_a_list_in_danish(self):
-        self.assertEqual(in_words({"blue", "red", "white"}), "rød, hvid eller blå")
+    def test_in_the_same_order_every_time(self):
+        self.assertEqual(in_words({"blue", "red", "white"}), "red, white or blue")
 
 
 class Spread(unittest.TestCase):

@@ -11,6 +11,7 @@ same pictures and the same rules. Only the finds are new. There is one file for 
 
 import argparse
 import json
+import os
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -46,9 +47,20 @@ def confidence_map(shape, boxes, confidences):
     return result
 
 
+def with_middles(boxes, confidences):
+    """The boxes, and a smaller one in the middle of each that is a hair more certain. A box is flat, and
+    without this the find would be at its first corner, half a metre from the person."""
+    if not len(boxes):
+        return boxes, confidences
+    boxes = np.asarray(boxes, float)
+    middle, quarter = (boxes[:, :2] + boxes[:, 2:]) / 2, (boxes[:, 2:] - boxes[:, :2]) / 8
+    return np.vstack([boxes, np.hstack([middle - quarter, middle + quarter])]), [*confidences, *(c + 0.001 for c in confidences)]
+
+
 class Detector:
     def __init__(self, path):
         """path is a model from train_model.py, or "ordinary" for the one that has only seen ordinary photographs."""
+        os.environ.setdefault("RF_HOME", str(Path.home() / "drone-data/model/downloaded"))
         import torch
         from rfdetr import RFDETRNano
 

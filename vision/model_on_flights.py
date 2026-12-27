@@ -18,20 +18,10 @@ from finder import CAMERA, Poses, Search, is_searching  # before NumPy, because 
 import numpy as np
 from PIL import Image
 
-from compare_model import Detector, confidence_map, name_of
+from compare_model import Detector, confidence_map, name_of, with_middles
 from measure import judge_finds, read_lines
 
 IN_MEMORY = 16  # pictures at a time
-
-
-def with_middles(boxes, confidences):
-    """The boxes, and a smaller one in the middle of each that is a hair more certain. A box is flat, and
-    without this the find would be at its first corner, half a metre from the person."""
-    if not len(boxes):
-        return boxes, confidences
-    boxes = np.asarray(boxes, float)
-    middle, quarter = (boxes[:, :2] + boxes[:, 2:]) / 2, (boxes[:, 2:] - boxes[:, :2]) / 8
-    return np.vstack([boxes, np.hstack([middle - quarter, middle + quarter])]), [*confidences, *(c + 0.001 for c in confidences)]
 
 
 def finds_in(folder, detector, threshold):

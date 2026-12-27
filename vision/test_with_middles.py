@@ -2,9 +2,8 @@ import unittest
 
 import numpy as np
 
-from compare_model import confidence_map
+from compare_model import confidence_map, with_middles
 from finding import average_nearby
-from model_on_flights import with_middles
 
 
 class WithMiddles(unittest.TestCase):

@@ -1,6 +1,6 @@
 import unittest
 
-from film import LEFT, MAP, TOP, danish, moments, on_map
+from film import LEFT, MAP, TOP, moments, on_map, pixels
 
 
 class OnMap(unittest.TestCase):
@@ -17,9 +17,9 @@ class Moments(unittest.TestCase):
         self.assertEqual(moments([0, 1, 2, 3, 4], finds, every=2), [(0, []), (2, [0, 1]), (4, [2])])
 
 
-class Danish(unittest.TestCase):
-    def test_a_comma(self):
-        self.assertEqual(danish(0.47), "0,5")
+class Pixels(unittest.TestCase):
+    def test_the_layout_fills_full_hd(self):
+        self.assertEqual(pixels(1280, 720), (1920, 1080))
 
 
 if __name__ == "__main__":

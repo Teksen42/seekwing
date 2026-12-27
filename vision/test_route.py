@@ -59,6 +59,11 @@ class SlowestPace(unittest.TestCase):
         wall = np.cumsum([0.05] * 200 + [1.05] + [0.05] * 199)
         self.assertAlmostEqual(slowest_pace(time, wall), 25 / 6)
 
+    def test_a_flight_that_ended_before_a_whole_stretch(self):
+        """45 pictures, 0.25 s apart, that came every 0.2 s."""
+        time = np.arange(45) * 0.25
+        self.assertAlmostEqual(slowest_pace(time, time * 0.8), 1.25)
+
     def test_an_even_pace(self):
         time = np.arange(150) * 0.25
         self.assertAlmostEqual(slowest_pace(time, 100 + time / 5), 5)

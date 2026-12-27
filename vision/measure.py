@@ -36,6 +36,7 @@ KEPT_UP = 0.8
 # A busy computer can also give the drone its measurements late without falling behind. Then it believes
 # it is where it just was. In 18 of the first 20 flights this was under 0.05 s, and in the other two 0.10 s.
 LATE = 0.05
+SIMULATOR_STOPPED = "the simulator stopped by itself"  # the event that run.py writes
 UP = 0.5  # metres from the right height. Then the climb is over.
 
 
@@ -80,16 +81,15 @@ def own_position(own, truth):
             "own_late_s": round(-time_shift(error, velocity), 3)}
 
 
-def was_disturbed(result, times_real_time, events=(), problem=None):
+def was_disturbed(result, times_real_time, events=()):
     """The computer was too busy. That says nothing about the drone, so the flight may be flown again.
 
-    Nothing here depends on what was found. A drone that never took off was refused by PX4 before the search.
-    Our program and the drone are on the same computer, so a connection that nobody cut has not failed: the
-    simulator stood still, or the graphics card was gone.
+    Nothing here depends on what was found, and each reason is a sign from the computer itself. A connection
+    that was lost is not enough, because PX4 or our own program may have crashed, and that is a failure.
+    A drone that never took off was refused by PX4 before the search.
     """
-    lost = problem != "lost connection" and any(event.get("text") == "lost the connection to the drone" for event in events)
-    return lost or not result["flown"] or (result["lost_from_log_s"] > 0 or result["slowest_pace"] < KEPT_UP * times_real_time
-                                   or result["own_late_s"] > LATE)
+    return (not result["flown"] or any(event.get("event") == SIMULATOR_STOPPED for event in events)
+            or result["lost_from_log_s"] > 0 or result["slowest_pace"] < KEPT_UP * times_real_time or result["own_late_s"] > LATE)
 
 
 def what_is_wrong(result, times_real_time, altitude, cut_short=False):
@@ -183,6 +183,7 @@ def measure_finds(folder, took_off):
     finds = read_lines(folder / "finds.jsonl")
     result = judge_finds(finds, json.loads((folder / "truth.json").read_text())["persons"])
     result["found_after_s"] = [None if i is None else round(finds[i]["time"] - took_off, 1) for i in result["first_find"]]
+    result["latest_report_s"] = max((find["late_s"] for find in finds if "late_s" in find), default=None)
     return result
 
 
@@ -245,7 +246,7 @@ def measure(folder):
         if result["landed"] and config["mission"] == "search":
             result["search"] = measure_search(folder, route)
             result["finds"] = measure_finds(folder, up)
-    result["disturbed"] = was_disturbed(result, config["times_real_time"], written, config.get("problem"))
+    result["disturbed"] = was_disturbed(result, config["times_real_time"], written)
     result["wrong"] = what_is_wrong(result, config["times_real_time"], config["altitude_m"],
                                     config.get("problem") in CUT_SHORT)
     result["passed"] = not result["wrong"]

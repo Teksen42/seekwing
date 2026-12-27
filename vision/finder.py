@@ -3,7 +3,8 @@
     python3 vision/finder.py <run folder>
 
 It reads what the drone itself has: the pictures, and where the drone believed it was. The right
-answers in truth.json are never opened here.
+answers in truth.json are never opened here. With "detector": "trained" in config.json it looks with the
+model from train_model.py, and then it needs the packages in ~/drone-build/venv-model.
 """
 
 import json
@@ -11,7 +12,8 @@ import os
 import sys
 import time
 from collections import deque
-from concurrent.futures import ProcessPoolExecutor
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
+from functools import partial
 from pathlib import Path
 from typing import NamedTuple
 
@@ -36,6 +38,9 @@ GRID = Grid(north=(0, FIELD), east=(0, FIELD), cell=0.1)
 # whole person, and among trees there is rarely one to see. Chosen with sweep.py.
 # The forest has the method that found most among 300 and 400 trees per hectare, with its threshold at 300.
 SETTINGS = {"field": ("B", 35.0, True), "forest": ("A", 65.5, False)}
+# The model that has seen both real and simulated people, with the threshold from the same forests.
+TRAINED = "A", 0.6543
+MODEL = Path.home() / "drone-data/model/trained-both/checkpoint_best_total.pth"
 AT_ONCE = 3  # pictures looked at in parallel, to keep up with a drone at five times real time
 LEAST = 10  # pictures of a place before it can be a find. A place on the track is in about 28.
 APART = 3.0  # metres between two finds
@@ -88,6 +93,17 @@ def look_for_people(picture, altitude, whole_person=True):
 
 def look_at_file(path, altitude, whole_person):
     return look_for_people(Image.open(path), altitude, whole_person)
+
+
+def trained_eyes():
+    """The same for the trained model: how sure it is of a person at each pixel, in half size."""
+    from compare_model import Detector, confidence_map, with_middles
+    detector = Detector(MODEL)
+
+    def look_at(path):
+        found, = detector.persons([np.asarray(Image.open(path).convert("RGB"))])
+        return confidence_map((CAMERA.height, CAMERA.width), *with_middles(*found))
+    return look_at
 
 
 class Find(NamedTuple):
@@ -143,19 +159,25 @@ def main(folder):
     folder = Path(folder)
     config = json.loads((folder / "config.json").read_text())
     altitude, (method, threshold, whole_person) = config["altitude_m"], SETTINGS[config["world"]]
+    if config.get("detector") == "trained":
+        method, threshold = TRAINED
+        look_at, pool = trained_eyes(), ThreadPoolExecutor(1)  # the graphics card does the work
+    else:
+        look_at, pool = partial(look_at_file, altitude=altitude, whole_person=whole_person), ProcessPoolExecutor(AT_ONCE)
     flight, frames = Lines(folder / "flight.jsonl"), Lines(folder / "frames.jsonl")
     poses, search, waiting, down = Poses(), Search(method, threshold), deque(), False
 
-    def write(finds, moment):
-        for find in finds:
-            out.write(json.dumps({"time": moment, "north": round(find.north, 2), "east": round(find.east, 2),
-                                  "score": round(find.score, 1), "file": find.file}) + "\n")
+    def write(finds, frame):
+        for find in finds:  # late_s is how long after the picture the find is ready, on the clock on the wall
+            out.write(json.dumps({"time": frame["time"], "north": round(find.north, 2), "east": round(find.east, 2),
+                                  "score": round(find.score, 3), "file": find.file,
+                                  "late_s": round(time.monotonic() - frame["wall"], 1)}) + "\n")
         out.flush()
 
-    with open(folder / "finds.jsonl", "w") as out, ProcessPoolExecutor(AT_ONCE) as pool:
+    with open(folder / "finds.jsonl", "w") as out, pool:
         while not down or waiting:
             for frame in frames.new():  # before the flight log, so that no picture is left when it ends
-                waiting.append((frame, pool.submit(look_at_file, folder / frame["file"], altitude, whole_person)))
+                waiting.append((frame, pool.submit(look_at, folder / frame["file"])))
             for line in flight.new():
                 if "q" in line:
                     poses.add(line)
@@ -164,14 +186,14 @@ def main(folder):
                 frame, odd = waiting.popleft()
                 pose = poses.at(frame["time"])
                 if is_searching(pose, altitude):
-                    write(search.add(odd.result(), pose, frame["file"]), frame["time"])
+                    write(search.add(odd.result(), pose, frame["file"]), frame)
                 else:  # the last candidates are decided when the search is over
                     odd.cancel()
-                    write(search.decide(search.candidates), frame["time"])
+                    write(search.decide(search.candidates), frame)
             if not down:
                 time.sleep(0.05)
-        if poses.time:
-            write(search.decide(search.candidates), poses.time[-1])  # if it never came down
+        if search.candidates:
+            write(search.decide(search.candidates), frame)  # if it never came down
 
 
 if __name__ == "__main__":

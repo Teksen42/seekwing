@@ -44,8 +44,8 @@ def take_pictures(world_file, poses, at_a_time=40, seed=0, moved={}):
     """Gives one picture (height x width x 3) for each pose. The world must hold RIG for a drone.
 
     Gazebo stops after every at_a_time pictures until they are used, because a thousand of them
-    would fill the memory. seed is for the noise in the camera. moved has a list of poses for each
-    other model that moves too.
+    would fill the memory. seed is for the noise in the camera, and None is a camera without noise.
+    moved has a list of poses for each other model that moves too.
     """
     pictures, arrived = {}, threading.Condition()  # by the step they were taken in
     start = np.inf  # the step of the first pose
@@ -94,9 +94,10 @@ def take_pictures(world_file, poses, at_a_time=40, seed=0, moved={}):
     start = now + WARM_UP
     server.run(True, WARM_UP - 1, False)
     wait_for(start - 1)
-    grain = Grain(seed)
+    grain = None if seed is None else Grain(seed)
     for first in range(0, len(poses), at_a_time):
         number = min(at_a_time, len(poses) - first)
         server.run(True, number, False)
         for i in range(first, first + number):
-            yield grain.on(wait_for(start + i))
+            picture = wait_for(start + i)
+            yield grain.on(picture) if grain else picture

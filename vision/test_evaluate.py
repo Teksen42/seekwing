@@ -70,10 +70,11 @@ class Fly(unittest.TestCase):
         self.assertEqual((got["tries"], got["passed"], got["config"]["times_real_time"]), (2, True, 3))
         self.assertEqual(self.fly([disturbed] * 5)["tries"], 3)
 
-    def test_a_flight_without_a_result_is_flown_again_and_says_why_if_it_never_gets_one(self):
-        self.assertEqual(self.fly(["stopped", {"passed": True, "disturbed": False}])["tries"], 2)
-        got = self.fly(["stopped"] * 3)
-        self.assertEqual((got["tries"], got["passed"], got["landed"], got["wrong"]), (3, False, False, ["no result: unknown word"]))
+    def test_a_flight_without_a_result_has_failed_and_is_not_flown_again(self):
+        """Our own program may have crashed, and that must be seen in the numbers."""
+        got = self.fly(["stopped", {"passed": True, "disturbed": False}])
+        self.assertEqual((got["tries"], got["passed"], got["landed"], got["wrong"]), (1, False, False, ["no result: unknown word"]))
+        self.assertEqual(counted([got]), ([got], []))
 
     def test_a_flight_that_is_only_bad_is_not_flown_again(self):
         self.assertEqual(self.fly([{"passed": False, "disturbed": False}] * 2)["tries"], 1)
@@ -83,11 +84,11 @@ class Summary(unittest.TestCase):
     def test_a_failed_flight_counts_as_not_found(self):
         good = {"passed": True, "landed": True, "finds": {"persons": 1, "found": 1, "metres_wrong": [0.4], "false_alarms": 2, "jackets": ["red"], "found_after_s": [200.0]}}
         missed = {"passed": True, "landed": True, "finds": {"persons": 1, "found": 0, "metres_wrong": [None], "false_alarms": 0, "jackets": ["green"], "found_after_s": [None]}}
-        crashed = {"passed": False, "landed": False}
+        crashed = {"passed": False, "landed": False, "config": {"persons": 2}}
         got = summary([good, good, missed, crashed])
-        self.assertTrue(got["found"].startswith("2 of 4"))
+        self.assertTrue(got["found"].startswith("2 of 5"))
         self.assertEqual((got["passed"], got["landed"], got["false_alarms"], got["most_false_alarms_in_a_flight"]), (3, 3, 4, 2))
-        self.assertEqual(got["jackets_not_found"], ["?", "green"])
+        self.assertEqual(got["jackets_not_found"], ["?", "?", "green"])
         self.assertEqual((got["median_metres_wrong"], got["median_seconds_to_find"]), (0.4, 200.0))
 
 

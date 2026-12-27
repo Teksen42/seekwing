@@ -19,13 +19,19 @@ from run import RUNS
 from scoring import wilson
 
 TRIES = 3  # only for a flight that was disturbed because the computer was busy
-NO_FINDS = {"persons": 1, "found": 0, "metres_wrong": [None], "false_alarms": 0, "jackets": ["?"], "found_after_s": [None]}
 
 
 def seeds_in(text):
     """0-3,7 is 0, 1, 2, 3 and 7."""
     parts = [part.split("-") for part in text.split(",")]
     return [seed for part in parts for seed in range(int(part[0]), int(part[-1]) + 1)]
+
+
+def finds_of(flight):
+    """What was found. Nobody, if the flight failed."""
+    persons = flight.get("config", {}).get("persons", 1)
+    return flight.get("finds") or {"persons": persons, "found": 0, "metres_wrong": [None] * persons, "false_alarms": 0,
+                                   "jackets": ["?"] * persons, "found_after_s": [None] * persons}
 
 
 def fly(seed, world, words, numbers):
@@ -45,7 +51,7 @@ def fly(seed, world, words, numbers):
             folder, = new
             path = folder / "result.json"
             result = json.loads(path.read_text()) if path.exists() else {
-                "passed": False, "landed": False, "disturbed": True, "wrong": [f"no result: {done.stderr[-500:]}"]}
+                "passed": False, "landed": False, "disturbed": False, "wrong": [f"no result: {done.stderr[-500:]}"]}
             if not result.get("disturbed"):
                 break
         print(f"seed {seed}: {'ok' if result['passed'] else 'NOT PASSED ' + str(result.get('wrong'))}, finds {result.get('finds')}", flush=True)
@@ -56,7 +62,7 @@ def fly(seed, world, words, numbers):
 
 def summary(results):
     """The numbers for the documents. A flight that failed counts as a person who was not found."""
-    finds = [result.get("finds", NO_FINDS) for result in results]
+    finds = [finds_of(result) for result in results]
     persons, found = sum(f["persons"] for f in finds), sum(f["found"] for f in finds)
     metres = [m for f in finds for m in f["metres_wrong"] if m is not None]
     seconds = [s for f in finds for s in f["found_after_s"] if s is not None]
@@ -83,7 +89,7 @@ def counted(flights):
 
 def forest_by_forest(rows):
     """rows is the flights by name. For each seed in more than one of them: the jacket, and found/persons in each."""
-    by_seed = [{flight["seed"]: flight.get("finds", NO_FINDS) for flight in flights} for flights in rows.values()]
+    by_seed = [{flight["seed"]: finds_of(flight) for flight in flights} for flights in rows.values()]
     shared = [seed for seed in sorted(set().union(*by_seed)) if sum(seed in row for row in by_seed) > 1]
     return [(seed, next(row[seed]["jackets"][0] for row in by_seed if seed in row),
              [f"{row[seed]['found']}/{row[seed]['persons']}" if seed in row else "" for row in by_seed]) for seed in shared]

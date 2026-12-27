@@ -137,13 +137,13 @@ class WhatIsWrong(unittest.TestCase):
             self.assertEqual(was_disturbed(measure_flight(log, SQUARE, 10) | {"slowest_pace": pace, "own_late_s": late}, 5), answer)
         self.assertTrue(was_disturbed({"flown": False}, 5))
 
-    def test_a_connection_that_nobody_cut_is_the_computer(self):
-        """Our program and the drone are on the same computer, so nothing else can come between them."""
+    def test_a_lost_connection_counts_against_the_drone_unless_the_simulator_stopped(self):
+        """PX4 or our own program may have crashed, and then the flight has failed."""
         good = {"flown": True, "lost_from_log_s": 0, "slowest_pace": 5.0, "own_late_s": 0.01}
         lost = [{"time": 1, "event": "in the air"}, {"time": 9, "event": "failed", "text": "lost the connection to the drone"}]
-        self.assertTrue(was_disturbed(good, 5, lost))
-        self.assertFalse(was_disturbed(good, 5, lost, problem="lost connection"))
-        self.assertFalse(was_disturbed(good, 5, [{"time": 9, "event": "failed", "text": "the drone did not take the route"}]))
+        self.assertFalse(was_disturbed(good, 5, lost))
+        self.assertTrue(was_disturbed(good, 5, [*lost, {"time": 9, "event": "the simulator stopped by itself"}]))
+        self.assertTrue(was_disturbed(good | {"slowest_pace": 2.0}, 5, lost))
 
     def test_never_up(self):
         log = FakeLog(SQUARE)
@@ -191,8 +191,10 @@ class Finds(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             folder = Path(folder)
             (folder / "truth.json").write_text(json.dumps({"persons": self.PERSONS}))
-            (folder / "finds.jsonl").write_text(json.dumps({"north": 20, "east": 91, "time": 130.0}) + "\n")
-            self.assertEqual(measure_finds(folder, took_off=30.0)["found_after_s"], [None, 100.0])
+            (folder / "finds.jsonl").write_text("".join(
+                json.dumps({"north": 20, "east": east, "time": 130.0, "late_s": late}) + "\n" for east, late in ((91, 0.4), (10, 7.5))))
+            finds = measure_finds(folder, took_off=30.0)
+        self.assertEqual((finds["found_after_s"], finds["latest_report_s"]), ([None, 100.0], 7.5))
 
 
 class TheSearch(unittest.TestCase):

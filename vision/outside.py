@@ -21,7 +21,7 @@ from geometry import Pose
 from measure import judge_finds, read_lines
 from worlds import CAMERA, CAMERA_ABOVE_FEET, FOV_DEG, HEIGHT, WIDTH, draw_textures, world
 
-WIDE = 1280, 720, 65  # width and height in pixels, and degrees across
+WIDE = 2560, 1440, 65  # width and height in pixels, and degrees across. The film has fewer, which makes the edges smooth.
 BASE = Path.home() / "PX4-Autopilot/Tools/simulation/gz/models/x500_base"
 BODY = 0.24  # metres from the drone's feet to its middle
 FLOOR = -2.4, -2.6, 1.5  # a place on the forest floor near the start: north, east and height
@@ -93,7 +93,7 @@ def seen_from_outside(folder, track, eyes):
     with tempfile.TemporaryDirectory() as place:
         path = Path(place) / "forest.sdf"
         path.write_text(text.replace("<background>0.7 0.7 0.7 1</background>", "<sky/>"))
-        yield from take_pictures(path, eyes, moved={"flown": track})
+        yield from take_pictures(path, eyes, seed=None, moved={"flown": track})
 
 
 class Flown:
@@ -151,7 +151,7 @@ def main():
     arguments.out.mkdir(parents=True, exist_ok=True)
     shot = getattr(Flown(arguments.folder), arguments.shot)(arguments.number)
     for i, picture in enumerate(seen_from_outside(arguments.folder, *shot)):
-        Image.fromarray(picture).save(arguments.out / f"{i:04d}.jpg", quality=92)
+        Image.fromarray(picture).save(arguments.out / f"{i:04d}.jpg", quality=95)
 
 
 if __name__ == "__main__":

@@ -2,10 +2,12 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import numpy as np
 from PIL import Image
 
+import finder
 from finder import CAMERA, GRID, Lines, Poses, Search, main
 from geometry import Pose, pixel_to_place, place_to_pixel
 from worlds import CAMERA_ABOVE_FEET
@@ -77,12 +79,31 @@ class DecidedWhenPassed(unittest.TestCase):
 
 class WholeFlight(unittest.TestCase):
     def test_a_person_is_found_and_a_stone_is_not(self):
+        find, = self.finds("rx")
+        self.assertLess(np.hypot(find["north"] - 60, find["east"] - 50), 0.5)
+        self.assertEqual(find["file"], "frames/9.png")  # the tenth picture of the place
+        self.assertGreaterEqual(find["late_s"], 0)
+
+    def test_the_trained_model_has_its_own_threshold(self):
+        """A stand-in for the model sees something at the middle of the picture, with less confidence each time."""
+        def eyes(confidence):
+            def look_at(path):
+                seen = np.zeros((CAMERA.height, CAMERA.width))
+                if path.stem == "2":
+                    seen[220:260, 300:340] = confidence
+                return seen
+            return lambda: look_at
+        for confidence, number in ((0.9, 1), (0.5, 0)):
+            with mock.patch.object(finder, "trained_eyes", eyes(confidence)):
+                self.assertEqual(len(self.finds("trained")), number)
+
+    def finds(self, detector):
         """Fifteen pictures of noisy grass along a line. The person is 1.7 m of red and blue on (60, 50)."""
         rng = np.random.default_rng(1)
         u, v = np.meshgrid(np.arange(CAMERA.width) + 0.5, np.arange(CAMERA.height) + 0.5)
         with tempfile.TemporaryDirectory() as folder:
             folder = Path(folder)
-            (folder / "config.json").write_text('{"altitude_m": 40, "world": "field"}')
+            (folder / "config.json").write_text(json.dumps({"altitude_m": 40, "world": "field", "detector": detector}))
             (folder / "frames").mkdir()
             flight, frames = [], []
             for i in range(15):
@@ -97,15 +118,12 @@ class WholeFlight(unittest.TestCase):
                 picture[np.hypot(along, aside + 7) < 0.4] = (190, 190, 180)
                 Image.fromarray(np.clip(picture, 0, 255).astype(np.uint8).repeat(2, axis=0).repeat(2, axis=1)).save(
                     folder / f"frames/{i}.png")
-                frames.append({"time": float(i), "file": f"frames/{i}.png"})
+                frames.append({"time": float(i), "wall": 0.0, "file": f"frames/{i}.png"})
             flight.append({"time": 15.0, "event": "landed"})
             (folder / "flight.jsonl").write_text("".join(json.dumps(line) + "\n" for line in flight))
             (folder / "frames.jsonl").write_text("".join(json.dumps(line) + "\n" for line in frames))
             main(folder)
-            finds = [json.loads(line) for line in (folder / "finds.jsonl").read_text().splitlines()]
-        self.assertEqual(len(finds), 1)
-        self.assertLess(np.hypot(finds[0]["north"] - 60, finds[0]["east"] - 50), 0.5)
-        self.assertEqual(finds[0]["file"], "frames/9.png")  # the tenth picture of the place
+            return [json.loads(line) for line in (folder / "finds.jsonl").read_text().splitlines()]
 
 
 if __name__ == "__main__":

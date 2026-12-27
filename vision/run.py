@@ -22,7 +22,7 @@ import numpy as np
 
 from finder import Lines
 from forest import SEARCH, forest
-from measure import measure
+from measure import SIMULATOR_STOPPED, measure, read_lines
 from missions import ALTITUDE, MISSIONS, PROBLEMS, SPEED
 from tracks import path_length
 from worlds import draw_textures, field, markers, middle_of, world
@@ -30,6 +30,7 @@ from worlds import draw_textures, field, markers, middle_of, world
 PX4 = Path.home() / "PX4-Autopilot/build/px4_sitl_default"
 FLY = Path.home() / "drone-build/flight/fly"
 RUNS = Path.home() / "drone-data/runs"
+MODEL_PYTHON = Path.home() / "drone-build/venv-model/bin/python"  # with what the trained model needs
 
 CAMERA_TOPIC = "/world/{}/model/search_drone/link/camera_link/sensor/camera/image"
 
@@ -178,9 +179,10 @@ def fly(folder, config, window, number):
     # Twice the time it should take, and two minutes to start.
     patience = 120 + 2 * path_length(route) / SPEED / times_real_time
     # The finder may fall a little behind, but the simulator may not, so it goes first.
-    finder = ["nice", "-n", "10", sys.executable, str(Path(__file__).with_name("finder.py")), str(folder)]
+    python = MODEL_PYTHON if config["detector"] == "trained" else sys.executable
+    finder = ["nice", "-n", "10", str(python), str(Path(__file__).with_name("finder.py")), str(folder)]
     with contextlib.ExitStack() as everything:
-        everything.enter_context(running(server, folder / "gazebo.txt", env=environment))
+        simulator = everything.enter_context(running(server, folder / "gazebo.txt", env=environment))
         if window:
             everything.enter_context(running(["gz", "sim", "-g"], folder / "window.txt", env=environment))
         everything.enter_context(running(recorder, folder / "recorder.txt", env=environment))
@@ -201,6 +203,10 @@ def fly(folder, config, window, number):
         except subprocess.TimeoutExpired:
             print(f"Stopped: not down again after {patience:.0f} seconds")
             landed = False
+        if simulator.poll() is not None:
+            last = read_lines(folder / "flight.jsonl")[-1]["time"]
+            with open(folder / "flight.jsonl", "a") as file:
+                file.write(json.dumps({"time": last, "event": SIMULATOR_STOPPED}) + "\n")
         if landed:
             time.sleep(2)  # PX4 closes its log just after the motors stop
             if looking and looking.wait(300) != 0:  # at five times real time it falls behind
@@ -219,6 +225,7 @@ def main():
     parser.add_argument("--density", type=int, default=0, help="trees per hectare in the forest")
     parser.add_argument("--persons", type=int, default=1, help="in the forest")
     parser.add_argument("--problem", choices=PROBLEMS, default="none")
+    parser.add_argument("--detector", choices=("rx", "trained"), default="rx", help="what looks for people")
     parser.add_argument("--window", "--vindue", action="store_true", help="show the flight")
     parser.add_argument("--faster", type=int, default=FASTER, help="times real time")
     parser.add_argument("--number", type=int, default=0, help="of the drone, when several fly at the same time")
@@ -235,7 +242,7 @@ def main():
     folder = RUNS / f"{datetime.now():%Y-%m-%d_%H%M%S}-{arguments.world}-{arguments.mission}-{arguments.seed}"
     folder.mkdir(parents=True)
     config = {"mission": arguments.mission, "world": arguments.world, "seed": arguments.seed,
-              "density": arguments.density, "persons": arguments.persons, "problem": arguments.problem,
+              "density": arguments.density, "persons": arguments.persons, "problem": arguments.problem, "detector": arguments.detector,
               "route": MISSIONS[arguments.mission][0], "altitude_m": ALTITUDE[arguments.world], "speed_m_s": SPEED,
               "times_real_time": 1 if arguments.window else arguments.faster}
     (folder / "config.json").write_text(json.dumps(config, indent=2) + "\n")
