@@ -81,6 +81,6 @@ Ved 600 træer hjalp det ikke. Ved forkert hældning fandt A og C færre end fø
 
 **Ændret:** `scripts/lav-kasse` giver et rigtigt tal, 32768.
 
-**Så kom den næste:** `cmake` kunne ikke installeres i kassen. `--nvidia` låner alle computerens filer med "nvidia" i navnet, også `NVIDIA-CUDA.cmake`, som pakken selv vil skrive. `scripts/installer-miljoe` fjerner nu lånet af lige de filer, før den installerer.
+**Så kom den næste:** `cmake` kunne ikke installeres i kassen, og bagefter heller ikke `libdirectfb`. `--nvidia` låner alle computerens filer med "nvidia" i navnet, også `NVIDIA-CUDA.cmake` og `libdirectfb_nvidia.so`, som pakkerne selv vil skrive. `scripts/installer-miljoe` fjerner nu lånet af de filer, før den installerer.
 
 **Lært:** Den samme kasse virkede på en computer hos GitHub. Der var intet NVIDIA-kort, og hvilken `runc` den havde, skrev vi ikke op. En prøve på en anden computer fanger ikke det, der er særligt ved den her.

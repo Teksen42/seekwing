@@ -1,0 +1,81 @@
+"""Reading PX4's own log of a flight (.ulg)."""
+
+from dataclasses import dataclass
+
+import numpy as np
+from pyulog import ULog
+
+from poses import attitude_at, camera_pose, to_metres
+
+
+@dataclass(frozen=True)
+class Track:
+    """Where the drone was. Seconds in the simulator, metres from the middle of the world."""
+    time: np.ndarray
+    north: np.ndarray
+    east: np.ndarray
+    altitude: np.ndarray
+
+    def between(self, start, end):
+        keep = (self.time >= start) & (self.time <= end)
+        return Track(self.time[keep], self.north[keep], self.east[keep], self.altitude[keep])
+
+
+def read_log(path):
+    return ULog(str(path))
+
+
+def true_track(log):
+    """The simulator's answer, not what the drone believes."""
+    data = log.get_dataset("vehicle_local_position_groundtruth").data
+    return Track(data["timestamp"] / 1e6, data["x"], data["y"], -data["z"])
+
+
+def time_in_air(log):
+    """When the drone left the ground and when it was down again. None if it never was."""
+    data = log.get_dataset("vehicle_land_detected").data
+    return air_time(data["timestamp"] / 1e6, data["landed"].astype(bool))
+
+
+def air_time(time, landed):
+    in_air = np.flatnonzero(~landed)
+    if len(in_air) == 0:
+        return None, None
+    down_again = np.flatnonzero(landed[in_air[-1]:])
+    return float(time[in_air[0]]), float(time[in_air[-1] + down_again[0]]) if len(down_again) else None
+
+
+class Poses:
+    """The pose of the camera at any moment of the flight."""
+
+    def __init__(self, track, attitude_time, attitude, below):
+        self.track, self.attitude_time, self.attitude, self.below = track, attitude_time, attitude, below
+
+    def at(self, moment):
+        track = self.track
+        place = [float(np.interp(moment, track.time, values))
+                 for values in (track.north, track.east, track.altitude)]
+        return camera_pose(place, attitude_at(moment, self.attitude_time, self.attitude), self.below)
+
+
+def attitude_of(log, topic):
+    data = log.get_dataset(topic).data
+    return data["timestamp"] / 1e6, np.stack([data[f"q[{i}]"] for i in range(4)], axis=1).astype(float)
+
+
+def true_poses(log, below):
+    return Poses(true_track(log), *attitude_of(log, "vehicle_attitude_groundtruth"), below)
+
+
+def own_poses(log, origin, stands_at, below):
+    """What the drone believes: its GPS and its other sensors put together by PX4.
+
+    It knows its height over the place where it took off, and the ground here is flat.
+    """
+    data = log.get_dataset("vehicle_global_position").data
+    time = data["timestamp"] / 1e6
+    north, east = to_metres(origin, data["lat"], data["lon"])
+    up, _ = time_in_air(log)
+    before = time < up
+    altitude = data["alt"] - np.median(data["alt"][before]) + stands_at
+    return Poses(Track(time, north, east, altitude), *attitude_of(log, "vehicle_attitude"), below)

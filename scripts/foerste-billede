@@ -23,6 +23,10 @@ export PX4_GZ_WORLD="$verden" PX4_SIM_MODEL=gz_x500_mono_cam_down
 # den jordstation, og så skal tjekket være slået til.
 export PX4_PARAM_NAV_DLL_ACT=0
 
+# Gazebos programmer finder hinanden ved at råbe på netværket, og det stopper firewallen.
+# Her bliver det inde på computeren selv.
+export GZ_IP=127.0.0.1
+
 # setsid giver PX4 og Gazebo deres egen gruppe, så de kan lukkes samlet.
 cd "$px4/rootfs"
 setsid "$px4/bin/px4" -d >"$ud/px4.txt" 2>&1 &

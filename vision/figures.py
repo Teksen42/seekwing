@@ -117,6 +117,34 @@ def idea(path, seed, density):
           f"typical {seen[typical]:.0%}")
 
 
+def draw_route(path, flight, corners):
+    """The flight from above, north up, with the lines it should follow."""
+    size, margin, top = 1400, 150, 170
+    wanted = np.array(corners, dtype=float)
+    low = np.minimum(wanted.min(axis=0), [flight.north.min(), flight.east.min()]) - 3
+    high = np.maximum(wanted.max(axis=0), [flight.north.max(), flight.east.max()]) + 3
+    scale = (size - 2 * margin) / (high - low).max()
+    picture = Image.new("RGB", (size, size + top - margin), PAPER)
+    pen = ImageDraw.Draw(picture)
+    def on_page(north, east):
+        return [(margin + (e - low[1]) * scale, top + (high[0] - n) * scale)
+                for n, e in zip(north, east)]
+
+    pen.text((60, 28), "Ruten set oppefra", INK, font(36))
+    pen.line((60, 104, 104, 104), MUTED, 3)
+    pen.text((118, 88), "planen", INK, font(26))
+    pen.line((260, 104, 304, 104), COLOURS["B"], 6)
+    pen.text((318, 88), "dronens sande position", INK, font(26))
+    pen.line(on_page(*wanted.T), MUTED, 3)
+    pen.line(on_page(flight.north, flight.east), COLOURS["B"], 5, joint="curve")
+    for (north, east), (x, y) in zip(corners[:-1], on_page(*wanted[:-1].T)):
+        pen.ellipse((x - 8, y - 8, x + 8, y + 8), PAPER, INK, 3)
+        above = north > wanted[:, 0].mean()
+        pen.text((x, y + (-22 if above else 22)), f"{north:.0f} m nord, {east:.0f} m øst", MUTED,
+                 font(24), anchor="mb" if above else "ma")
+    picture.resize((picture.width // 2, picture.height // 2), Image.LANCZOS).save(path)
+
+
 def main():
     parser = argparse.ArgumentParser()
     kinds = parser.add_subparsers(dest="kind", required=True)
