@@ -154,7 +154,7 @@ def main():
     arguments = parser.parse_args()
     # https://trac.ffmpeg.org/wiki/Encode/H.264
     ffmpeg = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{WIDTH}x{HEIGHT}",
-                               "-r", str(RATE), "-i", "-", "-c:v", "libx264", "-threads", "2", "-crf", "27", "-pix_fmt", "yuv420p",
+                               "-r", str(RATE), "-i", "-", "-c:v", "libx264", "-threads", "2", "-crf", "30", "-pix_fmt", "yuv420p",
                                "-movflags", "+faststart", str(arguments.out)], stdin=subprocess.PIPE)
     number = 0
     for folder in arguments.folders:
