@@ -36,7 +36,9 @@ KEPT_UP = 0.8
 # A busy computer can also give the drone its measurements late without falling behind. Then it believes
 # it is where it just was. In 18 of the first 20 flights this was under 0.05 s, and in the other two 0.10 s.
 LATE = 0.05
-SIMULATOR_STOPPED = "the simulator stopped by itself"  # the event that run.py writes
+# Two events that run.py writes. The second has the clock on the wall as well.
+SIMULATOR_STOPPED = "the simulator stopped by itself"
+PROGRAM_ENDED = "the program that flies has ended"
 UP = 0.5  # metres from the right height. Then the climb is over.
 
 
@@ -86,10 +88,22 @@ def was_disturbed(result, times_real_time, events=()):
 
     Nothing here depends on what was found, and each reason is a sign from the computer itself. A connection
     that was lost is not enough, because PX4 or our own program may have crashed, and that is a failure.
-    A drone that never took off was refused by PX4 before the search.
+    A drone that never took off was disturbed if our program lived to say that PX4 refused.
     """
-    return (not result["flown"] or any(event.get("event") == SIMULATOR_STOPPED for event in events)
-            or result["lost_from_log_s"] > 0 or result["slowest_pace"] < KEPT_UP * times_real_time or result["own_late_s"] > LATE)
+    happened = {event.get("event") for event in events}
+    if not result["flown"]:
+        return "failed" in happened
+    return (SIMULATOR_STOPPED in happened or result["lost_from_log_s"] > 0 or result["own_late_s"] > LATE
+            or result["slowest_pace"] < KEPT_UP * times_real_time)
+
+
+def pace_of(frames, events, landed):
+    """slowest_pace of the pictures. A simulator that stands still sends none, so for a flight that never
+    landed the moment when our program gave up counts too."""
+    moments = [(frame["time"], frame["wall"]) for frame in frames]
+    if not landed:
+        moments += [(event["time"], event["wall"]) for event in events if event.get("event") == PROGRAM_ENDED]
+    return slowest_pace(*zip(*moments))
 
 
 def what_is_wrong(result, times_real_time, altitude, cut_short=False):
@@ -236,7 +250,7 @@ def measure(folder):
     if result["flown"]:
         up, down = time_in_air(log)
         frames = [frame for frame in read_lines(folder / "frames.jsonl") if up <= frame["time"] <= (down or np.inf)]
-        result["slowest_pace"] = round(slowest_pace(*zip(*((frame["time"], frame["wall"]) for frame in frames))), 2)
+        result["slowest_pace"] = round(pace_of(frames, written, result["landed"]), 2)
         lines = [line for line in written if "q" in line and up <= line["time"] <= (down or np.inf)]
         own = Track(*(np.array([line[name] for line in lines]) for name in ("time", "north", "east", "altitude")))
         result |= own_position(own, true_track(log))

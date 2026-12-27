@@ -22,7 +22,7 @@ import numpy as np
 
 from finder import Lines
 from forest import SEARCH, forest
-from measure import SIMULATOR_STOPPED, measure, read_lines
+from measure import PROGRAM_ENDED, SIMULATOR_STOPPED, measure, read_lines
 from missions import ALTITUDE, MISSIONS, PROBLEMS, SPEED
 from tracks import path_length
 from worlds import draw_textures, field, markers, middle_of, world
@@ -203,9 +203,11 @@ def fly(folder, config, window, number):
         except subprocess.TimeoutExpired:
             print(f"Stopped: not down again after {patience:.0f} seconds")
             landed = False
-        if simulator.poll() is not None:
-            last = read_lines(folder / "flight.jsonl")[-1]["time"]
-            with open(folder / "flight.jsonl", "a") as file:
+        written = read_lines(folder / "flight.jsonl") if (folder / "flight.jsonl").exists() else []
+        last = written[-1]["time"] if written else 0
+        with open(folder / "flight.jsonl", "a") as file:
+            file.write(json.dumps({"time": last, "event": PROGRAM_ENDED, "wall": round(time.monotonic(), 3)}) + "\n")
+            if simulator.poll() is not None:
                 file.write(json.dumps({"time": last, "event": SIMULATOR_STOPPED}) + "\n")
         if landed:
             time.sleep(2)  # PX4 closes its log just after the motors stop

@@ -10,7 +10,7 @@ from unittest.mock import patch
 import numpy as np
 
 from flight_log import Track, lost_seconds, own_poses, true_poses, true_track
-from measure import judge_finds, measure_finds, measure_flight, measure_search, own_position, was_disturbed, what_is_wrong, when_reached
+from measure import PROGRAM_ENDED, judge_finds, measure_finds, measure_flight, measure_search, own_position, pace_of, was_disturbed, what_is_wrong, when_reached
 from run import MISSIONS
 
 SQUARE = [(0, 0), (40, 0), (40, 40), (0, 40), (0, 0)]
@@ -135,7 +135,20 @@ class WhatIsWrong(unittest.TestCase):
                 (FakeLog(SQUARE), 5.0, 0.01, False), (FakeLog(SQUARE), 3.2, 0.01, True), (FakeLog(SQUARE), 5.0, 0.12, True),
                 (FakeLog(SQUARE, holes=(2000,)), 5.0, 0.01, True), (FakeLog(SQUARE[:4]), 5.0, 0.01, False)):
             self.assertEqual(was_disturbed(measure_flight(log, SQUARE, 10) | {"slowest_pace": pace, "own_late_s": late}, 5), answer)
-        self.assertTrue(was_disturbed({"flown": False}, 5))
+
+    def test_a_drone_that_never_took_off(self):
+        """PX4 said no because a sensor was late, or our own program crashed first. Only the last is a failure."""
+        refused = [{"time": 9, "event": "failed", "text": "still on the ground after 60 seconds"}]
+        self.assertTrue(was_disturbed({"flown": False}, 5, refused))
+        self.assertFalse(was_disturbed({"flown": False}, 5, [{"time": 9, "event": "armed"}]))
+
+    def test_a_simulator_that_stands_still_sends_no_pictures(self):
+        """Ten seconds at five times real time, and then nothing for four seconds before the program gave up."""
+        frames = [{"time": i / 4, "wall": 100 + i / 20} for i in range(41)]
+        gave_up = {"time": 10.1, "event": PROGRAM_ENDED, "wall": 106.0}
+        self.assertAlmostEqual(pace_of(frames, [gave_up], landed=False), 10.1 / 6)
+        self.assertAlmostEqual(pace_of(frames, [gave_up], landed=True), 5)
+        self.assertAlmostEqual(pace_of(frames, [], landed=False), 5)
 
     def test_a_lost_connection_counts_against_the_drone_unless_the_simulator_stopped(self):
         """PX4 or our own program may have crashed, and then the flight has failed."""
