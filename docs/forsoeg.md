@@ -212,3 +212,23 @@ Det var ikke nok. Med to ture kæmpede finderen stadig med simulatoren om kerner
 **Hvorfor:** Hvert træ var et fysisk led for sig i den samme model, og Gazebos fysik bliver langsommere og langsommere, jo flere led en model har. Vi tog tid på det: 200 træer tog 5,9 sekunder og 800 træer 59 sekunder. Med alle træer som udseende på ét led tog 800 træer 6,0 og alle 1.728 10,4 sekunder. PX4 leder kun efter en verden i et øjeblik, når den starter. Finder den ingen, starter den sin egen.
 
 **Lært:** Træerne står stille og bliver ikke ramt, så de behøver ikke være fysiske ting, kun noget at se på. Nu er de ét led, `run.py` venter, til verdenen svarer, og PX4 får besked på aldrig at åbne et vindue. En tur over skoven bruger 3,6 GB, og kassen har 6 GB, så der kan kun flyves én ad gangen.
+
+## 2026-12-27: En grå prik blev til en person på 712 pixels
+
+**Prøvet:** Øvebilleder til en trænet model. Facit bliver lavet ved at tegne den samme skov igen med personen selvlysende i pink og måle, hvor det lyser.
+
+**Skete:** Træningen stoppede med `ValueError: low >= high`. En af kasserne om personen var 712 pixels høj, altså næsten hele billedet.
+
+**Hvorfor:** Reglen for "lyser" så kun efter forskellen til billedet uden lys. Kameraet har støj, og én grå pixel langt væk var tilfældigt blevet lysere. Kassen blev strakt helt derhen.
+
+**Ændret:** En pixel tæller kun med, hvis den også er pink: rød og blå skal begge ligge mere end 32 over grøn (`glowing` i `vision/visibility.py`, testen blev skrevet først). Billederne blev lavet om. Den største kasse er nu 63 pixels, og 50 kasser er set efter med øjnene.
+
+**Lært:** Facit skal ses efter på samme måde som resultatet. Fejlen var der også, da vi målte, hvor meget af personen man kan se, men dér gør én pixel ud af 800 ingen forskel.
+
+## 2026-12-27: Computeren løb tør for hukommelse
+
+**Prøvet:** Træning af en model, tre simulatorer og en gennemgang af gamle ture på samme tid.
+
+**Skete:** Klokken 11.23 var alle 16 GB brugt, og systemet lukkede træningen. Den var lige stoppet af sig selv, og den bedste model var gemt, så intet gik tabt.
+
+**Ændret:** Hvert stort job får nu et loft over sin hukommelse, så det kun er jobbet selv, der kan blive lukket. Træning kører ikke længere samtidig med flyvninger: den trak også simulatorens fart ned fra 3,6 til 2,2-2,8 gange virkelig tid.
