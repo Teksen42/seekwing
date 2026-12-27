@@ -9,6 +9,14 @@ import numpy as np
 # The same clothes as in simple_forest.py, so the drawn forest and the simulator can be compared.
 from simple_forest import JACKETS, SHOES, SKIN, TROUSERS
 
+# Nothing here is on the usual person. No model has seen any of it.
+OTHER_JACKETS = {"orange": (225, 105, 30), "purple": (105, 50, 125), "turquoise": (45, 150, 150),
+                 "beige": (185, 165, 125), "navy": (24, 32, 66), "olive": (96, 98, 52)}
+OTHER_TROUSERS = ((190, 175, 150), (55, 75, 50), (22, 28, 58), (125, 45, 40))
+OTHER_SKIN = ((120, 80, 60), (230, 185, 160), (80, 55, 45))
+HAIR = ((38, 28, 24), (200, 168, 105), (135, 132, 130), (118, 58, 30))
+BAG, OTHER_SHOES = (70, 85, 95), (150, 150, 145)
+
 GLOW = "1 0 1"  # magenta, which nothing else here has. It is the same in the sun and in the shade.
 
 
@@ -46,6 +54,18 @@ def ellipsoid(length, width, height):
     return f"<ellipsoid><radii>{length / 2:.3f} {width / 2:.3f} {height / 2:.3f}</radii></ellipsoid>"
 
 
+def body_part(north, east, heading, glow):
+    """A function that puts one part of a body in its place."""
+    c, s = np.cos(heading), np.sin(heading)
+
+    def part(name, geometry, colour, along, aside, up, turn=0.0, flat=False):
+        """along is metres towards the head, aside is metres to the left of the body."""
+        pitch = np.pi / 2 if flat else 0  # a capsule stands up until it is tipped over
+        return shape(f"person_{name}", geometry, colour, east + c * along - s * aside,
+                     north + s * along + c * aside, up, (0, pitch, heading + turn), glow)
+    return part
+
+
 def person(rng, north, east, jacket=None, glow=False):
     """A grown person who lies on the ground, 1.7 m from head to shoes. Returns the jacket too.
 
@@ -54,15 +74,7 @@ def person(rng, north, east, jacket=None, glow=False):
     chosen = list(JACKETS)[rng.integers(len(JACKETS))]
     jacket = jacket or chosen
     trousers = TROUSERS[rng.integers(len(TROUSERS))]
-    heading = rng.uniform(0, 2 * np.pi)
-    c, s = np.cos(heading), np.sin(heading)
-
-    def part(name, geometry, colour, along, aside, up, turn=0.0, flat=False):
-        """along is metres towards the head, aside is metres to the left of the body."""
-        pitch = np.pi / 2 if flat else 0  # a capsule stands up until it is tipped over
-        return shape(f"person_{name}", geometry, colour, east + c * along - s * aside,
-                     north + s * along + c * aside, up, (0, pitch, heading + turn), glow)
-
+    part = body_part(north, east, rng.uniform(0, 2 * np.pi), glow)
     text = part("body", ellipsoid(0.72, 0.44, 0.24), JACKETS[jacket], 0.28, 0, 0.12)
     text += part("head", ellipsoid(0.24, 0.17, 0.2), SKIN, 0.74, 0, 0.11)
     for name, side in (("left", 1), ("right", -1)):
@@ -75,6 +87,41 @@ def person(rng, north, east, jacket=None, glow=False):
         bent = rng.uniform(0.1, 0.9)
         text += part(f"{name}_arm", capsule(0.44, 0.055), JACKETS[jacket], 0.48 - 0.27 * np.cos(bent),
                      side * (shoulder + 0.27 * np.sin(bent)), 0.07, -side * bent, flat=True)
+    return text, jacket
+
+
+def stranger(rng, north, east, glow=False):
+    """Someone unlike the usual person: from a child of 1.2 m to a tall one of 1.95 m, curled up on one side.
+
+    It is for asking whether a trained model has learned what a person is, or only what person() looks like.
+    """
+    size = rng.uniform(0.7, 1.15)
+    jacket = list(OTHER_JACKETS)[rng.integers(len(OTHER_JACKETS))]
+    colour, trousers, skin, hair = OTHER_JACKETS[jacket], *(some[rng.integers(len(some))] for some in (OTHER_TROUSERS, OTHER_SKIN, HAIR))
+    put = body_part(north, east, rng.uniform(0, 2 * np.pi), glow)
+
+    def part(name, make, measures, colour, along, aside, up, turn=0.0):
+        return put(name, make(*(size * m for m in measures)), colour, size * along, size * aside, size * up, turn, flat=make is capsule)
+
+    def limb(name, colour, start, angle, length, thick, up):
+        """A stretched part from start, and where it ends. The angle is from the feet towards the front."""
+        way = np.array([-np.cos(angle), np.sin(angle)])
+        middle, end = start + way * length / 2, start + way * length
+        return part(name, capsule, (length - thick, thick / 2), colour, *middle, up, np.arctan2(way[1], way[0])), end
+
+    text = part("chest", capsule, (0.28, 0.17), colour, 0.14, 0, 0.17)
+    text += part("hip", ellipsoid, (0.36, 0.32, 0.3), trousers, -0.20, 0.02, 0.16)
+    text += part("head", ellipsoid, (0.22, 0.19, 0.2), skin, 0.56, 0.05, 0.12)
+    text += part("hair", ellipsoid, (0.21, 0.17, 0.2), hair, 0.60, 0.01, 0.15)
+    for side, up in (("lower", 0.07), ("upper", 0.2)):
+        fold = rng.uniform(0.9, 1.9)
+        thigh, knee = limb(f"{side}_thigh", trousers, np.array([-0.24, 0.05]), fold, 0.44, 0.15, up)
+        shin, foot = limb(f"{side}_shin", trousers, knee, fold - rng.uniform(1.2, 2.1), 0.42, 0.11, up)
+        arm, elbow = limb(f"{side}_arm", colour, np.array([0.30, 0.08]), rng.uniform(1.0, 2.2), 0.30, 0.10, up)
+        hand, _ = limb(f"{side}_hand", colour, elbow, rng.uniform(2.0, 3.6), 0.26, 0.08, up)
+        text += thigh + shin + arm + hand + part(f"{side}_shoe", ellipsoid, (0.25, 0.1, 0.1), OTHER_SHOES, *foot, up)
+    if rng.random() < 0.5:
+        text += part("bag", box, (0.42, 0.2, 0.3), BAG, 0.12, -0.27, 0.16)
     return text, jacket
 
 

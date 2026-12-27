@@ -3,7 +3,7 @@ import xml.etree.ElementTree as ElementTree
 
 import numpy as np
 
-from things import JACKETS, as_light, bench, bush, log, person, scatter, stone
+from things import JACKETS, as_light, bench, bush, log, person, scatter, stone, stranger
 
 
 def visuals(text):
@@ -36,6 +36,26 @@ class Person(unittest.TestCase):
 
     def test_the_jacket_can_be_chosen(self):
         self.assertEqual(person(np.random.default_rng(1), 0, 0, jacket="red")[1], "red")
+
+
+class Stranger(unittest.TestCase):
+    def test_nothing_is_as_on_the_usual_person(self):
+        """Children and tall people, curled up on one side, in clothes, skin and hair that the usual one never has."""
+        lengths = []
+        for seed in range(40):
+            text, jacket = stranger(np.random.default_rng(seed), 10, 20)
+            parts = visuals(text)
+            middles = np.array([middle(part) for part in parts])
+            self.assertLess(np.hypot(*(middles[:, :2] - (20, 10)).T).max(), 1.1)
+            self.assertLess(middles[:, 2].max(), 0.4)
+            self.assertNotIn(jacket, JACKETS)
+            names = [part.get("name") for part in parts]
+            self.assertEqual(len(names), len(set(names)))
+            self.assertTrue(all(name.startswith("person_") for name in names))
+            lengths.append(max(np.hypot(*(a - b)[:2]) for a in middles for b in middles))
+            usual = {part.findtext("material/diffuse") for part in visuals(person(np.random.default_rng(seed), 0, 0)[0])}
+            self.assertFalse(usual & {part.findtext("material/diffuse") for part in parts})
+        self.assertGreater(max(lengths) / min(lengths), 1.4)
 
 
 class AsLight(unittest.TestCase):

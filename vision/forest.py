@@ -92,7 +92,7 @@ def draw_tree(tree, number):
     return parts
 
 
-def forest(seed, density, site=LINE, persons=1, glow=False):
+def forest(seed, density, site=LINE, persons=1, glow=False, somebody=person):
     """What stands in the forest, and where the persons and the things on the ground are. density is trees per hectare."""
     # A stream for each part, so that the ground and the person are the same at every density.
     for_person, for_things, for_trees = (np.random.default_rng([seed, i]) for i in range(3))
@@ -101,7 +101,7 @@ def forest(seed, density, site=LINE, persons=1, glow=False):
     while len(found) < persons:
         place = tuple(round(float(for_person.uniform(*side)), 2) for side in (site.person_north, site.person_east))
         if is_free(place, [(other["north"], other["east"], 10) for other in found]):
-            body, jacket = person(for_person, *place, glow=glow)
+            body, jacket = somebody(for_person, *place, glow=glow)
             bodies += body.replace('"person_', f'"person{len(found)}_') if found else body
             found.append({"north": place[0], "east": place[1], "jacket": jacket})
     places = [(one["north"], one["east"]) for one in found]

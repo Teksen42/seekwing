@@ -4,6 +4,7 @@ import xml.etree.ElementTree as ElementTree
 import numpy as np
 
 from forest import LINE, SEARCH, forest, plant
+from things import stranger
 from worlds import world
 
 
@@ -68,6 +69,12 @@ class Forest(unittest.TestCase):
         self.assertGreaterEqual(min(nearest), 1)
         # A circle of 2 m is 12.6 m2. At 600 trees per hectare there is a trunk in half of them.
         self.assertGreater(sum(metres < 2 for metres in nearest), 10)
+
+    def test_somebody_else_lies_in_the_same_place_among_the_same_trees(self):
+        usual, other = forest(3, 200), forest(3, 200, somebody=stranger)
+        self.assertEqual((other[1]["persons"][0]["north"], other[1]["things"]), (usual[1]["persons"][0]["north"], usual[1]["things"]))
+        np.testing.assert_array_equal(*(trunks(ElementTree.fromstring(world("forest", models))) for models, _ in (usual, other)))
+        self.assertNotEqual(other[0], usual[0])
 
     def test_nobody_there(self):
         self.assertEqual(forest(7, 100, persons=0)[1]["persons"], [])
