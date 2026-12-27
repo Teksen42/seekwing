@@ -38,7 +38,7 @@ De tre metoder har søgt i de samme skove, så forskellen kan måles skov for sk
 | 400 | −13 (−20 til −6) | −16 (−24 til −8) | −3 (−8 til +1) |
 | 600 | −9 (−17 til −2) | −19 (−28 til −10) | −10 (−16 til −5) |
 
-`py -3 vision/table.py docs/resultater/justering.jsonl docs/resultater/maaling.jsonl`
+`python3 vision/table.py docs/resultater/justering.jsonl docs/resultater/maaling.jsonl`
 
 **Kontrol af rækkefølgen, lavet bagefter.** A gav flere falske alarmer end B i de nye skove, så noget af forspringet er købt. Hvis grænserne i stedet sættes på de endelige skove selv, så alle tre giver præcis lige mange, bliver forskellene:
 
@@ -51,7 +51,7 @@ De tre metoder har søgt i de samme skove, så forskellen kan måles skov for sk
 | 400 | −4 (−11 til +3) | −8 (−16 til 0) | −4 (−9 til 0) |
 | 600 | −5 (−12 til +2) | −15 (−24 til −6) | −10 (−16 til −5) |
 
-C er stadig sidst. Forskellen mellem A og B er kun sikker ved 200, så man kan ikke sige, at A er bedre end B i de tætte skove. `py -3 vision/table.py docs/resultater/maaling.jsonl docs/resultater/maaling.jsonl`
+C er stadig sidst. Forskellen mellem A og B er kun sikker ved 200, så man kan ikke sige, at A er bedre end B i de tætte skove. `python3 vision/table.py docs/resultater/maaling.jsonl docs/resultater/maaling.jsonl`
 
 ## Hvorfor taber C her?
 
@@ -100,7 +100,7 @@ Alle skove med træer (100–600 pr. hektar). Den samme person ligger i fem skov
 | hældning 2 grader | 12 % | 17 % | 14 % | 44 % | 43 % | 22 % |
 | samme 2 m i alle billeder | 45 % | 37 % | 33 % | 45 % | 38 % | 35 % |
 
-100 skove pr. række. Usikkerheden på hvert tal er omkring ±10 procentpoint. `py -3 vision/table.py docs/resultater/fejl-justering.jsonl docs/resultater/fejl-maaling.jsonl` giver kolonnerne med 3 m. Med `--within 8` bagefter giver den kolonnerne med 8 m.
+100 skove pr. række. Usikkerheden på hvert tal er omkring ±10 procentpoint. `python3 vision/table.py docs/resultater/fejl-justering.jsonl docs/resultater/fejl-maaling.jsonl` giver kolonnerne med 3 m. Med `--within 8` bagefter giver den kolonnerne med 8 m.
 
 **Sådan skal det læses.** Reglen er, at et fund skal ligge højst 3 m fra personen. Ved 2 m fejl falder alle tre til næsten ingenting. Men de kan stadig *se* personen. De melder ham bare flere steder, og meldingerne længere væk end 3 m tæller som falske alarmer. Tæller vi alt inden for 8 m som rigtigt, er A og B næsten, som de var. C er omtrent halveret. Dér er det billedet selv, der er blevet sløret. (8 m blev valgt på øveskovene, før de endelige blev set. Se beslutning 25.)
 
@@ -108,7 +108,7 @@ Fejler alle billeder på samme måde, sker der næsten ingenting. Så passer de 
 
 To ting at tage med til simulatoren: Hældningen er vigtigere, end den lyder, for 1 grad er 0,7 m på jorden. Og skal C bruges, må billederne nok først flyttes på plads efter hinanden. Det er prøvet på øveskovene bagefter: Det hjalp ved 300 træer, men ikke ved 600 (`docs/forsoeg.md`).
 
-**En hældning, dronen kender, gør ingen forskel.** Med næsen 10 grader nede hele vejen og en beregning, der ved det, blev 50 %, 46 % og 40 % fundet (A, B, C) mod 48 %, 39 % og 35 % i vandret. Der var også lidt flere falske alarmer, omkring 2,5 pr. hektar for alle tre, så det er ikke bedre, bare lige så godt. Det er altså ikke hældningen, der koster, men at tage fejl af den. `py -3 vision/table.py docs/resultater/naesen-ned-justering.jsonl docs/resultater/naesen-ned-maaling.jsonl`
+**En hældning, dronen kender, gør ingen forskel.** Med næsen 10 grader nede hele vejen og en beregning, der ved det, blev 50 %, 46 % og 40 % fundet (A, B, C) mod 48 %, 39 % og 35 % i vandret. Der var også lidt flere falske alarmer, omkring 2,5 pr. hektar for alle tre, så det er ikke bedre, bare lige så godt. Det er altså ikke hældningen, der koster, men at tage fejl af den. `python3 vision/table.py docs/resultater/naesen-ned-justering.jsonl docs/resultater/naesen-ned-maaling.jsonl`
 
 ## Når kronerne selv ligner et fund
 
@@ -125,11 +125,11 @@ A falder til under det halve, for en bleg klump i ét billede er nok til en fals
 
 Ved 5 % er C et par point over B, men B gav kun 2 falske alarmer og C 15. Sættes grænserne, så de giver lige mange, er det B 40 % og C 33 %.
 
-100 skove med 300 træer pr. hektar i hver række (seed 1000–1099). Grænserne er fra seed 0–99, undtagen den første række, som er fra tabellen øverst. `py -3 vision/table.py docs/resultater/blege-blade-justering.jsonl docs/resultater/blege-blade-maaling.jsonl` giver rækken med 2 %. De to andre hedder `blege-blade-halv-` og `blege-blade-fem-`. De blev lagt til, efter at vi havde set resultatet med 2 %, for at se, om det kun gjaldt det ene tal.
+100 skove med 300 træer pr. hektar i hver række (seed 1000–1099). Grænserne er fra seed 0–99, undtagen den første række, som er fra tabellen øverst. `python3 vision/table.py docs/resultater/blege-blade-justering.jsonl docs/resultater/blege-blade-maaling.jsonl` giver rækken med 2 %. De to andre hedder `blege-blade-halv-` og `blege-blade-fem-`. De blev lagt til, efter at vi havde set resultatet med 2 %, for at se, om det kun gjaldt det ene tal.
 
 ## Kontrol: en skov uden en person
 
-100 skove med 300 træer pr. hektar og ingen person (seed 200–299) gav 10, 15 og 15 falske alarmer for A, B og C. Med en person i skoven var det 14, 8 og 10. Niveauet er altså det samme, og der er ikke tegn på, at noget andet end personen selv, for eksempel en skygge, røber stedet. `py -3 vision/table.py docs/resultater/justering.jsonl docs/resultater/uden-person.jsonl` viser det pr. hektar: 1,4 / 2,0 / 2,0.
+100 skove med 300 træer pr. hektar og ingen person (seed 200–299) gav 10, 15 og 15 falske alarmer for A, B og C. Med en person i skoven var det 14, 8 og 10. Niveauet er altså det samme, og der er ikke tegn på, at noget andet end personen selv, for eksempel en skygge, røber stedet. `python3 vision/table.py docs/resultater/justering.jsonl docs/resultater/uden-person.jsonl` viser det pr. hektar: 1,4 / 2,0 / 2,0.
 
 ## Hvad tallene ikke siger
 
@@ -144,28 +144,28 @@ Ved 5 % er C et par point over B, men B gav kun 2 falske alarmer og C 15. Sætte
 Grænserne og tallene kommer fra filerne i denne mappe, og tabellerne laves på et sekund. Filerne selv tager omkring to en halv time at lave forfra med tre processer (PowerShell, fra projektmappen):
 
 ```
-py -3 vision/compare.py --densities 0,100,200,300,400,600 --seeds 0-199 --out docs/resultater/justering.jsonl
-py -3 vision/compare.py --densities 0,100,200,300,400,600 --seeds 1000-1099 --out docs/resultater/maaling.jsonl
-py -3 vision/compare.py --densities 300 --seeds 0-199 --errors all --out docs/resultater/fejl-justering.jsonl
-py -3 vision/compare.py --densities 300 --seeds 1000-1099 --errors all --out docs/resultater/fejl-maaling.jsonl
-py -3 vision/compare.py --densities 300 --seeds 200-299 --no-person --out docs/resultater/uden-person.jsonl
-py -3 vision/compare.py --densities 300 --seeds 0-99 --nose-down 10 --out docs/resultater/naesen-ned-justering.jsonl
-py -3 vision/compare.py --densities 300 --seeds 1000-1099 --nose-down 10 --out docs/resultater/naesen-ned-maaling.jsonl
-py -3 vision/compare.py --densities 300 --seeds 0-99 --pale-share 0.02 --out docs/resultater/blege-blade-justering.jsonl
-py -3 vision/compare.py --densities 300 --seeds 1000-1099 --pale-share 0.02 --out docs/resultater/blege-blade-maaling.jsonl
-py -3 vision/compare.py --densities 300 --seeds 0-99 --pale-share 0.005 --out docs/resultater/blege-blade-halv-justering.jsonl
-py -3 vision/compare.py --densities 300 --seeds 1000-1099 --pale-share 0.005 --out docs/resultater/blege-blade-halv-maaling.jsonl
-py -3 vision/compare.py --densities 300 --seeds 0-99 --pale-share 0.05 --out docs/resultater/blege-blade-fem-justering.jsonl
-py -3 vision/compare.py --densities 300 --seeds 1000-1099 --pale-share 0.05 --out docs/resultater/blege-blade-fem-maaling.jsonl
-py -3 vision/figures.py density docs/resultater/justering.jsonl docs/resultater/maaling.jsonl docs/billeder/taethed.png
-py -3 vision/figures.py errors docs/resultater/fejl-justering.jsonl docs/resultater/fejl-maaling.jsonl docs/billeder/positionsfejl.png
+python3 vision/compare.py --densities 0,100,200,300,400,600 --seeds 0-199 --out docs/resultater/justering.jsonl
+python3 vision/compare.py --densities 0,100,200,300,400,600 --seeds 1000-1099 --out docs/resultater/maaling.jsonl
+python3 vision/compare.py --densities 300 --seeds 0-199 --errors all --out docs/resultater/fejl-justering.jsonl
+python3 vision/compare.py --densities 300 --seeds 1000-1099 --errors all --out docs/resultater/fejl-maaling.jsonl
+python3 vision/compare.py --densities 300 --seeds 200-299 --no-person --out docs/resultater/uden-person.jsonl
+python3 vision/compare.py --densities 300 --seeds 0-99 --nose-down 10 --out docs/resultater/naesen-ned-justering.jsonl
+python3 vision/compare.py --densities 300 --seeds 1000-1099 --nose-down 10 --out docs/resultater/naesen-ned-maaling.jsonl
+python3 vision/compare.py --densities 300 --seeds 0-99 --pale-share 0.02 --out docs/resultater/blege-blade-justering.jsonl
+python3 vision/compare.py --densities 300 --seeds 1000-1099 --pale-share 0.02 --out docs/resultater/blege-blade-maaling.jsonl
+python3 vision/compare.py --densities 300 --seeds 0-99 --pale-share 0.005 --out docs/resultater/blege-blade-halv-justering.jsonl
+python3 vision/compare.py --densities 300 --seeds 1000-1099 --pale-share 0.005 --out docs/resultater/blege-blade-halv-maaling.jsonl
+python3 vision/compare.py --densities 300 --seeds 0-99 --pale-share 0.05 --out docs/resultater/blege-blade-fem-justering.jsonl
+python3 vision/compare.py --densities 300 --seeds 1000-1099 --pale-share 0.05 --out docs/resultater/blege-blade-fem-maaling.jsonl
+python3 vision/figures.py density docs/resultater/justering.jsonl docs/resultater/maaling.jsonl docs/billeder/taethed.png
+python3 vision/figures.py errors docs/resultater/fejl-justering.jsonl docs/resultater/fejl-maaling.jsonl docs/billeder/positionsfejl.png
 ```
 
 Forsøget med at lægge billederne på plads er to kørsler, der er sat sammen til `lagt-paa-plads.jsonl`. De tog omkring 10 og 6 minutter:
 
 ```
-py -3 vision/compare.py --densities 300 --seeds 0-99 --errors "none,position 0.5 m,tilt 1 deg" --line-up --out a.jsonl
-py -3 vision/compare.py --densities 600 --seeds 0-49 --errors "none,position 0.5 m,tilt 1 deg" --line-up --out b.jsonl
+python3 vision/compare.py --densities 300 --seeds 0-99 --errors "none,position 0.5 m,tilt 1 deg" --line-up --out a.jsonl
+python3 vision/compare.py --densities 600 --seeds 0-49 --errors "none,position 0.5 m,tilt 1 deg" --line-up --out b.jsonl
 ```
 
 De andre er lavet i bidder på 50 skove og sat sammen bagefter. Hver linje i filerne er en skov og en slags fejl med de fem stærkeste steder for hver metode og afstanden til personen.

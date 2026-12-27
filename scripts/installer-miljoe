@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# Trin 2 af 3: installerer Gazebo, MAVSDK og værktøjerne. Den køres i en terminal,
+# fordi den spørger om adgangskoden til computeren.
+set -euo pipefail
+
+. /etc/os-release
+if [ "$ID $VERSION_ID" != "ubuntu 24.04" ]; then
+  echo "Her er $PRETTY_NAME, og PX4 skal bruge Ubuntu 24.04. Se trin 2 i START_HER.md."
+  exit 1
+fi
+
+opsaetning="$HOME/PX4-Autopilot/Tools/setup/ubuntu.sh"
+pakke="$HOME/drone-build/libmavsdk-dev_4.7.0_ubuntu24.04_amd64.deb"
+if [ ! -f "$opsaetning" ] || [ ! -f "$pakke" ]; then
+  echo "PX4 eller MAVSDK er ikke hentet. Kør først: bash ~/drone/scripts/hent-miljoe"
+  exit 1
+fi
+
+sudo apt-get update
+sudo apt-get install -y wget lsb-release ca-certificates
+
+# --no-nuttx springer værktøjerne til rigtige flycomputere over.
+bash "$opsaetning" --no-nuttx
+
+sudo apt-get install -y mesa-utils python3-venv python3-numpy python3-pil \
+  python3-gz-transport13 python3-gz-msgs10 "$pakke"
+
+echo
+echo "Installeret."

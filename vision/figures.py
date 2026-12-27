@@ -1,8 +1,8 @@
 """The pictures in docs/. The text in them is Danish, because the documents are.
 
-    py -3 vision/figures.py idea --seed 31 --density 300 docs/billeder/ideen.png
-    py -3 vision/figures.py density tuning.jsonl final.jsonl out.png
-    py -3 vision/figures.py errors tuning.jsonl final.jsonl out.png
+    python3 vision/figures.py idea --seed 31 --density 300 docs/billeder/ideen.png
+    python3 vision/figures.py density tuning.jsonl final.jsonl out.png
+    python3 vision/figures.py errors tuning.jsonl final.jsonl out.png
 """
 
 import argparse

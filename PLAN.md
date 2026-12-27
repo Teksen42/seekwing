@@ -1,8 +1,8 @@
 # Plan
 
-Hver fase ender med noget, man kan se og måle. En fase er færdig, når kommandoen giver det forventede resultat. Kommandoerne i fase 0–10 findes ikke endnu. De bygges i den fase, hvor de står første gang. Faserne er skrevet til Linux-vejen, hvor kommandoerne køres i Ubuntu fra `~/drone`. Hvad der er anderledes uden Linux, står i afsnittet efter regnedelen.
+Hver fase ender med noget, man kan se og måle. En fase er færdig, når kommandoen giver det forventede resultat. Kommandoerne i fase 0 er skrevet. De andre bygges i den fase, hvor de står første gang. Alt køres på den stationære med Linux fra `~/drone`.
 
-Regnedelen er bygget. Den er ens på begge veje. Fase 0–4 er grunden: en drone, der finder én person på en åben mark. Fase 5–7 er kernen: skoven og sammenligningen. Fase 8–10 gør det til noget, man kan vise frem. Stopper projektet efter fase 4, er der stadig en hel ting, der virker.
+Regnedelen er bygget. Fase 0–4 er grunden: en drone, der finder én person på en åben mark. Fase 5–7 er kernen: skoven og sammenligningen. Fase 8–10 gør det til noget, man kan vise frem. Stopper projektet efter fase 4, er der stadig en hel ting, der virker.
 
 **Fælles ord**
 
@@ -19,26 +19,12 @@ Regnedelen er bygget. Den er ens på begge veje. Fase 0–4 er grunden: en drone
 
 **Det bygges:** Fra pixel til sted på jorden og tilbage, også når dronen hælder. Søgebaner og dækning. RX, de tre metoder A, B og C og pointgivningen. En enkel tegning af en skov fra et seed, som er vores egen og ikke Gazebo, så metoderne kan prøves nu.
 
-**Færdig når:** Kommandoerne køres i Windows fra projektmappen.
+**Færdig når:**
 
-- `py -3 -m unittest discover vision` består, også med eksemplerne fra `docs/research/03-` og `04-`.
+- `python3 -m unittest discover vision` består, også med eksemplerne fra `docs/research/03-` og `04-`.
 - `docs/resultater/regnedelen.md` svarer på, hvad der finder flest i den tegnede skov, med usikkerhed, og hvad der sker, når dronen tager fejl af sin position eller hældning. Hvert tal har sin kommando.
 
 **Hvad det ikke er:** Et svar for Gazebo eller for en rigtig skov. Fase 6 måler det forfra med simulatorens billeder.
-
-## Hvis vejen er uden Linux
-
-Det bliver valgt i beslutning 18. Bliver det Webots, ændrer disse faser sig. De andre er de samme.
-
-| Fase | I stedet |
-|---|---|
-| 0 | Fire prøver på én aften, trin for trin i `docs/webots-foerste-aften.md`: Mavic-eksemplet flyver. Et billede fra 40 m, lige ned, 1280 × 960, ligger på disken. 100 træer af slagsen `Oak` og `Pine` på 60 × 60 m kan tegnes på under et sekund pr. billede. Kronerne dækker jorden ovenfra og har huller. Går én af dem galt og ikke kan rettes, er svaret Linux. |
-| 1 | En C++-controller i Webots flyver firkanten. Begynd med Webots' eget eksempel, `mavic2pro.c`. Det holder højde og hældning, men ikke fart og sted, så de to led skal lægges til. Kravet er det samme. Prøv derefter ArduPilots færdige Windows-udgave i højst én aften. Virker den, sender C++-programmet ruten til den gennem MAVLink. |
-| 2 | Kameraet sidder fast under kroppen og ser lige ned, så dronens hældning er med i billedet. Forventet hældning ved 4 m/s er 16°, og den skal regnes fra. Kameraets motor kan kun rette hældning fremad og tilbage og bruges først, hvis det bliver nødvendigt. |
-| 5 | Programmet skriver en Webots-verden. Brug ikke `Forest`, for de træer er næsten usynlige ovenfra. `Oak` og `Pine` er for små og skal gøres større. Blade kaster ingen skygge i Webots, og det skal stå ved resultaterne. Personen bygges af simple former på grund af licensen. |
-| 7 | Vinden er en kraft, vi selv lægger på dronen. Lavt batteri og mistet forbindelse skal vores eget program klare, medmindre ArduPilot er med. |
-
-Regnestykker og kilder står i `docs/research/10-uden-linux.md`.
 
 ---
 
@@ -46,21 +32,23 @@ Regnestykker og kilder står i `docs/research/10-uden-linux.md`.
 
 **Mål:** PX4 og Gazebo kører, og der ligger et billede fra dronens kamera på disken.
 
-**Det laves:** PX4 v1.18.0 hentes til `~/PX4-Autopilot` og bygges. `Tools/setup/ubuntu.sh --no-nuttx` installerer Gazebo Harmonic. Den bruger `sudo`. MAVSDK 4.7.0 installeres fra deres færdige pakke, også med `sudo`. Der laves et virtuelt Python-miljø, som kan se Gazebos egne pakker.
+**Det laves:** `scripts/hent-miljoe` henter PX4 v1.18.0 og MAVSDK 4.7.0. `scripts/installer-miljoe` installerer Gazebo Harmonic og resten og bruger `sudo`. `scripts/byg-miljoe` bygger PX4 og laver et virtuelt Python-miljø, som kan se Gazebos egne pakker.
 
 **Færdig når:**
 
 - `bash scripts/tjek-miljoe` skriver ingen linjer med `MANGLER`, og grafikken er ikke `llvmpipe`.
-- Et billede fra PX4's færdige drone `gz_x500_mono_cam_down` er gemt, og det er set efter.
-- `PROGRESS.md` siger, hvor hurtigt simulatoren kører i forhold til virkelig tid, med kameraet tændt, i en tom verden og i PX4's lille skov `forest`.
+- `bash scripts/foerste-billede` har gemt et billede fra PX4's færdige drone `gz_x500_mono_cam_down`, og det er set efter.
+- `PROGRESS.md` siger, hvor hurtigt simulatoren kører i forhold til virkelig tid, med kameraet tændt, i en tom verden og i PX4's lille skov (`bash scripts/foerste-billede forest`).
+- Dronen er set lette i vinduet: `bash scripts/foerste-billede --vindue`.
+- Det er skrevet ned, hvad den stationære er for en.
 
-**Risiko:** Grafikkortet bruges ikke fra Linux. **Plan B:** variablen `GALLIUM_DRIVER=d3d12`, så en nyere Mesa, så tegning på processoren med færre billeder i sekundet. Kan PX4 ikke bygges, findes en færdig Docker-udgave (681 MB). Se `docs/research/01-simulator-og-miljoe.md`.
+**Risiko:** Grafikkortet bruges ikke. **Plan B:** Kortets driver, så Gazebos ældre tegnemotor, så tegning på processoren med færre billeder i sekundet. Kan PX4 ikke bygges, findes en færdig Docker-udgave (681 MB). Se `docs/research/01-simulator-og-miljoe.md`.
 
 ## Fase 1: Dronen flyver en firkant
 
 **Mål:** Dronen letter, flyver en firkant og lander uden hjælp, og en log beviser det.
 
-**Det bygges:** Et lille C++-program med MAVSDK, der sender fire punkter til dronen og venter på, at den er landet. Et script, der starter simulator, drone og program, og som lukker alt igen bagefter. Et Python-script, der læser PX4's log og tegner ruten.
+**Det bygges:** Et lille C++-program med MAVSDK, der sender fire punkter til dronen og venter på, at den er landet. Et script, der starter simulator, drone og program, og som lukker alt igen bagefter. `--vindue` viser flyvningen imens. Et Python-script, der læser PX4's log og tegner ruten.
 
 **Færdig når:** `scripts/run --mission square --seed 1` laver en mappe med en log, en tegning af ruten og en `result.json`, hvor der står, at dronen er landet, og hvor langt den højst var fra firkantens linjer (forventet under 2 m, og målt efter dronens sande position). Det skal lykkes fem gange i træk.
 
@@ -165,7 +153,7 @@ Alle tre er bygget i regnedelen og bruger den samme RX-metode. De bliver sammenl
 **Mål:** Se, om svaret fra fase 6 også holder uden for simulatoren.
 
 1. **Rigtige billeder (anbefales).** 20 sæt med 10 farvebilleder hver, taget over rigtig skov af forskerne bag metoden (361 MB, CC BY). Kør A, B og C på dem, og skriv, hvad der sker. 20 sæt er få, så det er et eksempel og ikke et bevis.
-2. **Trænet model (ekstra).** Træn RF-DETR Nano videre på en del af NOMAD, som er dronebilleder af folk, der delvis er skjult, og på vores egne billeder. Det sker på Kaggles gratis grafikkort. Mål på begge slags billeder hver for sig, og på personer, modellen ikke har set.
+2. **Trænet model (ekstra).** Træn RF-DETR Nano videre på en del af NOMAD, som er dronebilleder af folk, der delvis er skjult, og på vores egne billeder. Har den stationære et NVIDIA-kort med mindst 8 GB, sker det dér, og ellers på Kaggles gratis grafikkort. Mål på begge slags billeder hver for sig, og på personer, modellen ikke har set.
 
 **Færdig når:** Del 1 har en tabel og billeder. Del 2, hvis den laves, har den samme sammenligning som fase 6 med den nye model.
 

@@ -1,6 +1,6 @@
 """Search tracks back and forth over a field, and how well they cover it.
 
-Run it to see the numbers for the field in PLAN.md phase 3:  py -3 vision/tracks.py
+Run it to see the numbers for the field in PLAN.md phase 3:  python3 vision/tracks.py
 """
 
 import numpy as np

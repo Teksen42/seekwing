@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Tjekker, om computeren er klar til projektet. Ændrer ingenting.
-# Kør i Ubuntu: bash scripts/tjek-miljoe
+# bash scripts/tjek-miljoe
 
 antal=0
 ok()     { printf 'ok       %s\n' "$1"; }
@@ -8,31 +8,26 @@ mangler() { printf 'MANGLER  %s\n' "$1"; antal=$((antal + 1)); }
 info()   { printf 'info     %s\n' "$1"; }
 har()    { command -v "$1" >/dev/null 2>&1; }
 
-if ! grep -qi microsoft /proc/version 2>/dev/null || [ ! -r /etc/os-release ]; then
-  echo "Dette er ikke Ubuntu i WSL. Se trin 2 i START_HER.md."
+if [ ! -r /etc/os-release ]; then
+  echo "Dette er ikke Linux. Projektet bygges på den stationære, se START_HER.md."
   exit 1
 fi
 
 version=$(. /etc/os-release && echo "$ID $VERSION_ID")
-if [ "$version" = "ubuntu 24.04" ]; then ok "Ubuntu 24.04"; else mangler "Ubuntu 24.04 (her er $version)"; fi
+if [ "$version" = "ubuntu 24.04" ]; then ok "Ubuntu 24.04"; else mangler "Ubuntu 24.04 (her er $version). Se trin 2 i START_HER.md"; fi
+if [ -n "${CONTAINER_ID:-}" ]; then info "kører i Distrobox-kassen $CONTAINER_ID"; fi
 
-ram=$(awk '/MemTotal/ {printf "%d", $2 / 1048576}' /proc/meminfo)
-info "$ram GB hukommelse og $(nproc) tråde til Linux"
+info "processor: $(sed -n 's/^model name[^:]*: //p' /proc/cpuinfo | head -1), $(nproc) tråde"
+ram=$(awk '/MemTotal/ {printf "%d", $2 / 1048576 + 0.5}' /proc/meminfo)
+if [ "$ram" -ge 15 ]; then ok "$ram GB hukommelse"; else mangler "16 GB hukommelse (her er $ram GB). Byg PX4 med færre tråde: make -j2"; fi
 
 fri=$(df -BG --output=avail "$HOME" | tail -1 | tr -dc 0-9)
-# df viser pladsen på Linux-disken. Den virtuelle disk kan love mere, end C: har.
-fri_c=$(df -BG --output=avail /mnt/c 2>/dev/null | tail -1 | tr -dc 0-9)
-if [ "${fri_c:-$fri}" -ge 40 ]; then ok "${fri_c:-$fri} GB fri plads"; else mangler "40 GB fri plads (her er ${fri_c:-$fri} GB)"; fi
+if [ "$fri" -ge 40 ]; then ok "$fri GB fri plads"; else mangler "40 GB fri plads (her er $fri GB)"; fi
 
-# BatteryStatus 1 betyder, at computeren kører på batteri.
-if har powershell.exe; then
-  batteri=$(powershell.exe -NoProfile -Command '(Get-CimInstance Win32_Battery).BatteryStatus' 2>/dev/null | tr -dc 0-9)
-  if [ "$batteri" = 1 ]; then mangler "strøm: computeren kører på batteri"; else ok "strøm"; fi
-fi
+if [ -d "$HOME/drone/.git" ]; then ok "projektet ligger i ~/drone"; else mangler "projektet i ~/drone"; fi
+if [ -n "$(git -C "$HOME/drone" config user.email 2>/dev/null)" ]; then ok "navn og adresse i git"; else mangler "navn og adresse i git"; fi
 
-if [ -d "$HOME/drone/.git" ]; then ok "genvejen ~/drone"; else mangler "genvejen ~/drone til projektmappen"; fi
-
-for v in git cmake g++ python3 glxinfo; do
+for v in git gh cmake g++ python3 glxinfo; do
   if har "$v"; then ok "$v"; else mangler "$v"; fi
 done
 
@@ -60,13 +55,19 @@ fi
 mavsdk=$(dpkg-query -W -f='${Version}' libmavsdk-dev 2>/dev/null)
 if [ "${mavsdk#4.7.0}" != "$mavsdk" ]; then ok "MAVSDK $mavsdk"; else mangler "MAVSDK 4.7.0 (her er ${mavsdk:-ingen})"; fi
 
+if [ -x "$HOME/drone-build/venv/bin/python" ]; then ok "det virtuelle Python-miljø"; else mangler "det virtuelle Python-miljø i ~/drone-build/venv"; fi
+
 if har glxinfo; then
-  tegner=$(glxinfo -B 2>/dev/null | sed -n 's/.*OpenGL renderer string: //p')
-  case "$tegner" in
-    "")          mangler "grafik: OpenGL svarer ikke" ;;
-    *llvmpipe*)  mangler "grafik: tegner på processoren (llvmpipe). Prøv: export GALLIUM_DRIVER=d3d12" ;;
-    *)           ok "grafik: $tegner" ;;
-  esac
+  if [ -z "${DISPLAY:-}" ]; then
+    mangler "skærm: kør fra en terminal på selve computeren og ikke gennem ssh"
+  else
+    tegner=$(glxinfo -B 2>/dev/null | sed -n 's/.*OpenGL renderer string: //p')
+    case "$tegner" in
+      "")          mangler "grafik: OpenGL svarer ikke" ;;
+      *llvmpipe*)  mangler "grafik: tegner på processoren (llvmpipe). Se Grafik i docs/research/01-simulator-og-miljoe.md" ;;
+      *)           ok "grafik: $tegner" ;;
+    esac
+  fi
 fi
 
 echo

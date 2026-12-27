@@ -1,6 +1,6 @@
 """Fly over many drawn forests and write down what methods A, B and C find.
 
-    py -3 vision/compare.py --densities 0,300 --seeds 0-19 --out C:/somewhere/finds.jsonl
+    python3 vision/compare.py --densities 0,300 --seeds 0-19 --out ~/drone-data/finds.jsonl
 
 Each line in the output is one forest. table.py turns the lines into results.
 The drone flies 48 m north at 40 m and takes a picture for every second metre. The person lies in

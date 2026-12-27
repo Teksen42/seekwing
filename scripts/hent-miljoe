@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# Trin 1 af 3: henter PX4 og MAVSDK. Kræver ikke adgangskode.
+# Kan køres igen. Det, der allerede er hentet, bliver ikke hentet forfra.
+set -euo pipefail
+
+px4="$HOME/PX4-Autopilot"
+maerke=v1.18.0
+pakke="$HOME/drone-build/libmavsdk-dev_4.7.0_ubuntu24.04_amd64.deb"
+pakke_sum=d4de0cbd06614ed763779eaad45df6cfcbe27aeda82f1729322283f39356f6ef
+
+mkdir -p "$HOME/drone-build" "$HOME/drone-data"
+
+if [ ! -d "$px4/.git" ]; then
+  git clone --branch "$maerke" --depth 1 https://github.com/PX4/PX4-Autopilot.git "$px4"
+fi
+# Står for sig selv, så en afbrudt hentning kan fortsætte.
+git -C "$px4" submodule update --init --recursive --depth 1 --jobs 4
+
+if ! echo "$pakke_sum  $pakke" | sha256sum --check --status 2>/dev/null; then
+  curl -fL --retry 3 -o "$pakke" \
+    "https://github.com/mavlink/MAVSDK/releases/download/v4.7.0/$(basename "$pakke")"
+  echo "$pakke_sum  $pakke" | sha256sum --check
+fi
+
+echo
+echo "Hentet. Næste trin: bash ~/drone/scripts/installer-miljoe"

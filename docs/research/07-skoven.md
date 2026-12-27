@@ -22,7 +22,7 @@ Forskerne i Linz brugte 300, 400 og 500 træer pr. hektar i deres simulerede sko
 ## Faldgruber
 
 - Træerne på Fuel har kollision på hvert blad. Det er tungt og unødvendigt. Lav egne udgaver uden, eller med en cylinder om stammen.
-- Brug de samme to eller tre træfiler til hele skoven. Mange forskellige filer på én gang kan få grafikken i WSL til at gå i stå, se `01-simulator-og-miljoe.md`.
+- Brug de samme to eller tre træfiler til hele skoven. Så skal grafikkortet kun have hver model i hukommelsen én gang.
 - Skyggen fra træerne kan forsvinde langt fra kameraet. Se efter i billederne.
 - Skriv den målte synlige andel i `truth.json` for hver skov. 300 træer pr. hektar siger ikke i sig selv, hvor meget man kan se. Kronernes størrelse betyder lige så meget.
 

@@ -30,12 +30,12 @@ were made and what they do not show are in `docs/resultater/regnedelen.md` (Dani
 Python 3.12 or newer with NumPy and Pillow:
 
 ```
-py -3 -m unittest discover vision
-py -3 vision/tracks.py
-py -3 vision/figures.py idea --seed 31 --density 300 docs/billeder/ideen.png
+python3 -m unittest discover vision
+python3 vision/tracks.py
+python3 vision/figures.py idea --seed 31 --density 300 docs/billeder/ideen.png
 ```
 
-On Linux, write `python3` instead of `py -3`.
+On Windows, write `py -3` instead of `python3`.
 
 ## Documents (Danish)
 

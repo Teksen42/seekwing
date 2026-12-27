@@ -1,7 +1,7 @@
 """Turn the finds from compare.py into results.
 
-    py -3 vision/table.py tuning.jsonl final.jsonl
-    py -3 vision/table.py tuning.jsonl final.jsonl --within 8
+    python3 vision/table.py tuning.jsonl final.jsonl
+    python3 vision/table.py tuning.jsonl final.jsonl --within 8
 
 The threshold of each method is set on the first file and used on the second. It is the lowest
 one that gives at most one false alarm per hectare searched. Each density and each kind of error

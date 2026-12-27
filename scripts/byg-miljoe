@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# Trin 3 af 3: bygger PX4 og laver det virtuelle Python-miljø. Kræver ikke adgangskode.
+set -euo pipefail
+
+make -C "$HOME/PX4-Autopilot" px4_sitl_default
+
+# Uden --system-site-packages kan miljøet ikke se Gazebos Python-pakker.
+python3 -m venv --system-site-packages "$HOME/drone-build/venv"
+
+echo
+echo "Bygget. Næste: bash scripts/foerste-billede"

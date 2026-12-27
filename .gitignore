@@ -1,4 +1,4 @@
-# Build output, virtual environments, recordings and datasets live in the WSL home
+# Build output, virtual environments, recordings and datasets live beside this
 # folder. These lines only catch them if they end up here by mistake.
 build/
 .venv/

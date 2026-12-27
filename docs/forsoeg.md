@@ -61,7 +61,7 @@ Vi havde ventet det modsatte. Et lille regnestykke i `docs/research/05-se-gennem
 | 600 | position 0,5 m | 50 % | 34 % | 12 % | 14 % |
 | 600 | hældning 1 grad | 44 % | 32 % | 22 % | 16 % |
 
-`py -3 vision/table.py docs/resultater/lagt-paa-plads.jsonl docs/resultater/lagt-paa-plads.jsonl` giver tabellen med usikkerhed.
+`python3 vision/table.py docs/resultater/lagt-paa-plads.jsonl docs/resultater/lagt-paa-plads.jsonl` giver tabellen med usikkerhed.
 
 **Skete:** Ved 300 træer kom C næsten tilbage til det, den kan uden fejl. Gevinsten er 16 procentpoint ved forkert position (95 % interval 8 til 24) og 17 ved forkert hældning (9 til 26), målt på de samme skove. B flyttede sig ikke målbart. C kom stadig ikke over B.
 
