@@ -1,0 +1,94 @@
+"""Does it help to go back and look at a find again from lower down?
+
+    ~/drone-build/venv-model/bin/python vision/closer.py --like docs/resultater/model/tuning/trained-both.jsonl \\
+        --density 300 --altitudes 25,32,40 --out ~/drone-data/model/closer.jsonl
+    python3 vision/closer.py --read docs/resultater/ekstra-kig/oeveskove.jsonl
+
+--like has the finds of the model in some forests, right and wrong. Each find is photographed again from nine
+places around it, without flying, and the model that has seen both real and simulated people looks at every
+picture. A line in the output is one find with how sure the model was in each of them, and where it saw it.
+--change is for finds from unfamiliar.py, where something else lies in the forest than the usual person.
+"""
+
+import argparse
+import json
+from pathlib import Path
+
+from compare_model import Detector, one_ahead  # before NumPy, because it sets the number of threads
+
+import numpy as np
+
+from finder import MODEL, TRAINED
+from forest import forest
+from geometry import Pose
+from scoring import FOUND_WITHIN
+from second_look import AROUND, CAMERA, TILE, surest, tile_at
+from things import person
+from unfamiliar import CHANGES
+from visibility import for_each_seed, pictures_of
+
+WEAKEST = 0.3  # finds down to here, because the practice forests have only 7 false alarms over the threshold
+
+
+def around(north, east, altitude):
+    return [Pose(north + a, east + b, altitude) for a in (-AROUND, 0, AROUND) for b in (-AROUND, 0, AROUND)]
+
+
+def photograph(job):
+    seed, density, poses, change = job
+    return list(pictures_of(forest(seed, density, somebody=CHANGES[change] if change else person)[0], poses, seed))
+
+
+def look_again(detector, pictures, poses, finds):
+    """For each find how sure the model is in each of its pictures. The pictures lie find after find."""
+    each = len(poses) // len(finds)
+    places = [find[2:4] for find in finds for _ in range(each)]
+    corners = [tile_at(CAMERA, pose, *place) for pose, place in zip(poses, places)]
+    tiles = [picture[top:top + TILE, left:left + TILE] for picture, (left, top) in zip(pictures, corners)]
+    sure = [surest(CAMERA, pose, *place, np.asarray(boxes).reshape(-1, 4) + (left, top, left, top), confidences)
+            for pose, place, (left, top), (boxes, confidences) in zip(poses, places, corners, detector.persons(tiles))]
+    return [sure[i * each:(i + 1) * each] for i in range(len(finds))]
+
+
+def table(lines, threshold):
+    """How well each altitude parts the persons from the rest. The drone flies around a find and not over it, so
+    the middle picture does not count."""
+    print("| Altitude | Finds | Persons | Lowest person | Other finds | Highest of them |\n|---|---|---|---|---|---|")
+    for altitude in sorted({altitude for line in lines for altitude in line["again"]}):
+        for name, least in (("all", WEAKEST), ("over the threshold", threshold)):
+            means = [(float(np.mean([one[0] if isinstance(one, list) else one for i, one in enumerate(line["again"][altitude]) if i != 4])),
+                      line["find"][1] <= FOUND_WITHIN) for line in lines if altitude in line["again"] and line["find"][0] > least]
+            person, other = (sorted(mean for mean, right in means if right == which) for which in (True, False))
+            print(f"| {altitude} m | {name} | {len(person)} | {person[0]:.2f} | {len(other)} | {other[-1]:.2f} |")
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--read", type=Path, help="look at nothing, but show what is in this file")
+    parser.add_argument("--like", type=Path)
+    parser.add_argument("--density", type=int)
+    parser.add_argument("--altitudes")
+    parser.add_argument("--change", choices=[change for change in CHANGES if change != "place"])
+    parser.add_argument("--out", type=Path)
+    arguments = parser.parse_args()
+    if arguments.read:
+        table([json.loads(line) for line in arguments.read.read_text().splitlines()], TRAINED[1])
+        return
+    altitudes = list(map(int, arguments.altitudes.split(",")))
+    lines = [line for line in map(json.loads, arguments.like.read_text().splitlines()) if line["density"] == arguments.density]
+    detector, jobs = Detector(MODEL), []
+    for line in lines:
+        finds = [find for find in line["finds"]["A"] if find[0] > WEAKEST]
+        if finds:
+            jobs.append((line["seed"], finds, [pose for find in finds for altitude in altitudes for pose in around(*find[2:4], altitude)]))
+    shots = one_ahead(lambda job: next(for_each_seed(photograph, [job], 1)), [(seed, arguments.density, poses, arguments.change) for seed, _, poses in jobs])
+    with open(arguments.out, "w") as out:
+        for (seed, finds, poses), pictures in zip(jobs, shots):
+            for find, sure in zip(finds, look_again(detector, pictures, poses, finds)):
+                again = {altitude: [(round(one, 3), where) for one, where in sure[i * 9:(i + 1) * 9]] for i, altitude in enumerate(altitudes)}
+                out.write(json.dumps({"seed": seed, "density": arguments.density, "find": find, "again": again}) + "\n")
+            out.flush()
+
+
+if __name__ == "__main__":
+    main()

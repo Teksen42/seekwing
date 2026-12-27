@@ -5,6 +5,9 @@
 It reads what the drone itself has: the pictures, and where the drone believed it was. The right
 answers in truth.json are never opened here. With "detector": "trained" in config.json it looks with the
 model from train_model.py, and then it needs the packages in ~/drone-build/venv-model.
+
+With "lower_m" in config.json the drone looks at each find again after the search. The finder then writes the
+places in again.txt when the search is over, and its answers in answers.jsonl when the drone has been there.
 """
 
 import json
@@ -28,6 +31,7 @@ from finding import Grid, look
 from geometry import Camera, place_to_pixel
 from ground_map import GroundMap
 from poses import attitude_at, camera_pose
+from second_look import TILE, SecondLook
 from spots import person_like
 from worlds import CAMERA_ABOVE_FEET, FIELD, FOV_DEG, HEIGHT, WIDTH
 
@@ -41,6 +45,8 @@ SETTINGS = {"field": ("B", 35.0, True), "forest": ("A", 65.5, False)}
 # The model that has seen both real and simulated people, with the threshold from the same forests.
 TRAINED = "A", 0.6543
 MODEL = Path.home() / "drone-data/model/trained-both/checkpoint_best_total.pth"
+AGAIN = "again.txt"  # where the finder writes what "fly" must go back to
+ROUTE_FLOWN = "route flown"  # the event when the drone turns for home
 AT_ONCE = 3  # pictures looked at in parallel, to keep up with a drone at five times real time
 LEAST = 10  # pictures of a place before it can be a find. A place on the track is in about 28.
 APART = 3.0  # metres between two finds
@@ -96,14 +102,19 @@ def look_at_file(path, altitude, whole_person):
 
 
 def trained_eyes():
-    """The same for the trained model: how sure it is of a person at each pixel, in half size."""
+    """The same for the trained model, which is how sure it is of a person at each pixel, in half size. And
+    the persons in a tile of a picture, for the second look."""
     from compare_model import Detector, confidence_map, with_middles
     detector = Detector(MODEL)
 
     def look_at(path):
         found, = detector.persons([np.asarray(Image.open(path).convert("RGB"))])
         return confidence_map((CAMERA.height, CAMERA.width), *with_middles(*found))
-    return look_at
+
+    def look_closer(path, corner):
+        left, top = corner
+        return detector.persons([np.asarray(Image.open(path).convert("RGB").crop((left, top, left + TILE, top + TILE)))])[0]
+    return look_at, look_closer
 
 
 class Find(NamedTuple):
@@ -150,6 +161,13 @@ def in_picture(pose, place):
     return 0 <= u < CAMERA.width and 0 <= v < CAMERA.height
 
 
+def ask_for_a_second_look(path, finds):
+    """The places for "fly", all at once, because it reads the file as soon as it is there."""
+    half_done = path.with_suffix(".new")
+    half_done.write_text("".join(f"{round(find.north, 2)} {round(find.east, 2)}\n" for find in finds))
+    half_done.rename(path)
+
+
 def is_searching(pose, altitude):
     """Not on the way up or down."""
     return abs(pose.altitude - altitude) <= 3
@@ -161,39 +179,57 @@ def main(folder):
     altitude, (method, threshold, whole_person) = config["altitude_m"], SETTINGS[config["world"]]
     if config.get("detector") == "trained":
         method, threshold = TRAINED
-        look_at, pool = trained_eyes(), ThreadPoolExecutor(1)  # the graphics card does the work
+        (look_at, look_closer), pool = trained_eyes(), ThreadPoolExecutor(1)  # the graphics card does the work
     else:
         look_at, pool = partial(look_at_file, altitude=altitude, whole_person=whole_person), ProcessPoolExecutor(AT_ONCE)
     flight, frames = Lines(folder / "flight.jsonl"), Lines(folder / "frames.jsonl")
     poses, search, waiting, down = Poses(), Search(method, threshold), deque(), False
+    route_flown, second_look = np.inf, None  # when the search was over, and what comes after it
 
-    def write(finds, frame):
-        for find in finds:  # late_s is how long after the picture the find is ready, on the clock on the wall
-            out.write(json.dumps({"time": frame["time"], "north": round(find.north, 2), "east": round(find.east, 2),
-                                  "score": round(find.score, 3), "file": find.file,
-                                  "late_s": round(time.monotonic() - frame["wall"], 1)}) + "\n")
-        out.flush()
+    def write(path, lines, frame):
+        with open(folder / path, "a") as out:
+            for line in lines:  # late_s is how long after the picture the line is ready, on the clock on the wall
+                out.write(json.dumps({"time": frame["time"]} | line | {"late_s": round(time.monotonic() - frame["wall"], 1)}) + "\n")
 
-    with open(folder / "finds.jsonl", "w") as out, pool:
+    def write_finds(finds, frame):
+        write("finds.jsonl", [{"north": round(find.north, 2), "east": round(find.east, 2), "score": round(find.score, 3), "file": find.file}
+                              for find in finds], frame)
+
+    def persons(file, corner):
+        return pool.submit(look_closer, folder / file, corner).result()
+
+    (folder / "finds.jsonl").touch()
+    with pool:
         while not down or waiting:
             for frame in frames.new():  # before the flight log, so that no picture is left when it ends
-                waiting.append((frame, pool.submit(look_at, folder / frame["file"])))
+                waiting.append((frame, None if frame["time"] > route_flown else pool.submit(look_at, folder / frame["file"])))
             for line in flight.new():
                 if "q" in line:
                     poses.add(line)
                 down |= line.get("event") in ("landed", "failed")
+                if config.get("lower_m") and line.get("event") == ROUTE_FLOWN:
+                    route_flown = line["time"]
             while waiting and poses.time and (down or poses.time[-1] >= waiting[0][0]["time"]):
                 frame, odd = waiting.popleft()
                 pose = poses.at(frame["time"])
-                if is_searching(pose, altitude):
-                    write(search.add(odd.result(), pose, frame["file"]), frame)
+                if frame["time"] > route_flown:
+                    if second_look is None:
+                        write_finds(search.decide(search.candidates), frame)
+                        second_look = SecondLook([(find.north, find.east) for find in search.finds])
+                        ask_for_a_second_look(folder / AGAIN, search.finds)
+                        (folder / "answers.jsonl").touch()
+                    write("answers.jsonl", second_look.add(pose, frame["file"], persons), frame)
+                elif is_searching(pose, altitude):
+                    write_finds(search.add(odd.result(), pose, frame["file"]), frame)
                 else:  # the last candidates are decided when the search is over
                     odd.cancel()
-                    write(search.decide(search.candidates), frame)
+                    write_finds(search.decide(search.candidates), frame)
             if not down:
                 time.sleep(0.05)
         if search.candidates:
-            write(search.decide(search.candidates), frame)  # if it never came down
+            write_finds(search.decide(search.candidates), frame)  # if it never came down
+        if second_look:
+            write("answers.jsonl", second_look.decide(), frame)
 
 
 if __name__ == "__main__":

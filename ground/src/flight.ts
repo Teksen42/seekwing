@@ -23,11 +23,13 @@ export type Turn = [w: number, x: number, y: number, z: number] // from the dron
 export type Moment = { time: number; north: number; east: number; altitude: number; heading: number; q: Turn }
 export type Frame = { time: number; file: string }
 export type Find = { time: number; north: number; east: number; score: number; file: string }
+export type Answer = { time: number; find: number; person: boolean } // from the second look. find counts from 0
 export type Person = { north: number; east: number }
 
 export type Flight = {
   moments: Moment[]
   armed: number | null
+  lookingAgain: number | null // when it turned back to its finds
   landed: number | null
   failed: { time: number; text: string } | null // why the program that watched the flight stopped
 }
@@ -57,7 +59,7 @@ const APART = 0.1 // seconds between two moments. The log has three times as man
 
 export function addLines(flight: Flight, lines: Line[]): Flight {
   const moments = [...flight.moments]
-  let { armed, landed, failed } = flight
+  let { armed, lookingAgain, landed, failed } = flight
   for (const line of lines) {
     if (line.q) {
       const last = moments.at(-1)
@@ -72,10 +74,11 @@ export function addLines(flight: Flight, lines: Line[]): Flight {
       })
     }
     if (line.event === 'armed') armed = line.time
+    if (line.event === 'looking again') lookingAgain = line.time
     if (line.event === 'landed') landed = line.time
     if (line.event === 'failed') failed = { time: line.time, text: line.text ?? '' }
   }
-  return { moments, armed, landed, failed }
+  return { moments, armed, lookingAgain, landed, failed }
 }
 
 /** The number of the last thing that had happened at this time, or -1. The list is in order. */
@@ -98,8 +101,9 @@ export function speed(moments: Moment[], at: number): number {
   return Math.hypot(now.north - before.north, now.east - before.east) / (now.time - before.time)
 }
 
-export type Phase = 'Afbrudt' | 'Gør klar' | 'Stiger' | 'Søger' | 'Flyver ruten' | 'Lander' | 'Landet'
+export type Phase = 'Afbrudt' | 'Gør klar' | 'Stiger' | 'Søger' | 'Flyver ruten' | 'Ser fundene igen' | 'Lander' | 'Landet'
 
+const BELOW_THE_TREETOPS = 20 // metres. The second look is above them.
 const NEARLY_UP = 3 // metres below the planned height. The drone dips a little when it turns.
 
 export function phase(run: Run, flight: Flight, at: number): Phase {
@@ -107,6 +111,7 @@ export function phase(run: Run, flight: Flight, at: number): Phase {
   if (flight.failed && (now?.time ?? 0) >= flight.failed.time - 1) return 'Afbrudt'
   if (!now || flight.armed === null || now.time < flight.armed) return 'Gør klar'
   if (flight.landed !== null && now.time >= flight.landed - 1) return 'Landet'
+  if (flight.lookingAgain !== null && now.time >= flight.lookingAgain) return now.altitude > BELOW_THE_TREETOPS ? 'Ser fundene igen' : 'Lander'
   const up = (moment: Moment) => moment.altitude > run.altitude - NEARLY_UP
   if (up(now)) return run.mission === 'search' ? 'Søger' : 'Flyver ruten'
   return flight.moments.slice(0, at).some(up) ? 'Lander' : 'Stiger'

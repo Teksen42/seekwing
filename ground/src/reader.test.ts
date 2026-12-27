@@ -21,9 +21,11 @@ test('the next question only brings the new lines', async () => {
   expect((await reader.ask()).flight.moments).toHaveLength(1)
   files['flight.jsonl'] += line({ time: 2, north: 4, east: 0, altitude: 9, q: Q })
   files['finds.jsonl'] = line({ time: 2, north: 4, east: 0 })
+  files['answers.jsonl'] = line({ time: 2, find: 0, person: true })
   const recording = await reader.ask()
   expect(recording.flight.moments.map((moment) => moment.time)).toEqual([1, 2])
   expect(recording.finds).toHaveLength(1)
+  expect((await reader.ask()).answers).toHaveLength(1)
 })
 
 test('a question that fails loses nothing', async () => {

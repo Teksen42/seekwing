@@ -1,0 +1,96 @@
+import unittest
+
+import numpy as np
+
+from closer import around
+from geometry import Pose, place_to_pixel
+from second_look import AROUND, CAMERA, LOWER, TILE, SecondLook, sees, tile_at
+from worlds import HEIGHT, WIDTH
+
+
+class Around(unittest.TestCase):
+    def test_nine_places_with_the_find_in_the_middle(self):
+        poses = around(100, 50, 25)
+        self.assertEqual(len(poses), 9)
+        self.assertAlmostEqual(np.mean([pose.north for pose in poses]), 100)
+        self.assertAlmostEqual(np.mean([pose.east for pose in poses]), 50)
+        self.assertEqual({pose.altitude for pose in poses}, {25})
+
+    def test_the_find_is_in_every_picture(self):
+        """From 25 m the picture is 23.3 x 17.5 m, so a place 6 m to the side is 2.7 m inside its nearest edge."""
+        for pose in around(0, 0, 25):
+            left, top = tile_at(CAMERA, pose, 0, 0)
+            self.assertTrue(0 <= left <= WIDTH - TILE and 0 <= top <= HEIGHT - TILE)
+        self.assertLess(AROUND + 2.5, 17.5 / 2)
+
+
+class TileAt(unittest.TestCase):
+    def test_right_below_is_the_middle_of_the_picture(self):
+        self.assertEqual(tile_at(CAMERA, Pose(5, 5, 25), 5, 5), (WIDTH // 2 - TILE // 2, HEIGHT // 2 - TILE // 2))
+
+    def test_it_stays_inside_the_picture(self):
+        self.assertEqual(tile_at(CAMERA, Pose(0, 0, 25), 8, -11), (0, 0))  # far to the north-west
+
+
+class Sees(unittest.TestCase):
+    """From 25 m a picture is 23.3 m across and 17.5 m along, and half of that is 11.7 and 8.7 m."""
+
+    def test_a_metre_inside_the_edge(self):
+        for north, east, there in ((0, 0, True), (7.5, 0, True), (8, 0, False), (0, 10.5, True), (0, 11, False)):
+            self.assertEqual(sees(Pose(0, 0, 25), north, east), there, (north, east))
+
+
+class TheSecondLook(unittest.TestCase):
+    """A picture for each metre around a find on (0, 0), on a square with 12 m to each side, and then away."""
+    ROUND = [(-6, -20), (-6, 6), (6, 6), (6, -20)]
+    PAST = [(-7, -20), (-7, 20)]  # straight past, 7 m to the side
+
+    def fly(self, sure, route=ROUND, altitude=LOWER, box_at=(0.0, 0.0)):
+        look, answers, number = SecondLook([(0.0, 0.0)]), [], 0
+        for (north, east), (to_north, to_east) in zip(route, route[1:]):
+            steps = abs(to_north - north) + abs(to_east - east)
+            for i in range(steps):
+                pose = Pose(north + (to_north - north) * i / steps, east + (to_east - east) * i / steps, altitude)
+
+                def persons(file, corner):
+                    middle = np.array(place_to_pixel(CAMERA, pose, *box_at)) - corner
+                    return [[*(middle - 30), *(middle + 30)]], [sure(number)]
+                answers += [(pose.east, one) for one in look.add(pose, f"{number}.jpg", persons)]
+                number += 1
+        return look, answers
+
+    def test_the_answer_comes_when_the_find_has_left_the_picture(self):
+        _, ((east, answer),) = self.fly(lambda _: 0.9)
+        self.assertEqual(east, -11)
+        self.assertEqual((answer["find"], answer["person"], answer["score"]), (0, True, 0.9))
+        self.assertEqual(answer["pictures"], 16 + 12 + 17)  # in from -10, across, and out to -10
+
+    def test_nothing_like_a_person_from_lower_down(self):
+        _, ((_, answer),) = self.fly(lambda _: 0.1)
+        self.assertFalse(answer["person"])
+
+    def test_a_box_beside_the_find_is_something_else(self):
+        _, ((_, answer),) = self.fly(lambda _: 0.9, box_at=(3.0, 0.0))
+        self.assertEqual((answer["person"], answer["score"]), (False, 0))
+
+    def test_the_place_is_corrected(self):
+        """The find was 0.8 m wrong, and the boxes say where the person is."""
+        _, ((_, answer),) = self.fly(lambda _: 0.9, box_at=(0.8, 0.0))
+        self.assertEqual((answer["north"], answer["east"]), (0.8, 0.0))
+
+    def test_the_picture_to_show_is_the_clearest(self):
+        _, ((_, answer),) = self.fly(lambda number: 0.95 if number == 22 else 0.8)
+        self.assertEqual(answer["file"], "22.jpg")
+
+    def test_from_the_altitude_of_the_search_nothing_is_decided(self):
+        look, answers = self.fly(lambda _: 0.9, altitude=40)
+        self.assertEqual((answers, look.decide()), ([], []))
+
+    def test_straight_past_is_not_enough(self):
+        """The drone is on its way to another find, and comes back to this one later."""
+        look, answers = self.fly(lambda _: 0.9, route=self.PAST)
+        self.assertEqual((answers, look.decide()), ([], []))
+
+
+if __name__ == "__main__":
+    unittest.main()

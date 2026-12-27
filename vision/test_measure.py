@@ -10,7 +10,7 @@ from unittest.mock import patch
 import numpy as np
 
 from flight_log import Track, lost_seconds, own_poses, true_poses, true_track
-from measure import PROGRAM_ENDED, judge_finds, measure_finds, measure_flight, measure_search, own_position, pace_of, was_disturbed, what_is_wrong, when_reached
+from measure import PROGRAM_ENDED, answers_after, judge_finds, measure_finds, measure_second_look, measure_flight, measure_search, own_position, pace_of, was_disturbed, what_is_wrong, when_reached
 from run import MISSIONS
 
 SQUARE = [(0, 0), (40, 0), (40, 40), (0, 40), (0, 0)]
@@ -208,6 +208,34 @@ class Finds(unittest.TestCase):
                 json.dumps({"north": 20, "east": east, "time": 130.0, "late_s": late}) + "\n" for east, late in ((91, 0.4), (10, 7.5))))
             finds = measure_finds(folder, took_off=30.0)
         self.assertEqual((finds["found_after_s"], finds["latest_report_s"]), ([None, 100.0], 7.5))
+
+
+class SecondLook(unittest.TestCase):
+    """Round the square at 10 m, and then lower past two finds on the way home."""
+    ROUTE = [*SQUARE[:4], (10, 40), (10, 0), (0, 0)]
+    LEFT = 5 + 40 * 3 * 0.25  # seconds, when it left the third corner
+
+    def log(self, lower):
+        log = FakeLog(self.ROUTE)
+        truth = log.data["vehicle_local_position_groundtruth"]
+        late = truth["timestamp"] / 1e6 > self.LEFT + 5
+        truth["z"][late & (truth["z"] != 0)] = -lower
+        return log
+
+    def test_the_route_is_judged_until_it_left_it(self):
+        result = measure_flight(self.log(lower=6), SQUARE, 10, left_route=self.LEFT)
+        self.assertEqual((result["places_reached"], result["places_on_route"], result["landed_m_from_end"]), (3, 3, 0))
+        self.assertEqual((result["height_wrong_m"], result["largest_distance_m"]), (0, 0))
+
+    def test_never_lower_than_agreed_before_it_is_home(self):
+        self.assertEqual(measure_second_look(true_track(self.log(lower=6)), self.LEFT, end=(0, 0))["lowest_m"], 6)
+
+    def test_only_a_clear_no_takes_a_find_away(self):
+        finds = [{"time": 1, "north": n, "east": 0, "score": 0.7, "file": "a", "late_s": 0.1} for n in (10, 20, 30)]
+        answers = [{"find": 1, "person": False, "north": 20, "east": 0, "time": 9, "file": "b"},
+                   {"find": 0, "person": True, "north": 10.5, "east": 0.5, "time": 8, "file": "c"}]
+        self.assertEqual([(find["north"], find["time"], find["file"]) for find in answers_after(finds, answers)],
+                         [(10.5, 8, "c"), (30, 1, "a")])
 
 
 class TheSearch(unittest.TestCase):

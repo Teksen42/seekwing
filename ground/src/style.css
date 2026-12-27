@@ -52,6 +52,7 @@ main { flex: 1; min-height: 0; display: grid; grid-template: minmax(0, 1fr) auto
 .map .person text { fill: var(--ink); }
 .map .find { cursor: pointer; outline: none; }
 .map .find circle { fill: var(--find); stroke: var(--paper); }
+.map .find.not { opacity: 0.35; }
 .map .find text { font-weight: 600; fill: var(--ink); }
 .map .find:focus-visible circle, .map .find:hover circle { stroke: var(--ink); }
 

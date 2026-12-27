@@ -21,6 +21,9 @@ std::vector<Place> square(double side);
 // vision/tracks.py is the same calculation, and the two are compared in the tests.
 std::vector<Place> search(double width, double length, double spacing);
 
+// Around each of the finds in a square with this side: always the nearest find next, from its nearest corner.
+std::vector<Place> around(Place start, std::vector<Place> finds, double side);
+
 GlobalPlace to_global(GlobalPlace origin, Place place);
 
 // PX4 counts its metres on a sphere. This gives the metres on the real shape of the earth.

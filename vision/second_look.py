@@ -1,0 +1,78 @@
+"""A second look at each find from lower down, before it is reported as a person.
+
+When the search is over the drone flies around every find in a square, just above the trees. The model looks
+at the find in each of those pictures, and the answer is how sure it was on average.
+"""
+
+import numpy as np
+
+from geometry import Camera, pixel_to_place, place_to_pixel
+from worlds import FOV_DEG, HEIGHT, WIDTH
+
+LOWER = 25  # metres. The tallest trees are 20 m, and the drone cannot see them.
+AROUND = 6  # metres to each side of the find. From 25 m it is then seen 13 degrees from straight above, and 19 from a corner.
+CAMERA = Camera(WIDTH, HEIGHT, FOV_DEG)
+TILE = 640  # pixels both ways, the size of picture that the model knows
+NEAR = 1.5  # metres from the find to the middle of a box that still belongs to it
+EDGE = 1.0  # metres from the edge of the picture to a find that is seen
+ENOUGH = 25  # pictures. Straight past on the way to another find gives at most 21, and all the way around about 34.
+# On average, or it is not a person. In 100 practice forests (closer.py) the persons that the search found got
+# 0.45 or more, and everything else 0.11 or less. It is nearer to the latter, because a lost person costs most.
+SURE = 0.2
+
+
+def tile_at(camera, pose, north, east):
+    """The left and top of the tile with this place in its middle, or as near as the edges allow."""
+    u, v = place_to_pixel(camera, pose, north, east)
+    return (int(np.clip(round(float(u)) - TILE // 2, 0, camera.width - TILE)),
+            int(np.clip(round(float(v)) - TILE // 2, 0, camera.height - TILE)))
+
+
+def sees(pose, north, east):
+    """If this place is in the picture, and not just in its edge."""
+    u, v = place_to_pixel(CAMERA, pose, north, east)
+    edge = EDGE * CAMERA.focal / pose.altitude
+    return bool(edge <= u <= CAMERA.width - edge and edge <= v <= CAMERA.height - edge)
+
+
+def surest(camera, pose, north, east, boxes, confidences):
+    """How sure the model is of a person at this place, and where exactly. 0 and None if it has no box there."""
+    best, where = 0.0, None
+    for (left, top, right, bottom), confidence in zip(boxes, confidences):
+        there = pixel_to_place(camera, pose, (left + right) / 2, (top + bottom) / 2)
+        if np.hypot(there[0] - north, there[1] - east) <= NEAR and confidence > best:
+            best, where = float(confidence), tuple(map(float, there))
+    return best, where
+
+
+class SecondLook:
+    """places is the north and east of each find from the search."""
+
+    def __init__(self, places):
+        self.places, self.seen, self.decided = places, [[] for _ in places], set()
+
+    def add(self, pose, file, persons):
+        """The answers that are ready after one more picture. persons(file, corner) gives the boxes in a tile of it."""
+        if abs(pose.altitude - LOWER) > 2:
+            return []
+        for i, place in enumerate(self.places):
+            if i not in self.decided and sees(pose, *place):
+                corner = tile_at(CAMERA, pose, *place)
+                boxes, confidences = persons(file, corner)
+                boxes = [np.asarray(box) + np.tile(corner, 2) for box in boxes]
+                self.seen[i].append((*surest(CAMERA, pose, *place, boxes, confidences), file))
+        return self.decide([i for i, place in enumerate(self.places) if not sees(pose, *place)])
+
+    def decide(self, finds=None):
+        """The answers for these finds, or for all that are left. A find that was hardly seen again gets no answer."""
+        answers = []
+        for i in range(len(self.places)) if finds is None else finds:
+            if i in self.decided or len(self.seen[i]) < ENOUGH:
+                continue
+            self.decided.add(i)
+            sure = float(np.mean([one for one, _, _ in self.seen[i]]))
+            where = [place for _, place, _ in self.seen[i] if place]
+            north, east = np.median(where, axis=0) if where else self.places[i]
+            answers.append({"find": i, "person": sure > SURE, "score": round(sure, 3), "pictures": len(self.seen[i]),
+                            "north": round(float(north), 2), "east": round(float(east), 2), "file": max(self.seen[i], key=lambda one: one[0])[2]})
+        return answers

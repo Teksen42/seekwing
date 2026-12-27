@@ -108,6 +108,7 @@ function Flight({ name, answer, onAnswer }: Props) {
   const { run, flight, frames, finds } = recording
   const persons = answer ? recording.persons : []
   const known = finds.filter((find) => find.time <= now)
+  const second = known.map((_, i) => recording.answers.find((one) => one.find === i && one.time <= now)?.person)
   const frame = frames[lastBefore(frames, now)]
   const moment = moments[at]
   const taken = frame && moments[lastBefore(moments, frame.time)] // where the drone was when the picture was taken
@@ -115,7 +116,7 @@ function Flight({ name, answer, onAnswer }: Props) {
   return (
     <main>
       <section className="where" aria-label="Kort">
-        <Map run={run} moments={moments} at={at} finds={known} persons={persons} onFind={setChosen} />
+        <Map run={run} moments={moments} at={at} finds={known} second={second} persons={persons} onFind={setChosen} />
       </section>
 
       <section className="what" aria-label="Kamera og fund">
@@ -157,6 +158,7 @@ function Flight({ name, answer, onAnswer }: Props) {
                   <b>{i + 1}</b>
                   <span>
                     {number(find.north)} m nord, {number(find.east)} m øst
+                    {second[i] !== undefined && <small>{second[i] ? 'Set igen: et menneske' : 'Set igen: ikke et menneske'}</small>}
                     {answer && <small>{isPerson(find, persons) ? 'Person' : 'Falsk alarm'}</small>}
                   </span>
                   <span>{clock(find.time - start)}</span>

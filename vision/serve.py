@@ -31,9 +31,9 @@ PORT = 8130
 STILL_FLYING = 20  # seconds since something was written
 CLOSED = 330  # after so long nobody writes any more. run.py waits up to 300 s for the finder.
 
-WRITTEN = ("config.json", "flight.jsonl", "frames.jsonl", "finds.jsonl")
+WRITTEN = ("config.json", "flight.jsonl", "frames.jsonl", "finds.jsonl", "answers.jsonl")
 RUN = r"/api/runs/([\w-]+)"
-FILE = re.compile(RUN + r"/files/((?:result|truth)\.json|(?:flight|frames|finds)\.jsonl|frames/\d{6}\.jpg)")
+FILE = re.compile(RUN + r"/files/((?:result|truth)\.json|(?:flight|frames|finds|answers)\.jsonl|frames/\d{6}\.jpg)")
 ONE_RUN = re.compile(RUN)
 FIND = re.compile(RUN + r"/finds/(\d+)/(one|all)\.png")
 NUMBER = re.compile(r"[0-9]{1,12}")

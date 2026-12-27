@@ -92,18 +92,36 @@ class WholeFlight(unittest.TestCase):
                 if path.stem == "2":
                     seen[220:260, 300:340] = confidence
                 return seen
-            return lambda: look_at
+            return lambda: (look_at, None)
         for confidence, number in ((0.9, 1), (0.5, 0)):
             with mock.patch.object(finder, "trained_eyes", eyes(confidence)):
                 self.assertEqual(len(self.finds("trained")), number)
 
-    def finds(self, detector):
+    def test_a_find_is_looked_at_again_when_the_route_is_flown(self):
+        """The stand-in for the model sees something on (60, 50) from 40 m, and says what it is from lower down."""
+        def eyes(confidence):
+            def look_at(path):
+                seen = np.zeros((CAMERA.height, CAMERA.width))
+                if path.stem == "7":
+                    seen[220:260, 370:400] = 0.9
+                return seen
+            def look_closer(path, corner):
+                return [np.array([310.0, 310.0, 330.0, 330.0])], [confidence]
+            return lambda: (look_at, look_closer)
+        for confidence, person in ((0.9, True), (0.1, False)):
+            with mock.patch.object(finder, "trained_eyes", eyes(confidence)):
+                (find,), (answer,), places = self.finds("trained", lower=True)
+            self.assertEqual(places, f"{find['north']} {find['east']}\n")
+            self.assertEqual((answer["find"], answer["person"], answer["pictures"]), (0, person, 30))
+            self.assertGreater(answer["time"], find["time"])
+
+    def finds(self, detector, lower=False):
         """Fifteen pictures of noisy grass along a line. The person is 1.7 m of red and blue on (60, 50)."""
         rng = np.random.default_rng(1)
         u, v = np.meshgrid(np.arange(CAMERA.width) + 0.5, np.arange(CAMERA.height) + 0.5)
         with tempfile.TemporaryDirectory() as folder:
             folder = Path(folder)
-            (folder / "config.json").write_text(json.dumps({"altitude_m": 40, "world": "field", "detector": detector}))
+            (folder / "config.json").write_text(json.dumps({"altitude_m": 40, "world": "field", "detector": detector, "lower_m": 25 if lower else None}))
             (folder / "frames").mkdir()
             flight, frames = [], []
             for i in range(15):
@@ -119,11 +137,19 @@ class WholeFlight(unittest.TestCase):
                 Image.fromarray(np.clip(picture, 0, 255).astype(np.uint8).repeat(2, axis=0).repeat(2, axis=1)).save(
                     folder / f"frames/{i}.png")
                 frames.append({"time": float(i), "wall": 0.0, "file": f"frames/{i}.png"})
-            flight.append({"time": 15.0, "event": "landed"})
+            if lower:  # hanging still over the find, and the picture does not matter to the stand-in
+                flight.append({"time": 14.5, "event": "route flown"})
+                for i in range(15, 45):
+                    flight.append({"time": float(i), "north": 60, "east": 50, "altitude": 25 - CAMERA_ABOVE_FEET, "q": [1, 0, 0, 0]})
+                    frames.append({"time": float(i), "wall": 0.0, "file": "frames/14.png"})
+            flight.append({"time": 45.0, "event": "landed"})
             (folder / "flight.jsonl").write_text("".join(json.dumps(line) + "\n" for line in flight))
             (folder / "frames.jsonl").write_text("".join(json.dumps(line) + "\n" for line in frames))
             main(folder)
-            return [json.loads(line) for line in (folder / "finds.jsonl").read_text().splitlines()]
+            finds = [json.loads(line) for line in (folder / "finds.jsonl").read_text().splitlines()]
+            if not lower:
+                return finds
+            return finds, [json.loads(line) for line in (folder / "answers.jsonl").read_text().splitlines()], (folder / "again.txt").read_text()
 
 
 if __name__ == "__main__":

@@ -37,6 +37,7 @@ KEPT_UP = 0.8
 # it is where it just was. In 18 of the first 20 flights this was under 0.05 s, and in the other two 0.10 s.
 LATE = 0.05
 # Two events that run.py writes. The second has the clock on the wall as well.
+LOOKING_AGAIN = "looking again"  # the event when "fly" has sent the drone around its finds
 SIMULATOR_STOPPED = "the simulator stopped by itself"
 PROGRAM_ENDED = "the program that flies has ended"
 UP = 0.5  # metres from the right height. Then the climb is over.
@@ -52,25 +53,43 @@ def when_reached(track, route, altitude):
     return visits(track.between(track.time[up[0]], np.inf), route[1:], ALLOWED)
 
 
-def measure_flight(log, route, altitude):
-    """How well the drone followed the route, from the simulator's own answer."""
+def measure_flight(log, route, altitude, left_route=None):
+    """How well the drone followed the route, from the simulator's own answer.
+
+    left_route is when it left the way home to look at its finds again. The route is judged until then.
+    """
     up, down = time_in_air(log)
     if up is None:
         return {"flown": False}
-    flight = true_track(log).between(up, down or np.inf)
-    reached = [moment for moment in when_reached(flight, route, altitude) if moment is not None]
+    whole = true_track(log).between(up, down or np.inf)
+    flight, places = (whole.between(up, left_route), route[:-1]) if left_route else (whole, route)
+    reached = [moment for moment in when_reached(flight, places, altitude) if moment is not None]
     on_route = flight.between(reached[0], reached[-1]) if reached else flight
     return {
         "flown": True,
         "landed": down is not None,
         "lost_from_log_s": lost_seconds(log),
-        "seconds_in_air": round(float(flight.time[-1] - flight.time[0]), 1),
+        "seconds_in_air": round(float(whole.time[-1] - whole.time[0]), 1),
         "largest_distance_m": round(float(distance_to_route(flight.north, flight.east, route).max()), 2),
-        "places_on_route": len(route) - 1,
+        "places_on_route": len(places) - 1,
         "places_reached": len(reached),
-        "landed_m_from_end": round(float(np.hypot(flight.north[-1] - route[-1][0], flight.east[-1] - route[-1][1])), 2),
+        "landed_m_from_end": round(float(np.hypot(whole.north[-1] - route[-1][0], whole.east[-1] - route[-1][1])), 2),
         "height_wrong_m": round(float(np.abs(on_route.altitude - altitude).max()), 2),
     }
+
+
+def measure_second_look(track, left_route, end):
+    """How low it came between the finds. Right over the place where it lands it may come all the way down."""
+    after = track.between(left_route, np.inf)
+    under_way = np.hypot(after.north - end[0], after.east - end[1]) > ALLOWED
+    return {"lowest_m": round(float(after.altitude[under_way].min()), 2)}
+
+
+def answers_after(finds, answers):
+    """The finds that are left after the second look. A find without an answer stays: only a clear no takes it away."""
+    by_find = {answer["find"]: answer for answer in answers}
+    return [find | {key: by_find[i][key] for key in ("time", "north", "east", "file")} if i in by_find else find
+            for i, find in enumerate(finds) if by_find.get(i, {}).get("person", True)]
 
 
 def own_position(own, truth):
@@ -147,6 +166,12 @@ def what_is_wrong(result, times_real_time, altitude, cut_short=False):
             wrong.append(f"only {100 * search['seen_share']:.2f} % of the field was seen")
         if search["seconds"] and search["seconds"] > ALLOWED_DELAY * search["planned_seconds"]:
             wrong.append(f"the search took {search['seconds']} s and should take {search['planned_seconds']} s")
+    if "second_look" in result:
+        look = result["second_look"]
+        if look["lowest_m"] < look["lower_m"] - ALLOWED:
+            wrong.append(f"it came down to {look['lowest_m']:.1f} m between the trees")
+        if look["answers"] < look["asked"]:
+            wrong.append(f"only {look['answers']} of {look['asked']} finds were seen again")
     return wrong
 
 
@@ -193,8 +218,8 @@ def judge_finds(finds, persons):
     }
 
 
-def measure_finds(folder, took_off):
-    finds = read_lines(folder / "finds.jsonl")
+def measure_finds(folder, took_off, answers=()):
+    finds = answers_after(read_lines(folder / "finds.jsonl"), answers)
     result = judge_finds(finds, json.loads((folder / "truth.json").read_text())["persons"])
     result["found_after_s"] = [None if i is None else round(finds[i]["time"] - took_off, 1) for i in result["first_find"]]
     result["latest_report_s"] = max((find["late_s"] for find in finds if "late_s" in find), default=None)
@@ -246,7 +271,8 @@ def measure(folder):
     config = json.loads((folder / "config.json").read_text())
     route, log = MISSIONS[config["mission"]][1], read_log(folder / "flight.ulg")
     written = read_lines(folder / "flight.jsonl")
-    result = measure_flight(log, route, config["altitude_m"])
+    left_route = next((event["time"] for event in written if event.get("event") == LOOKING_AGAIN), None)
+    result = measure_flight(log, route, config["altitude_m"], left_route)
     if result["flown"]:
         up, down = time_in_air(log)
         frames = [frame for frame in read_lines(folder / "frames.jsonl") if up <= frame["time"] <= (down or np.inf)]
@@ -260,6 +286,11 @@ def measure(folder):
         if result["landed"] and config["mission"] == "search":
             result["search"] = measure_search(folder, route)
             result["finds"] = measure_finds(folder, up)
+            if left_route:
+                answers, asked = read_lines(folder / "answers.jsonl"), read_lines(folder / "finds.jsonl")
+                result["second_look"] = measure_second_look(true_track(log), left_route, route[-1]) | {
+                    "lower_m": config["lower_m"], "asked": len(asked), "answers": len(answers), "finds_before": result["finds"]}
+                result["finds"] = measure_finds(folder, up, answers)
     result["disturbed"] = was_disturbed(result, config["times_real_time"], written)
     result["wrong"] = what_is_wrong(result, config["times_real_time"], config["altitude_m"],
                                     config.get("problem") in CUT_SHORT)

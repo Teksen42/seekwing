@@ -21,10 +21,11 @@ from pathlib import Path
 
 import numpy as np
 
-from finder import Lines
+from finder import AGAIN, Lines
 from forest import SEARCH, forest
 from measure import PROGRAM_ENDED, SIMULATOR_STOPPED, measure, read_lines
 from missions import ALTITUDE, MISSIONS, PROBLEMS, SPEED
+from second_look import AROUND, LOWER
 from tracks import path_length
 from worlds import draw_textures, field, markers, middle_of, world
 
@@ -42,6 +43,7 @@ WORLDS = {
     "forest": lambda config: forest(config["seed"], config["density"], SEARCH, config["persons"]),
 }
 ROOM = 20e9  # bytes. A flight over the forest takes 2 GB, and a full disk stops every program on the computer.
+LONGEST_SECOND_LOOK = 2000  # metres, which is about 20 finds
 FASTER = 5  # times real time, when nobody is watching and the computer has nothing else to do
 
 DIM = 0.25  # of the light on a clear day
@@ -178,8 +180,12 @@ def fly(folder, config, window, number):
         px4_environment |= SMALL_BATTERY
     pilot = [str(FLY), str(14540 + number), repr(latitude), repr(longitude), str(config["altitude_m"]),
              str(SPEED), str(folder / "flight.jsonl"), *map(str, route_words)]
+    metres = path_length(route)
+    if config["lower_m"]:
+        pilot += [str(folder / AGAIN), str(config["lower_m"]), str(2 * AROUND)]
+        metres += LONGEST_SECOND_LOOK
     # Twice the time it should take, and two minutes to start.
-    patience = 120 + 2 * path_length(route) / SPEED / times_real_time
+    patience = 120 + 2 * metres / SPEED / times_real_time
     # The finder may fall a little behind, but the simulator may not, so it goes first.
     python = MODEL_PYTHON if config["detector"] == "trained" else sys.executable
     finder = ["nice", "-n", "10", str(python), str(Path(__file__).with_name("finder.py")), str(folder)]
@@ -230,12 +236,15 @@ def main():
     parser.add_argument("--persons", type=int, default=1, help="in the forest")
     parser.add_argument("--problem", choices=PROBLEMS, default="none")
     parser.add_argument("--detector", choices=("rx", "trained"), default="rx", help="what looks for people")
+    parser.add_argument("--look-again", action="store_true", help="look at each find once more from lower down, with the trained model")
     parser.add_argument("--window", "--vindue", action="store_true", help="show the flight")
     parser.add_argument("--faster", type=int, default=FASTER, help="times real time")
     parser.add_argument("--number", type=int, default=0, help="of the drone, when several fly at the same time")
     arguments = parser.parse_args()
     if (arguments.mission == "search") != (arguments.world in ("field", "forest")):
         parser.error("--mission search is for --world field and --world forest")
+    if arguments.look_again and (arguments.mission != "search" or arguments.detector != "trained"):
+        parser.error("--look-again is for --mission search with --detector trained")
 
     if subprocess.run(["pgrep", "-f", rf"^\S*/px4 -i {arguments.number} "], capture_output=True).returncode == 0:
         sys.exit(f"Drone number {arguments.number} is already flying. Stop it, or choose another --number.")
@@ -251,6 +260,7 @@ def main():
     config = {"mission": arguments.mission, "world": arguments.world, "seed": arguments.seed,
               "density": arguments.density, "persons": arguments.persons, "problem": arguments.problem, "detector": arguments.detector,
               "route": MISSIONS[arguments.mission][0], "altitude_m": ALTITUDE[arguments.world], "speed_m_s": SPEED,
+              "lower_m": LOWER if arguments.look_again else None,
               "times_real_time": 1 if arguments.window else arguments.faster}
     (folder / "config.json").write_text(json.dumps(config, indent=2) + "\n")
     models, truth = WORLDS[arguments.world](config)
