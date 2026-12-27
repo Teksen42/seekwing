@@ -212,7 +212,7 @@ def show(name, marked, path):
     side, head, gap = SIZE // SMALLER, 40, 16
     sheet = Image.new("RGB", (2 * side + gap, side + head), PAPER)
     pen = ImageDraw.Draw(sheet)
-    for i, (text, picture) in enumerate((("Ét billede", pictures[4]), ("Ti billeder lagt sammen", ours))):
+    for i, (text, picture) in enumerate((("One picture", pictures[4]), ("Ten pictures combined", ours))):
         x = i * (side + gap)
         pen.text((x, 8), text, INK, font(19))
         sheet.paste(Image.fromarray(np.clip(1.6 * picture[..., ::-1], 0, 255).astype(np.uint8)), (x, head))

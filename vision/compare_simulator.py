@@ -73,9 +73,9 @@ def show(path, seed, density):
     bare = in_half_size(next(iter(pictures_of(forest(seed, 0)[0], [poses[typical]], seed))))
     _, combined = search(CAMERA, pictures, look(CAMERA, pictures, ALTITUDE), poses, FIELD)
     beside_each_other(path, (person["north"], person["east"]), (
-        (f"Ét billede. Personen er {100 * seen[typical]:.0f} % synlig", on_the_field(pictures[typical], poses[typical])),
-        (f"{len(seen)} billeder af stedet lagt sammen", combined),
-        ("Samme sted uden træer", on_the_field(bare, poses[typical]))))
+        (f"One picture. Person {100 * seen[typical]:.0f} % visible", on_the_field(pictures[typical], poses[typical])),
+        (f"{len(seen)} pictures of the place combined", combined),
+        ("The same place without trees", on_the_field(bare, poses[typical]))))
     print(f"seed {seed}, {density} trees per hectare, {person['jacket']} jacket, visible in the {len(seen)} pictures: "
           f"{min(seen.values()):.0%} to {max(seen.values()):.0%}, typical {seen[typical]:.0%}")
 
