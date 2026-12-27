@@ -95,7 +95,7 @@ def draw_tree(tree, number):
 
 
 def forest(seed, density, site=LINE, persons=1, glow=False):
-    """What stands in the forest, and where the persons are. density is trees per hectare."""
+    """What stands in the forest, and where the persons and the things on the ground are. density is trees per hectare."""
     # A stream for each part, so that the ground and the person are the same at every density.
     for_person, for_things, for_trees = (np.random.default_rng([seed, i]) for i in range(3))
     north, east, hectares = site.north, site.east, np.ptp(site.north) * np.ptp(site.east) / 10_000
@@ -107,19 +107,20 @@ def forest(seed, density, site=LINE, persons=1, glow=False):
             bodies += body.replace('"person_', f'"person{len(found)}_') if found else body
             found.append({"north": place[0], "east": place[1], "jacket": jacket})
     places = [(one["north"], one["east"]) for one in found]
-    things = "".join(make(for_things, *where, f"{make.__name__}_{i}")
-                     for make, per_hectare in ((stone, STONES), (log, LOGS), (bush, FERNS))
-                     for i, where in enumerate(scatter(for_things, round(per_hectare * hectares), north, east,
-                                                       [(*place, 1.5) for place in places])))
+    things, right_answers = "", []
+    for make, per_hectare in ((stone, STONES), (log, LOGS), (bush, FERNS)):
+        for i, where in enumerate(scatter(for_things, round(per_hectare * hectares), north, east, [(*place, 1.5) for place in places])):
+            things += make(for_things, *where, f"{make.__name__}_{i}")
+            right_answers.append({"kind": make.__name__, "north": round(where[0], 2), "east": round(where[1], 2)})
     planted = plant(for_trees, round(density * hectares), north, east,
-                    [(0, 0, site.clearing)] + [(*place, 1) for place in places])
+                    [(0, 0, site.clearing)] + [(*place, 2) for place in places])  # so that no root goes through a person
     trees = "".join(draw_tree(tree, i) for i, tree in enumerate(planted))
     models = (ground_tiles("forest floor", seed, *site.ground) + model("things", things) + model("person", bodies)
               + (f"""
     <model name="trees">
       <static>true</static>{trees}
     </model>""" if trees else ""))
-    return models, {"persons": found}
+    return models, {"persons": found, "things": right_answers}
 
 
 def main():

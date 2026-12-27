@@ -1,8 +1,11 @@
+import tempfile
 import unittest
+from functools import partial
+from pathlib import Path
 
 import numpy as np
 
-from visibility import along_the_line, glowing, shares
+from visibility import along_the_line, for_each_seed, glowing, shares
 
 
 class Shares(unittest.TestCase):
@@ -13,6 +16,29 @@ class Shares(unittest.TestCase):
     def test_only_the_glow_counts(self):
         picture = np.array([[(255, 0, 255), (250, 60, 240), (255, 255, 255), (190, 30, 35), (60, 80, 40)]], dtype=np.uint8)
         self.assertEqual(int(glowing(picture).sum()), 2)
+
+
+def sometimes(seed, folder):
+    """Fails the first time it is asked about seed 2. Each try is a new process, so it remembers with a file."""
+    mark = Path(folder) / "tried"
+    if seed == 2 and not mark.exists():
+        mark.touch()
+        raise RuntimeError("Gazebo sends no pictures")
+    return 10 * seed
+
+
+def never(seed):
+    raise RuntimeError("Gazebo sends no pictures")
+
+
+class ForEachSeed(unittest.TestCase):
+    def test_in_order_and_once_more_after_a_failure(self):
+        with tempfile.TemporaryDirectory() as folder:
+            self.assertEqual(list(for_each_seed(partial(sometimes, folder=folder), [3, 2, 1], 2)), [30, 20, 10])
+
+    def test_it_does_not_try_for_ever(self):
+        with self.assertRaises(RuntimeError):
+            list(for_each_seed(never, [1], 1))
 
 
 class TheLine(unittest.TestCase):

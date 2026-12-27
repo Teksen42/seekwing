@@ -8,6 +8,7 @@ without the trees. The share is the one divided by the other, picture by picture
 
 import argparse
 import json
+import sys
 import tempfile
 from concurrent.futures import ProcessPoolExecutor
 from functools import partial
@@ -23,9 +24,15 @@ from worlds import draw_textures, world
 
 def for_each_seed(work, seeds, processes):
     """What work gives for each seed, in order. Gazebo keeps some memory from every world it has shown,
-    about 30 MB, so each seed gets a new process."""
+    about 30 MB, so each seed gets a new process. On a busy computer Gazebo sometimes gives no pictures,
+    and then the seed is tried once more."""
     with ProcessPoolExecutor(processes, get_context("spawn"), max_tasks_per_child=1) as pool:
-        yield from pool.map(work, seeds)
+        jobs = [pool.submit(work, seed) for seed in seeds]
+        for seed, job in zip(seeds, jobs):
+            if job.exception():
+                print(f"seed {seed} again after: {job.exception()}", file=sys.stderr)
+                job = pool.submit(work, seed)
+            yield job.result()
 
 
 def along_the_line(seed, step):

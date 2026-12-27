@@ -7,7 +7,7 @@ https://github.com/gazebosim/gz-rendering/blob/gz-rendering8_8.3.0/ogre2/src/med
 
 import numpy as np
 
-SPREAD = 3.0  # standard deviation, where white is 255. The same as in the drawn forest.
+SPREAD = 3.0  # standard deviation, where white is 255. The methods look at pictures in half size, and there it is 1.5.
 LARGER = 512  # pixels
 
 

@@ -22,7 +22,7 @@ from grain import Grain
 from worlds import CAMERA
 
 STEP = 0.25  # seconds between pictures, as on the drone, and also what "step" must be in the world
-WARM_UP = 4  # steps from the first picture that comes to the first that counts
+WARM_UP = 4  # steps after Gazebo has begun to send pictures, before the first that counts
 PATIENCE = 30  # seconds to wait for a picture
 
 # The camera hangs in the air by itself. Without a drone PX4's list of systems is not used either.
@@ -48,6 +48,7 @@ def take_pictures(world_file, poses, at_a_time=40, seed=0):
     """
     pictures, arrived = {}, threading.Condition()  # by the step they were taken in
     start = np.inf  # the step of the first pose
+    now = 0  # the last step that was taken
 
     def on_image(message):
         step = round((message.header.stamp.sec + message.header.stamp.nsec / 1e9) / STEP)
@@ -67,8 +68,9 @@ def take_pictures(world_file, poses, at_a_time=40, seed=0):
     fixture = TestFixture(str(world_file))
 
     def before_step(info, components):
-        step = round(info.sim_time.total_seconds() / STEP)
-        pose = poses[int(np.clip(step - start, 0, len(poses) - 1))]
+        nonlocal now
+        now = round(info.sim_time.total_seconds() / STEP)
+        pose = poses[int(np.clip(now - start, 0, len(poses) - 1))]
         # Gazebo: x east, y north, z up, and turns the other way than a compass.
         rig = Model(World(world_entity(components)).model_by_name(components, "rig"))
         rig.set_world_pose_cmd(components, Pose3d(
@@ -86,7 +88,8 @@ def take_pictures(world_file, poses, at_a_time=40, seed=0):
             arrived.wait_for(lambda: pictures, 0.1)
         if time.monotonic() - begun > PATIENCE:
             raise RuntimeError("Gazebo sends no pictures")
-    start = max(pictures) + WARM_UP
+    # From the last step and not from the last picture, which may be from a while ago.
+    start = now + WARM_UP
     server.run(True, WARM_UP - 1, False)
     wait_for(start - 1)
     grain = Grain(seed)

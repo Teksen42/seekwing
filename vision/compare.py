@@ -64,7 +64,7 @@ def believed(poses, error, rng):
 
 
 def try_methods(pictures, poses, seed, errors, lined_up, person):
-    """What each method finds, for each kind of error: the score and the metres from the person."""
+    """What each method finds, for each kind of error. A find is its score, metres from the person, north and east."""
     looks = look(CAMERA, pictures, ALTITUDE)
     tries = [(name, believed(poses, ERRORS[name], np.random.default_rng([seed, 6]))) for name in errors]
     if lined_up:
@@ -72,9 +72,13 @@ def try_methods(pictures, poses, seed, errors, lined_up, person):
                   for name, poses_we_have in tries]
     for name, poses_we_have in tries:
         scores, _ = search(CAMERA, pictures, looks, poses_we_have, FIELD)
-        yield name, {method: [(round(strength, 2), round(float(np.hypot(north - person[0], east - person[1])), 2))
-                              for strength, north, east in peaks(score, FIELD, APART, most=5)]
-                     for method, score in scores.items()}
+        yield name, {method: strongest(score, person) for method, score in scores.items()}
+
+
+def strongest(score, person, digits=2):
+    """The five strongest finds of a map. If nobody is there, person is None and every find is infinitely far away."""
+    return [(round(strength, digits), round(float(np.hypot(north - person[0], east - person[1])), 2) if person else np.inf,
+             round(north, 2), round(east, 2)) for strength, north, east in peaks(score, FIELD, APART, most=5)]
 
 
 def one_forest(job, errors, step, nose_down, leaf_share, pale_share, person, lined_up):

@@ -24,6 +24,8 @@ from forest import forest
 from visibility import along_the_line, for_each_seed, person_in, pictures_of, shares
 from worlds import WIDTH
 
+# Metres from the middle of a thing to where a find still belongs to it.
+REACH = {"stone": 1.0, "bush": 1.3, "log": 2.6}
 LOOK_AT = 4  # how much of the person is seen is measured in every fourth picture, to save time
 
 
@@ -32,20 +34,30 @@ def in_half_size(picture):
     return np.asarray(Image.fromarray(picture).reduce(WIDTH // CAMERA.width))
 
 
-def one_seed(seed, densities, errors, step, lined_up):
+def what_is_there(things, north, east):
+    """The kind of the nearest thing on the ground at this place, or nothing. It explains the false alarms."""
+    away = [(float(np.hypot(thing["north"] - north, thing["east"] - east)), thing["kind"]) for thing in things]
+    return min(((metres, kind) for metres, kind in away if metres <= REACH[kind]), default=(0, ""))[1]
+
+
+def one_seed(seed, densities, errors, step, lined_up, persons=1):
     poses = along_the_line(seed, step)
-    alone = person_in(seed, 0, poses[::LOOK_AT])
+    alone = person_in(seed, 0, poses[::LOOK_AT]) if persons else None
     lines = []
     for density in densities:
-        models, truth = forest(seed, density)
-        person = truth["persons"][0]
-        seen = [share for share in shares(alone, person_in(seed, density, poses[::LOOK_AT]) if density else alone)
-                if share is not None]
+        models, truth = forest(seed, density, persons=persons)
+        about, place = {"clothes": None, "person_visible_mean": None, "person_visible_best": None}, None
+        if persons:
+            person = truth["persons"][0]
+            place = person["north"], person["east"]
+            seen = [share for share in shares(alone, person_in(seed, density, poses[::LOOK_AT]) if density else alone)
+                    if share is not None]
+            about = {"clothes": person["jacket"], "person_visible_mean": round(float(np.mean(seen)), 3),
+                     "person_visible_best": round(max(seen), 3)}
         pictures = [in_half_size(picture) for picture in pictures_of(models, poses, seed)]
-        for name, finds in try_methods(pictures, poses, seed, errors, lined_up, (person["north"], person["east"])):
-            lines.append({"seed": seed, "density": density, "error": name, "clothes": person["jacket"],
-                          "person_visible_mean": round(float(np.mean(seen)), 3), "person_visible_best": round(max(seen), 3),
-                          "finds": finds})
+        for name, finds in try_methods(pictures, poses, seed, errors, lined_up, place):
+            finds = {method: [(*find, what_is_there(truth["things"], *find[2:])) for find in some] for method, some in finds.items()}
+            lines.append({"seed": seed, "density": density, "error": name} | about | {"finds": finds})
     return lines
 
 
@@ -77,6 +89,7 @@ def main():
     parser.add_argument("--errors", default="none", help="names from ERRORS in compare.py with commas")
     parser.add_argument("--step", type=float, default=1.0, help="metres between pictures")
     parser.add_argument("--processes", type=int, default=2)
+    parser.add_argument("--no-person", action="store_true", help="only false alarms are possible")
     parser.add_argument("--line-up", action="store_true",
                         help="also try with the pictures moved into place after each other")
     arguments = parser.parse_args()
@@ -87,7 +100,7 @@ def main():
     arguments.out.parent.mkdir(parents=True, exist_ok=True)
     work = partial(one_seed, densities=list(map(int, arguments.densities.split(","))),
                    errors=list(ERRORS) if arguments.errors == "all" else arguments.errors.split(","),
-                   step=arguments.step, lined_up=arguments.line_up)
+                   step=arguments.step, lined_up=arguments.line_up, persons=0 if arguments.no_person else 1)
     with open(arguments.out, "w") as out:
         for lines in for_each_seed(work, range(first, last + 1), arguments.processes):
             out.write("".join(json.dumps(line) + "\n" for line in lines))

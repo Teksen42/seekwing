@@ -2,6 +2,7 @@
 
     python3 vision/table.py tuning.jsonl final.jsonl
     python3 vision/table.py tuning.jsonl final.jsonl --within 8
+    python3 vision/table.py tuning.jsonl final.jsonl --leave-out bush
 
 The threshold of each method is set on the first file and used on the second. It is the lowest
 one that gives at most one false alarm per hectare searched. Each density and each kind of error
@@ -10,6 +11,9 @@ gets its own threshold, so the methods are always compared at the same rate of f
 The rule is that a find is right within 3 m of the person. When the drone is wrong about its own
 position, the same person is reported in several places, and the ones further away count as false
 alarms. --within shows what is left of the result with a wider limit.
+
+--leave-out drops every find at one kind of thing, as if a person had looked and said that it is only
+a bush. It shows how much of the result comes from the things we put in the forest ourselves.
 """
 
 import argparse
@@ -18,20 +22,46 @@ import json
 import numpy as np
 
 from compare import FIELD
-from scoring import FOUND_WITHIN, count, difference, threshold_for, wilson
+from scoring import FOUND_WITHIN, count, difference, difference_with_new_thresholds, threshold_for, wilson
 
 METHODS = ("A", "B", "C")
 HECTARES = (FIELD.north[1] - FIELD.north[0]) * (FIELD.east[1] - FIELD.east[0]) / 10_000
 ALLOWED_PER_HECTARE = 1.0
+MAIN = (300, 400)  # trees per hectare. The mean of these two decides which method the drone uses.
 
 
-def read(path):
+def without(kind, lines):
+    """The same lines, but without the finds at this kind of thing. The kind is the last part of a find."""
+    return [line | {"finds": {method: [find for find in finds if find[-1] != kind] for method, finds in line["finds"].items()}}
+            for line in lines]
+
+
+def read(path, leave_out=None):
     """Lines grouped by (density, error)."""
-    groups = {}
     with open(path, encoding="utf-8") as file:
-        for line in map(json.loads, file):
-            groups.setdefault((line["density"], line["error"]), []).append(line)
+        lines = [json.loads(line) for line in file]
+    groups = {}
+    for line in without(leave_out, lines) if leave_out else lines:
+        groups.setdefault((line["density"], line["error"]), []).append(line)
     return groups
+
+
+def allowed_in(forests):
+    """How many false alarms a method may give in all of these forests."""
+    return int(ALLOWED_PER_HECTARE * HECTARES * len(forests))
+
+
+def main_comparison(tuning, final, within):
+    """The mean of the densities in MAIN. The interval also holds the uncertainty about the thresholds."""
+    def of(groups, method):
+        return [[line["finds"][method] for line in sorted(groups[density, "none"], key=lambda line: line["seed"])] for density in MAIN]
+    allowed = allowed_in(tuning[MAIN[0], "none"])
+    print(f"\nThe main comparison: the mean of {MAIN[0]} and {MAIN[1]} trees per hectare, in percentage points. "
+          "The thresholds are set again in every draw.\n")
+    print("| B - A | C - A | C - B |\n|---|---|---|")
+    print("| " + " | ".join("{:+.0f} ({:+.0f} to {:+.0f})".format(*(100 * x for x in difference_with_new_thresholds(
+        [of(tuning, first), of(tuning, second)], [of(final, first), of(final, second)], allowed, within=within)))
+        for first, second in (("B", "A"), ("C", "A"), ("C", "B"))) + " |")
 
 
 def use(tuning, final, within=FOUND_WITHIN):
@@ -41,8 +71,7 @@ def use(tuning, final, within=FOUND_WITHIN):
         results[key] = {}
         for method in METHODS:
             practice = [line["finds"][method] for line in tuning[key]]
-            allowed = int(ALLOWED_PER_HECTARE * HECTARES * len(practice))
-            threshold = threshold_for(practice, allowed, within)
+            threshold = threshold_for(practice, allowed_in(practice), within)
             found, false_alarms = count([line["finds"][method] for line in lines], threshold, within)
             results[key][method] = found, false_alarms.sum() / (HECTARES * len(lines))
     return results
@@ -58,8 +87,9 @@ def main():
     parser.add_argument("final")
     parser.add_argument("--within", type=float, default=FOUND_WITHIN,
                         help="metres from the person that count as found")
+    parser.add_argument("--leave-out", choices=("bush", "stone", "log"))
     arguments = parser.parse_args()
-    tuning, final = read(arguments.tuning), read(arguments.final)
+    tuning, final = (read(path, arguments.leave_out) for path in (arguments.tuning, arguments.final))
     results = use(tuning, final, arguments.within)
 
     print("Found, with the 95 % interval, and false alarms per hectare\n")
@@ -68,11 +98,12 @@ def main():
     for key, lines in final.items():
         # In the simulator only the person is measured. The person lies in a random place, so the
         # mean over many forests is how much can be seen of the ground.
-        hidden = 1 - np.mean([line.get("ground_visible", line["person_visible_mean"]) for line in lines])
+        visible = [line.get("ground_visible", line["person_visible_mean"]) for line in lines]
+        hidden = "-" if None in visible else f"{100 - 100 * np.mean(visible):.0f} %"
         shares = [f"{100 * found.mean():.0f} % ({percent(*wilson(found.sum(), len(found)))})"
                   for found, _ in results[key].values()]
         alarms = " / ".join(f"{rate:.1f}" for _, rate in results[key].values())
-        print(f"| {key[0]} | {key[1]} | {len(lines)} | {100 * hidden:.0f} % | "
+        print(f"| {key[0]} | {key[1]} | {len(lines)} | {hidden} | "
               + " | ".join(shares) + f" | {alarms} |")
 
     print("\nDifference in percentage points on the same forests, with the 95 % interval\n")
@@ -84,6 +115,9 @@ def main():
                  for middle, low, high in (difference(b, a), difference(c, a), difference(c, b))]
         print(f"| {key[0]} | {key[1]} | " + " | ".join(cells)
               + f" | {(b & ~c).sum()} | {(c & ~b).sum()} |")
+
+    if all((density, "none") in groups for density in MAIN for groups in (tuning, final)):
+        main_comparison(tuning, final, arguments.within)
 
     in_forest = [(line, [results[key][method][0][i] for method in METHODS])
                  for key, lines in final.items() if key[0] > 0 and key[1] == "none"
@@ -99,10 +133,11 @@ def main():
                   + " | ".join(f"{100 * share:.0f} %" for share in np.mean(rows, axis=0)) + " |")
 
     print("\nBy the colour of the jacket, all densities above 0 together\n")
-    print("| Jacket | Forests | A | B | C |\n|---|---|---|---|---|")
+    print("| Jacket | Persons | Forests | A | B | C |\n|---|---|---|---|---|---|")
     for clothes in sorted({line["clothes"] for line, _ in in_forest}):
         rows = [found for line, found in in_forest if line["clothes"] == clothes]
-        print(f"| {clothes} | {len(rows)} | "
+        persons = len({line["seed"] for line, _ in in_forest if line["clothes"] == clothes})  # the same one at each density
+        print(f"| {clothes} | {persons} | {len(rows)} | "
               + " | ".join(f"{100 * share:.0f} %" for share in np.mean(rows, axis=0)) + " |")
 
 

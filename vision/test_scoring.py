@@ -4,7 +4,7 @@ import unittest
 
 import numpy as np
 
-from scoring import count, difference, threshold_for, wilson
+from scoring import count, difference, difference_with_new_thresholds, threshold_for, wilson
 
 
 class Wilson(unittest.TestCase):
@@ -73,6 +73,36 @@ class Difference(unittest.TestCase):
         self.assertAlmostEqual(middle, 0.10)
         self.assertAlmostEqual(low, 0.01, delta=0.015)
         self.assertAlmostEqual(high, 0.19, delta=0.015)
+
+
+class DifferenceWithNewThresholds(unittest.TestCase):
+    """Two methods in 100 forests. Each forest has one false alarm, and for most of them one right find."""
+
+    def forests(self, rng, number, found):
+        """The person scores 5 where found. The false alarms are spread evenly from 0 to 4, plus a little chance."""
+        return [[(5.0 if rng.random() < found else -1.0, 0.5), (float(rng.uniform(0, 4)), 20.0)] for _ in range(number)]
+
+    def test_the_same_as_before_when_the_threshold_is_far_from_the_people(self):
+        rng = np.random.default_rng(1)
+        tuning = [[self.forests(rng, 200, 0.5)], [self.forests(rng, 200, 0.5)]]
+        final = [[self.forests(rng, 100, 0.8)], [self.forests(rng, 100, 0.5)]]
+        middle, low, high = difference_with_new_thresholds(tuning, final, allowed=10)
+        old = difference(*(count(method[0], 4.5)[0] for method in final))
+        self.assertAlmostEqual(middle, old[0])
+        self.assertAlmostEqual(low, old[1], delta=0.03)
+        self.assertAlmostEqual(high, old[2], delta=0.03)
+
+    def test_wider_when_the_threshold_could_as_well_have_been_another(self):
+        """Half the people score the same as the strongest false alarm. The threshold decides whether they are found."""
+        tuning = [[[[(3.0, 20.0)]] * 6 + [[(1.0, 20.0)]] * 94], [[[(1.0, 20.0)]] * 100]]
+        final = [[[[(2.0, 0.5)]] * 100], [[[(2.0, 0.5)]] * 100]]
+        middle, low, high = difference_with_new_thresholds(tuning, final, allowed=5)
+        self.assertEqual((middle, low, high), (-1, -1, 0))
+
+    def test_the_mean_of_two_densities(self):
+        """The first method finds everybody at one density and nobody at the other. The second finds nobody."""
+        far, near = [[(1.0, 20.0)]] * 50, [[(9.0, 0.5)]] * 50
+        self.assertEqual(difference_with_new_thresholds([[far, far], [far, far]], [[near, far], [far, far]], allowed=1), (0.5, 0.5, 0.5))
 
 
 if __name__ == "__main__":

@@ -36,9 +36,33 @@ class Forest(unittest.TestCase):
         root = ElementTree.fromstring(world("forest", forest(7, 300)[0]))
         self.assertEqual(len(root.findall("world/model[@name='trees']/link")), 173)
 
-    def test_the_person_is_the_same_with_and_without_trees(self):
+    def test_only_the_trees_change_with_the_density(self):
         """So that the same person can be found at one density and not at the next."""
         self.assertEqual(forest(7, 0)[1], forest(7, 600)[1])
+        bare, dense = (forest(7, density)[0] for density in (0, 600))
+        self.assertTrue(dense.startswith(bare))
+
+    def test_the_right_answers_say_where_the_things_are(self):
+        models, truth = forest(7, 0)
+        poses = {visual.get("name"): visual.findtext("pose", "").split() for visual in ElementTree.fromstring(world("forest", models)).iter("visual")}
+        stones = [thing for thing in truth["things"] if thing["kind"] == "stone"]
+        for i, stone in enumerate(stones):
+            east, north, *_ = map(float, poses[f"stone_{i}"])
+            self.assertAlmostEqual(stone["north"], north, places=1)
+            self.assertAlmostEqual(stone["east"], east, places=1)
+        self.assertEqual({thing["kind"] for thing in truth["things"]}, {"stone", "log", "bush"})
+
+    def test_no_trunk_or_root_goes_through_the_person(self):
+        """The person reaches 0.9 m from its middle, and the roots of an oak about as far from the trunk."""
+        for seed in range(20):
+            models, truth = forest(seed, 600)
+            person = truth["persons"][0]
+            trees = ElementTree.fromstring(world("forest", models)).findall("world/model[@name='trees']/link/pose")
+            places = np.array([[float(x) for x in pose.text.split()[:2]] for pose in trees])
+            self.assertGreaterEqual(np.hypot(places[:, 1] - person["north"], places[:, 0] - person["east"]).min(), 2)
+
+    def test_nobody_there(self):
+        self.assertEqual(forest(7, 100, persons=0)[1]["persons"], [])
 
     def test_the_person_lies_in_the_middle_field(self):
         for seed in range(30):

@@ -1,6 +1,7 @@
 """Turning finds into numbers. The rules are in docs/research/04-maaling.md.
 
-A forest is one measurement. Its finds are a list of (score, metres from the person).
+A forest is one measurement. Its finds are a list of (score, metres from the person), and maybe more
+about each find that is not used here.
 """
 
 import numpy as np
@@ -20,7 +21,7 @@ def count(forests, threshold, within=FOUND_WITHIN):
     """For each forest: was the person found, and how many false alarms were there?"""
     found, false_alarms = [], []
     for finds in forests:
-        hits = [metres <= within for score, metres in finds if score > threshold]
+        hits = [metres <= within for score, metres, *_ in finds if score > threshold]
         found.append(any(hits))
         false_alarms.append(len(hits) - sum(hits))
     return np.array(found), np.array(false_alarms)
@@ -28,7 +29,7 @@ def count(forests, threshold, within=FOUND_WITHIN):
 
 def threshold_for(forests, allowed, within=FOUND_WITHIN):
     """The lowest threshold that leaves no more than this many false alarms in all forests."""
-    wrong = sorted((score for finds in forests for score, metres in finds if metres > within),
+    wrong = sorted((score for finds in forests for score, metres, *_ in finds if metres > within),
                    reverse=True)
     return wrong[allowed] if allowed < len(wrong) else -np.inf
 
@@ -43,3 +44,34 @@ def difference(first, second, draws=10_000):
     drawn = each[rng.integers(len(each), size=(draws, len(each)))].mean(axis=1)
     low, high = np.percentile(drawn, [2.5, 97.5])
     return each.mean(), low, high
+
+
+def difference_with_new_thresholds(tuning, final, allowed, draws=2000, within=FOUND_WITHIN):
+    """The same difference, but where the threshold is also set again in each draw, on new tuning forests.
+
+    With other tuning forests the threshold would have been a little different, and that uncertainty is
+    part of the answer. tuning and final are [first method, second method], and each of those is one
+    list of forests for each density. The answer is the mean over the densities, and the same seeds are
+    drawn at all of them, because one seed is the same person on the same ground.
+    """
+    def best(forests, right):
+        """The strongest finds of each forest, either of the person or of anything else. -inf where there are none."""
+        rows = [sorted((score for score, metres, *_ in finds if (metres <= within) == right), reverse=True) for finds in forests]
+        longest = max(max(map(len, rows)), 1)
+        return np.array([row + [-np.inf] * (longest - len(row)) for row in rows])
+
+    wrong = [[best(forests, right=False) for forests in method] for method in tuning]
+    person = [[best(forests, right=True)[:, 0] for forests in method] for method in final]
+
+    def one(tuned, tried):
+        def found(alarms, persons):
+            alarms = np.sort(alarms[tuned], axis=None)[::-1]
+            threshold = alarms[allowed] if allowed < len(alarms) else -np.inf
+            return (persons[tried] > threshold).mean()
+        first, second = (np.mean([found(*pair) for pair in zip(*method)]) for method in zip(wrong, person))
+        return float(first - second)
+
+    rng, sizes = np.random.default_rng(0), (len(tuning[0][0]), len(final[0][0]))
+    drawn = [one(*(rng.integers(size, size=size) for size in sizes)) for _ in range(draws)]
+    low, high = np.percentile(drawn, [2.5, 97.5])
+    return one(*map(np.arange, sizes)), float(low), float(high)

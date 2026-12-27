@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+# Every table in README.md. Run it in the box.
+#   scripts/reproduce         counts them again from the raw results in docs/resultater, in seconds
+#   scripts/reproduce --all   flies and measures everything again first, which takes many hours.
+#                             The new raw results go in ~/drone-data/reproduce
+set -euo pipefail
+
+project=$(cd "$(dirname "$0")/.." && pwd)
+python="$HOME/drone-build/venv/bin/python"
+raw="$project/docs/resultater"
+flights=(aaben-mark skov vind svagt-lys to-personer tre-personer lavt-batteri mistet-forbindelse)
+cd "$project"
+
+search() {  # <name of the row> <words for evaluate>
+  bash scripts/evaluate --faster 4 --at-once 2 --out "$raw/ture/$1.jsonl" "${@:2}" >&2
+}
+forests() {  # <name> <seeds>
+  bash scripts/med-laas bash scripts/compare --densities 0,100,200,300,400,600 --seeds "$2" --out "$raw/$1.jsonl" >&2
+}
+
+if [ "${1:-}" = --all ]; then
+  raw="$HOME/drone-data/reproduce"
+  if [ -e "$raw" ]; then
+    echo "$raw is already there. Move it first."
+    exit 1
+  fi
+  mkdir -p "$raw/ture"
+  search aaben-mark --world field --seeds 0-19
+  forests skov-justering 0-199
+  forests skov-maaling 1000-1099
+  wood=(--world forest --density 300 --seeds)
+  search skov "${wood[@]}" 2000-2029
+  search vind "${wood[@]}" 2000-2009 --problem wind
+  search svagt-lys "${wood[@]}" 2000-2009 --problem "dim light"
+  search to-personer "${wood[@]}" 2000-2009 --persons 2
+  search tre-personer "${wood[@]}" 2000-2009 --persons 3
+  search lavt-batteri "${wood[@]}" 2000-2004 --problem "low battery"
+  search mistet-forbindelse "${wood[@]}" 2000-2004 --problem "lost connection"
+fi
+
+echo "Flights"
+files=("${flights[@]/#/$raw/ture/}")
+"$python" vision/evaluate.py --read "${files[@]/%/.jsonl}"
+echo
+echo "A, B and C in forests where the camera is moved"
+"$python" vision/table.py "$raw/skov-justering.jsonl" "$raw/skov-maaling.jsonl"

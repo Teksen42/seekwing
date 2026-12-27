@@ -1,0 +1,102 @@
+"""Methods A, B and C with a trained detector instead of RX, in the same forests.
+
+    ~/drone-build/venv-model/bin/python vision/compare_model.py --model ~/drone-data/model/trained/checkpoint_best_total.pth \\
+        --like docs/resultater/skov-maaling.jsonl --densities 300,400 --out ~/drone-data/model/maaling.jsonl
+
+--like is the output of compare_simulator.py. Every line with these densities is done again with the
+same pictures and the same rules. Only the finds are new. table.py turns the lines into results.
+"""
+
+import argparse
+import json
+from pathlib import Path
+
+from compare import CAMERA, FIELD, strongest  # before NumPy, because it sets the number of threads
+
+import numpy as np
+
+from compare_simulator import in_half_size, what_is_there
+from finding import PERSON_WIDTH, average_nearby, search
+from forest import forest
+from model_pictures import TILE
+from visibility import along_the_line, for_each_seed, pictures_of
+
+SMALL = 2  # full-size pixels on each pixel of a map, the same as for RX
+LEAST = 0.01  # confidence. Lower than any threshold that will be used, so that table.py can choose.
+AT_ONCE = 24  # tiles for the graphics card
+
+
+def corners(height, width):
+    """The top and left of tiles that cover a picture. Each lies about half over the next one."""
+    def along(length):
+        steps = int(np.ceil((length - TILE) / (TILE // 2)))
+        return [round(i * (length - TILE) / max(steps, 1)) for i in range(steps + 1)]
+    return [(top, left) for top in along(height) for left in along(width)]
+
+
+def confidence_map(shape, boxes, confidences):
+    """How sure the model is of a person at each pixel of the small picture. The boxes are in the full one."""
+    result = np.zeros(shape, np.float32)
+    for (left, top, right, bottom), confidence in zip(boxes, confidences):
+        rows, columns = slice(int(top) // SMALL, int(np.ceil(bottom / SMALL))), slice(int(left) // SMALL, int(np.ceil(right / SMALL)))
+        result[rows, columns] = np.maximum(result[rows, columns], confidence)
+    return result
+
+
+class Detector:
+    def __init__(self, path):
+        import torch
+        from rfdetr import RFDETRNano
+
+        self.model = RFDETRNano.from_checkpoint(str(path)).inference(batch_size=None, dtype=torch.float16)
+
+    def look(self, pictures):
+        """A confidence map in half size for each full-size picture."""
+        places = [(i, top, left) for i, picture in enumerate(pictures) for top, left in corners(*picture.shape[:2])]
+        tiles = [np.ascontiguousarray(pictures[i][top:top + TILE, left:left + TILE]) for i, top, left in places]
+        answers = self.model.predict(tiles, threshold=LEAST, batch=AT_ONCE, include_source_image=False)
+        boxes = [([], []) for _ in pictures]
+        for (i, top, left), answer in zip(places, answers):
+            boxes[i][0].extend(answer.xyxy + (left, top, left, top))
+            boxes[i][1].extend(answer.confidence)
+        return [confidence_map((picture.shape[0] // SMALL, picture.shape[1] // SMALL), *found) for picture, found in zip(pictures, boxes)]
+
+
+def photograph(job):
+    seed, density = job
+    return list(pictures_of(forest(seed, density)[0], along_the_line(seed, 1.0), seed))
+
+
+def finds_of(detector, pictures, poses, person):
+    """The same as compare.try_methods, but the detector looks and not RX."""
+    small = [in_half_size(picture) for picture in pictures]
+    scores, combined = search(CAMERA, small, detector.look(pictures), poses, FIELD)
+    enlarged = np.clip(combined, 0, 255).astype(np.uint8).repeat(SMALL, axis=0).repeat(SMALL, axis=1)
+    scores["C"] = average_nearby(detector.look([enlarged])[0], round(PERSON_WIDTH / FIELD.cell))
+    return {method: strongest(score, person, digits=4) for method, score in scores.items()}
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--model", type=Path, required=True)
+    parser.add_argument("--like", type=Path, required=True)
+    parser.add_argument("--densities", required=True)
+    parser.add_argument("--out", type=Path, required=True)
+    arguments = parser.parse_args()
+    densities = list(map(int, arguments.densities.split(",")))
+    lines = [line for line in map(json.loads, arguments.like.read_text().splitlines()) if line["density"] in densities]
+    detector = Detector(arguments.model)
+    with open(arguments.out, "w") as out:
+        for line in lines:
+            seed, density = line["seed"], line["density"]
+            pictures, = for_each_seed(photograph, [(seed, density)], 1)
+            truth = forest(seed, density)[1]
+            person = truth["persons"][0]
+            finds = finds_of(detector, pictures, along_the_line(seed, 1.0), (person["north"], person["east"]))
+            finds = {method: [(*find, what_is_there(truth["things"], *find[2:])) for find in some] for method, some in finds.items()}
+            out.write(json.dumps(line | {"finds": finds}) + "\n")
+            out.flush()
+
+
+if __name__ == "__main__":
+    main()
