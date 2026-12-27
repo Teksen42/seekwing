@@ -16,6 +16,13 @@ if [ ! -f "$opsaetning" ] || [ ! -f "$pakke" ]; then
   exit 1
 fi
 
+# Med --nvidia låner kassen alle computerens filer med "nvidia" i navnet, også nogle, som
+# pakkerne her selv vil skrive. De skal væk. Driverens egne filer bliver liggende.
+if [ -n "${CONTAINER_ID:-}" ]; then
+  awk 'tolower($5) ~ /nvidia/ && $5 ~ "^/(usr/share/cmake|etc/apt)" {print $5}' \
+    /proc/self/mountinfo | xargs -r sudo umount
+fi
+
 sudo apt-get update
 sudo apt-get install -y wget lsb-release ca-certificates
 
