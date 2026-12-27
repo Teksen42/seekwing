@@ -2,6 +2,7 @@
 
 scripts/evaluate --world field --seeds 0-19 --at-once 2
 scripts/evaluate --world forest --density 300 --seeds 2000-2029 --at-once 2 --problem wind
+python3 vision/evaluate.py --read docs/resultater/mark.jsonl     (only counts, one row for each file)
 """
 
 import argparse
@@ -68,13 +69,31 @@ def summary(results):
     }
 
 
+def table(files):
+    """One row for each file of flights. The words are Danish, because the documents are."""
+    def number(value, digits):
+        return "-" if value is None else f"{value:.{digits}f}".replace(".", ",")
+    print("| Ture | Antal | Landet | Fundet (95 % usikkerhed) | Fejl, median | Fejl, største | Falske alarmer pr. tur | Tid til fund, median |")
+    print("|---|---|---|---|---|---|---|---|")
+    for path in files:
+        flights = [json.loads(line) for line in path.read_text().splitlines()]
+        got = summary(flights)
+        print(f"| {path.stem} | {got['flights']} | {got['landed']} | {got['found'].replace(' of ', ' af ')} | {number(got['median_metres_wrong'], 2)} m "
+              f"| {number(got['largest_metres_wrong'], 2)} m | {number(got['false_alarms'] / got['flights'], 2)} "
+              f"| {number(got['median_seconds_to_find'], 0)} s |")
+
+
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--world", required=True)
-    parser.add_argument("--seeds", required=True, help="such as 0-19 or 2,7,10-19")
+    parser.add_argument("--read", type=Path, nargs="+", help="fly nothing, but count the flights in these files")
+    parser.add_argument("--world")
+    parser.add_argument("--seeds", help="such as 0-19 or 2,7,10-19")
     parser.add_argument("--at-once", type=int, default=1, help="flights at the same time")
     parser.add_argument("--out", type=Path, help="add one line of JSON for each flight")
     arguments, words = parser.parse_known_args()  # the rest is for run.py
+    if arguments.read:
+        table(arguments.read)
+        return
     numbers = Queue()
     for number in range(arguments.at_once):
         numbers.put(number)

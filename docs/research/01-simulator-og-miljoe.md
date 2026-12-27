@@ -28,6 +28,10 @@ Prøvet 2026-12-27 på en ren Ubuntu 24.04 hos GitHub uden grafikkort: alle tre 
 
 **Plan B:** Docker-udgaven `px4io/px4-sitl-gazebo:v1.18.0`, 681 MB pakket.
 
+## Netværk
+
+Gazebos programmer finder hinanden med multicast. På den stationære kom det ikke igennem, nok på grund af firewallen `ufw`. `GZ_IP=127.0.0.1` hos alle programmerne løste det. Scripts og programmer her sætter det selv.
+
 ## Grafik
 
 Gazebo skal bruge OpenGL for at tegne kameraets billede, også uden vindue, og det skal have en skærm at tegne på. Start derfor fra en terminal på selve computeren og ikke gennem ssh.
@@ -55,7 +59,11 @@ Kig efter, om dronens egne ben er med i billedet. Billedet hentes i Python med `
 
 ## Tid
 
-Gazebo styrer uret. PX4 sætter sit ur efter Gazebos ved hvert skridt (`GZBridge::clockCallback` i v1.18.0), så tiden på et billede og tiden i PX4's log burde være den samme. Det skal efterprøves i fase 2: flyv hen over et mærke med fart på, og se, om fejlen vokser med farten.
+Gazebo styrer uret. PX4 sætter sit ur efter Gazebos ved hvert skridt (`GZBridge::clockCallback` i v1.18.0), så tiden på et billede og tiden i PX4's log burde være den samme. Det blev efterprøvet i fase 2: dronens egen position var 0,1 sekund for langt fremme, og det blev rettet (beslutning 36).
+
+Simulatoren kan kun køre hurtigere end virkeligheden, så længe processoren kan følge med. Det kan ses på højden: i ti søgeture, hvor den fulgte med, var dronen højst 0,44-0,92 m fra 40 m, og i 14 ture, hvor den ikke gjorde, 0,75-3,94 m (`slowest_pace` og `height_wrong_m` i turenes `result.json`). `scripts/run` måler derfor farten i hele turen og siger til, når den falder under 80 % af den ønskede.
+
+Den stationære er den svage del her: kører der andet tungt samtidig, bliver processoren 94-100 grader varm (`sensors`) og sætter selv farten ned. Så hjælper det ikke at give det andet lavere prioritet (`nice`), men det hjælper at flyve langsommere (`--faster 3`).
 
 ## Kilder
 
