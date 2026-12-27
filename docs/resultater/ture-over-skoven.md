@@ -33,7 +33,9 @@ En person er fundet, når et fund ligger højst 3 m væk. En række er en slags 
 
 `python3 vision/evaluate.py --read docs/resultater/ture/*.jsonl` (den skriver også rækken `aaben-mark`, turene over den åbne mark fra fase 4)
 
-Tre ture mere står i filerne, men tæller ikke: skov 2021 og 2024, hvor computeren ikke kunne følge med, og 2002 i vind, hvor grafikkortet faldt ud midt i turen (`docs/forsoeg.md`). De er mærket som forstyrrede og fløjet igen. Reglen for det ser aldrig på, hvad der blev fundet.
+**Tolv ture tæller ikke med.** Der er fløjet 92 ture for at få de 80. Tre af de tolv står i filerne, mærket som forstyrrede, og ni gjorde ikke, før en uafhængig læser spurgte. I elleve af dem kom simulatoren mere end 20 % bagud, fordi computeren havde travlt med andet. I den tolvte, skov 2002 i vind, faldt grafikkortet ud midt i turen. De er alle listet i `docs/forsoeg.md`. To af dem var ture med lavt batteri, hvor programmet mistede forbindelsen, og de landede ikke. Alle tolv skove er fløjet igen, og hver gang en forstyrret tur nåede at melde noget, var det den samme person, der blev fundet eller overset, som på den nye tur.
+
+De første 28 af de 30 ture uden problemer er fløjet med 4 gange virkelig tid, resten med 3 (`DECISIONS.md` nr. 63).
 
 ## Passer det med målingen uden drone?
 
@@ -41,15 +43,15 @@ Ja. Med det flyttede kamera fandt A 43 % ved 300 træer (34-53 %, 100 skove) med
 
 ## Ét problem ad gangen
 
-**Vind.** 8 m/s på tværs af banerne, med pust. Den samme person bliver fundet i de samme fem skove, men fejlen stiger fra 0,23 til 0,44 m (medianen af de fem fund). Dronen hælder 6,5 grader for at blive på linjen (median, højst 24,8), og fra 40 m bliver én grad for lidt eller for meget til 0,7 m på jorden. Hvor præcist hældningen er målt i pustene, har vi ikke undersøgt.
+**Vind.** 8 m/s på tværs af banerne, med pust. Den samme person bliver fundet i de samme fem skove, men fejlen stiger fra 0,23 til 0,44 m (medianen af de fem fund). Dronen hælder 6,5 grader for at blive på linjen (median, højst 24,8, mod 2,8 og 20,1 uden vind), og fra 40 m bliver én grad for lidt eller for meget til 0,7 m på jorden. Hvor præcist hældningen er målt i pustene, har vi ikke undersøgt.
 
-**Svagt lys.** Igen de samme fem. De falske alarmer falder fra 6,0 til 3,7 pr. tur. Det er buskene, der forsvinder: i almindeligt lys er 154 af 196 falske alarmer buske, i svagt lys 9 af 37. De gulbrune blade bliver næsten sorte, mens de lyse sten stadig lyser op. De mørke jakker bliver ikke lettere at finde.
+**Svagt lys.** Igen de samme fem. De falske alarmer falder fra 6,0 til 3,7 pr. tur, men det er to ting på én gang: i de samme ti skove går buskene fra 48 til 9 og stenene fra 12 til 28. Buskene kan kameraets støj forklare. RX sammenligner farverne i et billede med hinanden, så et billede, der bare er mørkere, giver næsten det samme svar. Men støjen er lige stor i svagt lys, og så fylder den mere. Gør man 24 billeder af falske buske mørkere, falder deres tal fra 67 til 64, og med støjen lagt til igen til 41, altså under grænsen på 65,5. Den samme regning giver også et fald for sten (66 til 53), så hvorfor de bliver flere, ved vi ikke. De mørke jakker bliver ikke lettere at finde.
 
 **To og tre personer.** Den første person er den samme som i de andre rækker, og den anden og tredje kommer oveni. At der er flere, forstyrrer ikke: den første bliver fundet i de samme fem skove i alle tre rækker, og hvor to eller tre har klare jakker og kan ses, får hver sit fund. Tallene følger tøjet, 9 af 20 og 14 af 30.
 
-Her så vi de to eneste oversete med en klar jakke: den tredje person i skov 2000 og 2001, begge i hvidt. Vi har set på billederne af dem. De ligger under grenene af et løvtræ, og kun små stykker af jakken kan ses ad gangen. De enkelte pixler er sjældne nok (op til 237 og 231), men metoden tager gennemsnittet over et felt på en halv meter, og resten af feltet er blade.
+Her så vi de to eneste oversete med en klar jakke: den tredje person i skov 2000 og 2001, begge i hvidt. Vi har set på billederne af dem. De ligger i skyggen under træerne, og så er en hvid jakke grå: de lyseste dele måler 132 og 118 ud af 255 mod 193 for to hvide jakker, der blev fundet i sollys. Jakken i skov 2000 er næsten helt synlig og bliver alligevel ikke fundet. Den i skov 2001 er også halvt dækket af blade. De når højst 48 og 43, og grænsen er 65,5.
 
-**Lavt batteri.** Batteriet er tomt efter 10 minutter, og ved 30 % flyver dronen selv hjem. Den nåede 13 af 17 steder på ruten og landede alle fem gange. Den fandt de samme to af fem som på en hel tur, for de lå i den del, den nåede.
+**Lavt batteri.** Batteriet er tomt efter 10 minutter, og ved 30 % flyver dronen selv hjem. Den nåede 13 af 17 steder på ruten og landede på alle fem ture, der tæller. Den fandt de samme to af fem som på en hel tur, for de lå i den del, den nåede.
 
 **Mistet forbindelse.** Vores program holder op med at svare efter 250 sekunder. 30 sekunder senere flyver dronen hjem. Den nåede 9 af 17 steder, landede alle fem gange og fandt én af fem. Den gule i skov 2000 lå længere fremme på ruten.
 
@@ -67,7 +69,7 @@ Simulatorens satellitmodtager er kun 2 cm forkert. Derfor er de 30 ture søgt ig
 
 `python3 vision/again.py --out FIL <mapperne fra de 30 ture>`, og linjerne ligger i `docs/resultater/skov-daarligere-position.jsonl`. Række to giver præcis det samme som turene selv, og det er kontrollen af, at søgningen bagefter er den samme som i luften.
 
-Med GPS-fejl bliver de samme 16 personer set, men tre af dem bliver meldt mere end 3 m forkert og tæller som overset. Det passer med regningen: er fejlen 1,7 m hver vej, er den over 3 m i 21 % af tilfældene. Den fjortende er held: i skov 2025 blev en falsk alarm flyttet hen til personen. De ægte er altså 13. De 1,7 m er fra databladet for en almindelig modtager. Hvor hurtigt fejlen driver, er vores eget gæt.
+Med GPS-fejl bliver de samme 16 personer set, men tre af dem bliver meldt mere end 3 m forkert og tæller som overset. Det passer med regningen: er fejlen 1,7 m hver vej, er den over 3 m i 21 % af tilfældene. Den fjortende er held: i skov 2025 blev en falsk alarm flyttet hen til personen. De ægte er altså 13, og de tre andre blev meldt 3,6, 3,7 og 4,1 m forkert. De 1,7 m er fra databladet for en almindelig modtager. Hvor hurtigt fejlen driver, er vores eget gæt.
 
 ## Billederne
 
@@ -84,7 +86,7 @@ Forskellen er stor og ikke en smal sag om grænsen. RX giver højst 54 til en pe
 
 De oversete, vi har set på, ligger tit helt frit: en grå (skov 2020) og to grønne (2002 og 2025) er lette at se for et menneske. Metoden spørger ikke, om noget ligner et menneske. Den spørger, om en farve er sjælden i billedet, og grøn er den mest almindelige farve i en skov. **Turene viser derfor, at hele kæden virker, men ikke at dronen finder folk, der er skjult.** Det måler fase 6, hvor vi ved, hvor meget af personen man kan se.
 
-Når en person er fundet, er det altid det fund i turen, der har højest tal. Alle 16 ville også være fundet med en grænse på 120, og så var der kun 4 falske alarmer på de 30 ture. Det ved vi først bagefter, og derfor er grænsen ikke ændret. Den er sat på øveskovene til højst én falsk alarm pr. hektar. Her blev det 1,6.
+På de 30 ture er personen altid det fund, der har højest tal. Alle 16 ville også være fundet med en grænse på 120, og så var der kun 4 falske alarmer på de 30 ture. Det ved vi først bagefter, og derfor er grænsen ikke ændret. Den er sat på øveskovene til højst én falsk alarm pr. hektar. Her blev det 1,6. På de andre rækker er det ikke så klart: 5 af de 28 fund i svagt lys og med to og tre personer ligger under 120 (det laveste på 81), og tre af dem er lavere end en falsk alarm på den samme tur.
 
 ## Hvad tallene ikke siger
 

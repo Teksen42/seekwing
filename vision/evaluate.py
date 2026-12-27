@@ -35,11 +35,11 @@ def finds_of(flight):
 
 
 def fly(seed, world, words, numbers):
-    """Flies one seed with a drone number that nobody else uses, and returns its result with what was flown.
+    """Flies one seed with a drone number that nobody else uses, and returns each try: its result with what was flown.
 
     words is what run.py must be told besides the world and the seed.
     """
-    number = numbers.get()
+    number, flown = numbers.get(), []
     try:
         for tries in range(1, TRIES + 1):
             before = set(RUNS.glob(f"*-{world}-search-{seed}"))
@@ -52,10 +52,11 @@ def fly(seed, world, words, numbers):
             path = folder / "result.json"
             result = json.loads(path.read_text()) if path.exists() else {
                 "passed": False, "landed": False, "disturbed": False, "wrong": [f"no result: {done.stderr[-500:]}"]}
+            print(f"seed {seed}: {'ok' if result['passed'] else 'NOT PASSED ' + str(result.get('wrong'))}, finds {result.get('finds')}", flush=True)
+            flown.append({"seed": seed, "tries": tries, "folder": folder.name, "config": json.loads((folder / "config.json").read_text())} | result)
             if not result.get("disturbed"):
                 break
-        print(f"seed {seed}: {'ok' if result['passed'] else 'NOT PASSED ' + str(result.get('wrong'))}, finds {result.get('finds')}", flush=True)
-        return {"seed": seed, "tries": tries, "folder": folder.name, "config": json.loads((folder / "config.json").read_text())} | result
+        return flown
     finally:
         numbers.put(number)
 
@@ -135,12 +136,12 @@ def main():
         numbers.put(number)
     results = []
     with ThreadPoolExecutor(arguments.at_once) as pool:
-        for result in pool.map(lambda seed: fly(seed, arguments.world, words, numbers), seeds_in(arguments.seeds)):
-            results.append(result)
+        for flown in pool.map(lambda seed: fly(seed, arguments.world, words, numbers), seeds_in(arguments.seeds)):
+            results += flown
             if arguments.out:
                 with open(arguments.out, "a") as out:  # at once, so that nothing is lost if the rest is stopped
-                    out.write(json.dumps(result) + "\n")
-    print(json.dumps(summary(results), indent=2))
+                    out.writelines(json.dumps(result) + "\n" for result in flown)
+    print(json.dumps(summary(counted(results)[0]), indent=2))
 
 
 if __name__ == "__main__":

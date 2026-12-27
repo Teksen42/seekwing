@@ -64,20 +64,21 @@ class Fly(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "unknown word"):
             self.fly([None])
 
-    def test_a_disturbed_flight_is_flown_again_and_the_tries_are_counted(self):
+    def test_a_disturbed_flight_is_flown_again_and_every_try_is_kept(self):
         disturbed, good = {"passed": False, "disturbed": True}, {"passed": True, "disturbed": False}
-        got = self.fly([disturbed, good])
-        self.assertEqual((got["tries"], got["passed"], got["config"]["times_real_time"]), (2, True, 3))
-        self.assertEqual(self.fly([disturbed] * 5)["tries"], 3)
+        first, second = self.fly([disturbed, good])
+        self.assertEqual((first["tries"], first["passed"]), (1, False))
+        self.assertEqual((second["tries"], second["passed"], second["config"]["times_real_time"]), (2, True, 3))
+        self.assertEqual(len(self.fly([disturbed] * 5)), 3)
 
     def test_a_flight_without_a_result_has_failed_and_is_not_flown_again(self):
         """Our own program may have crashed, and that must be seen in the numbers."""
-        got = self.fly(["stopped", {"passed": True, "disturbed": False}])
+        got, = self.fly(["stopped", {"passed": True, "disturbed": False}])
         self.assertEqual((got["tries"], got["passed"], got["landed"], got["wrong"]), (1, False, False, ["no result: unknown word"]))
         self.assertEqual(counted([got]), ([got], []))
 
     def test_a_flight_that_is_only_bad_is_not_flown_again(self):
-        self.assertEqual(self.fly([{"passed": False, "disturbed": False}] * 2)["tries"], 1)
+        self.assertEqual(len(self.fly([{"passed": False, "disturbed": False}] * 2)), 1)
 
 
 class Summary(unittest.TestCase):

@@ -237,8 +237,30 @@ Det var ikke nok. Med to ture kæmpede finderen stadig med simulatoren om kerner
 
 **Prøvet:** At flyve over skoven, mens computeren også lavede noget andet tungt. Der var plads i hukommelsen på kortet (7,1 af 8 GB), og simulatoren holdt farten.
 
-**Skete:** Efter 50 minutter forsvandt grafikkortet: `Xid 79, GPU has fallen off the bus` i systemets log kl. 14.12.46. Kort efter måtte computeren startes igen. Turen over skov 2002 i vind stoppede midt i det hele. Den er fløjet igen, og linjen står stadig i de rå resultater, mærket som forstyrret.
+**Skete:** Efter 50 minutter forsvandt grafikkortet: `Xid 79, GPU has fallen off the bus` i systemets log kl. 14.12.46. Kort efter måtte computeren startes igen. Turen over skov 2002 i vind stoppede midt i det hele. Den er fløjet igen, og linjen står stadig i de rå resultater, mærket som forstyrret. Sætningen om grafikkortet i den linje er skrevet til i hånden bagefter. Simulatorens egen log slutter med, at den går ned inde i NVIDIAs program. Mappen fra den næste tur, skov 2003, som computeren gik ned midt i, var halvt skrevet og er slettet.
 
 **Hvorfor:** Kortet var på 84 grader og næsten fuld effekt, og processoren var på sin grænse på 100 grader. Fejlen kommer af varme, strømforsyning eller stikket til kortet. Hvilken af dem, ved vi ikke. Hver for sig har de to job kørt i timevis uden fejl.
 
 **Ændret:** Kun ét tungt job ad gangen. Udkast til tekster lå i en mappe, der bliver tømt ved genstart. De ligger nu i `~/drone-data`.
+
+## 2026-12-27: Ni forstyrrede ture stod ingen steder
+
+**Prøvet:** `scripts/evaluate` flyver en forstyrret tur om, op til tre gange, og skriver kun den sidste i resultatet.
+
+**Skete:** En uafhængig læser talte mapperne og fandt ni ture over skov 2000-2029, som ikke stod nogen steder. Vi har set dem igennem:
+
+| Tur | Fart, langsomst | Bad om | Landede |
+|---|---|---|---|
+| skov 2021, to gange | 2,7 og 3,1 | 4 | ja |
+| skov 2022 | 2,3 | 4 | ja |
+| skov 2024, to gange | 2,8 og 2,7 | 4 | ja |
+| lavt batteri, skov 2000, to gange | 2,2 og 1,0 | 3 | nej, forbindelsen forsvandt |
+| vind, skov 2002, to gange | 1,6 og 1,8 | 3 | ja |
+
+Farten er i gange virkelig tid. Under 80 % af det, vi bad om, tæller turen som forstyrret. Alle ni er altså forstyrrede efter reglen, og ingen af dem ændrer, hvem der blev fundet. Men en tur, der ikke landede, skal kunne ses.
+
+Læseren fandt også, at reglen var for mild. En tur uden resultat blev fløjet om, også hvis det var vores eget program, der gik ned. Det samme gjaldt enhver mistet forbindelse.
+
+**Ændret:** Nu kræver reglen et tegn fra computeren selv: at simulatoren kom bagud, at den stoppede af sig selv, eller at der er huller i loggen. En tur uden resultat tæller som en fejl og bliver ikke fløjet om (`was_disturbed` i `vision/measure.py`, testene blev skrevet først).
+
+**Lært:** Et program, der selv prøver igen, skal skrive ned, hver gang det gør det.
