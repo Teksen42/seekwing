@@ -172,3 +172,33 @@ Det var ikke nok. Med to ture kæmpede finderen stadig med simulatoren om kerner
 **Ændret:** Vi så på de stærkeste falske alarmer med egne øjne og ledte efter personer i hvert enkelt billede. Så fandt A 20, B 25 og C 23. En uafhængig gennemgang fandt bagefter den samme slags fejl hos C: dens stærkeste falske alarm var en person, vi selv havde sorteret fra. Med den rettet og en målt målestok er det 17, 22 og 20.
 
 **Lært:** Kig på det, metoden tager fejl af, før du tror på tallet. Og lav ikke facit med en af de metoder, der skal prøves.
+
+## 2026-12-27: Kameraet havde slet ingen støj
+
+**Prøvet:** En prøve, der skulle vise, at samme seed giver samme billeder, og at et andet seed giver anden støj.
+
+**Skete:** Med et andet seed var billederne næsten ens: 0,005 af 255 i forskel. Der var ingen støj, hverken i øvekameraet eller i de 20 ture over marken, selv om verdenen bad om 0,012 (3 af 255).
+
+**Hvorfor:** Gazebos tegneprogram opløfter støjen i 2,1, før den lægges på (`gaussian_noise_fs.glsl`, gz-rendering 8.3.0). 0,012 bliver til 0,0001. Det står i en kommentar i koden, men ikke i vejledningen.
+
+**Ændret:** Vi lægger selv støjen på (`vision/grain.py`), både i flyvninger og med øvekameraet. Målt mellem to billeder af det samme: 3,4 i gennemsnitlig forskel, som er det, 3 af 255 skal give. Alt, der var målt uden støj, blev målt igen.
+
+**Lært:** En indstilling er ikke en måling. Vi havde skrevet støjen i filen og aldrig set efter i billedet.
+
+## 2026-12-27: Mange skove i samme program fyldte hukommelsen
+
+**Prøvet:** 90 skove efter hinanden i hver af to processer.
+
+**Skete:** Efter 30 skove brugte hver proces 3 GB. Gazebo slipper ikke al hukommelsen fra en verden, der er lukket.
+
+**Ændret:** Hvert seed får sin egen proces. 18 af 18 linjer blev nøjagtig de samme som før. Så viste der sig en ny fejl: når computeren har travlt, begynder Gazebo først at sende billeder efter nogle skridt, og så ventede vi forgæves på det første. Nu venter `rig.py`, til der kommer et billede, og tæller derfra.
+
+## 2026-12-27: De første 20 ture over marken måtte flyves om
+
+**Prøvet:** Seed 0-19 med `scripts/evaluate`. 19 af 20 blev fundet, medianfejlen var 0,47 m, og der var 12 falske alarmer.
+
+**Skete:** En uafhængig gennemgang regnede tallene efter. De passede, men den fandt fire fejl bag dem. Positionen mod øst var 0,29 % for kort (beslutning 51). To ture havde fået målingerne for sent (nr. 52). Finderen afgjorde et fund for tidligt (nr. 53). Og turene var fløjet i to hold med forskellig fart, uden at det stod nogen steder. Samme dag viste det sig, at kameraet ingen støj havde.
+
+**Ændret:** Alt er rettet, og de 20 ture er fløjet igen med samme fart og samme regler. `scripts/evaluate` skriver nu fart, indstillinger og antal forsøg ved hver tur, og den kan ikke længere tage en gammel tur for en ny. Seed 0-19 er altså målt to gange. Kun fejl i målingen er rettet efter det, vi så første gang, og grænsen er valgt på andre marker.
+
+**Lært:** Et godt tal er ikke det samme som en rigtig måling.

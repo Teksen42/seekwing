@@ -9,6 +9,9 @@ without the trees. The share is the one divided by the other, picture by picture
 import argparse
 import json
 import tempfile
+from concurrent.futures import ProcessPoolExecutor
+from functools import partial
+from multiprocessing import get_context
 from pathlib import Path
 
 import numpy as np
@@ -16,6 +19,14 @@ import numpy as np
 from compare import fly
 from forest import forest
 from worlds import draw_textures, world
+
+
+def for_each_seed(work, seeds, processes):
+    """What work gives for each seed, in order. Gazebo keeps some memory from every world it has shown,
+    about 30 MB, so each seed gets a new process."""
+    with ProcessPoolExecutor(processes, get_context("spawn"), max_tasks_per_child=1) as pool:
+        yield from pool.map(work, seeds)
+
 
 def along_the_line(seed, step):
     """The camera at each picture. The same as over the drawn forests, so that the two can be compared."""
@@ -48,27 +59,34 @@ def shares(alone, among_trees):
     return [seen / all_of_it if all_of_it > whole / 2 else None for all_of_it, seen in zip(alone, among_trees)]
 
 
+def one_seed(seed, densities, step):
+    poses = along_the_line(seed, step)
+    alone = person_in(seed, 0, poses)
+    lines = []
+    for density in densities:
+        seen = [share for share in shares(alone, person_in(seed, density, poses) if density else alone)
+                if share is not None]
+        lines.append({"seed": seed, "density": density, "pictures": len(seen), "mean": round(float(np.mean(seen)), 3),
+                      "best": round(max(seen), 3), "shares": [round(share, 3) for share in seen]})
+    return lines
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--densities", required=True, help="trees per hectare, such as 0,100,200")
     parser.add_argument("--seeds", required=True, help="first and last, such as 0-29")
     parser.add_argument("--out", required=True, type=Path)
     parser.add_argument("--step", type=float, default=2.0, help="metres between pictures")
+    parser.add_argument("--processes", type=int, default=2)
     arguments = parser.parse_args()
     first, last = map(int, arguments.seeds.split("-"))
     densities = list(map(int, arguments.densities.split(",")))
 
     with open(arguments.out, "w") as out:
-        for seed in range(first, last + 1):
-            poses = along_the_line(seed, arguments.step)
-            alone = person_in(seed, 0, poses)
-            for density in densities:
-                seen = [share for share in shares(alone, person_in(seed, density, poses) if density else alone)
-                        if share is not None]
-                out.write(json.dumps({"seed": seed, "density": density, "pictures": len(seen),
-                                      "mean": round(float(np.mean(seen)), 3), "best": round(max(seen), 3),
-                                      "shares": [round(share, 3) for share in seen]}) + "\n")
-                out.flush()
+        for lines in for_each_seed(partial(one_seed, densities=densities, step=arguments.step),
+                                   range(first, last + 1), arguments.processes):
+            out.write("".join(json.dumps(line) + "\n" for line in lines))
+            out.flush()
 
 
 if __name__ == "__main__":

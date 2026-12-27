@@ -63,11 +63,22 @@ static void a_degree_has_the_known_length()
     }
 }
 
+// On a sphere of 6371 km a circle of latitude at 60 degrees is 6371000 x cos 60 = 3185500 m in radius.
+// On the ellipsoid it is 6378137 / sqrt(1 - 0.00669438 x 0.75) x 0.5 = 3197105 m, which is 0.364 % more.
+// The other way the radius is 6335439 / (1 - 0.00669438 x 0.75)^1.5 = 6383454 m, which is 0.195 % more.
+static void px4_counts_its_metres_on_a_sphere()
+{
+    const auto place = from_sphere({60, 8.5}, {100, 200});
+    check("north from the sphere", place.north, 100.195, 0.001);
+    check("east from the sphere", place.east, 200.729, 0.001);
+}
+
 int main()
 {
     square_goes_north_east_south_west();
     search_covers_the_field_and_goes_home();
     a_degree_has_the_known_length();
+    px4_counts_its_metres_on_a_sphere();
     if (failures == 0) {
         std::cout << "All tests passed\n";
     }

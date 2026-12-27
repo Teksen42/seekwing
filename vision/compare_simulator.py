@@ -10,6 +10,7 @@ output is one forest and one kind of error, and table.py turns the lines into re
 
 import argparse
 import json
+from functools import partial
 from pathlib import Path
 
 from compare import ALTITUDE, CAMERA, ERRORS, FIELD, try_methods  # before NumPy, because it sets the number of threads
@@ -20,7 +21,7 @@ from PIL import Image
 from figures import beside_each_other, on_the_field
 from finding import look, search
 from forest import forest
-from visibility import along_the_line, person_in, pictures_of, shares
+from visibility import along_the_line, for_each_seed, person_in, pictures_of, shares
 from worlds import WIDTH
 
 LOOK_AT = 4  # how much of the person is seen is measured in every fourth picture, to save time
@@ -34,6 +35,7 @@ def in_half_size(picture):
 def one_seed(seed, densities, errors, step, lined_up):
     poses = along_the_line(seed, step)
     alone = person_in(seed, 0, poses[::LOOK_AT])
+    lines = []
     for density in densities:
         models, truth = forest(seed, density)
         person = truth["persons"][0]
@@ -41,9 +43,10 @@ def one_seed(seed, densities, errors, step, lined_up):
                 if share is not None]
         pictures = [in_half_size(picture) for picture in pictures_of(models, poses, seed)]
         for name, finds in try_methods(pictures, poses, seed, errors, lined_up, (person["north"], person["east"])):
-            yield {"seed": seed, "density": density, "error": name, "clothes": person["jacket"],
-                   "person_visible_mean": round(float(np.mean(seen)), 3), "person_visible_best": round(max(seen), 3),
-                   "finds": finds}
+            lines.append({"seed": seed, "density": density, "error": name, "clothes": person["jacket"],
+                          "person_visible_mean": round(float(np.mean(seen)), 3), "person_visible_best": round(max(seen), 3),
+                          "finds": finds})
+    return lines
 
 
 def show(path, seed, density):
@@ -73,6 +76,7 @@ def main():
     parser.add_argument("--show", metavar="PICTURE", help="only draw the first forest and stop")
     parser.add_argument("--errors", default="none", help="names from ERRORS in compare.py with commas")
     parser.add_argument("--step", type=float, default=1.0, help="metres between pictures")
+    parser.add_argument("--processes", type=int, default=2)
     parser.add_argument("--line-up", action="store_true",
                         help="also try with the pictures moved into place after each other")
     arguments = parser.parse_args()
@@ -81,12 +85,12 @@ def main():
         show(arguments.show, first, int(arguments.densities.split(",")[0]))
         return
     arguments.out.parent.mkdir(parents=True, exist_ok=True)
+    work = partial(one_seed, densities=list(map(int, arguments.densities.split(","))),
+                   errors=list(ERRORS) if arguments.errors == "all" else arguments.errors.split(","),
+                   step=arguments.step, lined_up=arguments.line_up)
     with open(arguments.out, "w") as out:
-        for seed in range(first, last + 1):
-            for line in one_seed(seed, list(map(int, arguments.densities.split(","))),
-                                 list(ERRORS) if arguments.errors == "all" else arguments.errors.split(","),
-                                 arguments.step, arguments.line_up):
-                out.write(json.dumps(line) + "\n")
+        for lines in for_each_seed(work, range(first, last + 1), arguments.processes):
+            out.write("".join(json.dumps(line) + "\n" for line in lines))
             out.flush()
 
 

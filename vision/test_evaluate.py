@@ -1,12 +1,57 @@
+import json
+import tempfile
 import unittest
+from pathlib import Path
+from queue import Queue
+from types import SimpleNamespace
+from unittest import mock
 
-from evaluate import seeds_in, summary
+import evaluate
+from evaluate import fly, seeds_in, summary
 
 
 class SeedsIn(unittest.TestCase):
     def test_single_seeds_and_rows_of_them(self):
         self.assertEqual(seeds_in("2,7,10-12"), [2, 7, 10, 11, 12])
         self.assertEqual(seeds_in("0-3"), [0, 1, 2, 3])
+
+
+class Fly(unittest.TestCase):
+    """run.py is replaced by a stand-in that only leaves the folder of a flight, or nothing."""
+
+    def fly(self, flights):
+        """flights is the result of each try. None is a try that stopped before it made a folder."""
+        numbers, flights = Queue(), iter(enumerate(flights, 1))
+        numbers.put(0)
+        with tempfile.TemporaryDirectory() as runs:
+            def leave(name, result):
+                folder = Path(runs) / f"2026-01-01_00000{name}-field-search-7"
+                folder.mkdir()
+                (folder / "config.json").write_text('{"times_real_time": 3}')
+                (folder / "result.json").write_text(json.dumps(result))
+
+            def run(*_, **__):
+                name, result = next(flights)
+                if result is not None:
+                    leave(name, result)
+                return SimpleNamespace(stderr="unknown word", returncode=result is None)
+
+            leave(0, {"passed": True, "landed": True, "finds": "old"})
+            with mock.patch.object(evaluate, "RUNS", Path(runs)), mock.patch.object(evaluate.subprocess, "run", run):
+                return fly(7, "field", [], numbers)
+
+    def test_an_old_flight_is_never_taken_for_a_new_one(self):
+        with self.assertRaisesRegex(RuntimeError, "unknown word"):
+            self.fly([None])
+
+    def test_a_disturbed_flight_is_flown_again_and_the_tries_are_counted(self):
+        disturbed, good = {"passed": False, "disturbed": True}, {"passed": True, "disturbed": False}
+        got = self.fly([disturbed, good])
+        self.assertEqual((got["tries"], got["passed"], got["config"]["times_real_time"]), (2, True, 3))
+        self.assertEqual(self.fly([disturbed] * 5)["tries"], 3)
+
+    def test_a_flight_that_is_only_bad_is_not_flown_again(self):
+        self.assertEqual(self.fly([{"passed": False, "disturbed": False}] * 2)["tries"], 1)
 
 
 class Summary(unittest.TestCase):

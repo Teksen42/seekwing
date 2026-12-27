@@ -21,7 +21,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-from finder import APART, CAMERA, GRID, LEAST, SETTINGS, look_for_people
+from finder import CAMERA, GRID, LEAST, SETTINGS, Search, look_for_people
 from forest import SEARCH, forest
 from geometry import Pose
 from ground_map import GroundMap
@@ -55,23 +55,24 @@ def one_field(seed, density, step, jacket, pool):
     *_, whole_person = SETTINGS["field" if density is None else "forest"]
     draw_textures(seed)
     poses = along_the_tracks(np.random.default_rng([seed, 1]), step)
-    ground, finds = GroundMap(GRID), defaultdict(list)
+    ground = GroundMap(GRID)
+    # LEAST is for a picture per metre.
+    searches = [Search(method, threshold, LEAST / step, ground) for method in "AB" for threshold in THRESHOLDS]
     with tempfile.TemporaryDirectory() as folder:
         path = Path(folder) / "field.sdf"
         path.write_text(world("field", models, 0, STEP, RIG))
-        looks = (odd for some in batched(take_pictures(path, poses), 40) for odd in pool.map(partial(look_at, whole_person=whole_person), some))
+        looks = (odd for some in batched(take_pictures(path, poses, seed=seed), 40) for odd in pool.map(partial(look_at, whole_person=whole_person), some))
         for odd, pose in zip(looks, poses):
             ground.add(CAMERA, odd, pose)
-            for method in "AB":
-                for threshold in THRESHOLDS:
-                    earlier = finds[method, threshold]
-                    # LEAST is for a picture per metre.
-                    earlier += ground.new_finds(method, threshold, LEAST / step, APART, earlier)
+            for search in searches:
+                search.after(pose, "")
     person = truth["persons"][0]
-    for (method, threshold), places in finds.items():
+    for search in searches:
+        search.decide(search.candidates)
+        method, threshold, *_ = search.rules
         yield {"seed": seed, "density": density, "jacket": person["jacket"], "method": method, "threshold": threshold,
-               "metres": [round(float(np.hypot(north - person["north"], east - person["east"])), 2)
-                          for _, north, east in places]}
+               "metres": [round(float(np.hypot(find.north - person["north"], find.east - person["east"])), 2)
+                          for find in search.finds]}
 
 
 def table(lines):

@@ -33,11 +33,6 @@ def pictures_of_each_place(camera, poses, north, east):
     return seen
 
 
-def chance_of_random_search(sweep_width, length, area):
-    """Koopman's formula: the chance of finding something by flying at random."""
-    return 1 - np.exp(-sweep_width * length / area)
-
-
 def main():
     camera, altitude, speed, size = Camera(1280, 960, 50), 40, 4, 200
 

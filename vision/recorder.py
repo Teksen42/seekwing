@@ -1,6 +1,6 @@
 """Saves every picture from the drone's camera with the simulator's time.
 
-python3 vision/recorder.py <run folder> <camera topic>
+python3 vision/recorder.py <run folder> <camera topic> <seed for the noise>
 """
 
 import json
@@ -10,13 +10,16 @@ import threading
 import time
 from pathlib import Path
 
+import numpy as np
 from gz.msgs10.image_pb2 import Image as ImageMessage
 from gz.transport13 import Node
 from PIL import Image
 
+from grain import Grain
 
-def main(folder, topic):
-    folder = Path(folder)
+
+def main(folder, topic, seed):
+    folder, grain = Path(folder), Grain(int(seed))
     (folder / "frames").mkdir()
     done = threading.Event()
     signal.signal(signal.SIGTERM, lambda *_: done.set())
@@ -28,9 +31,9 @@ def main(folder, topic):
             nonlocal number
             stamp = message.header.stamp
             name = f"frames/{number:06d}.jpg"
-            picture = Image.frombytes("RGB", (message.width, message.height), message.data)
+            pixels = np.frombuffer(message.data, np.uint8).reshape(message.height, message.width, 3)
             # Without subsampling, because the methods look at small spots of colour.
-            picture.save(folder / name, quality=95, subsampling=0)
+            Image.fromarray(grain.on(pixels)).save(folder / name, quality=95, subsampling=0)
             index.write(json.dumps({"time": stamp.sec + stamp.nsec / 1e9, "file": name,
                                     "wall": round(time.monotonic(), 3)}) + "\n")
             index.flush()

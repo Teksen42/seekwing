@@ -147,7 +147,7 @@ def fly(folder, config, window, number):
         (px4_folder / "etc" / part.name).symlink_to(part)
     server = ["gz", "sim", "--seed", str(config["seed"]), "-r", "-s", str(world_file)]
     recorder = [sys.executable, str(Path(__file__).with_name("recorder.py")), str(folder),
-                CAMERA_TOPIC.format(world_name)]
+                CAMERA_TOPIC.format(world_name), str(config["seed"])]
     px4 = [str(PX4 / "bin/px4"), "-i", str(number), "-d", str(px4_folder / "etc")]
     # 4014 is PX4's setup for the x500 with a camera. The drone is already in the world.
     px4_environment = environment | {"PX4_SYS_AUTOSTART": "4014", "PX4_GZ_MODEL_NAME": "search_drone",

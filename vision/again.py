@@ -15,7 +15,7 @@ from dataclasses import replace
 from functools import partial
 from pathlib import Path
 
-from finder import AT_ONCE, SETTINGS, Poses, Search, look_at_file  # before NumPy, because it sets the number of threads
+from finder import AT_ONCE, SETTINGS, Poses, Search, is_searching, look_at_file  # before NumPy, because it sets the number of threads
 
 import numpy as np
 
@@ -64,14 +64,16 @@ def one_flight(folder, pool):
     world, altitude = config["world"], config["altitude_m"]
     frames = read_lines(folder / "frames.jsonl")
     poses = believed(folder, frames, config["seed"])
-    searches = {name: Search(world, altitude) for name in BELIEFS}
-    flying = [i for i in range(len(frames)) if searches["own"].is_searching(poses["own"][i])]
-    look = partial(look_at_file, altitude=altitude, whole_person=SETTINGS[world][2])
+    method, threshold, whole_person = SETTINGS[world]
+    searches = {name: Search(method, threshold) for name in BELIEFS}
+    flying = [i for i in range(len(frames)) if is_searching(poses["own"][i], altitude)]
+    look = partial(look_at_file, altitude=altitude, whole_person=whole_person)
     for i, odd in zip(flying, pool.map(look, [folder / frames[i]["file"] for i in flying], chunksize=4)):
         for name, search in searches.items():
-            search.add(odd, poses[name][i])
+            search.add(odd, poses[name][i], frames[i]["file"])
     for name, search in searches.items():
-        found = judge_finds([{"north": north, "east": east} for _, north, east in search.finds], persons)
+        search.decide(search.candidates)
+        found = judge_finds([find._asdict() for find in search.finds], persons)
         yield {"seed": config["seed"], "folder": folder.name, "belief": name} | found
 
 

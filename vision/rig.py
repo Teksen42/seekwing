@@ -6,22 +6,24 @@ instead of the minutes of a flight, and we know exactly where the camera was.
 
 import os
 import threading
+import time
 
 # Before Gazebo is loaded: keep it inside the computer, and apart from any flight that is going on.
 os.environ.setdefault("GZ_IP", "127.0.0.1")
 os.environ.setdefault("GZ_PARTITION", f"rig-{os.getpid()}")
 
 import numpy as np
-from gz.math7 import Pose3d, Rand
+from gz.math7 import Pose3d
 from gz.msgs10.image_pb2 import Image as ImageMessage
 from gz.sim8 import Model, TestFixture, World, world_entity
 from gz.transport13 import Node
 
+from grain import Grain
 from worlds import CAMERA
 
 STEP = 0.25  # seconds between pictures, as on the drone, and also what "step" must be in the world
-WARM_UP = 4  # steps before the first picture that counts
-PATIENCE = 30  # seconds to wait for the last picture
+WARM_UP = 4  # steps from the first picture that comes to the first that counts
+PATIENCE = 30  # seconds to wait for a picture
 
 # The camera hangs in the air by itself. Without a drone PX4's list of systems is not used either.
 RIG = f"""
@@ -44,23 +46,29 @@ def take_pictures(world_file, poses, at_a_time=40, seed=0):
     Gazebo stops after every at_a_time pictures until they are used, because a thousand of them
     would fill the memory. seed is for the noise in the camera.
     """
-    Rand.seed(seed)
-    pictures, arrived = {}, threading.Condition()
+    pictures, arrived = {}, threading.Condition()  # by the step they were taken in
+    start = np.inf  # the step of the first pose
 
     def on_image(message):
-        number = round((message.header.stamp.sec + message.header.stamp.nsec / 1e9) / STEP) - WARM_UP
+        step = round((message.header.stamp.sec + message.header.stamp.nsec / 1e9) / STEP)
         pixels = np.frombuffer(message.data, np.uint8).reshape(message.height, message.width, 3).copy()
         with arrived:
-            pictures[number] = pixels
+            pictures[step] = pixels
             arrived.notify()
+
+    def wait_for(step):
+        with arrived:
+            if not arrived.wait_for(lambda: step in pictures, PATIENCE):
+                raise RuntimeError(f"The picture of step {step} never came")
+            return pictures.pop(step)
 
     node = Node()
     node.subscribe(ImageMessage, f"/world/{world_file.stem}/model/rig/link/link/sensor/camera/image", on_image)
     fixture = TestFixture(str(world_file))
 
     def before_step(info, components):
-        number = round(info.sim_time.total_seconds() / STEP) - WARM_UP
-        pose = poses[int(np.clip(number, 0, len(poses) - 1))]
+        step = round(info.sim_time.total_seconds() / STEP)
+        pose = poses[int(np.clip(step - start, 0, len(poses) - 1))]
         # Gazebo: x east, y north, z up, and turns the other way than a compass.
         rig = Model(World(world_entity(components)).model_by_name(components, "rig"))
         rig.set_world_pose_cmd(components, Pose3d(
@@ -70,13 +78,20 @@ def take_pictures(world_file, poses, at_a_time=40, seed=0):
     fixture.on_pre_update(before_step)
     fixture.finalize()
     server = fixture.server()
-    server.run(True, WARM_UP + 1, False)
+    # Gazebo draws nothing before it knows that somebody listens. On a busy computer that takes a while.
+    begun = time.monotonic()
+    while not pictures:
+        server.run(True, 1, False)
+        with arrived:
+            arrived.wait_for(lambda: pictures, 0.1)
+        if time.monotonic() - begun > PATIENCE:
+            raise RuntimeError("Gazebo sends no pictures")
+    start = max(pictures) + WARM_UP
+    server.run(True, WARM_UP - 1, False)
+    wait_for(start - 1)
+    grain = Grain(seed)
     for first in range(0, len(poses), at_a_time):
-        wanted = range(first, min(first + at_a_time, len(poses)))
-        server.run(True, len(wanted), False)
-        for number in wanted:
-            with arrived:
-                if not arrived.wait_for(lambda: number in pictures, PATIENCE):
-                    raise RuntimeError(f"Picture {number} of {len(poses)} never came")
-                picture = pictures.pop(number)
-            yield picture
+        number = min(at_a_time, len(poses) - first)
+        server.run(True, number, False)
+        for i in range(first, first + number):
+            yield grain.on(wait_for(start + i))

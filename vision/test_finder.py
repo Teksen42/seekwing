@@ -6,8 +6,8 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-from finder import CAMERA, Lines, Poses, main
-from geometry import Pose, pixel_to_place
+from finder import CAMERA, GRID, Lines, Poses, Search, main
+from geometry import Pose, pixel_to_place, place_to_pixel
 from worlds import CAMERA_ABOVE_FEET
 
 
@@ -39,6 +39,40 @@ class PoseBetweenLines(unittest.TestCase):
         for moment in (0.5, 1.0):
             pose = poses.at(moment)
             np.testing.assert_allclose((pose.north, pose.east, pose.altitude), (10, 0, 40 + CAMERA_ABOVE_FEET))
+
+
+class DecidedWhenPassed(unittest.TestCase):
+    """The drone flies north past a spot on (60, 50) that is odd in some of the pictures."""
+
+    def fly(self, odd_until, last=100):
+        search, (north, east) = Search("B", 100.0), GRID.places()
+        spot = np.hypot(north - 60, east - 50) < 0.5
+        found = []
+        for i, position in enumerate(range(40, last)):
+            pose = Pose(position, 50, 40)
+            odd = np.zeros((CAMERA.height, CAMERA.width))
+            if i < odd_until:
+                u, v = place_to_pixel(CAMERA, pose, north[spot], east[spot])
+                inside = (v >= 0) & (v < CAMERA.height)
+                odd[v[inside].astype(int), u[inside].astype(int)] = 200
+            found += [(position, find) for find in search.add(odd, pose, f"{i}.jpg")]
+        return search, found
+
+    def test_a_find_comes_when_the_spot_has_left_the_picture(self):
+        """The picture reaches 14 m to each side of the drone, so a spot on 60 is out of it at 74."""
+        _, ((position, find),) = self.fly(odd_until=99)
+        self.assertEqual(position, 74)
+        self.assertLess(np.hypot(find.north - 60, find.east - 50), 0.3)
+        self.assertEqual(find.file, "15.jpg")  # the tenth picture with it, and not one where it is gone
+
+    def test_a_spot_that_was_only_odd_at_first_is_no_find(self):
+        search, found = self.fly(odd_until=17)  # 11 of 28 pictures, so the mean ends at 79
+        self.assertEqual((found, search.candidates), ([], []))
+
+    def test_what_is_in_the_last_picture_is_decided_at_the_end(self):
+        search, found = self.fly(odd_until=99, last=65)
+        self.assertEqual(found, [])
+        self.assertEqual(len(search.decide(search.candidates)), 1)
 
 
 class WholeFlight(unittest.TestCase):

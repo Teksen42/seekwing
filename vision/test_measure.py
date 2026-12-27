@@ -6,7 +6,7 @@ from types import SimpleNamespace
 import numpy as np
 
 from flight_log import Track, lost_seconds, own_poses, true_poses, true_track
-from measure import measure_flight, was_disturbed, what_is_wrong, when_reached
+from measure import measure_flight, own_position, was_disturbed, what_is_wrong, when_reached
 
 SQUARE = [(0, 0), (40, 0), (40, 40), (0, 40), (0, 0)]
 ORIGIN = (47.397971057728974, 8.546163739800146)
@@ -60,6 +60,20 @@ class ReadingTheLog(unittest.TestCase):
         np.testing.assert_allclose((true.north, true.east, true.altitude, true.yaw), (0, 0, 10.19, 90), atol=1e-6)
         np.testing.assert_allclose((own.north, own.east, own.altitude, own.yaw), (1, 2, 10.19, 0), atol=1e-3)
 
+    def test_what_the_drone_believes_against_the_truth(self):
+        """The belief is 0.1 s late and 0.3 % short to the east, on the way out and back at 4 m/s."""
+        time = np.arange(0, 100, 0.1)
+        east = 4 * np.minimum(time, 100 - time)
+        truth = Track(time, np.zeros(1000), east, np.full(1000, 40.0))
+        late = np.interp(time - 0.1, time, east)
+        own = Track(time, np.zeros(1000), late, truth.altitude)
+        got = own_position(own, truth)
+        self.assertAlmostEqual(got["own_late_s"], 0.1, places=2)
+        self.assertAlmostEqual(got["own_wrong_m"]["median"], 0.4, places=2)
+        short = own_position(Track(time, np.zeros(1000), east * 0.997, truth.altitude), truth)
+        self.assertAlmostEqual(short["own_wrong_m"]["largest"], 0.6, places=2)
+        self.assertAlmostEqual(short["own_late_s"], 0, places=2)
+
     def test_holes(self):
         self.assertEqual(lost_seconds(FakeLog(SQUARE, holes=(500, 1500))), 2)
 
@@ -77,8 +91,8 @@ class WhenReached(unittest.TestCase):
 
 
 class WhatIsWrong(unittest.TestCase):
-    def wrong(self, log, pace=5.0, height=10):
-        result = measure_flight(log, SQUARE, height) | {"slowest_pace": pace}
+    def wrong(self, log, pace=5.0, height=10, late=0.01):
+        result = measure_flight(log, SQUARE, height) | {"slowest_pace": pace, "own_late_s": late}
         return what_is_wrong(result, times_real_time=5, altitude=height)
 
     def test_a_good_flight(self):
@@ -109,11 +123,13 @@ class WhatIsWrong(unittest.TestCase):
     def test_a_hole_in_the_log_and_a_busy_computer(self):
         self.assertIn("2.0 s are missing from the log", self.wrong(FakeLog(SQUARE, holes=(2000,))))
         self.assertIn("the simulator fell behind: 3.2 instead of 5 times real time", self.wrong(FakeLog(SQUARE), pace=3.2))
+        self.assertIn("the drone was told where it was 0.12 s late", self.wrong(FakeLog(SQUARE), late=0.12))
 
     def test_only_a_disturbed_flight_may_be_flown_again(self):
-        for log, pace, answer in ((FakeLog(SQUARE), 5.0, False), (FakeLog(SQUARE), 3.2, True),
-                                  (FakeLog(SQUARE, holes=(2000,)), 5.0, True), (FakeLog(SQUARE[:4]), 5.0, False)):
-            self.assertEqual(was_disturbed(measure_flight(log, SQUARE, 10) | {"slowest_pace": pace}, 5), answer)
+        for log, pace, late, answer in (
+                (FakeLog(SQUARE), 5.0, 0.01, False), (FakeLog(SQUARE), 3.2, 0.01, True), (FakeLog(SQUARE), 5.0, 0.12, True),
+                (FakeLog(SQUARE, holes=(2000,)), 5.0, 0.01, True), (FakeLog(SQUARE[:4]), 5.0, 0.01, False)):
+            self.assertEqual(was_disturbed(measure_flight(log, SQUARE, 10) | {"slowest_pace": pace, "own_late_s": late}, 5), answer)
 
     def test_never_up(self):
         log = FakeLog(SQUARE)
@@ -122,18 +138,18 @@ class WhatIsWrong(unittest.TestCase):
 
     def test_a_flight_that_must_come_home_early(self):
         """It turns back at the third corner, so nothing but the landing is as planned."""
-        early = measure_flight(FakeLog([*SQUARE[:3], (0, 0)]), SQUARE, 10) | {"slowest_pace": 5.0}
+        early = measure_flight(FakeLog([*SQUARE[:3], (0, 0)]), SQUARE, 10) | {"slowest_pace": 5.0, "own_late_s": 0.01}
         self.assertEqual(what_is_wrong(early, 5, 10, cut_short=True), [])
         self.assertIn("place 3 of the route was never reached", what_is_wrong(early, 5, 10))
-        whole = measure_flight(FakeLog(SQUARE), SQUARE, 10) | {"slowest_pace": 5.0}
+        whole = measure_flight(FakeLog(SQUARE), SQUARE, 10) | {"slowest_pace": 5.0, "own_late_s": 0.01}
         self.assertEqual(what_is_wrong(whole, 5, 10, cut_short=True), ["it flew the whole route, so nothing cut it short"])
-        away = measure_flight(FakeLog(SQUARE[:3]), SQUARE, 10) | {"slowest_pace": 5.0}
+        away = measure_flight(FakeLog(SQUARE[:3]), SQUARE, 10) | {"slowest_pace": 5.0, "own_late_s": 0.01}
         self.assertIn("it landed 56.6 m from the end of the route", what_is_wrong(away, 5, 10, cut_short=True))
 
     def markers(self, **changes):
         good = {"pictures": 50, "median_m": 0.01, "largest_m": 0.1}
         own = {"pictures": 50, "median_m": 0.5, "largest_m": 1.5}
-        result = measure_flight(FakeLog(SQUARE), SQUARE, 10) | {"slowest_pace": 5.0}
+        result = measure_flight(FakeLog(SQUARE), SQUARE, 10) | {"slowest_pace": 5.0, "own_late_s": 0.01}
         result["markers"] = {"true": {"red": good | changes.get("true", {})}, "own": {"red": own | changes.get("own", {})}}
         return what_is_wrong(result, times_real_time=5, altitude=10)
 

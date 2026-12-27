@@ -34,6 +34,18 @@ class TakePictures(unittest.TestCase):
         self.assertGreater(len(errors), 20)
         self.assertLess(max(errors), 0.05)
 
+    def test_the_same_seed_gives_the_same_pictures(self):
+        """Also the noise. The camera hangs still, so with another seed only the noise is different."""
+        def pictures(seed):
+            with tempfile.TemporaryDirectory() as folder:
+                path = Path(folder) / "markers.sdf"
+                path.write_text(world("markers", markers(1)[0], 0, STEP, RIG))
+                return np.array(list(take_pictures(path, [Pose(20, 20, 40)] * 5, seed=seed)))
+
+        first = pictures(1)
+        np.testing.assert_array_equal(first, pictures(1))
+        self.assertGreater(np.abs(first - pictures(2).astype(float)).mean(), 1)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -23,18 +23,33 @@ std::vector<Place> search(double width, double length, double spacing)
     return route;
 }
 
+static constexpr double degrees = 180 / std::numbers::pi;
+
+struct Radii {
+    double north;
+    double east;  // of the ellipsoid itself. The circle of latitude is cos(latitude) times this.
+};
+
 // The simulator turns metres into latitude and longitude on the WGS84 ellipsoid. MAVSDK and PX4
 // use a sphere, and the two differ by 0.3 % to the east: 0.6 m on a field of 200 m.
-GlobalPlace to_global(GlobalPlace origin, Place place)
+static Radii wgs84(GlobalPlace origin)
 {
     constexpr double equator = 6378137.0;
     constexpr double eccentricity_2 = 0.00669437999014;  // squared
-    constexpr double degrees = 180 / std::numbers::pi;
+    const double w = 1 - eccentricity_2 * std::pow(std::sin(origin.latitude / degrees), 2);
+    return {equator * (1 - eccentricity_2) / std::pow(w, 1.5), equator / std::sqrt(w)};
+}
 
-    const double latitude = origin.latitude / degrees;
-    const double w = 1 - eccentricity_2 * std::pow(std::sin(latitude), 2);
-    const double radius_north = equator * (1 - eccentricity_2) / std::pow(w, 1.5);
-    const double radius_east = equator / std::sqrt(w) * std::cos(latitude);
-    return {origin.latitude + place.north / radius_north * degrees,
-            origin.longitude + place.east / radius_east * degrees};
+GlobalPlace to_global(GlobalPlace origin, Place place)
+{
+    const auto radius = wgs84(origin);
+    return {origin.latitude + place.north / radius.north * degrees,
+            origin.longitude + place.east / (radius.east * std::cos(origin.latitude / degrees)) * degrees};
+}
+
+Place from_sphere(GlobalPlace origin, Place place)
+{
+    constexpr double sphere = 6371000.0;  // CONSTANTS_RADIUS_OF_EARTH in PX4's geo.h
+    const auto radius = wgs84(origin);
+    return {place.north * radius.north / sphere, place.east * radius.east / sphere};
 }

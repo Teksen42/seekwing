@@ -28,22 +28,26 @@ def seeds_in(text):
 
 
 def fly(seed, world, words, numbers):
-    """Flies one seed with a drone number that nobody else uses, and returns its result.
+    """Flies one seed with a drone number that nobody else uses, and returns its result with what was flown.
 
     words is what run.py must be told besides the world and the seed.
     """
     number = numbers.get()
     try:
-        for _ in range(TRIES):
-            subprocess.run([sys.executable, str(Path(__file__).with_name("run.py")), "--world", world, "--mission", "search",
-                            "--seed", str(seed), "--number", str(number), *words], capture_output=True)
-            folder = max(RUNS.glob(f"*-{world}-search-{seed}"))
+        for tries in range(1, TRIES + 1):
+            before = set(RUNS.glob(f"*-{world}-search-{seed}"))
+            done = subprocess.run([sys.executable, str(Path(__file__).with_name("run.py")), "--world", world, "--mission", "search",
+                            "--seed", str(seed), "--number", str(number), *words], capture_output=True, text=True)
+            new = set(RUNS.glob(f"*-{world}-search-{seed}")) - before
+            if not new:  # an old folder must never be taken for this flight
+                raise RuntimeError(f"Seed {seed} was never flown: {done.stderr[-500:]}")
+            folder, = new
             path = folder / "result.json"
             result = json.loads(path.read_text()) if path.exists() else {"passed": False, "landed": False}
             if not result.get("disturbed"):
                 break
         print(f"seed {seed}: {'ok' if result['passed'] else 'NOT PASSED ' + str(result.get('wrong'))}, finds {result.get('finds')}", flush=True)
-        return {"seed": seed, "folder": folder.name} | result
+        return {"seed": seed, "tries": tries, "folder": folder.name, "config": json.loads((folder / "config.json").read_text())} | result
     finally:
         numbers.put(number)
 

@@ -22,3 +22,6 @@ std::vector<Place> square(double side);
 std::vector<Place> search(double width, double length, double spacing);
 
 GlobalPlace to_global(GlobalPlace origin, Place place);
+
+// PX4 counts its metres on a sphere. This gives the metres on the real shape of the earth.
+Place from_sphere(GlobalPlace origin, Place place);

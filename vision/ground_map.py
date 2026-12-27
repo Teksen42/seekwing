@@ -50,14 +50,19 @@ class GroundMap:
             return self.strongest[part]
         return self.total[part] / np.maximum(self.times[part], 1)
 
-    def new_finds(self, method, threshold, least, apart, earlier):
-        """Places over the threshold in the last picture's part, as (score, north, east), highest first.
+    def around(self, north, east, metres):
+        """The rows and columns of a square with this place in the middle."""
+        return tuple(slice(max(int((place - metres - start) / self.grid.cell), 0), max(int((place + metres - start) / self.grid.cell) + 1, 0))
+                     for place, start in ((north, self.grid.north[0]), (east, self.grid.east[0])))
+
+    def new_finds(self, method, threshold, least, apart, earlier, part):
+        """Places over the threshold in one part of the map, as (score, north, east), highest first.
 
         They must have been in at least this many pictures and lie this far from every earlier find.
         """
-        score = np.where(self.times[self.changed] >= least, self.score(method, self.changed), -np.inf)
-        south = self.grid.north[0] + (self.changed[0].start + 0.5) * self.grid.cell
-        west = self.grid.east[0] + (self.changed[1].start + 0.5) * self.grid.cell
+        score = np.where(self.times[part] >= least, self.score(method, part), -np.inf)
+        south = self.grid.north[0] + (part[0].start + 0.5) * self.grid.cell
+        west = self.grid.east[0] + (part[1].start + 0.5) * self.grid.cell
         north = south + self.grid.cell * np.arange(score.shape[0])[:, None]
         east = west + self.grid.cell * np.arange(score.shape[1])[None]
 

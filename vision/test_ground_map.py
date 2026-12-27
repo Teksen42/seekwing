@@ -44,7 +44,15 @@ class NewFinds(unittest.TestCase):
         self.ground.total[:] = 10.0  # a mean of 1 everywhere
 
     def new_finds(self, earlier=()):
-        return self.ground.new_finds("B", threshold=20, least=5, apart=3, earlier=earlier)
+        return self.ground.new_finds("B", threshold=20, least=5, apart=3, earlier=earlier, part=self.ground.changed)
+
+    def test_only_in_one_part_of_the_map(self):
+        self.ground.total[80, 80] = 500  # 10.1 m north, 0.1 m east
+        self.ground.total[80, 100] = 400
+        part = self.ground.around(12, 1, 3)
+        finds = self.ground.new_finds("B", threshold=20, least=5, apart=3, earlier=(), part=part)
+        self.assertEqual(finds, [(50, -10 + 80.5 * 0.25, -20 + 80.5 * 0.25)])
+        self.assertEqual(self.ground.new_finds("B", 20, 5, 3, (), self.ground.around(-9, -19, 3)), [])
 
     def test_the_same_person_is_reported_once(self):
         self.ground.total[80, 80] = 500

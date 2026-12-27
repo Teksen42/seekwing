@@ -30,7 +30,7 @@ using namespace std::chrono_literals;
 // MAVSDK calls us from its own thread, so writing is guarded by a lock.
 class Log {
 public:
-    explicit Log(const std::string& path) : file(path)
+    Log(const std::string& path, GlobalPlace origin) : file(path), origin(origin)
     {
         file << std::fixed << std::setprecision(5);
     }
@@ -39,10 +39,10 @@ public:
     {
         const std::lock_guard guard(lock);
         now = drone.time_usec / 1e6;
-        const auto& place = drone.position_body;
+        const auto place = from_sphere(origin, {drone.position_body.x_m, drone.position_body.y_m});
         const auto& q = drone.q;
-        file << "{\"time\": " << now << ", \"north\": " << place.x_m << ", \"east\": " << place.y_m
-             << ", \"altitude\": " << -place.z_m << ", \"q\": [" << q.w << ", " << q.x << ", " << q.y
+        file << "{\"time\": " << now << ", \"north\": " << place.north << ", \"east\": " << place.east
+             << ", \"altitude\": " << -drone.position_body.z_m << ", \"q\": [" << q.w << ", " << q.x << ", " << q.y
              << ", " << q.z << "]}" << std::endl;
     }
 
@@ -59,6 +59,7 @@ public:
 
 private:
     std::ofstream file;
+    GlobalPlace origin;
     std::mutex lock;
     double now = 0;
 };
@@ -127,7 +128,7 @@ int main(int argc, char** argv)
     const GlobalPlace origin{std::stod(words[1]), std::stod(words[2])};
     const double altitude = std::stod(words[3]);
     const double speed = std::stod(words[4]);
-    Log log(words[5]);
+    Log log(words[5], origin);
 
     // PX4 does not take off without a ground station. This program is the ground station.
     Mavsdk mavsdk{Mavsdk::Configuration{ComponentType::GroundStation}};

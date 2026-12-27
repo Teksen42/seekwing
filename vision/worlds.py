@@ -25,7 +25,7 @@ WIDTH, HEIGHT, FOV_DEG, PICTURES_PER_SECOND = 1280, 960, 50, 4
 # hangs 0.05 m under the body, so that no part of the drone is in the picture.
 CAMERA_ABOVE_FEET = 0.19
 
-GRAIN = 0.012  # standard deviation of the noise, where 1 is white. 3 of 255, as in the drawn forest.
+# The noise is not from here. See grain.py.
 CAMERA = f"""
         <sensor name="camera" type="camera">
           <update_rate>{PICTURES_PER_SECOND}</update_rate>
@@ -34,7 +34,6 @@ CAMERA = f"""
             <horizontal_fov>{np.radians(FOV_DEG):.6f}</horizontal_fov>
             <image><width>{WIDTH}</width><height>{HEIGHT}</height></image>
             <clip><near>0.1</near><far>300</far></clip>
-            <noise><type>gaussian</type><mean>0</mean><stddev>{GRAIN}</stddev></noise>
           </camera>
         </sensor>"""
 

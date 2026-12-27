@@ -16,7 +16,7 @@ from PIL import Image
 
 from coverage import field_places, seen_share
 from figures import draw_coverage, draw_route
-from flight_log import lost_seconds, own_poses, read_log, time_in_air, true_poses, true_track
+from flight_log import Track, lost_seconds, own_poses, read_log, time_in_air, true_poses, true_track
 from geometry import Camera, pixel_to_place
 from markers import find_markers, time_shift
 from missions import ALTITUDE, CUT_SHORT, MISSIONS, SPEED
@@ -33,6 +33,9 @@ ALLOWED_DELAY = 1.25  # times the planned time, for slowing down and turning
 # Gazebo does not wait for PX4. On a busy computer PX4 gets its measurements late and flies worse,
 # so a flight that fell further behind than this for 25 seconds proves nothing.
 KEPT_UP = 0.8
+# A busy computer can also give the drone its measurements late without falling behind. Then it believes
+# it is where it just was. In 18 of the first 20 flights this was under 0.05 s, and in the other two 0.10 s.
+LATE = 0.05
 UP = 0.5  # metres from the right height. Then the climb is over.
 
 
@@ -67,9 +70,23 @@ def measure_flight(log, route, altitude):
     }
 
 
+def own_position(own, truth):
+    """How far the drone was from where it believed it was. Both are a Track."""
+    north, east = np.interp(own.time, truth.time, truth.north), np.interp(own.time, truth.time, truth.east)
+    error = np.column_stack([own.north - north, own.east - east])
+    velocity = np.column_stack([np.gradient(north, own.time), np.gradient(east, own.time)])
+    metres = np.hypot(*error.T)
+    return {"own_wrong_m": {"median": round(float(np.median(metres)), 2), "largest": round(float(metres.max()), 2)},
+            "own_late_s": round(-time_shift(error, velocity), 3)}
+
+
 def was_disturbed(result, times_real_time):
-    """The computer was too busy. That says nothing about the drone, so the flight may be flown again."""
-    return result["flown"] and (result["lost_from_log_s"] > 0 or result["slowest_pace"] < KEPT_UP * times_real_time)
+    """The computer was too busy. That says nothing about the drone, so the flight may be flown again.
+
+    Nothing here depends on what was found.
+    """
+    return result["flown"] and (result["lost_from_log_s"] > 0 or result["slowest_pace"] < KEPT_UP * times_real_time
+                                or result["own_late_s"] > LATE)
 
 
 def what_is_wrong(result, times_real_time, altitude, cut_short=False):
@@ -86,6 +103,8 @@ def what_is_wrong(result, times_real_time, altitude, cut_short=False):
         wrong.append(f"{result['lost_from_log_s']:.1f} s are missing from the log")
     if result["slowest_pace"] < KEPT_UP * times_real_time:
         wrong.append(f"the simulator fell behind: {result['slowest_pace']} instead of {times_real_time} times real time")
+    if result["own_late_s"] > LATE:
+        wrong.append(f"the drone was told where it was {result['own_late_s']:.2f} s late")
     if result["landed_m_from_end"] > ALLOWED:
         wrong.append(f"it landed {result['landed_m_from_end']:.1f} m from the end of the route")
     if cut_short:
@@ -213,6 +232,9 @@ def measure(folder):
         up, down = time_in_air(log)
         frames = [frame for frame in read_lines(folder / "frames.jsonl") if up <= frame["time"] <= (down or np.inf)]
         result["slowest_pace"] = round(slowest_pace(*zip(*((frame["time"], frame["wall"]) for frame in frames))), 2)
+        lines = [line for line in read_lines(folder / "flight.jsonl") if "q" in line and up <= line["time"] <= (down or np.inf)]
+        own = Track(*(np.array([line[name] for line in lines]) for name in ("time", "north", "east", "altitude")))
+        result |= own_position(own, true_track(log))
         draw_route(folder / "route.png", true_track(log).between(up, down or np.inf), route)
         if result["landed"] and config["world"] == "markers":
             result["markers"] = measure_markers(folder)

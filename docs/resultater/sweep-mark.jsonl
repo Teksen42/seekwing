@@ -1,0 +1,880 @@
+{"seed": 100, "density": null, "jacket": "red", "method": "A", "threshold": 10, "metres": [62.92, 103.6, 0.22]}
+{"seed": 100, "density": null, "jacket": "red", "method": "A", "threshold": 15, "metres": [62.92, 103.6, 0.22]}
+{"seed": 100, "density": null, "jacket": "red", "method": "A", "threshold": 25, "metres": [62.92, 103.6, 0.22]}
+{"seed": 100, "density": null, "jacket": "red", "method": "A", "threshold": 35, "metres": [62.92, 103.6, 0.22]}
+{"seed": 100, "density": null, "jacket": "red", "method": "A", "threshold": 50, "metres": [62.92, 103.6, 0.22]}
+{"seed": 100, "density": null, "jacket": "red", "method": "A", "threshold": 70, "metres": [62.92, 103.6, 0.22]}
+{"seed": 100, "density": null, "jacket": "red", "method": "A", "threshold": 100, "metres": [0.22]}
+{"seed": 100, "density": null, "jacket": "red", "method": "A", "threshold": 140, "metres": [0.22]}
+{"seed": 100, "density": null, "jacket": "red", "method": "A", "threshold": 200, "metres": [0.22]}
+{"seed": 100, "density": null, "jacket": "red", "method": "A", "threshold": 280, "metres": [0.22]}
+{"seed": 100, "density": null, "jacket": "red", "method": "A", "threshold": 400, "metres": [0.22]}
+{"seed": 100, "density": null, "jacket": "red", "method": "B", "threshold": 10, "metres": [62.92, 103.19, 0.32]}
+{"seed": 100, "density": null, "jacket": "red", "method": "B", "threshold": 15, "metres": [103.19, 0.32]}
+{"seed": 100, "density": null, "jacket": "red", "method": "B", "threshold": 25, "metres": [0.32]}
+{"seed": 100, "density": null, "jacket": "red", "method": "B", "threshold": 35, "metres": [0.32]}
+{"seed": 100, "density": null, "jacket": "red", "method": "B", "threshold": 50, "metres": [0.32]}
+{"seed": 100, "density": null, "jacket": "red", "method": "B", "threshold": 70, "metres": [0.32]}
+{"seed": 100, "density": null, "jacket": "red", "method": "B", "threshold": 100, "metres": [0.32]}
+{"seed": 100, "density": null, "jacket": "red", "method": "B", "threshold": 140, "metres": [0.32]}
+{"seed": 100, "density": null, "jacket": "red", "method": "B", "threshold": 200, "metres": [0.32]}
+{"seed": 100, "density": null, "jacket": "red", "method": "B", "threshold": 280, "metres": [0.32]}
+{"seed": 100, "density": null, "jacket": "red", "method": "B", "threshold": 400, "metres": [0.32]}
+{"seed": 101, "density": null, "jacket": "yellow", "method": "A", "threshold": 10, "metres": [163.97, 0.4, 88.76]}
+{"seed": 101, "density": null, "jacket": "yellow", "method": "A", "threshold": 15, "metres": [163.97, 0.4, 88.76]}
+{"seed": 101, "density": null, "jacket": "yellow", "method": "A", "threshold": 25, "metres": [163.97, 0.4, 88.76]}
+{"seed": 101, "density": null, "jacket": "yellow", "method": "A", "threshold": 35, "metres": [163.97, 0.4, 88.76]}
+{"seed": 101, "density": null, "jacket": "yellow", "method": "A", "threshold": 50, "metres": [163.97, 0.4, 88.76]}
+{"seed": 101, "density": null, "jacket": "yellow", "method": "A", "threshold": 70, "metres": [163.97, 0.4, 88.76]}
+{"seed": 101, "density": null, "jacket": "yellow", "method": "A", "threshold": 100, "metres": [0.4, 88.76]}
+{"seed": 101, "density": null, "jacket": "yellow", "method": "A", "threshold": 140, "metres": [0.4, 88.76]}
+{"seed": 101, "density": null, "jacket": "yellow", "method": "A", "threshold": 200, "metres": [0.4, 88.76]}
+{"seed": 101, "density": null, "jacket": "yellow", "method": "A", "threshold": 280, "metres": [0.4]}
+{"seed": 101, "density": null, "jacket": "yellow", "method": "A", "threshold": 400, "metres": [0.4]}
+{"seed": 101, "density": null, "jacket": "yellow", "method": "B", "threshold": 10, "metres": [0.33, 88.76]}
+{"seed": 101, "density": null, "jacket": "yellow", "method": "B", "threshold": 15, "metres": [0.33, 88.76]}
+{"seed": 101, "density": null, "jacket": "yellow", "method": "B", "threshold": 25, "metres": [0.33]}
+{"seed": 101, "density": null, "jacket": "yellow", "method": "B", "threshold": 35, "metres": [0.33]}
+{"seed": 101, "density": null, "jacket": "yellow", "method": "B", "threshold": 50, "metres": [0.33]}
+{"seed": 101, "density": null, "jacket": "yellow", "method": "B", "threshold": 70, "metres": [0.33]}
+{"seed": 101, "density": null, "jacket": "yellow", "method": "B", "threshold": 100, "metres": [0.33]}
+{"seed": 101, "density": null, "jacket": "yellow", "method": "B", "threshold": 140, "metres": [0.33]}
+{"seed": 101, "density": null, "jacket": "yellow", "method": "B", "threshold": 200, "metres": [0.33]}
+{"seed": 101, "density": null, "jacket": "yellow", "method": "B", "threshold": 280, "metres": [0.33]}
+{"seed": 101, "density": null, "jacket": "yellow", "method": "B", "threshold": 400, "metres": [0.33]}
+{"seed": 102, "density": null, "jacket": "yellow", "method": "A", "threshold": 10, "metres": [135.82, 83.5, 0.23, 124.27]}
+{"seed": 102, "density": null, "jacket": "yellow", "method": "A", "threshold": 15, "metres": [135.82, 83.5, 0.23, 124.27]}
+{"seed": 102, "density": null, "jacket": "yellow", "method": "A", "threshold": 25, "metres": [135.82, 83.5, 0.23, 124.27]}
+{"seed": 102, "density": null, "jacket": "yellow", "method": "A", "threshold": 35, "metres": [135.82, 83.5, 0.23, 124.27]}
+{"seed": 102, "density": null, "jacket": "yellow", "method": "A", "threshold": 50, "metres": [135.82, 83.5, 0.23, 124.27]}
+{"seed": 102, "density": null, "jacket": "yellow", "method": "A", "threshold": 70, "metres": [135.82, 83.5, 0.23, 124.27]}
+{"seed": 102, "density": null, "jacket": "yellow", "method": "A", "threshold": 100, "metres": [135.82, 83.5, 0.23, 124.27]}
+{"seed": 102, "density": null, "jacket": "yellow", "method": "A", "threshold": 140, "metres": [0.23, 124.27]}
+{"seed": 102, "density": null, "jacket": "yellow", "method": "A", "threshold": 200, "metres": [0.23]}
+{"seed": 102, "density": null, "jacket": "yellow", "method": "A", "threshold": 280, "metres": [0.23]}
+{"seed": 102, "density": null, "jacket": "yellow", "method": "A", "threshold": 400, "metres": [0.23]}
+{"seed": 102, "density": null, "jacket": "yellow", "method": "B", "threshold": 10, "metres": [135.74, 83.5, 0.23, 124.12]}
+{"seed": 102, "density": null, "jacket": "yellow", "method": "B", "threshold": 15, "metres": [135.74, 83.5, 0.23, 124.12]}
+{"seed": 102, "density": null, "jacket": "yellow", "method": "B", "threshold": 25, "metres": [135.74, 0.23, 124.12]}
+{"seed": 102, "density": null, "jacket": "yellow", "method": "B", "threshold": 35, "metres": [135.74, 0.23, 124.12]}
+{"seed": 102, "density": null, "jacket": "yellow", "method": "B", "threshold": 50, "metres": [135.74, 0.23, 124.12]}
+{"seed": 102, "density": null, "jacket": "yellow", "method": "B", "threshold": 70, "metres": [0.23, 124.12]}
+{"seed": 102, "density": null, "jacket": "yellow", "method": "B", "threshold": 100, "metres": [0.23]}
+{"seed": 102, "density": null, "jacket": "yellow", "method": "B", "threshold": 140, "metres": [0.23]}
+{"seed": 102, "density": null, "jacket": "yellow", "method": "B", "threshold": 200, "metres": [0.23]}
+{"seed": 102, "density": null, "jacket": "yellow", "method": "B", "threshold": 280, "metres": [0.23]}
+{"seed": 102, "density": null, "jacket": "yellow", "method": "B", "threshold": 400, "metres": [0.23]}
+{"seed": 103, "density": null, "jacket": "grey", "method": "A", "threshold": 10, "metres": [0.35, 137.44]}
+{"seed": 103, "density": null, "jacket": "grey", "method": "A", "threshold": 15, "metres": [0.35, 137.44]}
+{"seed": 103, "density": null, "jacket": "grey", "method": "A", "threshold": 25, "metres": [0.35, 137.44]}
+{"seed": 103, "density": null, "jacket": "grey", "method": "A", "threshold": 35, "metres": [0.35, 137.44]}
+{"seed": 103, "density": null, "jacket": "grey", "method": "A", "threshold": 50, "metres": [0.35, 137.44]}
+{"seed": 103, "density": null, "jacket": "grey", "method": "A", "threshold": 70, "metres": [0.35]}
+{"seed": 103, "density": null, "jacket": "grey", "method": "A", "threshold": 100, "metres": [0.35]}
+{"seed": 103, "density": null, "jacket": "grey", "method": "A", "threshold": 140, "metres": [0.35]}
+{"seed": 103, "density": null, "jacket": "grey", "method": "A", "threshold": 200, "metres": [0.35]}
+{"seed": 103, "density": null, "jacket": "grey", "method": "A", "threshold": 280, "metres": [0.35]}
+{"seed": 103, "density": null, "jacket": "grey", "method": "A", "threshold": 400, "metres": []}
+{"seed": 103, "density": null, "jacket": "grey", "method": "B", "threshold": 10, "metres": [0.35, 137.44]}
+{"seed": 103, "density": null, "jacket": "grey", "method": "B", "threshold": 15, "metres": [0.35, 137.44]}
+{"seed": 103, "density": null, "jacket": "grey", "method": "B", "threshold": 25, "metres": [0.35]}
+{"seed": 103, "density": null, "jacket": "grey", "method": "B", "threshold": 35, "metres": [0.35]}
+{"seed": 103, "density": null, "jacket": "grey", "method": "B", "threshold": 50, "metres": [0.35]}
+{"seed": 103, "density": null, "jacket": "grey", "method": "B", "threshold": 70, "metres": [0.35]}
+{"seed": 103, "density": null, "jacket": "grey", "method": "B", "threshold": 100, "metres": [0.35]}
+{"seed": 103, "density": null, "jacket": "grey", "method": "B", "threshold": 140, "metres": [0.35]}
+{"seed": 103, "density": null, "jacket": "grey", "method": "B", "threshold": 200, "metres": [0.35]}
+{"seed": 103, "density": null, "jacket": "grey", "method": "B", "threshold": 280, "metres": [0.35]}
+{"seed": 103, "density": null, "jacket": "grey", "method": "B", "threshold": 400, "metres": []}
+{"seed": 104, "density": null, "jacket": "blue", "method": "A", "threshold": 10, "metres": [125.07, 0.18, 46.46]}
+{"seed": 104, "density": null, "jacket": "blue", "method": "A", "threshold": 15, "metres": [125.07, 0.18, 46.46]}
+{"seed": 104, "density": null, "jacket": "blue", "method": "A", "threshold": 25, "metres": [125.07, 0.18, 46.46]}
+{"seed": 104, "density": null, "jacket": "blue", "method": "A", "threshold": 35, "metres": [125.07, 0.18, 46.46]}
+{"seed": 104, "density": null, "jacket": "blue", "method": "A", "threshold": 50, "metres": [125.07, 0.18, 46.46]}
+{"seed": 104, "density": null, "jacket": "blue", "method": "A", "threshold": 70, "metres": [125.07, 0.18, 46.46]}
+{"seed": 104, "density": null, "jacket": "blue", "method": "A", "threshold": 100, "metres": [0.18, 46.46]}
+{"seed": 104, "density": null, "jacket": "blue", "method": "A", "threshold": 140, "metres": [0.18]}
+{"seed": 104, "density": null, "jacket": "blue", "method": "A", "threshold": 200, "metres": [0.18]}
+{"seed": 104, "density": null, "jacket": "blue", "method": "A", "threshold": 280, "metres": [0.18]}
+{"seed": 104, "density": null, "jacket": "blue", "method": "A", "threshold": 400, "metres": [0.18]}
+{"seed": 104, "density": null, "jacket": "blue", "method": "B", "threshold": 10, "metres": [124.84, 0.26, 46.4]}
+{"seed": 104, "density": null, "jacket": "blue", "method": "B", "threshold": 15, "metres": [124.84, 0.26, 46.4]}
+{"seed": 104, "density": null, "jacket": "blue", "method": "B", "threshold": 25, "metres": [124.84, 0.26, 46.4]}
+{"seed": 104, "density": null, "jacket": "blue", "method": "B", "threshold": 35, "metres": [124.84, 0.26, 46.4]}
+{"seed": 104, "density": null, "jacket": "blue", "method": "B", "threshold": 50, "metres": [0.26]}
+{"seed": 104, "density": null, "jacket": "blue", "method": "B", "threshold": 70, "metres": [0.26]}
+{"seed": 104, "density": null, "jacket": "blue", "method": "B", "threshold": 100, "metres": [0.26]}
+{"seed": 104, "density": null, "jacket": "blue", "method": "B", "threshold": 140, "metres": [0.26]}
+{"seed": 104, "density": null, "jacket": "blue", "method": "B", "threshold": 200, "metres": [0.26]}
+{"seed": 104, "density": null, "jacket": "blue", "method": "B", "threshold": 280, "metres": [0.26]}
+{"seed": 104, "density": null, "jacket": "blue", "method": "B", "threshold": 400, "metres": [0.26]}
+{"seed": 105, "density": null, "jacket": "grey", "method": "A", "threshold": 10, "metres": [181.66, 208.9, 0.27, 102.35]}
+{"seed": 105, "density": null, "jacket": "grey", "method": "A", "threshold": 15, "metres": [181.66, 208.9, 0.27, 102.35]}
+{"seed": 105, "density": null, "jacket": "grey", "method": "A", "threshold": 25, "metres": [181.66, 208.9, 0.27, 102.35]}
+{"seed": 105, "density": null, "jacket": "grey", "method": "A", "threshold": 35, "metres": [181.66, 208.9, 0.27, 102.35]}
+{"seed": 105, "density": null, "jacket": "grey", "method": "A", "threshold": 50, "metres": [181.66, 208.9, 0.27, 102.35]}
+{"seed": 105, "density": null, "jacket": "grey", "method": "A", "threshold": 70, "metres": [181.66, 208.9, 0.27, 102.35]}
+{"seed": 105, "density": null, "jacket": "grey", "method": "A", "threshold": 100, "metres": [181.66, 208.9, 0.27, 102.35]}
+{"seed": 105, "density": null, "jacket": "grey", "method": "A", "threshold": 140, "metres": [208.9, 0.27]}
+{"seed": 105, "density": null, "jacket": "grey", "method": "A", "threshold": 200, "metres": [208.9, 0.27]}
+{"seed": 105, "density": null, "jacket": "grey", "method": "A", "threshold": 280, "metres": [0.27]}
+{"seed": 105, "density": null, "jacket": "grey", "method": "A", "threshold": 400, "metres": [0.27]}
+{"seed": 105, "density": null, "jacket": "grey", "method": "B", "threshold": 10, "metres": [181.56, 208.9, 0.35, 102.36]}
+{"seed": 105, "density": null, "jacket": "grey", "method": "B", "threshold": 15, "metres": [181.56, 0.35, 102.36]}
+{"seed": 105, "density": null, "jacket": "grey", "method": "B", "threshold": 25, "metres": [181.56, 0.35, 102.36]}
+{"seed": 105, "density": null, "jacket": "grey", "method": "B", "threshold": 35, "metres": [181.56, 0.35, 102.36]}
+{"seed": 105, "density": null, "jacket": "grey", "method": "B", "threshold": 50, "metres": [0.35]}
+{"seed": 105, "density": null, "jacket": "grey", "method": "B", "threshold": 70, "metres": [0.35]}
+{"seed": 105, "density": null, "jacket": "grey", "method": "B", "threshold": 100, "metres": [0.35]}
+{"seed": 105, "density": null, "jacket": "grey", "method": "B", "threshold": 140, "metres": [0.35]}
+{"seed": 105, "density": null, "jacket": "grey", "method": "B", "threshold": 200, "metres": [0.35]}
+{"seed": 105, "density": null, "jacket": "grey", "method": "B", "threshold": 280, "metres": [0.35]}
+{"seed": 105, "density": null, "jacket": "grey", "method": "B", "threshold": 400, "metres": []}
+{"seed": 106, "density": null, "jacket": "yellow", "method": "A", "threshold": 10, "metres": [0.25, 198.77]}
+{"seed": 106, "density": null, "jacket": "yellow", "method": "A", "threshold": 15, "metres": [0.25, 198.77]}
+{"seed": 106, "density": null, "jacket": "yellow", "method": "A", "threshold": 25, "metres": [0.25, 198.77]}
+{"seed": 106, "density": null, "jacket": "yellow", "method": "A", "threshold": 35, "metres": [0.25, 198.77]}
+{"seed": 106, "density": null, "jacket": "yellow", "method": "A", "threshold": 50, "metres": [0.25, 198.77]}
+{"seed": 106, "density": null, "jacket": "yellow", "method": "A", "threshold": 70, "metres": [0.25, 198.77]}
+{"seed": 106, "density": null, "jacket": "yellow", "method": "A", "threshold": 100, "metres": [0.25]}
+{"seed": 106, "density": null, "jacket": "yellow", "method": "A", "threshold": 140, "metres": [0.25]}
+{"seed": 106, "density": null, "jacket": "yellow", "method": "A", "threshold": 200, "metres": [0.25]}
+{"seed": 106, "density": null, "jacket": "yellow", "method": "A", "threshold": 280, "metres": [0.25]}
+{"seed": 106, "density": null, "jacket": "yellow", "method": "A", "threshold": 400, "metres": [0.25]}
+{"seed": 106, "density": null, "jacket": "yellow", "method": "B", "threshold": 10, "metres": [0.25]}
+{"seed": 106, "density": null, "jacket": "yellow", "method": "B", "threshold": 15, "metres": [0.25]}
+{"seed": 106, "density": null, "jacket": "yellow", "method": "B", "threshold": 25, "metres": [0.25]}
+{"seed": 106, "density": null, "jacket": "yellow", "method": "B", "threshold": 35, "metres": [0.25]}
+{"seed": 106, "density": null, "jacket": "yellow", "method": "B", "threshold": 50, "metres": [0.25]}
+{"seed": 106, "density": null, "jacket": "yellow", "method": "B", "threshold": 70, "metres": [0.25]}
+{"seed": 106, "density": null, "jacket": "yellow", "method": "B", "threshold": 100, "metres": [0.25]}
+{"seed": 106, "density": null, "jacket": "yellow", "method": "B", "threshold": 140, "metres": [0.25]}
+{"seed": 106, "density": null, "jacket": "yellow", "method": "B", "threshold": 200, "metres": [0.25]}
+{"seed": 106, "density": null, "jacket": "yellow", "method": "B", "threshold": 280, "metres": [0.25]}
+{"seed": 106, "density": null, "jacket": "yellow", "method": "B", "threshold": 400, "metres": [0.25]}
+{"seed": 107, "density": null, "jacket": "brown", "method": "A", "threshold": 10, "metres": [0.27]}
+{"seed": 107, "density": null, "jacket": "brown", "method": "A", "threshold": 15, "metres": [0.27]}
+{"seed": 107, "density": null, "jacket": "brown", "method": "A", "threshold": 25, "metres": [0.27]}
+{"seed": 107, "density": null, "jacket": "brown", "method": "A", "threshold": 35, "metres": [0.27]}
+{"seed": 107, "density": null, "jacket": "brown", "method": "A", "threshold": 50, "metres": [0.27]}
+{"seed": 107, "density": null, "jacket": "brown", "method": "A", "threshold": 70, "metres": [0.27]}
+{"seed": 107, "density": null, "jacket": "brown", "method": "A", "threshold": 100, "metres": [0.27]}
+{"seed": 107, "density": null, "jacket": "brown", "method": "A", "threshold": 140, "metres": []}
+{"seed": 107, "density": null, "jacket": "brown", "method": "A", "threshold": 200, "metres": []}
+{"seed": 107, "density": null, "jacket": "brown", "method": "A", "threshold": 280, "metres": []}
+{"seed": 107, "density": null, "jacket": "brown", "method": "A", "threshold": 400, "metres": []}
+{"seed": 107, "density": null, "jacket": "brown", "method": "B", "threshold": 10, "metres": [0.27]}
+{"seed": 107, "density": null, "jacket": "brown", "method": "B", "threshold": 15, "metres": [0.27]}
+{"seed": 107, "density": null, "jacket": "brown", "method": "B", "threshold": 25, "metres": [0.27]}
+{"seed": 107, "density": null, "jacket": "brown", "method": "B", "threshold": 35, "metres": [0.27]}
+{"seed": 107, "density": null, "jacket": "brown", "method": "B", "threshold": 50, "metres": []}
+{"seed": 107, "density": null, "jacket": "brown", "method": "B", "threshold": 70, "metres": []}
+{"seed": 107, "density": null, "jacket": "brown", "method": "B", "threshold": 100, "metres": []}
+{"seed": 107, "density": null, "jacket": "brown", "method": "B", "threshold": 140, "metres": []}
+{"seed": 107, "density": null, "jacket": "brown", "method": "B", "threshold": 200, "metres": []}
+{"seed": 107, "density": null, "jacket": "brown", "method": "B", "threshold": 280, "metres": []}
+{"seed": 107, "density": null, "jacket": "brown", "method": "B", "threshold": 400, "metres": []}
+{"seed": 108, "density": null, "jacket": "yellow", "method": "A", "threshold": 10, "metres": [150.28, 0.21]}
+{"seed": 108, "density": null, "jacket": "yellow", "method": "A", "threshold": 15, "metres": [150.28, 0.21]}
+{"seed": 108, "density": null, "jacket": "yellow", "method": "A", "threshold": 25, "metres": [150.28, 0.21]}
+{"seed": 108, "density": null, "jacket": "yellow", "method": "A", "threshold": 35, "metres": [150.28, 0.21]}
+{"seed": 108, "density": null, "jacket": "yellow", "method": "A", "threshold": 50, "metres": [150.28, 0.21]}
+{"seed": 108, "density": null, "jacket": "yellow", "method": "A", "threshold": 70, "metres": [150.28, 0.21]}
+{"seed": 108, "density": null, "jacket": "yellow", "method": "A", "threshold": 100, "metres": [0.21]}
+{"seed": 108, "density": null, "jacket": "yellow", "method": "A", "threshold": 140, "metres": [0.21]}
+{"seed": 108, "density": null, "jacket": "yellow", "method": "A", "threshold": 200, "metres": [0.21]}
+{"seed": 108, "density": null, "jacket": "yellow", "method": "A", "threshold": 280, "metres": [0.21]}
+{"seed": 108, "density": null, "jacket": "yellow", "method": "A", "threshold": 400, "metres": [0.21]}
+{"seed": 108, "density": null, "jacket": "yellow", "method": "B", "threshold": 10, "metres": [150.29, 0.21]}
+{"seed": 108, "density": null, "jacket": "yellow", "method": "B", "threshold": 15, "metres": [150.29, 0.21]}
+{"seed": 108, "density": null, "jacket": "yellow", "method": "B", "threshold": 25, "metres": [150.29, 0.21]}
+{"seed": 108, "density": null, "jacket": "yellow", "method": "B", "threshold": 35, "metres": [150.29, 0.21]}
+{"seed": 108, "density": null, "jacket": "yellow", "method": "B", "threshold": 50, "metres": [150.39, 0.21]}
+{"seed": 108, "density": null, "jacket": "yellow", "method": "B", "threshold": 70, "metres": [0.21]}
+{"seed": 108, "density": null, "jacket": "yellow", "method": "B", "threshold": 100, "metres": [0.21]}
+{"seed": 108, "density": null, "jacket": "yellow", "method": "B", "threshold": 140, "metres": [0.21]}
+{"seed": 108, "density": null, "jacket": "yellow", "method": "B", "threshold": 200, "metres": [0.21]}
+{"seed": 108, "density": null, "jacket": "yellow", "method": "B", "threshold": 280, "metres": [0.21]}
+{"seed": 108, "density": null, "jacket": "yellow", "method": "B", "threshold": 400, "metres": [0.21]}
+{"seed": 109, "density": null, "jacket": "white", "method": "A", "threshold": 10, "metres": [0.18]}
+{"seed": 109, "density": null, "jacket": "white", "method": "A", "threshold": 15, "metres": [0.18]}
+{"seed": 109, "density": null, "jacket": "white", "method": "A", "threshold": 25, "metres": [0.18]}
+{"seed": 109, "density": null, "jacket": "white", "method": "A", "threshold": 35, "metres": [0.18]}
+{"seed": 109, "density": null, "jacket": "white", "method": "A", "threshold": 50, "metres": [0.18]}
+{"seed": 109, "density": null, "jacket": "white", "method": "A", "threshold": 70, "metres": [0.18]}
+{"seed": 109, "density": null, "jacket": "white", "method": "A", "threshold": 100, "metres": [0.18]}
+{"seed": 109, "density": null, "jacket": "white", "method": "A", "threshold": 140, "metres": [0.18]}
+{"seed": 109, "density": null, "jacket": "white", "method": "A", "threshold": 200, "metres": [0.18]}
+{"seed": 109, "density": null, "jacket": "white", "method": "A", "threshold": 280, "metres": [0.18]}
+{"seed": 109, "density": null, "jacket": "white", "method": "A", "threshold": 400, "metres": [0.18]}
+{"seed": 109, "density": null, "jacket": "white", "method": "B", "threshold": 10, "metres": [0.18]}
+{"seed": 109, "density": null, "jacket": "white", "method": "B", "threshold": 15, "metres": [0.18]}
+{"seed": 109, "density": null, "jacket": "white", "method": "B", "threshold": 25, "metres": [0.18]}
+{"seed": 109, "density": null, "jacket": "white", "method": "B", "threshold": 35, "metres": [0.18]}
+{"seed": 109, "density": null, "jacket": "white", "method": "B", "threshold": 50, "metres": [0.18]}
+{"seed": 109, "density": null, "jacket": "white", "method": "B", "threshold": 70, "metres": [0.18]}
+{"seed": 109, "density": null, "jacket": "white", "method": "B", "threshold": 100, "metres": [0.18]}
+{"seed": 109, "density": null, "jacket": "white", "method": "B", "threshold": 140, "metres": [0.18]}
+{"seed": 109, "density": null, "jacket": "white", "method": "B", "threshold": 200, "metres": [0.18]}
+{"seed": 109, "density": null, "jacket": "white", "method": "B", "threshold": 280, "metres": [0.18]}
+{"seed": 109, "density": null, "jacket": "white", "method": "B", "threshold": 400, "metres": [0.18]}
+{"seed": 110, "density": null, "jacket": "yellow", "method": "A", "threshold": 10, "metres": [0.34, 149.09, 112.97, 166.65]}
+{"seed": 110, "density": null, "jacket": "yellow", "method": "A", "threshold": 15, "metres": [0.34, 149.09, 112.97, 166.65]}
+{"seed": 110, "density": null, "jacket": "yellow", "method": "A", "threshold": 25, "metres": [0.34, 149.09, 112.97, 166.65]}
+{"seed": 110, "density": null, "jacket": "yellow", "method": "A", "threshold": 35, "metres": [0.34, 149.09, 112.97, 166.65]}
+{"seed": 110, "density": null, "jacket": "yellow", "method": "A", "threshold": 50, "metres": [0.34, 149.09, 112.97, 166.65]}
+{"seed": 110, "density": null, "jacket": "yellow", "method": "A", "threshold": 70, "metres": [0.34, 149.09, 112.97, 166.65]}
+{"seed": 110, "density": null, "jacket": "yellow", "method": "A", "threshold": 100, "metres": [0.34, 112.97]}
+{"seed": 110, "density": null, "jacket": "yellow", "method": "A", "threshold": 140, "metres": [0.34]}
+{"seed": 110, "density": null, "jacket": "yellow", "method": "A", "threshold": 200, "metres": [0.34]}
+{"seed": 110, "density": null, "jacket": "yellow", "method": "A", "threshold": 280, "metres": [0.34]}
+{"seed": 110, "density": null, "jacket": "yellow", "method": "A", "threshold": 400, "metres": [0.34]}
+{"seed": 110, "density": null, "jacket": "yellow", "method": "B", "threshold": 10, "metres": [0.34, 149.0, 112.97, 166.65]}
+{"seed": 110, "density": null, "jacket": "yellow", "method": "B", "threshold": 15, "metres": [0.34, 149.0, 112.97]}
+{"seed": 110, "density": null, "jacket": "yellow", "method": "B", "threshold": 25, "metres": [0.34, 149.0]}
+{"seed": 110, "density": null, "jacket": "yellow", "method": "B", "threshold": 35, "metres": [0.34, 149.0]}
+{"seed": 110, "density": null, "jacket": "yellow", "method": "B", "threshold": 50, "metres": [0.34, 149.0]}
+{"seed": 110, "density": null, "jacket": "yellow", "method": "B", "threshold": 70, "metres": [0.34, 149.0]}
+{"seed": 110, "density": null, "jacket": "yellow", "method": "B", "threshold": 100, "metres": [0.34]}
+{"seed": 110, "density": null, "jacket": "yellow", "method": "B", "threshold": 140, "metres": [0.34]}
+{"seed": 110, "density": null, "jacket": "yellow", "method": "B", "threshold": 200, "metres": [0.34]}
+{"seed": 110, "density": null, "jacket": "yellow", "method": "B", "threshold": 280, "metres": [0.34]}
+{"seed": 110, "density": null, "jacket": "yellow", "method": "B", "threshold": 400, "metres": [0.34]}
+{"seed": 111, "density": null, "jacket": "grey", "method": "A", "threshold": 10, "metres": [91.03, 0.33]}
+{"seed": 111, "density": null, "jacket": "grey", "method": "A", "threshold": 15, "metres": [91.03, 0.33]}
+{"seed": 111, "density": null, "jacket": "grey", "method": "A", "threshold": 25, "metres": [91.03, 0.33]}
+{"seed": 111, "density": null, "jacket": "grey", "method": "A", "threshold": 35, "metres": [91.03, 0.33]}
+{"seed": 111, "density": null, "jacket": "grey", "method": "A", "threshold": 50, "metres": [91.03, 0.33]}
+{"seed": 111, "density": null, "jacket": "grey", "method": "A", "threshold": 70, "metres": [91.03, 0.33]}
+{"seed": 111, "density": null, "jacket": "grey", "method": "A", "threshold": 100, "metres": [0.33]}
+{"seed": 111, "density": null, "jacket": "grey", "method": "A", "threshold": 140, "metres": [0.33]}
+{"seed": 111, "density": null, "jacket": "grey", "method": "A", "threshold": 200, "metres": [0.33]}
+{"seed": 111, "density": null, "jacket": "grey", "method": "A", "threshold": 280, "metres": [0.33]}
+{"seed": 111, "density": null, "jacket": "grey", "method": "A", "threshold": 400, "metres": []}
+{"seed": 111, "density": null, "jacket": "grey", "method": "B", "threshold": 10, "metres": [91.77, 0.41]}
+{"seed": 111, "density": null, "jacket": "grey", "method": "B", "threshold": 15, "metres": [91.77, 0.41]}
+{"seed": 111, "density": null, "jacket": "grey", "method": "B", "threshold": 25, "metres": [91.77, 0.41]}
+{"seed": 111, "density": null, "jacket": "grey", "method": "B", "threshold": 35, "metres": [91.77, 0.41]}
+{"seed": 111, "density": null, "jacket": "grey", "method": "B", "threshold": 50, "metres": [0.41]}
+{"seed": 111, "density": null, "jacket": "grey", "method": "B", "threshold": 70, "metres": [0.41]}
+{"seed": 111, "density": null, "jacket": "grey", "method": "B", "threshold": 100, "metres": [0.41]}
+{"seed": 111, "density": null, "jacket": "grey", "method": "B", "threshold": 140, "metres": [0.41]}
+{"seed": 111, "density": null, "jacket": "grey", "method": "B", "threshold": 200, "metres": [0.41]}
+{"seed": 111, "density": null, "jacket": "grey", "method": "B", "threshold": 280, "metres": [0.41]}
+{"seed": 111, "density": null, "jacket": "grey", "method": "B", "threshold": 400, "metres": []}
+{"seed": 112, "density": null, "jacket": "grey", "method": "A", "threshold": 10, "metres": [49.09, 0.18, 7.06]}
+{"seed": 112, "density": null, "jacket": "grey", "method": "A", "threshold": 15, "metres": [49.09, 0.18, 7.06]}
+{"seed": 112, "density": null, "jacket": "grey", "method": "A", "threshold": 25, "metres": [49.09, 0.18, 7.06]}
+{"seed": 112, "density": null, "jacket": "grey", "method": "A", "threshold": 35, "metres": [49.09, 0.18, 7.06]}
+{"seed": 112, "density": null, "jacket": "grey", "method": "A", "threshold": 50, "metres": [49.09, 0.18, 7.06]}
+{"seed": 112, "density": null, "jacket": "grey", "method": "A", "threshold": 70, "metres": [49.09, 0.18, 7.06]}
+{"seed": 112, "density": null, "jacket": "grey", "method": "A", "threshold": 100, "metres": [49.09, 0.18, 7.06]}
+{"seed": 112, "density": null, "jacket": "grey", "method": "A", "threshold": 140, "metres": [0.18]}
+{"seed": 112, "density": null, "jacket": "grey", "method": "A", "threshold": 200, "metres": [0.18]}
+{"seed": 112, "density": null, "jacket": "grey", "method": "A", "threshold": 280, "metres": [0.18]}
+{"seed": 112, "density": null, "jacket": "grey", "method": "A", "threshold": 400, "metres": []}
+{"seed": 112, "density": null, "jacket": "grey", "method": "B", "threshold": 10, "metres": [49.02, 0.18, 7.19]}
+{"seed": 112, "density": null, "jacket": "grey", "method": "B", "threshold": 15, "metres": [49.02, 0.18, 7.19]}
+{"seed": 112, "density": null, "jacket": "grey", "method": "B", "threshold": 25, "metres": [49.02, 0.18]}
+{"seed": 112, "density": null, "jacket": "grey", "method": "B", "threshold": 35, "metres": [0.18]}
+{"seed": 112, "density": null, "jacket": "grey", "method": "B", "threshold": 50, "metres": [0.18]}
+{"seed": 112, "density": null, "jacket": "grey", "method": "B", "threshold": 70, "metres": [0.18]}
+{"seed": 112, "density": null, "jacket": "grey", "method": "B", "threshold": 100, "metres": [0.18]}
+{"seed": 112, "density": null, "jacket": "grey", "method": "B", "threshold": 140, "metres": [0.18]}
+{"seed": 112, "density": null, "jacket": "grey", "method": "B", "threshold": 200, "metres": [0.18]}
+{"seed": 112, "density": null, "jacket": "grey", "method": "B", "threshold": 280, "metres": [0.18]}
+{"seed": 112, "density": null, "jacket": "grey", "method": "B", "threshold": 400, "metres": []}
+{"seed": 113, "density": null, "jacket": "brown", "method": "A", "threshold": 10, "metres": [0.31]}
+{"seed": 113, "density": null, "jacket": "brown", "method": "A", "threshold": 15, "metres": [0.31]}
+{"seed": 113, "density": null, "jacket": "brown", "method": "A", "threshold": 25, "metres": [0.31]}
+{"seed": 113, "density": null, "jacket": "brown", "method": "A", "threshold": 35, "metres": [0.31]}
+{"seed": 113, "density": null, "jacket": "brown", "method": "A", "threshold": 50, "metres": [0.31]}
+{"seed": 113, "density": null, "jacket": "brown", "method": "A", "threshold": 70, "metres": [0.31]}
+{"seed": 113, "density": null, "jacket": "brown", "method": "A", "threshold": 100, "metres": [0.31]}
+{"seed": 113, "density": null, "jacket": "brown", "method": "A", "threshold": 140, "metres": [0.31]}
+{"seed": 113, "density": null, "jacket": "brown", "method": "A", "threshold": 200, "metres": [0.31]}
+{"seed": 113, "density": null, "jacket": "brown", "method": "A", "threshold": 280, "metres": [0.31]}
+{"seed": 113, "density": null, "jacket": "brown", "method": "A", "threshold": 400, "metres": []}
+{"seed": 113, "density": null, "jacket": "brown", "method": "B", "threshold": 10, "metres": [0.37]}
+{"seed": 113, "density": null, "jacket": "brown", "method": "B", "threshold": 15, "metres": [0.37]}
+{"seed": 113, "density": null, "jacket": "brown", "method": "B", "threshold": 25, "metres": [0.37]}
+{"seed": 113, "density": null, "jacket": "brown", "method": "B", "threshold": 35, "metres": [0.37]}
+{"seed": 113, "density": null, "jacket": "brown", "method": "B", "threshold": 50, "metres": [0.37]}
+{"seed": 113, "density": null, "jacket": "brown", "method": "B", "threshold": 70, "metres": [0.37]}
+{"seed": 113, "density": null, "jacket": "brown", "method": "B", "threshold": 100, "metres": [0.37]}
+{"seed": 113, "density": null, "jacket": "brown", "method": "B", "threshold": 140, "metres": [0.37]}
+{"seed": 113, "density": null, "jacket": "brown", "method": "B", "threshold": 200, "metres": [0.37]}
+{"seed": 113, "density": null, "jacket": "brown", "method": "B", "threshold": 280, "metres": []}
+{"seed": 113, "density": null, "jacket": "brown", "method": "B", "threshold": 400, "metres": []}
+{"seed": 114, "density": null, "jacket": "red", "method": "A", "threshold": 10, "metres": [0.38, 107.09, 162.66, 204.58]}
+{"seed": 114, "density": null, "jacket": "red", "method": "A", "threshold": 15, "metres": [0.38, 107.09, 162.66, 204.58]}
+{"seed": 114, "density": null, "jacket": "red", "method": "A", "threshold": 25, "metres": [0.38, 107.09, 162.66, 204.58]}
+{"seed": 114, "density": null, "jacket": "red", "method": "A", "threshold": 35, "metres": [0.38, 107.09, 162.66, 204.58]}
+{"seed": 114, "density": null, "jacket": "red", "method": "A", "threshold": 50, "metres": [0.38, 107.09, 162.66, 204.58]}
+{"seed": 114, "density": null, "jacket": "red", "method": "A", "threshold": 70, "metres": [0.38, 107.09, 162.66, 204.58]}
+{"seed": 114, "density": null, "jacket": "red", "method": "A", "threshold": 100, "metres": [0.38, 107.09, 162.66, 204.58]}
+{"seed": 114, "density": null, "jacket": "red", "method": "A", "threshold": 140, "metres": [0.38, 107.09, 204.58]}
+{"seed": 114, "density": null, "jacket": "red", "method": "A", "threshold": 200, "metres": [0.38]}
+{"seed": 114, "density": null, "jacket": "red", "method": "A", "threshold": 280, "metres": [0.38]}
+{"seed": 114, "density": null, "jacket": "red", "method": "A", "threshold": 400, "metres": [0.38]}
+{"seed": 114, "density": null, "jacket": "red", "method": "B", "threshold": 10, "metres": [0.38, 106.29, 162.13, 204.58]}
+{"seed": 114, "density": null, "jacket": "red", "method": "B", "threshold": 15, "metres": [0.38, 106.29, 162.13, 204.58]}
+{"seed": 114, "density": null, "jacket": "red", "method": "B", "threshold": 25, "metres": [0.38, 106.29, 162.13]}
+{"seed": 114, "density": null, "jacket": "red", "method": "B", "threshold": 35, "metres": [0.38, 162.13]}
+{"seed": 114, "density": null, "jacket": "red", "method": "B", "threshold": 50, "metres": [0.38, 162.13]}
+{"seed": 114, "density": null, "jacket": "red", "method": "B", "threshold": 70, "metres": [0.38]}
+{"seed": 114, "density": null, "jacket": "red", "method": "B", "threshold": 100, "metres": [0.38]}
+{"seed": 114, "density": null, "jacket": "red", "method": "B", "threshold": 140, "metres": [0.38]}
+{"seed": 114, "density": null, "jacket": "red", "method": "B", "threshold": 200, "metres": [0.38]}
+{"seed": 114, "density": null, "jacket": "red", "method": "B", "threshold": 280, "metres": [0.38]}
+{"seed": 114, "density": null, "jacket": "red", "method": "B", "threshold": 400, "metres": [0.38]}
+{"seed": 115, "density": null, "jacket": "blue", "method": "A", "threshold": 10, "metres": [127.19, 0.33]}
+{"seed": 115, "density": null, "jacket": "blue", "method": "A", "threshold": 15, "metres": [127.19, 0.33]}
+{"seed": 115, "density": null, "jacket": "blue", "method": "A", "threshold": 25, "metres": [127.19, 0.33]}
+{"seed": 115, "density": null, "jacket": "blue", "method": "A", "threshold": 35, "metres": [127.19, 0.33]}
+{"seed": 115, "density": null, "jacket": "blue", "method": "A", "threshold": 50, "metres": [127.19, 0.33]}
+{"seed": 115, "density": null, "jacket": "blue", "method": "A", "threshold": 70, "metres": [127.19, 0.33]}
+{"seed": 115, "density": null, "jacket": "blue", "method": "A", "threshold": 100, "metres": [0.33]}
+{"seed": 115, "density": null, "jacket": "blue", "method": "A", "threshold": 140, "metres": [0.33]}
+{"seed": 115, "density": null, "jacket": "blue", "method": "A", "threshold": 200, "metres": [0.33]}
+{"seed": 115, "density": null, "jacket": "blue", "method": "A", "threshold": 280, "metres": [0.33]}
+{"seed": 115, "density": null, "jacket": "blue", "method": "A", "threshold": 400, "metres": [0.33]}
+{"seed": 115, "density": null, "jacket": "blue", "method": "B", "threshold": 10, "metres": [127.19, 0.42]}
+{"seed": 115, "density": null, "jacket": "blue", "method": "B", "threshold": 15, "metres": [0.42]}
+{"seed": 115, "density": null, "jacket": "blue", "method": "B", "threshold": 25, "metres": [0.42]}
+{"seed": 115, "density": null, "jacket": "blue", "method": "B", "threshold": 35, "metres": [0.42]}
+{"seed": 115, "density": null, "jacket": "blue", "method": "B", "threshold": 50, "metres": [0.42]}
+{"seed": 115, "density": null, "jacket": "blue", "method": "B", "threshold": 70, "metres": [0.42]}
+{"seed": 115, "density": null, "jacket": "blue", "method": "B", "threshold": 100, "metres": [0.42]}
+{"seed": 115, "density": null, "jacket": "blue", "method": "B", "threshold": 140, "metres": [0.42]}
+{"seed": 115, "density": null, "jacket": "blue", "method": "B", "threshold": 200, "metres": [0.42]}
+{"seed": 115, "density": null, "jacket": "blue", "method": "B", "threshold": 280, "metres": [0.42]}
+{"seed": 115, "density": null, "jacket": "blue", "method": "B", "threshold": 400, "metres": [0.42]}
+{"seed": 116, "density": null, "jacket": "yellow", "method": "A", "threshold": 10, "metres": [154.26, 107.86, 32.72, 22.43, 0.3]}
+{"seed": 116, "density": null, "jacket": "yellow", "method": "A", "threshold": 15, "metres": [154.26, 107.86, 32.72, 22.43, 0.3]}
+{"seed": 116, "density": null, "jacket": "yellow", "method": "A", "threshold": 25, "metres": [154.26, 107.86, 32.72, 22.43, 0.3]}
+{"seed": 116, "density": null, "jacket": "yellow", "method": "A", "threshold": 35, "metres": [154.26, 107.86, 32.72, 22.43, 0.3]}
+{"seed": 116, "density": null, "jacket": "yellow", "method": "A", "threshold": 50, "metres": [154.26, 107.86, 32.72, 22.43, 0.3]}
+{"seed": 116, "density": null, "jacket": "yellow", "method": "A", "threshold": 70, "metres": [154.26, 107.86, 32.72, 22.43, 0.3]}
+{"seed": 116, "density": null, "jacket": "yellow", "method": "A", "threshold": 100, "metres": [154.32, 107.86, 32.72, 22.43, 0.3]}
+{"seed": 116, "density": null, "jacket": "yellow", "method": "A", "threshold": 140, "metres": [0.3]}
+{"seed": 116, "density": null, "jacket": "yellow", "method": "A", "threshold": 200, "metres": [0.3]}
+{"seed": 116, "density": null, "jacket": "yellow", "method": "A", "threshold": 280, "metres": [0.3]}
+{"seed": 116, "density": null, "jacket": "yellow", "method": "A", "threshold": 400, "metres": [0.3]}
+{"seed": 116, "density": null, "jacket": "yellow", "method": "B", "threshold": 10, "metres": [154.26, 107.86, 32.72, 22.37, 0.3]}
+{"seed": 116, "density": null, "jacket": "yellow", "method": "B", "threshold": 15, "metres": [107.86, 32.72, 22.37, 0.3]}
+{"seed": 116, "density": null, "jacket": "yellow", "method": "B", "threshold": 25, "metres": [107.86, 32.72, 22.37, 0.3]}
+{"seed": 116, "density": null, "jacket": "yellow", "method": "B", "threshold": 35, "metres": [0.3]}
+{"seed": 116, "density": null, "jacket": "yellow", "method": "B", "threshold": 50, "metres": [0.3]}
+{"seed": 116, "density": null, "jacket": "yellow", "method": "B", "threshold": 70, "metres": [0.3]}
+{"seed": 116, "density": null, "jacket": "yellow", "method": "B", "threshold": 100, "metres": [0.3]}
+{"seed": 116, "density": null, "jacket": "yellow", "method": "B", "threshold": 140, "metres": [0.3]}
+{"seed": 116, "density": null, "jacket": "yellow", "method": "B", "threshold": 200, "metres": [0.3]}
+{"seed": 116, "density": null, "jacket": "yellow", "method": "B", "threshold": 280, "metres": [0.3]}
+{"seed": 116, "density": null, "jacket": "yellow", "method": "B", "threshold": 400, "metres": [0.3]}
+{"seed": 117, "density": null, "jacket": "yellow", "method": "A", "threshold": 10, "metres": [0.25, 102.52, 141.67]}
+{"seed": 117, "density": null, "jacket": "yellow", "method": "A", "threshold": 15, "metres": [0.25, 102.52, 141.67]}
+{"seed": 117, "density": null, "jacket": "yellow", "method": "A", "threshold": 25, "metres": [0.25, 102.52, 141.67]}
+{"seed": 117, "density": null, "jacket": "yellow", "method": "A", "threshold": 35, "metres": [0.25, 102.84, 141.67]}
+{"seed": 117, "density": null, "jacket": "yellow", "method": "A", "threshold": 50, "metres": [0.25, 102.84, 141.67]}
+{"seed": 117, "density": null, "jacket": "yellow", "method": "A", "threshold": 70, "metres": [0.25, 102.84, 141.67]}
+{"seed": 117, "density": null, "jacket": "yellow", "method": "A", "threshold": 100, "metres": [0.25, 141.67]}
+{"seed": 117, "density": null, "jacket": "yellow", "method": "A", "threshold": 140, "metres": [0.25, 141.67]}
+{"seed": 117, "density": null, "jacket": "yellow", "method": "A", "threshold": 200, "metres": [0.25, 141.67]}
+{"seed": 117, "density": null, "jacket": "yellow", "method": "A", "threshold": 280, "metres": [0.25]}
+{"seed": 117, "density": null, "jacket": "yellow", "method": "A", "threshold": 400, "metres": [0.25]}
+{"seed": 117, "density": null, "jacket": "yellow", "method": "B", "threshold": 10, "metres": [0.25, 102.52, 141.71]}
+{"seed": 117, "density": null, "jacket": "yellow", "method": "B", "threshold": 15, "metres": [0.25, 102.84, 141.71]}
+{"seed": 117, "density": null, "jacket": "yellow", "method": "B", "threshold": 25, "metres": [0.25, 102.84, 141.71]}
+{"seed": 117, "density": null, "jacket": "yellow", "method": "B", "threshold": 35, "metres": [0.25, 141.71]}
+{"seed": 117, "density": null, "jacket": "yellow", "method": "B", "threshold": 50, "metres": [0.25, 141.71]}
+{"seed": 117, "density": null, "jacket": "yellow", "method": "B", "threshold": 70, "metres": [0.25, 141.71]}
+{"seed": 117, "density": null, "jacket": "yellow", "method": "B", "threshold": 100, "metres": [0.25, 141.71]}
+{"seed": 117, "density": null, "jacket": "yellow", "method": "B", "threshold": 140, "metres": [0.25, 141.71]}
+{"seed": 117, "density": null, "jacket": "yellow", "method": "B", "threshold": 200, "metres": [0.25]}
+{"seed": 117, "density": null, "jacket": "yellow", "method": "B", "threshold": 280, "metres": [0.25]}
+{"seed": 117, "density": null, "jacket": "yellow", "method": "B", "threshold": 400, "metres": [0.25]}
+{"seed": 118, "density": null, "jacket": "white", "method": "A", "threshold": 10, "metres": [0.22]}
+{"seed": 118, "density": null, "jacket": "white", "method": "A", "threshold": 15, "metres": [0.22]}
+{"seed": 118, "density": null, "jacket": "white", "method": "A", "threshold": 25, "metres": [0.22]}
+{"seed": 118, "density": null, "jacket": "white", "method": "A", "threshold": 35, "metres": [0.22]}
+{"seed": 118, "density": null, "jacket": "white", "method": "A", "threshold": 50, "metres": [0.22]}
+{"seed": 118, "density": null, "jacket": "white", "method": "A", "threshold": 70, "metres": [0.22]}
+{"seed": 118, "density": null, "jacket": "white", "method": "A", "threshold": 100, "metres": [0.22]}
+{"seed": 118, "density": null, "jacket": "white", "method": "A", "threshold": 140, "metres": [0.22]}
+{"seed": 118, "density": null, "jacket": "white", "method": "A", "threshold": 200, "metres": [0.22]}
+{"seed": 118, "density": null, "jacket": "white", "method": "A", "threshold": 280, "metres": [0.22]}
+{"seed": 118, "density": null, "jacket": "white", "method": "A", "threshold": 400, "metres": [0.22]}
+{"seed": 118, "density": null, "jacket": "white", "method": "B", "threshold": 10, "metres": [0.22]}
+{"seed": 118, "density": null, "jacket": "white", "method": "B", "threshold": 15, "metres": [0.22]}
+{"seed": 118, "density": null, "jacket": "white", "method": "B", "threshold": 25, "metres": [0.22]}
+{"seed": 118, "density": null, "jacket": "white", "method": "B", "threshold": 35, "metres": [0.22]}
+{"seed": 118, "density": null, "jacket": "white", "method": "B", "threshold": 50, "metres": [0.22]}
+{"seed": 118, "density": null, "jacket": "white", "method": "B", "threshold": 70, "metres": [0.22]}
+{"seed": 118, "density": null, "jacket": "white", "method": "B", "threshold": 100, "metres": [0.22]}
+{"seed": 118, "density": null, "jacket": "white", "method": "B", "threshold": 140, "metres": [0.22]}
+{"seed": 118, "density": null, "jacket": "white", "method": "B", "threshold": 200, "metres": [0.22]}
+{"seed": 118, "density": null, "jacket": "white", "method": "B", "threshold": 280, "metres": [0.22]}
+{"seed": 118, "density": null, "jacket": "white", "method": "B", "threshold": 400, "metres": [0.22]}
+{"seed": 119, "density": null, "jacket": "grey", "method": "A", "threshold": 10, "metres": [0.17]}
+{"seed": 119, "density": null, "jacket": "grey", "method": "A", "threshold": 15, "metres": [0.17]}
+{"seed": 119, "density": null, "jacket": "grey", "method": "A", "threshold": 25, "metres": [0.17]}
+{"seed": 119, "density": null, "jacket": "grey", "method": "A", "threshold": 35, "metres": [0.17]}
+{"seed": 119, "density": null, "jacket": "grey", "method": "A", "threshold": 50, "metres": [0.17]}
+{"seed": 119, "density": null, "jacket": "grey", "method": "A", "threshold": 70, "metres": [0.17]}
+{"seed": 119, "density": null, "jacket": "grey", "method": "A", "threshold": 100, "metres": [0.17]}
+{"seed": 119, "density": null, "jacket": "grey", "method": "A", "threshold": 140, "metres": [0.17]}
+{"seed": 119, "density": null, "jacket": "grey", "method": "A", "threshold": 200, "metres": [0.17]}
+{"seed": 119, "density": null, "jacket": "grey", "method": "A", "threshold": 280, "metres": [0.17]}
+{"seed": 119, "density": null, "jacket": "grey", "method": "A", "threshold": 400, "metres": []}
+{"seed": 119, "density": null, "jacket": "grey", "method": "B", "threshold": 10, "metres": [0.08]}
+{"seed": 119, "density": null, "jacket": "grey", "method": "B", "threshold": 15, "metres": [0.08]}
+{"seed": 119, "density": null, "jacket": "grey", "method": "B", "threshold": 25, "metres": [0.08]}
+{"seed": 119, "density": null, "jacket": "grey", "method": "B", "threshold": 35, "metres": [0.08]}
+{"seed": 119, "density": null, "jacket": "grey", "method": "B", "threshold": 50, "metres": [0.08]}
+{"seed": 119, "density": null, "jacket": "grey", "method": "B", "threshold": 70, "metres": [0.08]}
+{"seed": 119, "density": null, "jacket": "grey", "method": "B", "threshold": 100, "metres": [0.08]}
+{"seed": 119, "density": null, "jacket": "grey", "method": "B", "threshold": 140, "metres": [0.08]}
+{"seed": 119, "density": null, "jacket": "grey", "method": "B", "threshold": 200, "metres": [0.08]}
+{"seed": 119, "density": null, "jacket": "grey", "method": "B", "threshold": 280, "metres": [0.08]}
+{"seed": 119, "density": null, "jacket": "grey", "method": "B", "threshold": 400, "metres": []}
+{"seed": 120, "density": null, "jacket": "black", "method": "A", "threshold": 10, "metres": [0.41, 164.63]}
+{"seed": 120, "density": null, "jacket": "black", "method": "A", "threshold": 15, "metres": [0.41, 164.63]}
+{"seed": 120, "density": null, "jacket": "black", "method": "A", "threshold": 25, "metres": [0.41, 164.63]}
+{"seed": 120, "density": null, "jacket": "black", "method": "A", "threshold": 35, "metres": [0.41, 164.63]}
+{"seed": 120, "density": null, "jacket": "black", "method": "A", "threshold": 50, "metres": [0.41, 164.63]}
+{"seed": 120, "density": null, "jacket": "black", "method": "A", "threshold": 70, "metres": [0.41, 164.63]}
+{"seed": 120, "density": null, "jacket": "black", "method": "A", "threshold": 100, "metres": [0.41, 164.63]}
+{"seed": 120, "density": null, "jacket": "black", "method": "A", "threshold": 140, "metres": [164.63]}
+{"seed": 120, "density": null, "jacket": "black", "method": "A", "threshold": 200, "metres": []}
+{"seed": 120, "density": null, "jacket": "black", "method": "A", "threshold": 280, "metres": []}
+{"seed": 120, "density": null, "jacket": "black", "method": "A", "threshold": 400, "metres": []}
+{"seed": 120, "density": null, "jacket": "black", "method": "B", "threshold": 10, "metres": [0.41, 164.73]}
+{"seed": 120, "density": null, "jacket": "black", "method": "B", "threshold": 15, "metres": [0.41, 164.73]}
+{"seed": 120, "density": null, "jacket": "black", "method": "B", "threshold": 25, "metres": [0.41]}
+{"seed": 120, "density": null, "jacket": "black", "method": "B", "threshold": 35, "metres": [0.41]}
+{"seed": 120, "density": null, "jacket": "black", "method": "B", "threshold": 50, "metres": [0.41]}
+{"seed": 120, "density": null, "jacket": "black", "method": "B", "threshold": 70, "metres": [0.41]}
+{"seed": 120, "density": null, "jacket": "black", "method": "B", "threshold": 100, "metres": [0.41]}
+{"seed": 120, "density": null, "jacket": "black", "method": "B", "threshold": 140, "metres": []}
+{"seed": 120, "density": null, "jacket": "black", "method": "B", "threshold": 200, "metres": []}
+{"seed": 120, "density": null, "jacket": "black", "method": "B", "threshold": 280, "metres": []}
+{"seed": 120, "density": null, "jacket": "black", "method": "B", "threshold": 400, "metres": []}
+{"seed": 121, "density": null, "jacket": "red", "method": "A", "threshold": 10, "metres": [64.83, 0.31, 46.45, 74.24]}
+{"seed": 121, "density": null, "jacket": "red", "method": "A", "threshold": 15, "metres": [64.83, 0.31, 46.45, 74.24]}
+{"seed": 121, "density": null, "jacket": "red", "method": "A", "threshold": 25, "metres": [64.83, 0.31, 46.45, 74.24]}
+{"seed": 121, "density": null, "jacket": "red", "method": "A", "threshold": 35, "metres": [64.83, 0.31, 46.45, 74.24]}
+{"seed": 121, "density": null, "jacket": "red", "method": "A", "threshold": 50, "metres": [64.83, 0.31, 46.45, 74.24]}
+{"seed": 121, "density": null, "jacket": "red", "method": "A", "threshold": 70, "metres": [64.83, 0.31, 46.45, 74.24]}
+{"seed": 121, "density": null, "jacket": "red", "method": "A", "threshold": 100, "metres": [64.83, 0.31, 46.45]}
+{"seed": 121, "density": null, "jacket": "red", "method": "A", "threshold": 140, "metres": [0.31]}
+{"seed": 121, "density": null, "jacket": "red", "method": "A", "threshold": 200, "metres": [0.31]}
+{"seed": 121, "density": null, "jacket": "red", "method": "A", "threshold": 280, "metres": [0.31]}
+{"seed": 121, "density": null, "jacket": "red", "method": "A", "threshold": 400, "metres": [0.31]}
+{"seed": 121, "density": null, "jacket": "red", "method": "B", "threshold": 10, "metres": [64.26, 0.31, 46.47]}
+{"seed": 121, "density": null, "jacket": "red", "method": "B", "threshold": 15, "metres": [64.26, 0.31, 46.47]}
+{"seed": 121, "density": null, "jacket": "red", "method": "B", "threshold": 25, "metres": [64.26, 0.31, 46.47]}
+{"seed": 121, "density": null, "jacket": "red", "method": "B", "threshold": 35, "metres": [64.26, 0.31]}
+{"seed": 121, "density": null, "jacket": "red", "method": "B", "threshold": 50, "metres": [64.26, 0.31]}
+{"seed": 121, "density": null, "jacket": "red", "method": "B", "threshold": 70, "metres": [0.31]}
+{"seed": 121, "density": null, "jacket": "red", "method": "B", "threshold": 100, "metres": [0.31]}
+{"seed": 121, "density": null, "jacket": "red", "method": "B", "threshold": 140, "metres": [0.31]}
+{"seed": 121, "density": null, "jacket": "red", "method": "B", "threshold": 200, "metres": [0.31]}
+{"seed": 121, "density": null, "jacket": "red", "method": "B", "threshold": 280, "metres": [0.31]}
+{"seed": 121, "density": null, "jacket": "red", "method": "B", "threshold": 400, "metres": [0.31]}
+{"seed": 122, "density": null, "jacket": "black", "method": "A", "threshold": 10, "metres": [0.24]}
+{"seed": 122, "density": null, "jacket": "black", "method": "A", "threshold": 15, "metres": [0.24]}
+{"seed": 122, "density": null, "jacket": "black", "method": "A", "threshold": 25, "metres": [0.24]}
+{"seed": 122, "density": null, "jacket": "black", "method": "A", "threshold": 35, "metres": [0.24]}
+{"seed": 122, "density": null, "jacket": "black", "method": "A", "threshold": 50, "metres": [0.24]}
+{"seed": 122, "density": null, "jacket": "black", "method": "A", "threshold": 70, "metres": [0.24]}
+{"seed": 122, "density": null, "jacket": "black", "method": "A", "threshold": 100, "metres": []}
+{"seed": 122, "density": null, "jacket": "black", "method": "A", "threshold": 140, "metres": []}
+{"seed": 122, "density": null, "jacket": "black", "method": "A", "threshold": 200, "metres": []}
+{"seed": 122, "density": null, "jacket": "black", "method": "A", "threshold": 280, "metres": []}
+{"seed": 122, "density": null, "jacket": "black", "method": "A", "threshold": 400, "metres": []}
+{"seed": 122, "density": null, "jacket": "black", "method": "B", "threshold": 10, "metres": [0.24]}
+{"seed": 122, "density": null, "jacket": "black", "method": "B", "threshold": 15, "metres": [0.24]}
+{"seed": 122, "density": null, "jacket": "black", "method": "B", "threshold": 25, "metres": [0.24]}
+{"seed": 122, "density": null, "jacket": "black", "method": "B", "threshold": 35, "metres": [0.24]}
+{"seed": 122, "density": null, "jacket": "black", "method": "B", "threshold": 50, "metres": [0.24]}
+{"seed": 122, "density": null, "jacket": "black", "method": "B", "threshold": 70, "metres": [0.24]}
+{"seed": 122, "density": null, "jacket": "black", "method": "B", "threshold": 100, "metres": []}
+{"seed": 122, "density": null, "jacket": "black", "method": "B", "threshold": 140, "metres": []}
+{"seed": 122, "density": null, "jacket": "black", "method": "B", "threshold": 200, "metres": []}
+{"seed": 122, "density": null, "jacket": "black", "method": "B", "threshold": 280, "metres": []}
+{"seed": 122, "density": null, "jacket": "black", "method": "B", "threshold": 400, "metres": []}
+{"seed": 123, "density": null, "jacket": "green", "method": "A", "threshold": 10, "metres": [0.31, 73.19, 189.13]}
+{"seed": 123, "density": null, "jacket": "green", "method": "A", "threshold": 15, "metres": [0.31, 73.19, 189.13]}
+{"seed": 123, "density": null, "jacket": "green", "method": "A", "threshold": 25, "metres": [0.31, 73.19, 189.13]}
+{"seed": 123, "density": null, "jacket": "green", "method": "A", "threshold": 35, "metres": [0.31, 73.19, 189.13]}
+{"seed": 123, "density": null, "jacket": "green", "method": "A", "threshold": 50, "metres": [0.31, 73.19, 189.13]}
+{"seed": 123, "density": null, "jacket": "green", "method": "A", "threshold": 70, "metres": [0.31, 73.19, 189.13]}
+{"seed": 123, "density": null, "jacket": "green", "method": "A", "threshold": 100, "metres": [0.31, 189.13]}
+{"seed": 123, "density": null, "jacket": "green", "method": "A", "threshold": 140, "metres": [0.31]}
+{"seed": 123, "density": null, "jacket": "green", "method": "A", "threshold": 200, "metres": [0.31]}
+{"seed": 123, "density": null, "jacket": "green", "method": "A", "threshold": 280, "metres": [0.31]}
+{"seed": 123, "density": null, "jacket": "green", "method": "A", "threshold": 400, "metres": []}
+{"seed": 123, "density": null, "jacket": "green", "method": "B", "threshold": 10, "metres": [0.31, 73.19, 189.0]}
+{"seed": 123, "density": null, "jacket": "green", "method": "B", "threshold": 15, "metres": [0.31, 189.0]}
+{"seed": 123, "density": null, "jacket": "green", "method": "B", "threshold": 25, "metres": [0.31, 189.0]}
+{"seed": 123, "density": null, "jacket": "green", "method": "B", "threshold": 35, "metres": [0.31, 189.0]}
+{"seed": 123, "density": null, "jacket": "green", "method": "B", "threshold": 50, "metres": [0.31]}
+{"seed": 123, "density": null, "jacket": "green", "method": "B", "threshold": 70, "metres": [0.31]}
+{"seed": 123, "density": null, "jacket": "green", "method": "B", "threshold": 100, "metres": [0.31]}
+{"seed": 123, "density": null, "jacket": "green", "method": "B", "threshold": 140, "metres": [0.31]}
+{"seed": 123, "density": null, "jacket": "green", "method": "B", "threshold": 200, "metres": [0.31]}
+{"seed": 123, "density": null, "jacket": "green", "method": "B", "threshold": 280, "metres": [0.31]}
+{"seed": 123, "density": null, "jacket": "green", "method": "B", "threshold": 400, "metres": []}
+{"seed": 124, "density": null, "jacket": "grey", "method": "A", "threshold": 10, "metres": [142.56, 62.43, 0.36, 20.8]}
+{"seed": 124, "density": null, "jacket": "grey", "method": "A", "threshold": 15, "metres": [142.56, 62.43, 0.36, 20.8]}
+{"seed": 124, "density": null, "jacket": "grey", "method": "A", "threshold": 25, "metres": [142.56, 62.43, 0.36, 20.8]}
+{"seed": 124, "density": null, "jacket": "grey", "method": "A", "threshold": 35, "metres": [142.56, 62.43, 0.36, 20.8]}
+{"seed": 124, "density": null, "jacket": "grey", "method": "A", "threshold": 50, "metres": [142.56, 62.43, 0.36, 20.8]}
+{"seed": 124, "density": null, "jacket": "grey", "method": "A", "threshold": 70, "metres": [142.56, 62.43, 0.36, 20.8]}
+{"seed": 124, "density": null, "jacket": "grey", "method": "A", "threshold": 100, "metres": [142.56, 0.36]}
+{"seed": 124, "density": null, "jacket": "grey", "method": "A", "threshold": 140, "metres": [0.36]}
+{"seed": 124, "density": null, "jacket": "grey", "method": "A", "threshold": 200, "metres": [0.36]}
+{"seed": 124, "density": null, "jacket": "grey", "method": "A", "threshold": 280, "metres": [0.36]}
+{"seed": 124, "density": null, "jacket": "grey", "method": "A", "threshold": 400, "metres": []}
+{"seed": 124, "density": null, "jacket": "grey", "method": "B", "threshold": 10, "metres": [142.56, 0.36, 20.75]}
+{"seed": 124, "density": null, "jacket": "grey", "method": "B", "threshold": 15, "metres": [142.56, 0.36, 20.75]}
+{"seed": 124, "density": null, "jacket": "grey", "method": "B", "threshold": 25, "metres": [0.36, 20.75]}
+{"seed": 124, "density": null, "jacket": "grey", "method": "B", "threshold": 35, "metres": [0.36]}
+{"seed": 124, "density": null, "jacket": "grey", "method": "B", "threshold": 50, "metres": [0.36]}
+{"seed": 124, "density": null, "jacket": "grey", "method": "B", "threshold": 70, "metres": [0.36]}
+{"seed": 124, "density": null, "jacket": "grey", "method": "B", "threshold": 100, "metres": [0.36]}
+{"seed": 124, "density": null, "jacket": "grey", "method": "B", "threshold": 140, "metres": [0.36]}
+{"seed": 124, "density": null, "jacket": "grey", "method": "B", "threshold": 200, "metres": [0.36]}
+{"seed": 124, "density": null, "jacket": "grey", "method": "B", "threshold": 280, "metres": [0.36]}
+{"seed": 124, "density": null, "jacket": "grey", "method": "B", "threshold": 400, "metres": []}
+{"seed": 125, "density": null, "jacket": "blue", "method": "A", "threshold": 10, "metres": [14.96, 25.36, 0.27, 95.88]}
+{"seed": 125, "density": null, "jacket": "blue", "method": "A", "threshold": 15, "metres": [14.96, 25.36, 0.27, 95.88]}
+{"seed": 125, "density": null, "jacket": "blue", "method": "A", "threshold": 25, "metres": [14.96, 25.36, 0.27, 95.88]}
+{"seed": 125, "density": null, "jacket": "blue", "method": "A", "threshold": 35, "metres": [14.96, 25.36, 0.27, 95.88]}
+{"seed": 125, "density": null, "jacket": "blue", "method": "A", "threshold": 50, "metres": [14.96, 25.36, 0.27, 95.88]}
+{"seed": 125, "density": null, "jacket": "blue", "method": "A", "threshold": 70, "metres": [14.96, 25.36, 0.27, 95.88]}
+{"seed": 125, "density": null, "jacket": "blue", "method": "A", "threshold": 100, "metres": [14.96, 0.27, 95.88]}
+{"seed": 125, "density": null, "jacket": "blue", "method": "A", "threshold": 140, "metres": [0.27]}
+{"seed": 125, "density": null, "jacket": "blue", "method": "A", "threshold": 200, "metres": [0.27]}
+{"seed": 125, "density": null, "jacket": "blue", "method": "A", "threshold": 280, "metres": [0.27]}
+{"seed": 125, "density": null, "jacket": "blue", "method": "A", "threshold": 400, "metres": [0.27]}
+{"seed": 125, "density": null, "jacket": "blue", "method": "B", "threshold": 10, "metres": [14.96, 0.27, 95.88]}
+{"seed": 125, "density": null, "jacket": "blue", "method": "B", "threshold": 15, "metres": [14.96, 0.27]}
+{"seed": 125, "density": null, "jacket": "blue", "method": "B", "threshold": 25, "metres": [14.96, 0.27]}
+{"seed": 125, "density": null, "jacket": "blue", "method": "B", "threshold": 35, "metres": [0.27]}
+{"seed": 125, "density": null, "jacket": "blue", "method": "B", "threshold": 50, "metres": [0.27]}
+{"seed": 125, "density": null, "jacket": "blue", "method": "B", "threshold": 70, "metres": [0.27]}
+{"seed": 125, "density": null, "jacket": "blue", "method": "B", "threshold": 100, "metres": [0.27]}
+{"seed": 125, "density": null, "jacket": "blue", "method": "B", "threshold": 140, "metres": [0.27]}
+{"seed": 125, "density": null, "jacket": "blue", "method": "B", "threshold": 200, "metres": [0.27]}
+{"seed": 125, "density": null, "jacket": "blue", "method": "B", "threshold": 280, "metres": [0.27]}
+{"seed": 125, "density": null, "jacket": "blue", "method": "B", "threshold": 400, "metres": [0.27]}
+{"seed": 126, "density": null, "jacket": "grey", "method": "A", "threshold": 10, "metres": [142.06, 89.39, 49.43, 0.38]}
+{"seed": 126, "density": null, "jacket": "grey", "method": "A", "threshold": 15, "metres": [142.06, 89.39, 49.43, 0.38]}
+{"seed": 126, "density": null, "jacket": "grey", "method": "A", "threshold": 25, "metres": [142.06, 89.39, 49.43, 0.38]}
+{"seed": 126, "density": null, "jacket": "grey", "method": "A", "threshold": 35, "metres": [142.06, 89.39, 49.43, 0.38]}
+{"seed": 126, "density": null, "jacket": "grey", "method": "A", "threshold": 50, "metres": [142.06, 89.39, 49.43, 0.38]}
+{"seed": 126, "density": null, "jacket": "grey", "method": "A", "threshold": 70, "metres": [142.06, 49.43, 0.38]}
+{"seed": 126, "density": null, "jacket": "grey", "method": "A", "threshold": 100, "metres": [49.43, 0.38]}
+{"seed": 126, "density": null, "jacket": "grey", "method": "A", "threshold": 140, "metres": [49.43, 0.38]}
+{"seed": 126, "density": null, "jacket": "grey", "method": "A", "threshold": 200, "metres": [49.43, 0.38]}
+{"seed": 126, "density": null, "jacket": "grey", "method": "A", "threshold": 280, "metres": [0.38]}
+{"seed": 126, "density": null, "jacket": "grey", "method": "A", "threshold": 400, "metres": []}
+{"seed": 126, "density": null, "jacket": "grey", "method": "B", "threshold": 10, "metres": [141.77, 89.39, 49.43, 0.12]}
+{"seed": 126, "density": null, "jacket": "grey", "method": "B", "threshold": 15, "metres": [141.77, 89.39, 49.43, 0.12]}
+{"seed": 126, "density": null, "jacket": "grey", "method": "B", "threshold": 25, "metres": [49.43, 0.12]}
+{"seed": 126, "density": null, "jacket": "grey", "method": "B", "threshold": 35, "metres": [49.43, 0.12]}
+{"seed": 126, "density": null, "jacket": "grey", "method": "B", "threshold": 50, "metres": [49.43, 0.12]}
+{"seed": 126, "density": null, "jacket": "grey", "method": "B", "threshold": 70, "metres": [49.43, 0.12]}
+{"seed": 126, "density": null, "jacket": "grey", "method": "B", "threshold": 100, "metres": [49.43, 0.12]}
+{"seed": 126, "density": null, "jacket": "grey", "method": "B", "threshold": 140, "metres": [49.43, 0.12]}
+{"seed": 126, "density": null, "jacket": "grey", "method": "B", "threshold": 200, "metres": [49.43, 0.12]}
+{"seed": 126, "density": null, "jacket": "grey", "method": "B", "threshold": 280, "metres": [0.12]}
+{"seed": 126, "density": null, "jacket": "grey", "method": "B", "threshold": 400, "metres": []}
+{"seed": 127, "density": null, "jacket": "white", "method": "A", "threshold": 10, "metres": [0.31, 94.08]}
+{"seed": 127, "density": null, "jacket": "white", "method": "A", "threshold": 15, "metres": [0.31, 94.08]}
+{"seed": 127, "density": null, "jacket": "white", "method": "A", "threshold": 25, "metres": [0.31, 94.08]}
+{"seed": 127, "density": null, "jacket": "white", "method": "A", "threshold": 35, "metres": [0.31, 94.08]}
+{"seed": 127, "density": null, "jacket": "white", "method": "A", "threshold": 50, "metres": [0.31, 94.08]}
+{"seed": 127, "density": null, "jacket": "white", "method": "A", "threshold": 70, "metres": [0.31, 94.08]}
+{"seed": 127, "density": null, "jacket": "white", "method": "A", "threshold": 100, "metres": [0.31]}
+{"seed": 127, "density": null, "jacket": "white", "method": "A", "threshold": 140, "metres": [0.31]}
+{"seed": 127, "density": null, "jacket": "white", "method": "A", "threshold": 200, "metres": [0.31]}
+{"seed": 127, "density": null, "jacket": "white", "method": "A", "threshold": 280, "metres": [0.31]}
+{"seed": 127, "density": null, "jacket": "white", "method": "A", "threshold": 400, "metres": [0.31]}
+{"seed": 127, "density": null, "jacket": "white", "method": "B", "threshold": 10, "metres": [0.39, 94.08]}
+{"seed": 127, "density": null, "jacket": "white", "method": "B", "threshold": 15, "metres": [0.39]}
+{"seed": 127, "density": null, "jacket": "white", "method": "B", "threshold": 25, "metres": [0.39]}
+{"seed": 127, "density": null, "jacket": "white", "method": "B", "threshold": 35, "metres": [0.39]}
+{"seed": 127, "density": null, "jacket": "white", "method": "B", "threshold": 50, "metres": [0.39]}
+{"seed": 127, "density": null, "jacket": "white", "method": "B", "threshold": 70, "metres": [0.39]}
+{"seed": 127, "density": null, "jacket": "white", "method": "B", "threshold": 100, "metres": [0.39]}
+{"seed": 127, "density": null, "jacket": "white", "method": "B", "threshold": 140, "metres": [0.39]}
+{"seed": 127, "density": null, "jacket": "white", "method": "B", "threshold": 200, "metres": [0.39]}
+{"seed": 127, "density": null, "jacket": "white", "method": "B", "threshold": 280, "metres": [0.39]}
+{"seed": 127, "density": null, "jacket": "white", "method": "B", "threshold": 400, "metres": [0.39]}
+{"seed": 128, "density": null, "jacket": "green", "method": "A", "threshold": 10, "metres": [109.31, 0.4, 39.26]}
+{"seed": 128, "density": null, "jacket": "green", "method": "A", "threshold": 15, "metres": [109.31, 0.4, 39.26]}
+{"seed": 128, "density": null, "jacket": "green", "method": "A", "threshold": 25, "metres": [109.31, 0.4, 39.26]}
+{"seed": 128, "density": null, "jacket": "green", "method": "A", "threshold": 35, "metres": [109.31, 0.4, 39.26]}
+{"seed": 128, "density": null, "jacket": "green", "method": "A", "threshold": 50, "metres": [109.31, 0.4, 39.26]}
+{"seed": 128, "density": null, "jacket": "green", "method": "A", "threshold": 70, "metres": [109.31, 39.26]}
+{"seed": 128, "density": null, "jacket": "green", "method": "A", "threshold": 100, "metres": []}
+{"seed": 128, "density": null, "jacket": "green", "method": "A", "threshold": 140, "metres": []}
+{"seed": 128, "density": null, "jacket": "green", "method": "A", "threshold": 200, "metres": []}
+{"seed": 128, "density": null, "jacket": "green", "method": "A", "threshold": 280, "metres": []}
+{"seed": 128, "density": null, "jacket": "green", "method": "A", "threshold": 400, "metres": []}
+{"seed": 128, "density": null, "jacket": "green", "method": "B", "threshold": 10, "metres": [109.31, 0.31, 39.26]}
+{"seed": 128, "density": null, "jacket": "green", "method": "B", "threshold": 15, "metres": [0.31, 39.26]}
+{"seed": 128, "density": null, "jacket": "green", "method": "B", "threshold": 25, "metres": [0.31, 39.26]}
+{"seed": 128, "density": null, "jacket": "green", "method": "B", "threshold": 35, "metres": [0.31]}
+{"seed": 128, "density": null, "jacket": "green", "method": "B", "threshold": 50, "metres": [0.31]}
+{"seed": 128, "density": null, "jacket": "green", "method": "B", "threshold": 70, "metres": []}
+{"seed": 128, "density": null, "jacket": "green", "method": "B", "threshold": 100, "metres": []}
+{"seed": 128, "density": null, "jacket": "green", "method": "B", "threshold": 140, "metres": []}
+{"seed": 128, "density": null, "jacket": "green", "method": "B", "threshold": 200, "metres": []}
+{"seed": 128, "density": null, "jacket": "green", "method": "B", "threshold": 280, "metres": []}
+{"seed": 128, "density": null, "jacket": "green", "method": "B", "threshold": 400, "metres": []}
+{"seed": 129, "density": null, "jacket": "grey", "method": "A", "threshold": 10, "metres": [0.27, 62.39, 52.05, 132.41]}
+{"seed": 129, "density": null, "jacket": "grey", "method": "A", "threshold": 15, "metres": [0.27, 62.39, 52.05, 132.41]}
+{"seed": 129, "density": null, "jacket": "grey", "method": "A", "threshold": 25, "metres": [0.27, 62.39, 52.05, 132.41]}
+{"seed": 129, "density": null, "jacket": "grey", "method": "A", "threshold": 35, "metres": [0.27, 62.39, 52.05, 132.41]}
+{"seed": 129, "density": null, "jacket": "grey", "method": "A", "threshold": 50, "metres": [0.27, 62.39, 52.05, 132.41]}
+{"seed": 129, "density": null, "jacket": "grey", "method": "A", "threshold": 70, "metres": [0.27, 62.39, 52.05, 132.41]}
+{"seed": 129, "density": null, "jacket": "grey", "method": "A", "threshold": 100, "metres": [0.27, 62.39, 52.05]}
+{"seed": 129, "density": null, "jacket": "grey", "method": "A", "threshold": 140, "metres": [0.27, 62.39]}
+{"seed": 129, "density": null, "jacket": "grey", "method": "A", "threshold": 200, "metres": [0.27, 62.39]}
+{"seed": 129, "density": null, "jacket": "grey", "method": "A", "threshold": 280, "metres": [0.27]}
+{"seed": 129, "density": null, "jacket": "grey", "method": "A", "threshold": 400, "metres": []}
+{"seed": 129, "density": null, "jacket": "grey", "method": "B", "threshold": 10, "metres": [0.27, 62.39, 51.96, 132.11]}
+{"seed": 129, "density": null, "jacket": "grey", "method": "B", "threshold": 15, "metres": [0.27, 62.39, 51.96, 132.11]}
+{"seed": 129, "density": null, "jacket": "grey", "method": "B", "threshold": 25, "metres": [0.27, 62.39, 51.96, 132.11]}
+{"seed": 129, "density": null, "jacket": "grey", "method": "B", "threshold": 35, "metres": [0.27, 132.11]}
+{"seed": 129, "density": null, "jacket": "grey", "method": "B", "threshold": 50, "metres": [0.27, 132.11]}
+{"seed": 129, "density": null, "jacket": "grey", "method": "B", "threshold": 70, "metres": [0.27]}
+{"seed": 129, "density": null, "jacket": "grey", "method": "B", "threshold": 100, "metres": [0.27]}
+{"seed": 129, "density": null, "jacket": "grey", "method": "B", "threshold": 140, "metres": [0.27]}
+{"seed": 129, "density": null, "jacket": "grey", "method": "B", "threshold": 200, "metres": [0.27]}
+{"seed": 129, "density": null, "jacket": "grey", "method": "B", "threshold": 280, "metres": [0.27]}
+{"seed": 129, "density": null, "jacket": "grey", "method": "B", "threshold": 400, "metres": []}
+{"seed": 130, "density": null, "jacket": "brown", "method": "A", "threshold": 10, "metres": [0.22, 55.71, 79.56]}
+{"seed": 130, "density": null, "jacket": "brown", "method": "A", "threshold": 15, "metres": [0.22, 55.71, 79.56]}
+{"seed": 130, "density": null, "jacket": "brown", "method": "A", "threshold": 25, "metres": [0.22, 55.71, 79.56]}
+{"seed": 130, "density": null, "jacket": "brown", "method": "A", "threshold": 35, "metres": [0.22, 55.71, 79.56]}
+{"seed": 130, "density": null, "jacket": "brown", "method": "A", "threshold": 50, "metres": [0.22, 55.71, 79.56]}
+{"seed": 130, "density": null, "jacket": "brown", "method": "A", "threshold": 70, "metres": [0.22, 55.71, 79.56]}
+{"seed": 130, "density": null, "jacket": "brown", "method": "A", "threshold": 100, "metres": [0.22, 55.71, 79.56]}
+{"seed": 130, "density": null, "jacket": "brown", "method": "A", "threshold": 140, "metres": []}
+{"seed": 130, "density": null, "jacket": "brown", "method": "A", "threshold": 200, "metres": []}
+{"seed": 130, "density": null, "jacket": "brown", "method": "A", "threshold": 280, "metres": []}
+{"seed": 130, "density": null, "jacket": "brown", "method": "A", "threshold": 400, "metres": []}
+{"seed": 130, "density": null, "jacket": "brown", "method": "B", "threshold": 10, "metres": [0.22, 55.85, 79.56]}
+{"seed": 130, "density": null, "jacket": "brown", "method": "B", "threshold": 15, "metres": [0.22, 55.85, 79.56]}
+{"seed": 130, "density": null, "jacket": "brown", "method": "B", "threshold": 25, "metres": [0.22, 55.85]}
+{"seed": 130, "density": null, "jacket": "brown", "method": "B", "threshold": 35, "metres": [0.22, 55.85]}
+{"seed": 130, "density": null, "jacket": "brown", "method": "B", "threshold": 50, "metres": [0.22, 55.85]}
+{"seed": 130, "density": null, "jacket": "brown", "method": "B", "threshold": 70, "metres": [0.29]}
+{"seed": 130, "density": null, "jacket": "brown", "method": "B", "threshold": 100, "metres": [0.31]}
+{"seed": 130, "density": null, "jacket": "brown", "method": "B", "threshold": 140, "metres": []}
+{"seed": 130, "density": null, "jacket": "brown", "method": "B", "threshold": 200, "metres": []}
+{"seed": 130, "density": null, "jacket": "brown", "method": "B", "threshold": 280, "metres": []}
+{"seed": 130, "density": null, "jacket": "brown", "method": "B", "threshold": 400, "metres": []}
+{"seed": 131, "density": null, "jacket": "grey", "method": "A", "threshold": 10, "metres": [50.39, 61.48, 0.26, 66.47]}
+{"seed": 131, "density": null, "jacket": "grey", "method": "A", "threshold": 15, "metres": [50.39, 61.48, 0.26, 66.47]}
+{"seed": 131, "density": null, "jacket": "grey", "method": "A", "threshold": 25, "metres": [50.39, 61.48, 0.26, 66.47]}
+{"seed": 131, "density": null, "jacket": "grey", "method": "A", "threshold": 35, "metres": [50.39, 61.48, 0.26, 66.47]}
+{"seed": 131, "density": null, "jacket": "grey", "method": "A", "threshold": 50, "metres": [50.39, 61.48, 0.26, 66.47]}
+{"seed": 131, "density": null, "jacket": "grey", "method": "A", "threshold": 70, "metres": [50.39, 61.48, 0.26, 66.47]}
+{"seed": 131, "density": null, "jacket": "grey", "method": "A", "threshold": 100, "metres": [50.39, 61.48, 0.26]}
+{"seed": 131, "density": null, "jacket": "grey", "method": "A", "threshold": 140, "metres": [0.26]}
+{"seed": 131, "density": null, "jacket": "grey", "method": "A", "threshold": 200, "metres": [0.26]}
+{"seed": 131, "density": null, "jacket": "grey", "method": "A", "threshold": 280, "metres": [0.26]}
+{"seed": 131, "density": null, "jacket": "grey", "method": "A", "threshold": 400, "metres": [0.26]}
+{"seed": 131, "density": null, "jacket": "grey", "method": "B", "threshold": 10, "metres": [50.39, 61.34, 0.26]}
+{"seed": 131, "density": null, "jacket": "grey", "method": "B", "threshold": 15, "metres": [61.34, 0.26]}
+{"seed": 131, "density": null, "jacket": "grey", "method": "B", "threshold": 25, "metres": [61.34, 0.26]}
+{"seed": 131, "density": null, "jacket": "grey", "method": "B", "threshold": 35, "metres": [61.34, 0.26]}
+{"seed": 131, "density": null, "jacket": "grey", "method": "B", "threshold": 50, "metres": [61.34, 0.26]}
+{"seed": 131, "density": null, "jacket": "grey", "method": "B", "threshold": 70, "metres": [0.26]}
+{"seed": 131, "density": null, "jacket": "grey", "method": "B", "threshold": 100, "metres": [0.26]}
+{"seed": 131, "density": null, "jacket": "grey", "method": "B", "threshold": 140, "metres": [0.26]}
+{"seed": 131, "density": null, "jacket": "grey", "method": "B", "threshold": 200, "metres": [0.26]}
+{"seed": 131, "density": null, "jacket": "grey", "method": "B", "threshold": 280, "metres": [0.26]}
+{"seed": 131, "density": null, "jacket": "grey", "method": "B", "threshold": 400, "metres": []}
+{"seed": 132, "density": null, "jacket": "yellow", "method": "A", "threshold": 10, "metres": [0.35, 67.67, 24.74]}
+{"seed": 132, "density": null, "jacket": "yellow", "method": "A", "threshold": 15, "metres": [0.35, 67.67, 24.74]}
+{"seed": 132, "density": null, "jacket": "yellow", "method": "A", "threshold": 25, "metres": [0.35, 67.67, 24.74]}
+{"seed": 132, "density": null, "jacket": "yellow", "method": "A", "threshold": 35, "metres": [0.35, 67.67, 24.74]}
+{"seed": 132, "density": null, "jacket": "yellow", "method": "A", "threshold": 50, "metres": [0.35, 67.67, 24.74]}
+{"seed": 132, "density": null, "jacket": "yellow", "method": "A", "threshold": 70, "metres": [0.35, 67.67, 24.74]}
+{"seed": 132, "density": null, "jacket": "yellow", "method": "A", "threshold": 100, "metres": [0.35]}
+{"seed": 132, "density": null, "jacket": "yellow", "method": "A", "threshold": 140, "metres": [0.35]}
+{"seed": 132, "density": null, "jacket": "yellow", "method": "A", "threshold": 200, "metres": [0.35]}
+{"seed": 132, "density": null, "jacket": "yellow", "method": "A", "threshold": 280, "metres": [0.35]}
+{"seed": 132, "density": null, "jacket": "yellow", "method": "A", "threshold": 400, "metres": [0.35]}
+{"seed": 132, "density": null, "jacket": "yellow", "method": "B", "threshold": 10, "metres": [0.35, 67.67, 24.73]}
+{"seed": 132, "density": null, "jacket": "yellow", "method": "B", "threshold": 15, "metres": [0.35, 24.73]}
+{"seed": 132, "density": null, "jacket": "yellow", "method": "B", "threshold": 25, "metres": [0.35, 24.73]}
+{"seed": 132, "density": null, "jacket": "yellow", "method": "B", "threshold": 35, "metres": [0.35]}
+{"seed": 132, "density": null, "jacket": "yellow", "method": "B", "threshold": 50, "metres": [0.35]}
+{"seed": 132, "density": null, "jacket": "yellow", "method": "B", "threshold": 70, "metres": [0.35]}
+{"seed": 132, "density": null, "jacket": "yellow", "method": "B", "threshold": 100, "metres": [0.35]}
+{"seed": 132, "density": null, "jacket": "yellow", "method": "B", "threshold": 140, "metres": [0.35]}
+{"seed": 132, "density": null, "jacket": "yellow", "method": "B", "threshold": 200, "metres": [0.35]}
+{"seed": 132, "density": null, "jacket": "yellow", "method": "B", "threshold": 280, "metres": [0.35]}
+{"seed": 132, "density": null, "jacket": "yellow", "method": "B", "threshold": 400, "metres": [0.35]}
+{"seed": 133, "density": null, "jacket": "yellow", "method": "A", "threshold": 10, "metres": [91.54, 0.3]}
+{"seed": 133, "density": null, "jacket": "yellow", "method": "A", "threshold": 15, "metres": [91.54, 0.3]}
+{"seed": 133, "density": null, "jacket": "yellow", "method": "A", "threshold": 25, "metres": [91.54, 0.3]}
+{"seed": 133, "density": null, "jacket": "yellow", "method": "A", "threshold": 35, "metres": [91.54, 0.3]}
+{"seed": 133, "density": null, "jacket": "yellow", "method": "A", "threshold": 50, "metres": [91.54, 0.3]}
+{"seed": 133, "density": null, "jacket": "yellow", "method": "A", "threshold": 70, "metres": [91.54, 0.3]}
+{"seed": 133, "density": null, "jacket": "yellow", "method": "A", "threshold": 100, "metres": [91.54, 0.3]}
+{"seed": 133, "density": null, "jacket": "yellow", "method": "A", "threshold": 140, "metres": [91.54, 0.3]}
+{"seed": 133, "density": null, "jacket": "yellow", "method": "A", "threshold": 200, "metres": [91.54, 0.3]}
+{"seed": 133, "density": null, "jacket": "yellow", "method": "A", "threshold": 280, "metres": [0.3]}
+{"seed": 133, "density": null, "jacket": "yellow", "method": "A", "threshold": 400, "metres": [0.3]}
+{"seed": 133, "density": null, "jacket": "yellow", "method": "B", "threshold": 10, "metres": [91.54, 0.3]}
+{"seed": 133, "density": null, "jacket": "yellow", "method": "B", "threshold": 15, "metres": [91.54, 0.3]}
+{"seed": 133, "density": null, "jacket": "yellow", "method": "B", "threshold": 25, "metres": [91.54, 0.3]}
+{"seed": 133, "density": null, "jacket": "yellow", "method": "B", "threshold": 35, "metres": [0.3]}
+{"seed": 133, "density": null, "jacket": "yellow", "method": "B", "threshold": 50, "metres": [0.3]}
+{"seed": 133, "density": null, "jacket": "yellow", "method": "B", "threshold": 70, "metres": [0.3]}
+{"seed": 133, "density": null, "jacket": "yellow", "method": "B", "threshold": 100, "metres": [0.3]}
+{"seed": 133, "density": null, "jacket": "yellow", "method": "B", "threshold": 140, "metres": [0.3]}
+{"seed": 133, "density": null, "jacket": "yellow", "method": "B", "threshold": 200, "metres": [0.3]}
+{"seed": 133, "density": null, "jacket": "yellow", "method": "B", "threshold": 280, "metres": [0.3]}
+{"seed": 133, "density": null, "jacket": "yellow", "method": "B", "threshold": 400, "metres": [0.3]}
+{"seed": 134, "density": null, "jacket": "white", "method": "A", "threshold": 10, "metres": [63.8, 0.36]}
+{"seed": 134, "density": null, "jacket": "white", "method": "A", "threshold": 15, "metres": [63.8, 0.36]}
+{"seed": 134, "density": null, "jacket": "white", "method": "A", "threshold": 25, "metres": [63.8, 0.36]}
+{"seed": 134, "density": null, "jacket": "white", "method": "A", "threshold": 35, "metres": [63.8, 0.36]}
+{"seed": 134, "density": null, "jacket": "white", "method": "A", "threshold": 50, "metres": [63.8, 0.36]}
+{"seed": 134, "density": null, "jacket": "white", "method": "A", "threshold": 70, "metres": [63.8, 0.36]}
+{"seed": 134, "density": null, "jacket": "white", "method": "A", "threshold": 100, "metres": [63.8, 0.36]}
+{"seed": 134, "density": null, "jacket": "white", "method": "A", "threshold": 140, "metres": [0.36]}
+{"seed": 134, "density": null, "jacket": "white", "method": "A", "threshold": 200, "metres": [0.36]}
+{"seed": 134, "density": null, "jacket": "white", "method": "A", "threshold": 280, "metres": [0.36]}
+{"seed": 134, "density": null, "jacket": "white", "method": "A", "threshold": 400, "metres": [0.36]}
+{"seed": 134, "density": null, "jacket": "white", "method": "B", "threshold": 10, "metres": [63.58, 0.36]}
+{"seed": 134, "density": null, "jacket": "white", "method": "B", "threshold": 15, "metres": [63.58, 0.36]}
+{"seed": 134, "density": null, "jacket": "white", "method": "B", "threshold": 25, "metres": [0.36]}
+{"seed": 134, "density": null, "jacket": "white", "method": "B", "threshold": 35, "metres": [0.36]}
+{"seed": 134, "density": null, "jacket": "white", "method": "B", "threshold": 50, "metres": [0.36]}
+{"seed": 134, "density": null, "jacket": "white", "method": "B", "threshold": 70, "metres": [0.36]}
+{"seed": 134, "density": null, "jacket": "white", "method": "B", "threshold": 100, "metres": [0.36]}
+{"seed": 134, "density": null, "jacket": "white", "method": "B", "threshold": 140, "metres": [0.36]}
+{"seed": 134, "density": null, "jacket": "white", "method": "B", "threshold": 200, "metres": [0.36]}
+{"seed": 134, "density": null, "jacket": "white", "method": "B", "threshold": 280, "metres": [0.36]}
+{"seed": 134, "density": null, "jacket": "white", "method": "B", "threshold": 400, "metres": [0.36]}
+{"seed": 135, "density": null, "jacket": "blue", "method": "A", "threshold": 10, "metres": [0.3, 46.37, 31.74]}
+{"seed": 135, "density": null, "jacket": "blue", "method": "A", "threshold": 15, "metres": [0.3, 46.37, 31.74]}
+{"seed": 135, "density": null, "jacket": "blue", "method": "A", "threshold": 25, "metres": [0.3, 46.37, 31.74]}
+{"seed": 135, "density": null, "jacket": "blue", "method": "A", "threshold": 35, "metres": [0.3, 46.37, 31.74]}
+{"seed": 135, "density": null, "jacket": "blue", "method": "A", "threshold": 50, "metres": [0.3, 46.37, 31.74]}
+{"seed": 135, "density": null, "jacket": "blue", "method": "A", "threshold": 70, "metres": [0.3, 46.37, 31.74]}
+{"seed": 135, "density": null, "jacket": "blue", "method": "A", "threshold": 100, "metres": [0.3, 31.74]}
+{"seed": 135, "density": null, "jacket": "blue", "method": "A", "threshold": 140, "metres": [0.3]}
+{"seed": 135, "density": null, "jacket": "blue", "method": "A", "threshold": 200, "metres": [0.3]}
+{"seed": 135, "density": null, "jacket": "blue", "method": "A", "threshold": 280, "metres": [0.3]}
+{"seed": 135, "density": null, "jacket": "blue", "method": "A", "threshold": 400, "metres": [0.3]}
+{"seed": 135, "density": null, "jacket": "blue", "method": "B", "threshold": 10, "metres": [0.24, 46.28, 32.27]}
+{"seed": 135, "density": null, "jacket": "blue", "method": "B", "threshold": 15, "metres": [0.24, 46.28, 32.27]}
+{"seed": 135, "density": null, "jacket": "blue", "method": "B", "threshold": 25, "metres": [0.24, 46.28, 32.27]}
+{"seed": 135, "density": null, "jacket": "blue", "method": "B", "threshold": 35, "metres": [0.24, 46.28, 32.27]}
+{"seed": 135, "density": null, "jacket": "blue", "method": "B", "threshold": 50, "metres": [0.24]}
+{"seed": 135, "density": null, "jacket": "blue", "method": "B", "threshold": 70, "metres": [0.24]}
+{"seed": 135, "density": null, "jacket": "blue", "method": "B", "threshold": 100, "metres": [0.24]}
+{"seed": 135, "density": null, "jacket": "blue", "method": "B", "threshold": 140, "metres": [0.24]}
+{"seed": 135, "density": null, "jacket": "blue", "method": "B", "threshold": 200, "metres": [0.24]}
+{"seed": 135, "density": null, "jacket": "blue", "method": "B", "threshold": 280, "metres": [0.24]}
+{"seed": 135, "density": null, "jacket": "blue", "method": "B", "threshold": 400, "metres": [0.24]}
+{"seed": 136, "density": null, "jacket": "yellow", "method": "A", "threshold": 10, "metres": [0.31, 84.05, 40.86, 63.79]}
+{"seed": 136, "density": null, "jacket": "yellow", "method": "A", "threshold": 15, "metres": [0.31, 84.05, 40.86, 63.79]}
+{"seed": 136, "density": null, "jacket": "yellow", "method": "A", "threshold": 25, "metres": [0.31, 84.05, 40.86, 63.79]}
+{"seed": 136, "density": null, "jacket": "yellow", "method": "A", "threshold": 35, "metres": [0.31, 84.05, 40.86, 63.79]}
+{"seed": 136, "density": null, "jacket": "yellow", "method": "A", "threshold": 50, "metres": [0.31, 84.05, 40.86, 63.79]}
+{"seed": 136, "density": null, "jacket": "yellow", "method": "A", "threshold": 70, "metres": [0.31, 84.05, 40.86, 63.79]}
+{"seed": 136, "density": null, "jacket": "yellow", "method": "A", "threshold": 100, "metres": [0.31, 84.05, 63.79]}
+{"seed": 136, "density": null, "jacket": "yellow", "method": "A", "threshold": 140, "metres": [0.31]}
+{"seed": 136, "density": null, "jacket": "yellow", "method": "A", "threshold": 200, "metres": [0.31]}
+{"seed": 136, "density": null, "jacket": "yellow", "method": "A", "threshold": 280, "metres": [0.31]}
+{"seed": 136, "density": null, "jacket": "yellow", "method": "A", "threshold": 400, "metres": [0.31]}
+{"seed": 136, "density": null, "jacket": "yellow", "method": "B", "threshold": 10, "metres": [0.24, 84.35, 63.68]}
+{"seed": 136, "density": null, "jacket": "yellow", "method": "B", "threshold": 15, "metres": [0.24, 84.35, 63.68]}
+{"seed": 136, "density": null, "jacket": "yellow", "method": "B", "threshold": 25, "metres": [0.24, 84.35]}
+{"seed": 136, "density": null, "jacket": "yellow", "method": "B", "threshold": 35, "metres": [0.24]}
+{"seed": 136, "density": null, "jacket": "yellow", "method": "B", "threshold": 50, "metres": [0.24]}
+{"seed": 136, "density": null, "jacket": "yellow", "method": "B", "threshold": 70, "metres": [0.24]}
+{"seed": 136, "density": null, "jacket": "yellow", "method": "B", "threshold": 100, "metres": [0.24]}
+{"seed": 136, "density": null, "jacket": "yellow", "method": "B", "threshold": 140, "metres": [0.24]}
+{"seed": 136, "density": null, "jacket": "yellow", "method": "B", "threshold": 200, "metres": [0.24]}
+{"seed": 136, "density": null, "jacket": "yellow", "method": "B", "threshold": 280, "metres": [0.24]}
+{"seed": 136, "density": null, "jacket": "yellow", "method": "B", "threshold": 400, "metres": [0.24]}
+{"seed": 137, "density": null, "jacket": "brown", "method": "A", "threshold": 10, "metres": [0.29, 158.44]}
+{"seed": 137, "density": null, "jacket": "brown", "method": "A", "threshold": 15, "metres": [0.29, 158.44]}
+{"seed": 137, "density": null, "jacket": "brown", "method": "A", "threshold": 25, "metres": [0.29, 158.44]}
+{"seed": 137, "density": null, "jacket": "brown", "method": "A", "threshold": 35, "metres": [0.29, 158.44]}
+{"seed": 137, "density": null, "jacket": "brown", "method": "A", "threshold": 50, "metres": [0.29, 158.44]}
+{"seed": 137, "density": null, "jacket": "brown", "method": "A", "threshold": 70, "metres": [0.29, 158.44]}
+{"seed": 137, "density": null, "jacket": "brown", "method": "A", "threshold": 100, "metres": [0.29]}
+{"seed": 137, "density": null, "jacket": "brown", "method": "A", "threshold": 140, "metres": [0.29]}
+{"seed": 137, "density": null, "jacket": "brown", "method": "A", "threshold": 200, "metres": []}
+{"seed": 137, "density": null, "jacket": "brown", "method": "A", "threshold": 280, "metres": []}
+{"seed": 137, "density": null, "jacket": "brown", "method": "A", "threshold": 400, "metres": []}
+{"seed": 137, "density": null, "jacket": "brown", "method": "B", "threshold": 10, "metres": [0.29]}
+{"seed": 137, "density": null, "jacket": "brown", "method": "B", "threshold": 15, "metres": [0.29]}
+{"seed": 137, "density": null, "jacket": "brown", "method": "B", "threshold": 25, "metres": [0.29]}
+{"seed": 137, "density": null, "jacket": "brown", "method": "B", "threshold": 35, "metres": [0.29]}
+{"seed": 137, "density": null, "jacket": "brown", "method": "B", "threshold": 50, "metres": [0.29]}
+{"seed": 137, "density": null, "jacket": "brown", "method": "B", "threshold": 70, "metres": [0.29]}
+{"seed": 137, "density": null, "jacket": "brown", "method": "B", "threshold": 100, "metres": [0.29]}
+{"seed": 137, "density": null, "jacket": "brown", "method": "B", "threshold": 140, "metres": [0.29]}
+{"seed": 137, "density": null, "jacket": "brown", "method": "B", "threshold": 200, "metres": []}
+{"seed": 137, "density": null, "jacket": "brown", "method": "B", "threshold": 280, "metres": []}
+{"seed": 137, "density": null, "jacket": "brown", "method": "B", "threshold": 400, "metres": []}
+{"seed": 138, "density": null, "jacket": "white", "method": "A", "threshold": 10, "metres": [156.08, 0.26, 103.97]}
+{"seed": 138, "density": null, "jacket": "white", "method": "A", "threshold": 15, "metres": [156.08, 0.26, 103.97]}
+{"seed": 138, "density": null, "jacket": "white", "method": "A", "threshold": 25, "metres": [156.08, 0.26, 103.97]}
+{"seed": 138, "density": null, "jacket": "white", "method": "A", "threshold": 35, "metres": [156.08, 0.26, 103.97]}
+{"seed": 138, "density": null, "jacket": "white", "method": "A", "threshold": 50, "metres": [156.08, 0.26, 103.97]}
+{"seed": 138, "density": null, "jacket": "white", "method": "A", "threshold": 70, "metres": [156.08, 0.26, 103.97]}
+{"seed": 138, "density": null, "jacket": "white", "method": "A", "threshold": 100, "metres": [156.08, 0.26]}
+{"seed": 138, "density": null, "jacket": "white", "method": "A", "threshold": 140, "metres": [156.08, 0.26]}
+{"seed": 138, "density": null, "jacket": "white", "method": "A", "threshold": 200, "metres": [0.26]}
+{"seed": 138, "density": null, "jacket": "white", "method": "A", "threshold": 280, "metres": [0.26]}
+{"seed": 138, "density": null, "jacket": "white", "method": "A", "threshold": 400, "metres": [0.26]}
+{"seed": 138, "density": null, "jacket": "white", "method": "B", "threshold": 10, "metres": [156.1, 0.26, 103.99]}
+{"seed": 138, "density": null, "jacket": "white", "method": "B", "threshold": 15, "metres": [156.1, 0.26]}
+{"seed": 138, "density": null, "jacket": "white", "method": "B", "threshold": 25, "metres": [156.1, 0.26]}
+{"seed": 138, "density": null, "jacket": "white", "method": "B", "threshold": 35, "metres": [156.1, 0.26]}
+{"seed": 138, "density": null, "jacket": "white", "method": "B", "threshold": 50, "metres": [0.26]}
+{"seed": 138, "density": null, "jacket": "white", "method": "B", "threshold": 70, "metres": [0.26]}
+{"seed": 138, "density": null, "jacket": "white", "method": "B", "threshold": 100, "metres": [0.26]}
+{"seed": 138, "density": null, "jacket": "white", "method": "B", "threshold": 140, "metres": [0.26]}
+{"seed": 138, "density": null, "jacket": "white", "method": "B", "threshold": 200, "metres": [0.26]}
+{"seed": 138, "density": null, "jacket": "white", "method": "B", "threshold": 280, "metres": [0.26]}
+{"seed": 138, "density": null, "jacket": "white", "method": "B", "threshold": 400, "metres": [0.26]}
+{"seed": 139, "density": null, "jacket": "grey", "method": "A", "threshold": 10, "metres": [0.14, 84.42, 121.81]}
+{"seed": 139, "density": null, "jacket": "grey", "method": "A", "threshold": 15, "metres": [0.14, 84.42, 121.81]}
+{"seed": 139, "density": null, "jacket": "grey", "method": "A", "threshold": 25, "metres": [0.14, 84.42, 121.81]}
+{"seed": 139, "density": null, "jacket": "grey", "method": "A", "threshold": 35, "metres": [0.14, 84.42, 121.81]}
+{"seed": 139, "density": null, "jacket": "grey", "method": "A", "threshold": 50, "metres": [0.14, 84.42, 121.81]}
+{"seed": 139, "density": null, "jacket": "grey", "method": "A", "threshold": 70, "metres": [0.14, 84.42, 121.81]}
+{"seed": 139, "density": null, "jacket": "grey", "method": "A", "threshold": 100, "metres": [0.14, 84.42, 121.81]}
+{"seed": 139, "density": null, "jacket": "grey", "method": "A", "threshold": 140, "metres": [0.14]}
+{"seed": 139, "density": null, "jacket": "grey", "method": "A", "threshold": 200, "metres": [0.14]}
+{"seed": 139, "density": null, "jacket": "grey", "method": "A", "threshold": 280, "metres": [0.14]}
+{"seed": 139, "density": null, "jacket": "grey", "method": "A", "threshold": 400, "metres": [0.14]}
+{"seed": 139, "density": null, "jacket": "grey", "method": "B", "threshold": 10, "metres": [0.14, 84.24, 121.72]}
+{"seed": 139, "density": null, "jacket": "grey", "method": "B", "threshold": 15, "metres": [0.14, 84.24, 121.72]}
+{"seed": 139, "density": null, "jacket": "grey", "method": "B", "threshold": 25, "metres": [0.14, 84.24, 121.72]}
+{"seed": 139, "density": null, "jacket": "grey", "method": "B", "threshold": 35, "metres": [0.14]}
+{"seed": 139, "density": null, "jacket": "grey", "method": "B", "threshold": 50, "metres": [0.14]}
+{"seed": 139, "density": null, "jacket": "grey", "method": "B", "threshold": 70, "metres": [0.14]}
+{"seed": 139, "density": null, "jacket": "grey", "method": "B", "threshold": 100, "metres": [0.14]}
+{"seed": 139, "density": null, "jacket": "grey", "method": "B", "threshold": 140, "metres": [0.14]}
+{"seed": 139, "density": null, "jacket": "grey", "method": "B", "threshold": 200, "metres": [0.14]}
+{"seed": 139, "density": null, "jacket": "grey", "method": "B", "threshold": 280, "metres": [0.14]}
+{"seed": 139, "density": null, "jacket": "grey", "method": "B", "threshold": 400, "metres": []}

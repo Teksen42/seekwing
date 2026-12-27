@@ -61,6 +61,10 @@ class Film:
         self.start, end = self.time[up[0]] - 2, self.time[up[-1]] + 2
         self.frames = [frame for frame in read_lines(folder / "frames.jsonl") if self.start <= frame["time"] <= end]
 
+    def frame_of(self, k):
+        """The picture with find k in it. When the find is decided, the drone has passed it."""
+        return next(frame for frame in self.frames if frame["file"] == self.finds[k]["file"])
+
     def title(self):
         world = f"Skov, {self.config['density']} træer pr. hektar" if self.config["world"] == "forest" else "Åben mark"
         return world, PROBLEMS.get(self.config["problem"], ""), f"Simuleret. Seed {self.config['seed']}"
@@ -120,8 +124,7 @@ class Film:
         result = judge_finds(self.finds, self.persons)
         right = [k for k in result["first_find"] if k is not None]
         if right:
-            frame = next(frame for frame in self.frames if frame["file"] == self.finds[right[0]]["file"])
-            sheet.paste(self.picture(frame, right[:1], zoom=right[0]).crop((0, 0, VIEW.width, HEIGHT)))
+            sheet.paste(self.picture(self.frame_of(right[0]), right[:1], zoom=right[0]).crop((0, 0, VIEW.width, HEIGHT)))
         pen = ImageDraw.Draw(sheet)
         y = TOP + MAP + 24 + 26 * len(self.finds) + 16
         pen.text((LEFT, y), "Facit", INK, font(19))
@@ -139,7 +142,7 @@ class Film:
         for i, new in moments([frame["time"] for frame in self.frames], self.finds, self.every):
             for k in new:
                 found.append(k)
-                last = self.picture(self.frames[i], found, zoom=k)
+                last = self.picture(self.frame_of(k), found, zoom=k)
                 yield from [last] * HOLD
             last = self.picture(self.frames[i], found)
             yield last

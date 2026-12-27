@@ -5,7 +5,7 @@ import unittest
 import numpy as np
 
 from geometry import Camera, Pose
-from tracks import chance_of_random_search, parallel_tracks, path_length, pictures_of_each_place
+from tracks import parallel_tracks, path_length, pictures_of_each_place
 
 CAMERA = Camera(width=1280, height=960, fov_deg=50)
 
@@ -43,12 +43,6 @@ class Coverage(unittest.TestCase):
         poses = [Pose(north, 0, 40) for north in range(-24, 25)]
         seen = pictures_of_each_place(CAMERA, poses, np.array([0.5]), np.array([3.0]))
         self.assertEqual(seen.tolist(), [28])
-
-
-class SearchTheory(unittest.TestCase):
-    def test_random_search(self):
-        """Sweep width 33.6 m, 1600 m of track, 40 000 m2: coverage 1.34, chance 74 %."""
-        self.assertAlmostEqual(chance_of_random_search(33.6, 1600, 40_000), 0.74, delta=0.005)
 
 
 if __name__ == "__main__":
