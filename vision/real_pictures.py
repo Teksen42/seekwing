@@ -1,6 +1,7 @@
 """Methods A, B and C on real pictures over a real forest.
 
     python3 vision/real_pictures.py --out ~/drone-data/real.jsonl
+    python3 vision/real_pictures.py --show SET8 docs/billeder/rigtig-skov.png
 
 The pictures are by Nathan, Kurmi, Schedl and Bimber (https://zenodo.org/records/5680949, CC BY 4.0,
 article: https://arxiv.org/abs/2111.06959). Each of the 20 sets is ten pictures taken at the same
@@ -121,15 +122,23 @@ def judge(score, people, lamp):
     return finds
 
 
-def one_set(name, marked):
+def smaller(picture):
+    return cv2.resize(picture, None, fx=1 / SMALLER, fy=1 / SMALLER, interpolation=cv2.INTER_AREA)
+
+
+def prepare(name):
+    """The ten pictures and the authors' combined one in half size, and the matrices that belong to them."""
     folder = SETS / name
     combined = read(next(path for path in folder.iterdir() if path.stem.lower() == "integral"))
     pictures = [read(folder / f"C{i}.png") for i in range(10)]
-    matrices = [fit(picture, combined, turned) for picture, turned in zip(pictures, TURNED)]
     half = np.diag([1 / SMALLER, 1 / SMALLER, 1])
-    maps, times, ours = score_maps([cv2.resize(picture, None, fx=1 / SMALLER, fy=1 / SMALLER, interpolation=cv2.INTER_AREA)
-                                    for picture in pictures], [half @ matrix @ np.linalg.inv(half) for matrix in matrices])
-    theirs = cv2.resize(combined, None, fx=1 / SMALLER, fy=1 / SMALLER, interpolation=cv2.INTER_AREA)
+    matrices = [half @ fit(picture, combined, turned) @ np.linalg.inv(half) for picture, turned in zip(pictures, TURNED)]
+    return [smaller(picture) for picture in pictures], matrices, smaller(combined)
+
+
+def one_set(name, marked):
+    pictures, matrices, theirs = prepare(name)
+    maps, times, ours = score_maps(pictures, matrices)
     everywhere = times >= 8
     agree = np.corrcoef(details(ours.astype(np.float32))[everywhere], details(theirs)[everywhere])[0, 1]
     people = [np.array(person) / SMALLER for person in marked["people"]]
@@ -151,11 +160,36 @@ def found_at(lines, method, false_alarms):
     return found
 
 
+def show(name, marked, path):
+    """The middle picture beside all ten laid together, with a ring around each person. A little brighter."""
+    from PIL import Image, ImageDraw
+
+    from figures import INK, PAPER, font
+
+    pictures, matrices, _ = prepare(name)
+    _, _, ours = score_maps(pictures, matrices)
+    side, head, gap = SIZE // SMALLER, 40, 16
+    sheet = Image.new("RGB", (2 * side + gap, side + head), PAPER)
+    pen = ImageDraw.Draw(sheet)
+    for i, (text, picture) in enumerate((("Ét billede", pictures[4]), ("Ti billeder lagt sammen", ours))):
+        x = i * (side + gap)
+        pen.text((x, 8), text, INK, font(19))
+        sheet.paste(Image.fromarray(np.clip(1.6 * picture[..., ::-1], 0, 255).astype(np.uint8)), (x, head))
+        for right, down in np.array(marked["people"]) / SMALLER:
+            pen.ellipse((x + right - 22, head + down - 22, x + right + 22, head + down + 22), None, PAPER, 2)
+    sheet.save(path)
+
+
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--out", type=Path)
+    parser.add_argument("--show", nargs=2, metavar=("SET", "PICTURE"))
     arguments = parser.parse_args()
     marked = json.loads(MARKED.read_text())
+    if arguments.show:
+        name, path = arguments.show
+        show(name, marked[name], path)
+        return
     with ProcessPoolExecutor(4) as pool:
         lines = list(pool.map(one_set, marked, marked.values()))
     arguments.out.write_text("".join(json.dumps(line) + "\n" for line in lines))

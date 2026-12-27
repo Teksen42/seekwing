@@ -13,6 +13,8 @@ import numpy as np
 
 from finding import average_nearby
 
+cv2.setNumThreads(1)  # the finder already looks at several pictures at a time
+
 SPOT = 12.0  # a pixel this odd belongs to a spot
 SHORTEST, LONGEST = 1.45, 2.25  # metres, with the shadow beside the person
 SEVERAL_COLOURS = 0.07

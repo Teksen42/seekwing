@@ -165,7 +165,8 @@ def fly(folder, config, window, number):
              str(SPEED), str(folder / "flight.jsonl"), *map(str, route_words)]
     # Twice the time it should take, and two minutes to start.
     patience = 120 + 2 * path_length(route) / SPEED / times_real_time
-    finder = [sys.executable, str(Path(__file__).with_name("finder.py")), str(folder)]
+    # The finder may fall a little behind, but the simulator may not, so it goes first.
+    finder = ["nice", "-n", "10", sys.executable, str(Path(__file__).with_name("finder.py")), str(folder)]
     with contextlib.ExitStack() as everything:
         everything.enter_context(running(server, folder / "gazebo.txt", env=environment))
         if window:
