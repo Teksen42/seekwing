@@ -32,14 +32,14 @@ RESULTS = Path(__file__).parent.parent / "docs/resultater"
 VOICE = Path(__file__).parent.parent / "docs/billeder/stemme"
 WORDS = {  # what is said in 01.mp3 and so on, in two rows
     1: ("Someone is missing in this forest.", "A drone takes off to look for them."),
-    2: ("It flies by itself, and a model we trained", "looks for people in every picture."),
+    2: ("It flies by itself, and a model I trained", "looks for people in every picture."),
     3: ("The orange boxes are its own. It draws one", "wherever it thinks it sees a person."),
     4: ("When it has been over the whole forest,", "it goes lower to check the places it marked."),
     5: ("Here, there are leaves in the way", "in most of the pictures."),
     6: ("But the leaves move from picture to picture,", "and someone who lies still doesn't."),
-    7: ("So we put all the pictures together,", "and the leaves disappear."),
+    7: ("So I put all the pictures together,", "and the leaves disappear."),
     8: ("There they are.", ""),
-    9: ("We tried it in 30 forests, with one person missing in each.", "It found all 30."),
+    9: ("I tried it in 30 forests, with one person missing in each.", "It found all 30."),
     10: ("Then it flies home, and lands by itself.", ""),
 }
 WAIT = 0  # stands between pictures as a line does: stay here until the voice is done

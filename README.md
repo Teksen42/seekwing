@@ -22,7 +22,7 @@ the missing person every time, and landed every time.
 
 - It searches 200 x 200 m with 300 trees per hectare from 40 m, in about 13 minutes with the second look.
 - The reported position is 0.09 m from the middle of the body (median, at most 0.45 m).
-- The detector is one that we trained, and it keeps up with the camera in the air on an RTX 3070 on the ground.
+- The detector is one that I trained, and it keeps up with the camera in the air on an RTX 3070 on the ground.
 
 The persons lie on the ground. "Found" means within 3 m of the middle of the body. With 60 of 60 the true share in forests
 like these is at least 94 % (95 % limits).
