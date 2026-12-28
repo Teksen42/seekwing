@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 # Kun på en Linux, der ikke er Ubuntu 24.04: laver kassen "drone" med Ubuntu 24.04
-# og kører installer-miljoe i den. Den køres i en terminal, fordi den spørger om
-# adgangskoden. Den spørger kun til at begynde med.
+# og kører installer-miljoe i den. Den spørger om adgangskoden til at begynde med.
 set -euo pipefail
 
 if [ -n "${CONTAINER_ID:-}" ]; then

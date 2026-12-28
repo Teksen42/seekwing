@@ -53,9 +53,9 @@ Jordstationen (`ground/` og `vision/serve.py`) læser de samme filer, både mens
 - **Et seed** bestemmer hele verdenen. 0-999 er til at bygge og øve, 1000 og op til de endelige tal.
 - **Facit** møder først fundene, når dronen er landet. Tallene i `result.json` kommer fra `measure.judge_finds`.
 
-## Hvad du finder hvor
+## Hvor står hvad
 
-| Vil du forstå | Læs |
+| Emne | Læs |
 |---|---|
 | fra pixel til sted, og søgebanerne | [01](01-fra-pixel-til-jord.md) |
 | metoderne A, B og C | [02](02-tre-maader-at-lede.md) |

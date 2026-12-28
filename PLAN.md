@@ -32,14 +32,14 @@ Regnedelen er bygget. Fase 0–4 er grunden: en drone, der finder én person på
 
 **Mål:** PX4 og Gazebo kører, og der ligger et billede fra dronens kamera på disken.
 
-**Det laves:** `scripts/hent-miljoe` henter PX4 v1.18.0 og MAVSDK 4.7.0. `scripts/installer-miljoe` installerer Gazebo Harmonic og resten og bruger `sudo`. `scripts/byg-miljoe` bygger PX4 og laver et virtuelt Python-miljø, som kan se Gazebos egne pakker.
+**Det laves:** `scripts/hent-miljoe` henter PX4 v1.18.0 og MAVSDK 4.7.0. `scripts/installer-miljoe` installerer Gazebo Harmonic og resten og bruger `sudo`, så den spørger om adgangskoden. `scripts/byg-miljoe` bygger PX4 og laver et virtuelt Python-miljø, som kan se Gazebos egne pakker.
 
 **Færdig når:**
 
 - `bash scripts/tjek-miljoe` skriver ingen linjer med `MANGLER`, og grafikken er ikke `llvmpipe`.
 - `bash scripts/foerste-billede` har gemt et billede fra PX4's færdige drone `gz_x500_mono_cam_down`, og det er set efter.
 - `PROGRESS.md` siger, hvor hurtigt simulatoren kører i forhold til virkelig tid, med kameraet tændt, i en tom verden og i PX4's lille skov (`bash scripts/foerste-billede forest`).
-- Dronen er set lette i vinduet: `bash scripts/foerste-billede --vindue`.
+- Man kan se dronen lette i vinduet: `bash scripts/foerste-billede --vindue`.
 - Det er skrevet ned, hvad den stationære er for en.
 
 **Risiko:** Grafikkortet bruges ikke. **Plan B:** Kortets driver, så Gazebos ældre tegnemotor, så tegning på processoren med færre billeder i sekundet. Kan PX4 ikke bygges, findes en færdig Docker-udgave (681 MB). Se `docs/research/01-simulator-og-miljoe.md`.
@@ -142,7 +142,7 @@ Alle tre er bygget i regnedelen og bruger den samme RX-metode. De bliver sammenl
 
 **Mål:** En skærm, hvor man ser kortet, ruten, kameraet og fundene, mens dronen flyver.
 
-**Det bygges:** En side i React på dansk, der læser mappen fra en tur. Et lille Python-program viser mappen på `localhost`, og siden spørger efter nye linjer én gang i sekundet. Den kan vise en tur live og afspille en gammel. Et klik på et fund viser billedet og det samlede billede ved siden af hinanden. Designet er enkelt, med skrifttypen Geist.
+**Det bygges:** En side i React på dansk, der læser mappen fra en tur. Et lille Python-program viser mappen på `localhost`, og siden spørger efter nye linjer én gang i sekundet. Den kan vise en tur live og afspille en gammel. Et klik på et fund viser billedet og det samlede billede ved siden af hinanden. Designet er enkelt: skrifttypen Geist, ingen grøn og ingen emojis.
 
 **Færdig når:** En optaget tur kan afspilles fra start til landing, og de fund, siden viser, er de samme som i `finds.jsonl`. Siden kan bruges med tastatur.
 
@@ -165,7 +165,7 @@ Alle tre er bygget i regnedelen og bruger den samme RX-metode. De bliver sammenl
 
 **Det laves:** Alle endelige tal køres forfra med én kommando. En video på højst 90 sekunder fra rigtige ture. `README.md` skrives om til det, der virker. En kort tekst til en projektside med et afsnit om, hvad der ikke virkede.
 
-**Færdig når:** `scripts/reproduce` giver de samme tal, som står i `README.md`.
+**Færdig når:** `scripts/reproduce` giver de samme tal, som står i `README.md`. `docs/koden/` beskriver alle dele af koden, så en udvikler, der ikke kender projektet, kan finde rundt i den.
 
 ---
 

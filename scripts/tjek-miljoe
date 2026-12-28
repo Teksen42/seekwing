@@ -14,7 +14,7 @@ if [ ! -r /etc/os-release ]; then
 fi
 
 version=$(. /etc/os-release && echo "$ID $VERSION_ID")
-if [ "$version" = "ubuntu 24.04" ]; then ok "Ubuntu 24.04"; else mangler "Ubuntu 24.04 (her er $version). Se trin 2 i START_HER.md"; fi
+if [ "$version" = "ubuntu 24.04" ]; then ok "Ubuntu 24.04"; else mangler "Ubuntu 24.04 (her er $version). Se trin 3 i START_HER.md"; fi
 if [ -n "${CONTAINER_ID:-}" ]; then info "kører i Distrobox-kassen $CONTAINER_ID"; fi
 
 info "processor: $(sed -n 's/^model name[^:]*: //p' /proc/cpuinfo | head -1), $(nproc) tråde"

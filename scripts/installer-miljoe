@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Trin 2 af 3: installerer Gazebo, MAVSDK og værktøjerne. Den køres i en terminal,
-# fordi den spørger om adgangskoden til computeren.
+# Trin 2 af 3: installerer Gazebo, MAVSDK og værktøjerne.
+# Den spørger om adgangskoden til computeren.
 set -euo pipefail
 
 . /etc/os-release
 if [ "$ID $VERSION_ID" != "ubuntu 24.04" ]; then
-  echo "Her er $PRETTY_NAME, og PX4 skal bruge Ubuntu 24.04. Se trin 2 i START_HER.md."
+  echo "Her er $PRETTY_NAME, og PX4 skal bruge Ubuntu 24.04. Se trin 3 i START_HER.md."
   exit 1
 fi
 

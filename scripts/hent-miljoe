@@ -58,4 +58,4 @@ for model in oak_tree pine_tree casual_female standing_person rescue_randy_sitti
 done
 
 echo
-echo "Hentet. Næste trin: bash ~/drone/scripts/installer-miljoe"
+echo "Hentet. Næste trin spørger om adgangskoden: bash ~/drone/scripts/installer-miljoe"
