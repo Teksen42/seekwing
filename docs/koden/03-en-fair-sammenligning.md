@@ -4,7 +4,7 @@ Sådan bliver fund til de procenter, der står i `docs/resultater/`. Reglerne st
 
 | Funktion | Gør |
 |---|---|
-| [`compare.py`](../../vision/compare.py) `one_forest` | flyver over én tegnet skov og skriver de stærkeste fund for A, B og C |
+| [`compare.py`](../../vision/compare.py) `one_forest` | flyver over én tegnet skov og giver de stærkeste fund for A, B og C |
 | [`scoring.py`](../../vision/scoring.py) `count` | fundet eller ej, og antal falske alarmer, ved en grænse |
 | [`scoring.py`](../../vision/scoring.py) `threshold_for` | den laveste grænse, der holder sig under de tilladte falske alarmer |
 | [`scoring.py`](../../vision/scoring.py) `wilson` | usikkerheden på en andel |

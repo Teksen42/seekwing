@@ -41,17 +41,17 @@ til højre: 260 / 1372,5 = 0,189
 fremad:    180 / 1372,5 = 0,131
 ```
 
-For hver meter ned går strålen altså 0,189 m til højre og 0,131 m frem. Fra 40 m bliver det **7,58 m til højre og 5,25 m frem**. Peger næsen mod nord, er stedet 5,25 m nord og 7,58 m øst for dronen. Det er den første prøve i `vision/test_geometry.py`.
+For hver meter ned går strålen altså 0,189 m til højre og 0,131 m frem. Fra 40 m bliver det **7,58 m til højre og 5,25 m frem**. Peger næsen mod nord, er stedet 5,25 m nord og 7,58 m øst for dronen. Det er `test_level_nose_north` i `vision/test_geometry.py`.
 
 ## Når dronen hælder
 
 Hælder dronen, drejer alle stråler med. Vi har tre vinkler: rul (til siden), næsen op eller ned og kompasretning. Hver vinkel er en lille tabel på 3 × 3 tal, som man ganger retningen med. Tre tabeller efter hinanden bliver til én, og den drejer strålen fra dronens "frem, højre, ned" til verdens "nord, øst, ned".
 
-Det kan mærkes. Er næsen 5 grader nede, kigger midten af billedet på et sted **3,50 m bag** dronen: `40 · tan(5°) = 3,50`. En drone, der flyver frem, har altid næsen lidt nede. Er vinklen bare 1 grad forkert, er stedet 0,70 m forkert midt i billedet. Derfor skal hvert billede have sin egen hældning med.
+Er næsen 5 grader nede, kigger midten af billedet på et sted **3,50 m bag** dronen: `40 · tan(5°) = 3,50`. En drone, der flyver frem, har altid næsen lidt nede. Er vinklen bare 1 grad forkert, er stedet 0,70 m forkert midt i billedet. Derfor skal hvert billede have sin egen hældning med.
 
 ## Den anden vej
 
-Metode C spørger omvendt: Hvilken pixel ser dette sted på jorden? Det er de samme skridt baglæns. Prøven tager ni pixel, sender dem ned på jorden fra en skæv drone og tilbage igen og kræver, at de lander, hvor de kom fra.
+Kortene over jorden bliver lavet omvendt: Hvilken pixel ser dette sted på jorden? Det er de samme skridt baglæns. Prøven tager ni pixel, sender dem ned på jorden fra en skæv drone og tilbage igen og kræver, at de lander, hvor de kom fra.
 
 ## Søgebanerne
 

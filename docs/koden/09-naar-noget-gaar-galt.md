@@ -8,8 +8,9 @@ Hele turen over skoven, med ét problem ad gangen.
 | [`run.py`](../../vision/run.py) `main` `fly` | sætter lyset, vinden og batteriet |
 | [`run.py`](../../vision/run.py) `fly_and_vanish` | stopper vores eget program midt i turen, som om forbindelsen røg |
 | [`measure.py`](../../vision/measure.py) `what_is_wrong` `was_disturbed` | om turen tæller, eller om computeren havde for travlt |
-| [`evaluate.py`](../../vision/evaluate.py) `fly` `summary` | flyver mange seed, flyver forstyrrede ture igen og tæller |
-| [`again.py`](../../vision/again.py) `drift` `believed` | de samme billeder igen med fejl på dronens position |
+| [`evaluate.py`](../../vision/evaluate.py) `fly` `summary` | flyver ét seed, op til tre gange, hvis turen bliver forstyrret, og tæller op |
+| [`again.py`](../../vision/again.py) `drift` `believed` | laver de forkerte positioner |
+| [`again.py`](../../vision/again.py) `one_flight` | søger i de samme billeder igen med dem |
 
 ## Én ting ad gangen
 
@@ -29,7 +30,7 @@ De samme ti skove går igen i de fleste rækker. Finder dronen personen i skov 2
 
 ## Hvem bestemmer, når det går galt?
 
-Ikke vores program. Det er PX4. Ved 30 % batteri skifter PX4 fra ruten til **flyv hjem**: op eller ned til en fast højde, lige linje til startstedet, ned, motorerne fra. Det samme sker, når ingen har svaret i 30 sekunder. (Vi flyver ved 3 gange virkelig tid, og PX4's start-script ganger selv sin grænse på 10 sekunder med farten.) Reglerne ligger i dronen selv, for det er netop, når forbindelsen er væk, at der er brug for dem.
+Ikke vores program. Det er PX4. Ved 30 % batteri skifter PX4 fra ruten til **flyv hjem**: op til en fast højde, hvis den er lavere, lige linje til startstedet, ned, motorerne fra. Det samme sker, når ingen har svaret i 30 sekunder. (Vi flyver ved 3 gange virkelig tid, og PX4's start-script ganger selv sin grænse på 10 sekunder med farten.) Reglerne ligger i dronen selv, for det er netop, når forbindelsen er væk, at der er brug for dem.
 
 En tur, der bliver afbrudt, har ikke set hele skoven. Derfor tæller vi to ting: fandt dronen personen, og landede den. Kun den anden er et krav.
 
@@ -64,6 +65,6 @@ Metode A tåler det godt, for den bruger ét billede ad gangen og skal ikke have
 | lavt batteri | 5 | 2 af 5 | 4,4 |
 | mistet forbindelse | 5 | 1 af 5 | 3,4 |
 
-Vinden får dronen til at hælde 6,5 grader (median). Uden hældningen i regningen ville det give `40 · tan(6,5°) = 4,6 m`, mere end de 3 m, der tæller som fundet.
+I vind hælder dronen 6,5 grader (median, mod 2,8 uden vind). Uden hældningen i regningen ville det give `40 · tan(6,5°) = 4,6 m`, mere end de 3 m, der tæller som fundet.
 
-Vind og svagt lys kostede ingen personer: det var de samme fem, der blev fundet. Men ti ture er få. 5 af 10 passer med alt mellem 24 og 76 %, så kun et sammenbrud ville kunne ses. Det, der afgjorde det, var jakken. På de 30 ture blev alle 16 med rød, gul, hvid eller blå jakke fundet, og ingen af de 14 med grøn, brun, sort eller grå. Svagt lys gav færre falske alarmer fra buske (48 blev til 9 i de samme ti skove), men flere fra sten (12 blev til 28). Kameraets støj er lige stor i mørke og kan drukne buskenes farve, men hvorfor stenene så bliver flere, ved vi ikke.
+Vind og svagt lys kostede ingen personer: det var de samme fem, der blev fundet. Men ti ture er få. 5 af 10 passer med alt mellem 24 og 76 %, så kun et sammenbrud ville kunne ses. Om personen blev fundet, afgjorde jakken. På de 30 ture blev alle 16 med rød, gul, hvid eller blå jakke fundet, og ingen af de 14 med grøn, brun, sort eller grå. Svagt lys gav færre falske alarmer fra buske (48 blev til 9 i de samme ti skove), men flere fra sten (12 blev til 28). Kameraets støj er lige stor i mørke og kan drukne buskenes farve, men hvorfor stenene så bliver flere, ved vi ikke.

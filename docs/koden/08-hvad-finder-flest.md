@@ -4,12 +4,12 @@ Hovedmålingen: A, B og C i de samme skove i simulatoren. Metoderne står i `02-
 
 | Funktion | Gør |
 |---|---|
-| [`compare_simulator.py`](../../vision/compare_simulator.py) `one_seed` | én skov: tager billederne og skriver de stærkeste fund for A, B og C |
+| [`compare_simulator.py`](../../vision/compare_simulator.py) `one_seed` | ét seed ved alle tætheder: tager billederne og giver de stærkeste fund for A, B og C |
 | [`compare_simulator.py`](../../vision/compare_simulator.py) `what_is_there` | hvad der ligger ved et fund, så de falske alarmer kan forklares |
 | [`rig.py`](../../vision/rig.py) `take_pictures` | billederne langs linjen |
 | [`table.py`](../../vision/table.py) `main_comparison` | hovedtallet: gennemsnittet af 300 og 400 træer |
 | [`scoring.py`](../../vision/scoring.py) `difference_with_new_thresholds` | usikkerheden, når også grænsen er usikker |
-| [`compare`](../../scripts/compare) | kører det hele |
+| [`compare`](../../scripts/compare) | kører målingen og skriver fundene. `table.py` laver tabellen bagefter |
 
 ## Fra tegning til simulator
 
@@ -29,7 +29,7 @@ Leder man længe nok i en tabel, finder man altid noget. Derfor skrev vi ét sp�
 
 Grænsen er sat på 200 øveskove, så den giver én falsk alarm pr. hektar. Med 200 andre skove var den blevet lidt anderledes, og så havde metoden fundet lidt flere eller lidt færre. Den usikkerhed skal med.
 
-Her er A ved 300 træer med to forskellige sæt øveskove, talt i de samme 100 nye skove:
+Her er A ved 300 træer med grænsen sat på to forskellige sæt skove, talt i de samme 100 nye skove:
 
 | Grænsen er sat på | A's grænse | Fundet | Falske alarmer pr. hektar |
 |---|---|---|---|

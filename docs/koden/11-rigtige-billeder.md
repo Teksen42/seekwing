@@ -41,7 +41,7 @@ Målestokken får vi med i købet. Kameraerne sidder 1 m fra hinanden. Flytter j
 
 Uden falske alarmer finder A 17, B 22 og C 20 af 35 personer. B er bedst, også når man tillader flere falske alarmer.
 
-Men kig på lyset. Ti af sættene er mørke, og ti er lyse. I de mørke er der en gul trækrone, som får et højt tal i A. For at slippe for den må A's grænse sættes højt, og så overser A folk i de lyse. Får hver slags lys sin egen grænse, er A og B næsten lige gode. **B's fordel er altså, at den samme grænse virker begge steder.** Trækronen er kun mærkelig fra nogle vinkler, og i et gennemsnit tæller det mindre. A med to grænser ville kræve, at dronen kendte lyset, og det kan skifte midt i en tur.
+Lyset betyder meget. Ti af sættene er mørke, og ti er lyse. I de mørke er der en gul trækrone, som får et højt tal i A. For at slippe for den må A's grænse sættes højt, og så overser A folk i de lyse. Får hver slags lys sin egen grænse, er A og B næsten lige gode. **En del af B's fordel er altså, at den samme grænse virker begge steder.** Trækronen er kun mærkelig fra nogle vinkler, og i et gennemsnit tæller det mindre. A med to grænser ville kræve, at dronen kendte lyset, og det kan skifte midt i en tur.
 
 C's fejl er mest en træstamme. Den ligger på jorden og er skarp i alle billeder. At lægge sammen fjerner det, der er tilfældigt. Det fjerner ikke det, der er anderledes hver gang.
 

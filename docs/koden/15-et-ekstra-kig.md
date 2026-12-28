@@ -13,7 +13,7 @@ Dronen vender tilbage til hvert fund, før det bliver meldt (`scripts/run ... --
 
 ## Det, modellen har lært
 
-En model lærer det, der skiller billeder med et menneske fra billeder uden. I øveskovene var personen det eneste glatte og farvede på jorden ud over buske, sten og stammer. Så kan det være nok at lære "noget glat i en tøjfarve på størrelse med et menneske". Det ville give lige så gode tal, så længe der ikke ligger andet af den slags i skoven.
+En model lærer det, der skiller billeder med et menneske fra billeder uden. I de skove, modellen er trænet i, var personen det eneste glatte og farvede på jorden ud over buske, sten og stammer. Så kan det være nok at lære "noget glat i en tøjfarve på størrelse med et menneske". Det ville give lige så gode tal, så længe der ikke ligger andet af den slags i skoven.
 
 Det opdager man kun ved at lægge noget andet derud og se, om den råber op. Det kaldes en negativ prøve. Den spørger ikke "finder du personen?", men "holder du mund, når der ingen er?"
 
@@ -59,7 +59,7 @@ Reglen er valgt i øveskovene og passer derfor til dem. Om den virker, kan kun n
 
 ## Fejlen, vi nær havde fløjet med
 
-Den første udgave gav svaret, så snart fundet var ude af billedet. Det lyder rigtigt, men dronen bremser og hælder i hvert hjørne, og så peger kameraet et øjeblik ved siden af. Alle seks svar kom derfor efter én side af firkanten. Testen opdagede det ikke, for dér fløj dronen altid lige. En uafhængig læser regnede prøveturen efter og fandt det, før de 30 ture blev fløjet. Bagefter har vi regnet efter, hvad fejlen ville have kostet: 2 af de 30 personer, også den i skov 2039. Nu kommer svaret, når dronen er mere end 12 m væk, og testen hælder i hjørnerne.
+Den første udgave gav svaret, så snart fundet var ude af billedet. Det lyder rigtigt, men dronen bremser og hælder i hvert hjørne, og så peger kameraet et øjeblik ved siden af. På prøveturen kom alle seks svar derfor efter én side af firkanten. Testen opdagede det ikke, for dér fløj dronen altid lige. En uafhængig læser regnede prøveturen efter og fandt det, før de 30 ture blev fløjet. Bagefter har vi regnet efter, hvad fejlen ville have kostet: 2 af de 30 personer, også den i skov 2039. Nu kommer svaret, når dronen er mere end 12 m væk, og testen hælder i hjørnerne.
 
 ## Altid en vej hjem
 

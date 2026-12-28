@@ -5,14 +5,14 @@ En tur bliver startet med `scripts/run`, som kalder `run.py`.
 | Funktion | Gør |
 |---|---|
 | [`run.py`](../../vision/run.py) `main` `fly` | laver mappen til turen, starter simulatoren, PX4 og piloten og stopper dem igen |
-| [`run.py`](../../vision/run.py) `running` | hvert program får sin egen gruppe, så alt, det selv har startet, også stopper |
+| [`run.py`](../../vision/run.py) `running` | starter et program i sin egen gruppe, så alt, det selv har startet, også stopper |
 | [`missions.py`](../../vision/missions.py) `MISSIONS` `PROBLEMS` | ruterne, og det, der kan gå galt på en tur |
 | [`main.cpp`](../../flight/main.cpp) | piloten: sender ruten til PX4 og skriver i `flight.jsonl`, hvor dronen tror, den er |
 | [`route.cpp`](../../flight/route.cpp) `square` `to_global` | firkanten, og fra meter til bredde- og længdegrader |
 | [`measure.py`](../../vision/measure.py) `measure_flight` `what_is_wrong` | hvor godt ruten blev fulgt, og om turen tæller |
 | [`route.py`](../../vision/route.py) `distance_to_route` `visits` | afstanden til ruten, og hvornår hvert hjørne blev nået |
 
-## Fire programmer, der hver har sit job
+## Fire programmer, der får dronen til at flyve
 
 ```
   Gazebo              PX4                 fly                 run.py
@@ -25,7 +25,7 @@ En tur bliver startet med `scripts/run`, som kalder `run.py`.
 
 ## Ruten bliver lagt op på forhånd
 
-`fly` sender hele ruten til PX4, før dronen letter: let til 10 m, fire hjørner, land. Det hedder en **mission**, og derefter kigger programmet kun på. Går `fly` ned midt i turen, falder dronen ikke ned, for ruten ligger i dronen. Men PX4 lægger mærke til, at ingen svarer. Efter omkring 15 sekunder (10 uden svar og 5, hvor den venter) opgiver den ruten, flyver hjem og lander. Det hedder en **failsafe**, og den er slået til fra fabrikken (`NAV_DLL_ACT = 2`).
+`fly` sender hele ruten til PX4, før dronen letter: let til 10 m, fire hjørner, land. Det hedder en **mission**, og derefter kigger programmet kun på. Går `fly` ned midt i turen, falder dronen ikke ned, for ruten ligger i dronen. Men PX4 lægger mærke til, at ingen svarer. Efter 15 sekunder (10 uden svar og 5, hvor den venter) opgiver den ruten, flyver hjem og lander. Det hedder en **failsafe**, og PX4's opsætning for den simulerede drone slår den til (`NAV_DLL_ACT = 2`). Kører simulatoren hurtigere end virkeligheden, venter PX4 tilsvarende længere: ved fem gange er det 50 sekunder uden svar.
 
 Sådan så turen med seed 1 ud (tiden er simulatorens, i sekunder):
 
@@ -49,4 +49,4 @@ Dronen tror noget om, hvor den er. Simulatoren ved det. Vi måler efter simulato
 
 Det tal alene er ikke nok. En drone, der kun går lige op og ned, er hele tiden 0 m fra det sted, linjerne begynder. Derfor kræver vi også, at den har været tæt på hvert hjørne (her højst 0,39 m).
 
-Kør den: `bash scripts/run --mission square --seed 1`. Med `--window` kan du se på.
+Turen køres med `bash scripts/run --mission square --seed 1`. Med `--window` kan du se på.

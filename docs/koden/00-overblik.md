@@ -11,13 +11,14 @@ På en tur kører fem programmer samtidig: Gazebo, PX4, piloten `fly`, `recorder
      |
      | starter
      v
-  Gazebo  <-->  PX4  <-->  fly (C++)  ------------------>  flight.jsonl
-     |                        ^
-     | kamera                 | again.txt, kun med --look-again
-     v                        |
-  recorder.py  -->  frames/  frames.jsonl  -->  finder.py  -->  finds.jsonl
-                                                                seen.jsonl
-                                                                answers.jsonl
+  Gazebo  <-->  PX4  <-->  fly (C++)  -->  flight.jsonl  --+
+     |                       ^                             |
+     | kamera                | again.txt,                  |
+     |                       | kun med --look-again        v
+     |                       +------------------------  finder.py  -->  finds.jsonl
+     v                                                     ^            seen.jsonl
+  recorder.py  -->  frames/  frames.jsonl  ----------------+            answers.jsonl
+
   når dronen er landet:
   measure.py  <--  alle filerne, PX4's log (flight.ulg) og truth.json  -->  result.json
 ```
@@ -27,7 +28,7 @@ På en tur kører fem programmer samtidig: Gazebo, PX4, piloten `fly`, `recorder
 | `config.json` | `run.py` | hvad der blev fløjet: seed, tæthed, rute, problem |
 | `world.sdf` | `run.py` | verdenen til Gazebo |
 | `truth.json` | `run.py` | facit: hvor personer og ting ligger. Søgeprogrammet åbner den aldrig |
-| `flight.jsonl` | `fly` | hvor dronen selv tror, den er, og hvad der sker på turen |
+| `flight.jsonl` | `fly` | hvor dronen selv tror, den er, og hvad der sker på turen. `run.py` tilføjer en linje, hvis noget går galt |
 | `frames.jsonl`, `frames/` | `recorder.py` | billederne og deres tid |
 | `seen.jsonl` | `finder.py` | det, der lignede et menneske, billede for billede |
 | `finds.jsonl` | `finder.py` | de steder, dronen melder |
@@ -48,9 +49,9 @@ Jordstationen (`ground/` og `vision/serve.py`) læser de samme filer, både mens
 
 - **Steder** er meter mod nord og øst fra verdenens midte, altid i den rækkefølge. Startstedet er (0, 0).
 - **Tid** er simulatorens sekunder og ikke urets.
-- **Billeder** er 1280 × 960. Søgeprogrammet regner i halv størrelse.
+- **Billeder** er 1280 × 960. RX og kortet over jorden bruger halv størrelse, modellen ser på det fulde billede.
 - **Et seed** bestemmer hele verdenen. 0-999 er til at bygge og øve, 1000 og op til de endelige tal.
-- **Facit** møder kun fundene ét sted: `measure.judge_finds`.
+- **Facit** møder først fundene, når dronen er landet. Tallene i `result.json` kommer fra `measure.judge_finds`.
 
 ## Hvad du finder hvor
 
@@ -73,7 +74,7 @@ Jordstationen (`ground/` og `vision/serve.py`) læser de samme filer, både mens
 
 ## Testene
 
-Hver fil med regning har sin egen test: `vision/geometry.py` har `vision/test_geometry.py`. De køres i kassen.
+Testen til en fil hedder det samme med `test_` foran: `vision/geometry.py` har `vision/test_geometry.py`. De køres i kassen.
 
 | Del | Kommando |
 |---|---|

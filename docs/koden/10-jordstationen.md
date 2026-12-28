@@ -45,14 +45,14 @@ Ligger rammen i cirklen, har dronen ret. Er der en ramme uden en cirkel, tager d
 
 Siden husker ikke "dronen er her, og der er to fund". Den husker kun **tiden**. Alt andet bliver regnet ud fra den: dronens sted er den sidste linje før det tidspunkt, billedet er det sidste billede før, og fundene er dem, der var fundet. Derfor kan man trække i tidslinjen og se turen baglæns uden en eneste linje kode til det.
 
-At finde den sidste linje før et tidspunkt sker med **binær søgning**: kig i midten, smid den forkerte halvdel væk, og gør det igen. Med 6.000 linjer tager det 13 kig i stedet for op til 6.000.
+`lastBefore` finder den sidste linje før et tidspunkt med binær søgning, så 6.000 linjer tager 13 kig.
 
 ## To små billeder af hvert fund
 
-Klik på et fund, og du ser stedet i ét billede ved siden af alle billeder af det lagt oven på hinanden. Det er metode A og C fra `02-tre-maader-at-lede.md`, som man kan se med øjnene. Træer og alt andet med højde bliver tværet ud i det sidste, for de står ikke det samme sted set fra to vinkler. Er selve jorden også sløret, tog dronen fejl af, hvor den var.
+Klik på et fund, og du ser stedet i ét billede, det hvor stedet er tættest på midten, ved siden af alle billeder af det lagt oven på hinanden. Det sidste er sådan, metode C ser stedet (`02-tre-maader-at-lede.md`). Træer og alt andet med højde bliver tværet ud i det sidste, for de står ikke det samme sted set fra to vinkler. Er selve jorden også sløret, tog dronen fejl af, hvor den var.
 
 ## Hvor personen ligger
 
-Sæt flueben ved "Vis, hvor personen ligger", og der kommer en ring om personen på kortet og i kameraets billede, og hvert fund siger "Person" eller "Falsk alarm". Svaret står i `truth.json`, som simulatoren skriver, før dronen letter. Dronen læser den aldrig, og derfor er det kun til os.
+Sæt flueben ved "Vis, hvor personen ligger", og der kommer en ring om personen på kortet og i kameraets billede, og hvert fund siger "Person" eller "Falsk alarm". Svaret står i `truth.json`, som `run.py` skriver, før dronen letter. Dronen læser den aldrig, og derfor er det kun til os.
 
 At finde ringens plads i billedet er regningen fra `01-fra-pixel-til-jord.md` den anden vej: fra et sted på jorden til en pixel. I skov 2000 med svagt lys ligger personen 15,9 m øst for dronen 5:12 inde i turen. Kameraet ser 18,7 m til hver side, så ringen sidder langt ude til højre, 93 % inde i billedet. Er personen skjult af et træ, viser ringen, hvor man skulle have set noget.

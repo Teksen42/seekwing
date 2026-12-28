@@ -7,7 +7,7 @@ Prøven af hele kæden fra billede til sted på jorden, med noget, vi kender sva
 | [`worlds.py`](../../vision/worlds.py) `markers` | marken med de fire plader |
 | [`recorder.py`](../../vision/recorder.py) `main` | gemmer hvert billede med simulatorens tid |
 | [`flight_log.py`](../../vision/flight_log.py) `true_poses` `own_poses` | hvor dronen var, og hvor den selv troede, den var |
-| [`poses.py`](../../vision/poses.py) `camera_pose` `attitude_at` | kameraets sted og hældning på et tidspunkt mellem to målinger |
+| [`poses.py`](../../vision/poses.py) `camera_pose` `attitude_at` | kameraets sted ud fra dronens, og hældningen mellem to målinger |
 | [`markers.py`](../../vision/markers.py) `find_markers` | midten af hver plade i pixel |
 | [`measure.py`](../../vision/measure.py) `measure_markers` | afstanden fra det udregnede sted til det rigtige |
 
@@ -40,7 +40,7 @@ Vi regner stedet ud to gange. Først med dronens **sande** position, som kun sim
 
 277 målinger af fire plader. `bash scripts/run --world markers --seed 1`
 
-Medianen er det midterste tal, når man stiller fejlene op efter størrelse. Vi bruger den i stedet for gennemsnittet, fordi én skæv måling ikke flytter den.
+Vi bruger medianen i stedet for gennemsnittet, fordi én skæv måling ikke flytter den.
 
 ## Fejlen, der ikke var vores
 
@@ -50,4 +50,4 @@ Hvorfor koster det så meget? Midten af billedet flytter sig ikke, når kompasse
 
 Årsagen var, at simulatorens kompas er spejlvendt i den udgave, vi bruger. PX4 har sin egen kompasmodel, og med den er fejlen højst 0,6 grader. Det står i `docs/forsoeg.md`.
 
-Det gør os også for gode: en rigtig drones kompas bliver forstyrret af motorerne. `09-naar-noget-gaar-galt.md` lægger en fejl til og ser, hvad der sker.
+Simulatorens kompas er til gengæld for godt: en rigtig drones kompas bliver forstyrret af motorerne. `09-naar-noget-gaar-galt.md` lægger en fejl til og ser, hvad der sker.

@@ -20,7 +20,7 @@ En trænet model spørger: *ligner det her noget, jeg har fået at vide er et me
 
 ## Finjustering
 
-RF-DETR Nano er allerede trænet på almindelige fotos: folk på gaden, set fra siden. Vi begynder ikke forfra, men træner den videre på vores billeder. Det hedder **finjustering**. De første lag, der ser kanter og former, passer næsten uændret. Derfor er et par tusind billeder og en halv time på grafikkortet nok.
+RF-DETR Nano er allerede trænet på almindelige fotos: folk på gaden, set fra siden. Vi begynder ikke forfra, men træner den videre på vores billeder. Det hedder **finjustering**. De første lag, der ser kanter og former, passer næsten uændret. Derfor er et par tusind billeder og 12-23 minutter på grafikkortet nok.
 
 Tre modeller, så vi kan se, hvad der hjælper:
 
@@ -43,7 +43,7 @@ Den fejl gjorde ikke noget, da vi talte pixler. Én ud af 783 er ingenting. Men 
 
 SARD er klippet ud af film. Billede 500 og 501 er næsten ens. Lægger man det ene i træningen og det andet i prøven, har modellen set svaret. Derfor er alle billeder fra ét sted, et stenbrud, lagt til side og aldrig brugt til træning. Så prøver vi, om den har lært *mennesker* og ikke *det stenbrud*.
 
-Det samme gælder skovene. Seed 300-599 er til træning, 0-199 til grænsen og 1000-1099 til tallene.
+Det samme gælder skovene. Seed 300-599 er til træning, 0-99 til grænsen og 1000-1099 til tallene.
 
 ## Resultatet
 

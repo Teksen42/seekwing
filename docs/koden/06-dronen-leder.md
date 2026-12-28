@@ -10,7 +10,7 @@
 | [`spots.py`](../../vision/spots.py) `person_like` | fjerner pletter, der ikke har et menneskes længde og farver |
 | [`ground_map.py`](../../vision/ground_map.py) `GroundMap` | kortet over marken med sum og antal for hvert felt |
 | [`coverage.py`](../../vision/coverage.py) `seen_share` | hvor stor en del af marken kameraet har set |
-| [`evaluate.py`](../../vision/evaluate.py) `main` | flyver mange seed og laver tabellen |
+| [`evaluate.py`](../../vision/evaluate.py) `main` | flyver mange seed og tæller. Med `--read` laver den tabellen af ture, der er fløjet |
 
 ## Frem og tilbage, så alt er set
 
@@ -31,9 +31,17 @@ Marken er delt i felter på 1 × 1 m. For hvert felt tæller vi, hvor mange bill
 `finder.py` kører ved siden af flyvningen. For hvert nyt billede:
 
 1. RX giver hver pixel et tal for, hvor meget den skiller sig ud (`02-tre-maader-at-lede.md`).
-2. Pletter, der ikke kan være et helt menneske, bliver sat til 0.
-3. Tallene bliver lagt på et kort over marken, der hvor pixlen rammer jorden. Hvert felt husker summen og antallet af billeder. Det er metode B.
-4. Et felt, der har været med i mindst 10 billeder og har et gennemsnit over 35, er en **kandidat**. Når dronen er fløjet forbi, og feltet er ude af billedet, bliver det afgjort: er gennemsnittet stadig over 35, er det et **fund**. Det bliver skrevet ned med nord og øst. Den venter, fordi en busk kan ligne et menneske fra én side og ikke fra en anden, og de sidste billeder skal tælle med.
+2. På marken bliver pletter, der ikke kan være et helt menneske, sat til 0. I skoven kan man sjældent se et helt menneske, så dér bliver det sprunget over.
+3. Tallene bliver lagt på et kort over marken, der hvor pixlen rammer jorden. Felterne er 10 × 10 cm, og hvert felt husker summen, det højeste tal og antallet af billeder. Marken bruger gennemsnittet (metode B) og skoven det højeste (metode A).
+4. Et felt, der har været med i mindst 10 billeder og ligger over grænsen, er en **kandidat**. Når dronen er fløjet forbi, og feltet er ude af billedet, bliver det afgjort: ligger det stadig over grænsen, er det et **fund**. Det bliver skrevet ned med nord og øst. Finderen venter, fordi en busk kan ligne et menneske fra én side og ikke fra en anden, og de sidste billeder skal tælle med.
+
+Metode og grænse står i `SETTINGS` og `TRAINED` i `finder.py`:
+
+| Søger over | Med | Metode | Grænse |
+|---|---|---|---|
+| mark | RX | B | 35 |
+| skov | RX | A | 65,5 |
+| begge | den trænede model | A | 0,6543 |
 
 Programmet får kun det, en rigtig drone har: billederne og den position, dronen selv tror på. Facit ligger i en fil, som finderen aldrig åbner. Den bliver først læst bagefter af `measure.py`.
 
@@ -49,7 +57,7 @@ RX finder alt, der er anderledes. På en mark er det også sten, træstammer, bu
 | bænk | 1,7 m | én, men med dyb skygge under |
 | menneske, der ligger ned | 1,7 m | jakke, bukser og hud |
 
-I billedet bliver alting 10-30 cm længere, fordi skyggen og de halve pixler i kanten kommer med: et menneske måler 1,8-2,05 m. Reglen er derfor: 1,45 til 2,25 m lang og mere end én farve. Længden fjerner sten og stammer. Farverne fjerner de fleste buske og bænke, men ikke alle. Prisen er, at reglen kun passer til en, der ligger ned: en siddende person er omkring 1 m lang set oppefra og bliver sorteret fra.
+I billedet bliver alting 10-30 cm længere, fordi skyggen og de halve pixler i kanten kommer med: et menneske måler 1,8-2,05 m. Reglen er derfor: 1,45 til 2,25 m lang og mere end én farve. Længden fjerner sten og stammer. Farverne fjerner de fleste buske og bænke, men ikke alle. Prisen er, at reglen kun passer til en, der ligger ned: en siddende person er omkring 1 m lang set oppefra og bliver nok sorteret fra. Det er ikke prøvet.
 
 Reglen er valgt på mark 120-128, og grænsen på mark 100-139. Tallene nedenfor er fra mark 0-19, som finderen ikke er indstillet efter.
 
