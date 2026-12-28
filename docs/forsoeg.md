@@ -302,6 +302,6 @@ Læseren fandt også, at reglen var for mild. En tur uden resultat blev fløjet 
 
 **Hvorfor:** Dronen bremser og hælder i hvert hjørne, og så peger kameraet et øjeblik ved siden af fundet. Det blev taget for, at dronen var fløjet væk. Testen fløj altid lige og med samme fart, så den kunne ikke se det.
 
-**Ændret:** Et fund bliver først afgjort, når dronen er mere end 12 m væk (`DECISIONS.md` nr. 77). Testen hælder nu i hjørnerne, og den fejler på den gamle regel. Det blev rettet, før de 30 ture blev fløjet. Regnet om bagefter ville den gamle regel have afvist 2 af de 30 personer (`python3 vision/sides.py --read docs/resultater/ekstra-kig/sider.jsonl`).
+**Ændret:** Et fund bliver først afgjort, når dronen er mere end 12 m væk (`DECISIONS.md` nr. 77). Testen hælder nu i hjørnerne, og den fejler på den gamle regel. Det blev rettet, før de 30 ture blev fløjet. Regnet om bagefter ville den gamle regel have afvist 2 af de 30 personer (`python3 vision/sides.py --limit 0.2 --read docs/resultater/ekstra-kig/sider.jsonl`).
 
 **Lært:** Et rigtigt svar beviser ikke, at det er regnet rigtigt ud. At tallet for billeder var under det halve af det ventede, kunne vi selv have set.

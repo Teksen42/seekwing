@@ -27,7 +27,7 @@ Alle 30 ture landede, ingen blev forstyrret eller fløjet om, og alle 130 fund b
 
 **Hele runden var nødvendig.** Den første regel, vi havde, afgjorde et fund efter lidt mere end én side af firkanten (`DECISIONS.md` nr. 77). Regnet om fra de gemte billeder ville den have afvist 2 af de 30 personer: skov 2031 (0,09 fra den ene side, 0,41 hele vejen rundt) og skov 2039 (0,02 mod 0,31). Den samme omregning gav det samme svar som i luften for alle 130 fund.
 
-`python3 vision/sides.py --read docs/resultater/ekstra-kig/sider.jsonl`
+`python3 vision/sides.py --limit 0.2 --read docs/resultater/ekstra-kig/sider.jsonl`
 
 **Hvad 0 betyder.** Med 100 falske alarmer og 30 personer kan det rigtige tal i skove som disse være op til 4 % falske alarmer, der slipper igennem, og op til 11 % personer, der bliver afvist (95 % usikkerhed).
 
@@ -39,7 +39,7 @@ De 11 % gælder personer som disse. Søgningen var mere end 0,85 sikker på alle
 
 I 100 øveskove (seed 0-99) er de steder, modellen pegede på, fotograferet igen fra ni steder rundt om, 25 m oppe. Der var 97 personer over søgningens grænse, og de fik alle mindst 0,45 i gennemsnit. De 7 falske alarmer over grænsen fik højst 0,07. Tre svagere fund lå også ved en person, men under søgningens grænse, så de ville ikke være blevet meldt. Ét af dem fik 0,48. De to andre lå 2,7 m fra personen og fik 0,02 og 0,01, og dér har modellen nok set noget andet. Et fund, der er lagt så forkert på jorden, ville altså blive afvist. På de 30 ture var den største fejl 0,35 m. Tager man også de svagere fund med på den anden side, er der 65 steder uden en person, og de fik højst 0,11. Grænsen blev derfor sat til 0,2, før de 30 ture blev fløjet.
 
-`python3 vision/closer.py --read docs/resultater/ekstra-kig/oeveskove.jsonl`
+`python3 vision/closer.py --threshold 0.6543 --read docs/resultater/ekstra-kig/oeveskove.jsonl`
 
 Kun 7 falske alarmer er lidt at bygge på. At alle 7 blev afvist, passer også med, at op til 35 % af dem ville slippe igennem.
 
@@ -49,7 +49,7 @@ Kun 7 falske alarmer er lidt at bygge på. At alle 7 blev afvist, passer også m
 
 ## Hvad det ikke kan
 
-**Det kender ikke et menneske fra en rygsæk.** Det er den samme model, der kigger. I øveskovene holdt den fast i 9 af 9 bunker, 9 af 9 rygsække og 6 af 7 presenninger, også fra 25 m (`python3 vision/closer.py --read docs/resultater/ekstra-kig/oeveskove-rucksack.jsonl`, i 10 skove, med `-heap` og `-tarpaulin` for de andre; programmet kalder tingen "person"). Det ekstra kig fjerner skovens egne ting, buske, grene og trætoppe, der ligner i et enkelt billede (`traenet-model.md`).
+**Det kender ikke et menneske fra en rygsæk.** Det er den samme model, der kigger. I øveskovene holdt den fast i 9 af 9 bunker, 9 af 9 rygsække og 6 af 7 presenninger, også fra 25 m (`python3 vision/closer.py --threshold 0.6543 --read docs/resultater/ekstra-kig/oeveskove-rucksack.jsonl`, i 10 skove, med `-heap` og `-tarpaulin` for de andre; programmet kalder tingen "person"). Det ekstra kig fjerner skovens egne ting, buske, grene og trætoppe, der ligner i et enkelt billede (`traenet-model.md`).
 
 **Det er den samme model begge gange.** Tager den fejl af noget fra alle sider, tager den også fejl i det ekstra kig. Skovene er nye, men figuren, tøjet, træerne og solen er de samme, som den er trænet på, og der var præcis én person i hver.
 

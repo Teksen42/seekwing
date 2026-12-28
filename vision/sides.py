@@ -1,7 +1,7 @@
 """The second look once more from the saved pictures: how sure the model was from each side of a find.
 
     python3 vision/sides.py --out docs/resultater/ekstra-kig/sider.jsonl ~/drone-data/runs/*-forest-search-20[345]?
-    python3 vision/sides.py --read docs/resultater/ekstra-kig/sider.jsonl
+    python3 vision/sides.py --limit 0.2 --read docs/resultater/ekstra-kig/sider.jsonl
 
 It checks two things. The same pictures should give the same answers as in the air. And the first rule we had,
 which decided as soon as a find was out of the picture, saw it from little more than one side (DECISIONS.md, 77).
@@ -60,13 +60,13 @@ def judge_again(folder, look_closer):
     return rows
 
 
-def summary(rows):
+def summary(rows, limit):
     def seeds(chosen):
         return [row["seed"] for row in rows if chosen(row)]
-    return {"finds": len(rows), "other_answers": seeds(lambda row: (row["in_the_air"] > SURE) != (row["again"] > SURE)),
+    return {"finds": len(rows), "other_answers": seeds(lambda row: (row["in_the_air"] > limit) != (row["again"] > limit)),
             "largest_change": round(max(abs(row["in_the_air"] - row["again"]) for row in rows), 3),
-            "persons_lost_from_one_side": seeds(lambda row: row["is_person"] and row["one_side"] <= SURE),
-            "others_kept_from_one_side": seeds(lambda row: not row["is_person"] and row["one_side"] > SURE)}
+            "persons_lost_from_one_side": seeds(lambda row: row["is_person"] and row["one_side"] <= limit),
+            "others_kept_from_one_side": seeds(lambda row: not row["is_person"] and row["one_side"] > limit)}
 
 
 def main():
@@ -74,6 +74,7 @@ def main():
     parser.add_argument("folders", type=Path, nargs="*")
     parser.add_argument("--out", type=Path)
     parser.add_argument("--read", type=Path)
+    parser.add_argument("--limit", type=float, default=SURE, help="that the flights were judged by")
     arguments = parser.parse_args()
     if arguments.out:
         _, look_closer = trained_eyes()
@@ -83,7 +84,7 @@ def main():
                     out.write(json.dumps(row) + "\n")
                     out.flush()
     rows = read_lines(arguments.out or arguments.read)
-    print(json.dumps(summary(rows), indent=1))
+    print(json.dumps(summary(rows, arguments.limit), indent=1))
     for row in sorted((row for row in rows if row["is_person"]), key=lambda row: row["in_the_air"])[:5]:
         print(f"seed {row['seed']}: {row['in_the_air']:.2f} in the air, {row['one_side']:.2f} from one side, quarters {row['quarters']}")
 

@@ -16,7 +16,7 @@ class Summary(unittest.TestCase):
             {"seed": 3, "is_person": False, "in_the_air": 0.01, "again": 0.01, "one_side": 0.01}]
 
     def test_what_changes(self):
-        self.assertEqual(summary(self.ROWS), {"finds": 4, "other_answers": [2], "largest_change": 0.03,
+        self.assertEqual(summary(self.ROWS, 0.2), {"finds": 4, "other_answers": [2], "largest_change": 0.03,
                                               "persons_lost_from_one_side": [1], "others_kept_from_one_side": [1]})
 
 

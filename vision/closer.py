@@ -1,8 +1,8 @@
 """Does it help to go back and look at a find again from lower down?
 
-    ~/drone-build/venv-model/bin/python vision/closer.py --like docs/resultater/model/tuning/trained-both.jsonl \\
+    ~/drone-build/venv-model/bin/python vision/closer.py --like docs/resultater/model/tuning/trained-things.jsonl \\
         --density 300 --altitudes 25,32,40 --out ~/drone-data/model/closer.jsonl
-    python3 vision/closer.py --read docs/resultater/ekstra-kig/oeveskove.jsonl
+    python3 vision/closer.py --read docs/resultater/ekstra-kig/oeveskove-ting.jsonl
     python3 vision/closer.py --show ~/drone-data/runs/2026-12-27_221452-forest-search-3 docs/billeder/ekstra-kig.jpg
 
 --like has the finds of the model in some forests, right and wrong. Each find is photographed again from nine
@@ -94,6 +94,7 @@ def show(folder, path):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--read", type=Path, help="look at nothing, but show what is in this file")
+    parser.add_argument("--threshold", type=float, default=TRAINED[1], help="of the model that the finds in --read are from")
     parser.add_argument("--show", nargs=2, type=Path, metavar=("RUN", "PICTURE"))
     parser.add_argument("--like", type=Path)
     parser.add_argument("--density", type=int)
@@ -102,7 +103,7 @@ def main():
     parser.add_argument("--out", type=Path)
     arguments = parser.parse_args()
     if arguments.read:
-        table([json.loads(line) for line in arguments.read.read_text().splitlines()], TRAINED[1])
+        table([json.loads(line) for line in arguments.read.read_text().splitlines()], arguments.threshold)
         return
     if arguments.show:
         show(*arguments.show)

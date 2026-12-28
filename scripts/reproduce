@@ -60,8 +60,14 @@ for change in person place heap rucksack tarpaulin; do
   "$python" vision/table.py "$project/docs/resultater/model/"{tuning/trained-both,unfamiliar/$change-trained-both}.jsonl
 done
 echo
+echo "The detector trained-both against trained-things, which has also seen things that are not people"
+"$python" vision/old_or_new.py "$project/docs/resultater/model/"{tuning/trained-both.jsonl,tuning/trained-things.jsonl,old-or-new}
+echo
 echo "The second look: the practice forests that the rule was chosen in"
-"$python" vision/closer.py --read "$project/docs/resultater/ekstra-kig/oeveskove.jsonl"
+"$python" vision/closer.py --threshold 0.6543 --read "$project/docs/resultater/ekstra-kig/oeveskove.jsonl"
+echo
+echo "The same with trained-things"
+"$python" vision/closer.py --read "$project/docs/resultater/ekstra-kig/oeveskove-ting.jsonl"
 echo
 echo "The second look: the 30 flights judged again from their pictures, and from one side only"
-"$python" vision/sides.py --read "$project/docs/resultater/ekstra-kig/sider.jsonl"
+"$python" vision/sides.py --limit 0.2 --read "$project/docs/resultater/ekstra-kig/sider.jsonl"

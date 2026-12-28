@@ -18,8 +18,8 @@ EDGE = 1.0  # metres from the edge of the picture to a find that is seen
 AWAY = 12  # metres from the find. The corners of the square are 8.5 m from it, so then the drone has left.
 ENOUGH = 30  # pictures. Straight past on the way to another find gives about 21, and all the way around about 80.
 # On average, or it is not a person. In 100 practice forests (closer.py) the persons that the search found got
-# 0.45 or more, and everything else 0.11 or less. A rucksack gets as much as a person. It is nearer to the latter, because a lost person costs most.
-SURE = 0.2
+# 0.19 or more, and everything else 0.07 or less. It is nearer to the latter, because a lost person costs most.
+SURE = 0.1
 
 
 def tile_at(camera, pose, north, east):
