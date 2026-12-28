@@ -71,9 +71,9 @@ row shows that it keeps up in the air, on an RTX 3070 on the ground, and that th
 It does not show how well it would do in a real forest.
 
 Thirteen more flights were disturbed: the computer was busy, the graphics card failed, or the disk was full.
-They were flown again and do not count (`docs/forsoeg.md`). The rows with trouble fly ten of the same forests, or five
-of them, and in wind and dim light the same five persons were found as without. Ten flights can only show
-a collapse, not a small difference.
+They were flown again and do not count (`docs/forsoeg.md`). The rows with trouble fly ten of the same
+forests, or five of them, and in wind and dim light the same five persons were found as without. Ten flights
+can only show a collapse, not a small difference.
 
 "Found" means within 3 m of the middle of the body.
 
@@ -112,8 +112,8 @@ five times as many false alarms.
 **It does not know a person from a rucksack.** With no person in the forest but a thing in the same place, in
 the colours of the jackets, method A with the last model reported a person at 91 of 100 rucksacks, 68 of 100
 tarpaulins and 97 of 100 heaps of the figure's own parts. As it came, before our training, it did so at 9, 0
-and 41. After our training it finds far more persons, and it also takes most rucksacks, tarpaulins and heaps in the
-colours of a jacket for one. The 98 % above say that it finds what does not belong in the forest.
+and 41. After our training it finds far more persons, and it also takes most of those things for one. The
+98 % above say that it finds what does not belong in the forest.
 
 On 263 photographs of a quarry that no training used, the last model finds 93 % of 548 persons with one false
 alarm for every ten pictures, and the untrained one 82 %. There are no trees in those photographs.
