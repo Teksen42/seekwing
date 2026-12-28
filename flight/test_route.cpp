@@ -48,12 +48,12 @@ static void search_covers_the_field_and_goes_home()
                 {{0, 10}, {50, 10}, {0, 0}});
 }
 
-// From (0, 198), where the search ends, (10, 190) is nearest, and (4, 196) is the nearest corner around it.
-// The round ends in (4, 184). From there the nearest corner around (100, 50) is (94, 56).
-static void finds_are_looked_at_again_nearest_first()
+// From (0, 198), where the search ends, (94, 56) is the nearest corner around (100, 50), and the round ends in
+// (94, 44). From there the nearest corner around (10, 190) is (16, 184), although that find was nearer at first.
+static void finds_are_looked_at_again_in_the_order_given()
 {
     check_route("around two finds", around({0, 198}, {{100, 50}, {10, 190}}, 12),
-                {{4, 196}, {16, 196}, {16, 184}, {4, 184}, {94, 56}, {106, 56}, {106, 44}, {94, 44}});
+                {{94, 56}, {106, 56}, {106, 44}, {94, 44}, {16, 184}, {4, 184}, {4, 196}, {16, 196}});
     check_route("around nothing", around({0, 198}, {}, 12), {});
 }
 
@@ -86,7 +86,7 @@ int main()
 {
     square_goes_north_east_south_west();
     search_covers_the_field_and_goes_home();
-    finds_are_looked_at_again_nearest_first();
+    finds_are_looked_at_again_in_the_order_given();
     a_degree_has_the_known_length();
     px4_counts_its_metres_on_a_sphere();
     if (failures == 0) {

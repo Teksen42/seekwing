@@ -29,20 +29,18 @@ static double metres_between(Place a, Place b)
     return std::hypot(a.north - b.north, a.east - b.east);
 }
 
-std::vector<Place> around(Place start, std::vector<Place> finds, double side)
+std::vector<Place> around(Place start, const std::vector<Place>& finds, double side)
 {
     const double half = side / 2;
     std::vector<Place> route;
-    while (!finds.empty()) {
+    for (const auto find : finds) {
         const auto nearer = [&start](Place a, Place b) { return metres_between(start, a) < metres_between(start, b); };
-        const auto next = std::min_element(finds.begin(), finds.end(), nearer);
         // In the order they are flown, beginning at any of them.
-        std::vector<Place> corners{{next->north - half, next->east - half}, {next->north - half, next->east + half},
-                                   {next->north + half, next->east + half}, {next->north + half, next->east - half}};
+        std::vector<Place> corners{{find.north - half, find.east - half}, {find.north - half, find.east + half},
+                                   {find.north + half, find.east + half}, {find.north + half, find.east - half}};
         std::rotate(corners.begin(), std::min_element(corners.begin(), corners.end(), nearer), corners.end());
         route.insert(route.end(), corners.begin(), corners.end());
         start = corners.back();
-        finds.erase(next);
     }
     return route;
 }

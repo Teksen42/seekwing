@@ -174,9 +174,11 @@ def in_picture(pose, place):
 
 
 def ask_for_a_second_look(path, finds):
-    """The places for "fly", all at once, because it reads the file as soon as it is there."""
+    """The places for "fly", all at once, because it reads the file as soon as it is there. It flies them in this order:
+    a person had the highest score on 28 of the 30 flights that this was tried on (order.py)."""
     half_done = path.with_suffix(".new")
-    half_done.write_text("".join(f"{round(find.north, 2)} {round(find.east, 2)}\n" for find in finds))
+    half_done.write_text("".join(f"{round(find.north, 2)} {round(find.east, 2)}\n"
+                                 for find in sorted(finds, key=lambda find: -find.score)))
     half_done.rename(path)
 
 

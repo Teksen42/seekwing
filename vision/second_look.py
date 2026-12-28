@@ -15,6 +15,7 @@ CAMERA = Camera(WIDTH, HEIGHT, FOV_DEG)
 TILE = 640  # pixels both ways, the size of picture that the model knows
 NEAR = 1.5  # metres from the find to the middle of a box that still belongs to it
 EDGE = 1.0  # metres from the edge of the picture to a find that is seen
+THERE = 2  # metres from a corner of the square. On 63 flights the drone came within 0.7 m of every one.
 AWAY = 12  # metres from the find. The corners of the square are 8.5 m from it, so then the drone has left.
 ENOUGH = 30  # pictures. Straight past on the way to another find gives about 21, and all the way around about 80.
 # On average, or it is not a person. In 100 practice forests (closer.py) the persons that the search found got
@@ -51,6 +52,7 @@ class SecondLook:
 
     def __init__(self, places):
         self.places, self.seen, self.decided = places, [[] for _ in places], set()
+        self.corners_left = [{(north + n, east + e) for n in (-AROUND, AROUND) for e in (-AROUND, AROUND)} for north, east in places]
 
     def add(self, pose, file, persons):
         """The answers that are ready after one more picture. persons(file, corner) gives the boxes in a tile of it."""
@@ -62,14 +64,17 @@ class SecondLook:
                 boxes, confidences = persons(file, corner)
                 boxes = [np.asarray(box) + np.tile(corner, 2) for box in boxes]
                 self.seen[i].append((*surest(CAMERA, pose, *place, boxes, confidences), file))
+            self.corners_left[i] -= {(north, east) for north, east in self.corners_left[i]
+                                     if np.hypot(pose.north - north, pose.east - east) <= THERE}
         # Not as soon as it is out of the picture: the drone leans in the corners, and then it often is for a moment.
         return self.decide([i for i, (north, east) in enumerate(self.places) if np.hypot(pose.north - north, pose.east - east) > AWAY])
 
     def decide(self, finds=None):
-        """The answers for these finds, or for all that are left. A find that was hardly seen again gets no answer."""
+        """The answers for these finds, or for all that are left. A find gets none before the drone has been all the way
+        around it: on the way around another find it is seen from one side only, and a person can be hidden from there."""
         answers = []
         for i in range(len(self.places)) if finds is None else finds:
-            if i in self.decided or len(self.seen[i]) < ENOUGH:
+            if i in self.decided or self.corners_left[i] or len(self.seen[i]) < ENOUGH:
                 continue
             self.decided.add(i)
             sure = float(np.mean([one for one, _, _ in self.seen[i]]))

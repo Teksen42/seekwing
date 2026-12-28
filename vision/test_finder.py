@@ -139,6 +139,12 @@ class WholeFlight(unittest.TestCase):
                 np.testing.assert_allclose((left + wide / 2, top + high / 2), (u / CAMERA.width, v / CAMERA.height), atol=0.003)
                 self.assertEqual(sure, 0.9)
 
+    def test_the_surest_find_is_looked_at_first(self):
+        finds = [mock.Mock(north=10, east=20, score=0.6), mock.Mock(north=30.123, east=40, score=0.9)]
+        with tempfile.TemporaryDirectory() as folder:
+            finder.ask_for_a_second_look(Path(folder) / "again.txt", finds)
+            self.assertEqual((Path(folder) / "again.txt").read_text(), "30.12 40\n10 20\n")
+
     def finds(self, detector, lower=False):
         """Fifteen pictures of noisy grass along a line. The person is 1.7 m of red and blue on (60, 50)."""
         rng = np.random.default_rng(1)
@@ -161,10 +167,12 @@ class WholeFlight(unittest.TestCase):
                 Image.fromarray(np.clip(picture, 0, 255).astype(np.uint8).repeat(2, axis=0).repeat(2, axis=1)).save(
                     folder / f"frames/{i}.png")
                 frames.append({"time": float(i), "wall": 0.0, "file": f"frames/{i}.png"})
-            if lower:  # hanging still over the find, and the picture does not matter to the stand-in
+            if lower:  # over the find, to the four corners around it and back. The picture does not matter to the stand-in
                 flight.append({"time": 14.5, "event": "route flown"})
+                corners = {16: (54, 44), 17: (54, 56), 18: (66, 56), 19: (66, 44)}
                 for i in range(15, 65):
-                    flight.append({"time": float(i), "north": 60, "east": 50, "altitude": 25 - CAMERA_ABOVE_FEET, "q": [1, 0, 0, 0]})
+                    north, east = corners.get(i, (60, 50))
+                    flight.append({"time": float(i), "north": north, "east": east, "altitude": 25 - CAMERA_ABOVE_FEET, "q": [1, 0, 0, 0]})
                     frames.append({"time": float(i), "wall": 0.0, "file": "frames/14.png"})
             flight.append({"time": 65.0, "event": "landed"})
             (folder / "flight.jsonl").write_text("".join(json.dumps(line) + "\n" for line in flight))

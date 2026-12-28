@@ -45,6 +45,7 @@ class TheSecondLook(unittest.TestCase):
     """A picture for each metre around a find on (0, 0), on a square with 12 m to each side, and then away."""
     ROUND = [(-6, -20), (-6, 6), (6, 6), (6, -20)]
     PAST = [(-7, -20), (-7, 20)]  # straight past, 7 m to the side
+    BESIDE = [(-6, -20), (-6, -1), (6, -1), (6, -20)]  # around another find 7 m to the west
 
     def fly(self, sure, route=ROUND, altitude=LOWER, box_at=(0.0, 0.0), leaning=0):
         """leaning is how many degrees the camera is turned away from the find just after each corner."""
@@ -102,6 +103,20 @@ class TheSecondLook(unittest.TestCase):
         """The drone is on its way to another find, and comes back to this one later."""
         look, answers = self.fly(lambda _: 0.9, route=self.PAST)
         self.assertEqual((answers, look.decide()), ([], []))
+
+    def test_around_the_find_beside_it_is_not_enough(self):
+        """In practice forest 11 a find was judged by 53 pictures from one side, on the way around its neighbour.
+        A person can be hidden from that side. It has to wait for its own round."""
+        look, answers = self.fly(lambda _: 0.9, route=self.BESIDE)
+        self.assertEqual(answers, [])
+        self.assertEqual(len(look.seen[0]), 9 + 12 + 10)
+        _, ((_, answer),) = self.fly(lambda _: 0.9, route=self.BESIDE + self.ROUND)
+        self.assertEqual(answer["pictures"], 31 + 45)
+
+    def test_a_find_that_never_got_its_round_gets_no_answer(self):
+        """The search reported it, and pictures from one side are not enough to take it away again."""
+        look, _ = self.fly(lambda _: 0, route=self.BESIDE)
+        self.assertEqual(look.decide(), [])
 
 
 if __name__ == "__main__":

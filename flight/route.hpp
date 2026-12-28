@@ -21,8 +21,8 @@ std::vector<Place> square(double side);
 // vision/tracks.py is the same calculation, and the two are compared in the tests.
 std::vector<Place> search(double width, double length, double spacing);
 
-// Around each of the finds in a square with this side: always the nearest find next, from its nearest corner.
-std::vector<Place> around(Place start, std::vector<Place> finds, double side);
+// Around each of the finds in a square with this side, in the order they are given, each from its nearest corner.
+std::vector<Place> around(Place start, const std::vector<Place>& finds, double side);
 
 GlobalPlace to_global(GlobalPlace origin, Place place);
 

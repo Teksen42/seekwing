@@ -1,0 +1,87 @@
+"""What the score of a find is worth: how often a place with that score is a person.
+
+    python3 vision/chance.py --out docs/resultater/ekstra-kig/fund-ting.jsonl FLIGHT-FOLDER ...
+    python3 vision/chance.py --read docs/resultater/ekstra-kig/fund-ting.jsonl --fit 2060-2074
+
+The model says 0.7 of a stone it has never been told is a stone. That is no chance of 70 %. The curve is fitted to
+the finds of some flights and tried on the others (Platt's method, https://scikit-learn.org/stable/modules/calibration.html).
+ground/src/flight.ts has the two numbers. They are for finds only. A find has the highest score of some 28 pictures and
+a box in one picture has just its own, so the same score is worth more there.
+"""
+
+import argparse
+import json
+from pathlib import Path
+
+import numpy as np
+
+from evaluate import seeds_in
+from measure import read_lines
+from scoring import FOUND_WITHIN
+
+
+def chance(score, slope, start):
+    return 1 / (1 + np.exp(-(slope * np.asarray(score) + start)))
+
+
+def curve(scores, persons):
+    """The slope and the start of the curve. The targets are not quite 0 and 1, or few finds would make it certain."""
+    persons = np.asarray(persons, bool)
+    x, yes, no = np.column_stack((scores, np.ones(len(persons)))), persons.sum(), (~persons).sum()
+    target, at = np.where(persons, (yes + 1) / (yes + 2), 1 / (no + 2)), np.zeros(2)
+
+    def loss(at):
+        return np.sum(np.logaddexp(0, x @ at) - target * (x @ at))
+
+    for _ in range(100):  # Newton's method
+        now = chance(scores, *at)
+        step = np.linalg.lstsq((x.T * (now * (1 - now))) @ x, x.T @ (now - target), rcond=None)[0]
+        while loss(at - step) > loss(at) and np.abs(step).max() > 1e-9:
+            step = step / 2
+        at = at - step
+    return tuple(map(float, at))
+
+
+def finds_of(folder):
+    """One line for each find: its scores from the search and from the second look, when the second came, and what lies there."""
+    truth, config = json.loads((folder / "truth.json").read_text()), json.loads((folder / "config.json").read_text())
+    answers = {answer["find"]: answer for answer in read_lines(folder / "answers.jsonl")}
+    begun = next(line["time"] for line in read_lines(folder / "flight.jsonl") if line.get("event") == "looking again")
+    for i, find in enumerate(read_lines(folder / "finds.jsonl")):
+        metres = min(np.hypot(find["north"] - person["north"], find["east"] - person["east"]) for person in truth["persons"])
+        thing = next((f"{left['colour']} {left['kind']}" for left in truth.get("left", [])
+                      if np.hypot(find["north"] - left["north"], find["east"] - left["east"]) <= FOUND_WITHIN), None)
+        yield {"seed": config["seed"], "find": i, "north": find["north"], "east": find["east"], "score": find["score"],
+               "again": answers[i]["score"], "answered_s": round(answers[i]["time"] - begun, 1), "person": bool(metres <= FOUND_WITHIN),
+               "thing": thing}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("folders", nargs="*", type=Path)
+    parser.add_argument("--out", type=Path)
+    parser.add_argument("--read", type=Path)
+    parser.add_argument("--fit", type=seeds_in, help="the seeds the curve is fitted to")
+    arguments = parser.parse_args()
+    if arguments.out:
+        arguments.out.write_text("".join(json.dumps(line) + "\n" for folder in arguments.folders for line in finds_of(folder)))
+        return
+    finds = read_lines(arguments.read)
+    fitted, tried = [[find for find in finds if (find["seed"] in arguments.fit) == inside] for inside in (True, False)]
+    slope, start = curve([find["score"] for find in fitted], [find["person"] for find in fitted])
+    print(f"{len(fitted)} finds give the curve 1 / (1 + exp(-({slope:.1f} x score {start:+.1f})))\n")
+    print("| Score | Chance from the curve | Persons in the flights it is fitted to | Persons in the others |\n|---|---|---|---|")
+    edges = (0.5, 0.6, 0.7, 0.8, 0.85, 0.9, 1)
+    for low, high in zip(edges, edges[1:]):
+        shares = [[find["person"] for find in group if low <= find["score"] < high] for group in (fitted, tried)]
+        print(f"| {low} to {high} | {chance(low, slope, start):.1%} to {chance(high, slope, start):.1%} | "
+              + " | ".join(f"{sum(share)} of {len(share)}" for share in shares) + " |")
+    for name, find_score in (("the curve", lambda find: chance(find["score"], slope, start)), ("the score itself", lambda find: find["score"])):
+        expected = sum(find_score(find) for find in tried)
+        wrong = np.mean([(find_score(find) - find["person"]) ** 2 for find in tried])
+        print(f"\nIn the others {name} expects {expected:.1f} persons of {len(tried)} finds, and there were {sum(find['person'] for find in tried)}. "
+              f"Mean squared error {wrong:.3f}.")
+
+
+if __name__ == "__main__":
+    main()

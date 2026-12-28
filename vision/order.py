@@ -1,0 +1,95 @@
+"""How soon the drone is back at the person if it looks at the nearest find first, or at the surest one first.
+
+    python3 vision/order.py docs/resultater/ekstra-kig/fund.jsonl docs/resultater/ekstra-kig/fund-ting.jsonl
+
+A flight can only try one order, so both are calculated from where the finds of the flights lay. These flights flew to
+the nearest one first. What one more find costs in seconds is fitted to the flights in the first file. chance.py --out
+writes the files.
+"""
+
+import argparse
+from itertools import groupby
+from math import hypot
+from pathlib import Path
+
+import numpy as np
+
+from measure import read_lines
+
+HALF = 6  # metres, half the side of the square around a find
+END = (0, 198)  # north and east of where the search over 200 x 200 m ends
+
+
+def metres_between(a, b):
+    return hypot(a[0] - b[0], a[1] - b[1])
+
+
+def corners(at, find):
+    """The four corners around a find as flight/route.cpp flies them: from the nearest one."""
+    north, east = find["north"], find["east"]
+    square = [(north - HALF, east - HALF), (north - HALF, east + HALF), (north + HALF, east + HALF), (north + HALF, east - HALF)]
+    first = min(range(4), key=lambda i: metres_between(at, square[i]))
+    return square[first:] + square[:first]
+
+
+def nearest(at, left, finds):
+    return min(left, key=lambda i: metres_between(at, (finds[i]["north"], finds[i]["east"])))
+
+
+def surest(at, left, finds):
+    return max(left, key=lambda i: finds[i]["score"])
+
+
+def legs(finds, choose):
+    """The finds in the order they are looked at, the metres flown to each of them, and the metres home from the last."""
+    at, left, order, metres = END, list(range(len(finds))), [], []
+    while left:
+        i = choose(at, left, finds)
+        square = corners(at, finds[i])
+        metres.append(metres_between(at, square[0]))
+        order.append(i)
+        left.remove(i)
+        at = square[-1]
+    return order, metres, metres_between(at, (0, 0))
+
+
+def flights_in(file):
+    return [list(finds) for _, finds in groupby(read_lines(file), key=lambda find: find["seed"])]
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("files", nargs="+", type=Path)
+    files = {file: flights_in(file) for file in parser.parse_args().files}
+
+    metres, seconds = [], []
+    for finds in next(iter(files.values())):
+        order, flown, _ = legs(finds, nearest)
+        answered = [finds[i]["answered_s"] for i in order]
+        metres += flown[1:]
+        seconds += np.diff(answered).tolist()
+    per_metre, a_find = np.polyfit(metres, seconds, 1)
+    off = np.std(np.polyval((per_metre, a_find), metres) - seconds)
+    print(f"One more find takes {a_find:.1f} s and {per_metre:.3f} s for each metre to it, give or take {off:.1f} s ({len(metres)} finds).")
+
+    for file, flights in files.items():
+        same = sum(legs(finds, nearest)[0] == sorted(range(len(finds)), key=lambda i: finds[i]["answered_s"]) for finds in flights)
+        flown = np.mean([find["answered_s"] for finds in flights for find in finds if find["person"]])
+        print(f"\n{file.name}: {len(flights)} flights, {sum(map(len, flights))} finds. {same} of them flew in the calculated order, "
+              f"nearest first, and answered at the person after {flown:.0f} s on average.\n")
+        print("| First to | The person is looked at first | Seconds until the answer at the person: mean, median, longest "
+              "| The whole second look and home: mean, longest |\n|---|---|---|---|")
+        for name, choose in (("the nearest", nearest), ("the surest", surest)):
+            place, wait, whole = [], [], []
+            for finds in flights:
+                order, flown, home = legs(finds, choose)
+                after = np.cumsum([a_find + per_metre * leg for leg in flown])
+                place += [i for i, find in enumerate(order) if finds[find]["person"]]
+                wait += [after[i] for i, find in enumerate(order) if finds[find]["person"]]
+                whole.append(after[-1] + per_metre * home)
+            print(f"| {name} | {place.count(0)} of {len(place)} | {np.mean(wait):.0f}, {np.median(wait):.0f}, {max(wait):.0f} "
+                  f"| {np.mean(whole):.0f}, {max(whole):.0f} |")
+
+
+if __name__ == "__main__":
+    main()
