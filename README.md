@@ -4,86 +4,31 @@ A simulated drone searches a forest for a missing person with an ordinary colour
 the person is, and lands. Everything here is simulated, apart from one comparison on photographs of a
 real forest that other people took.
 
-The question behind it: when the trees get denser, what finds people best?
-
-- **A**: look for the person in each picture alone
-- **B**: look in each picture, and add up the finds at the same spot on the ground
-- **C**: lay the pictures on top of each other on the ground first, and look once (airborne optical
-  sectioning)
-
 [![The drone over the forest. Click to download and view the video](docs/billeder/film.jpg)](docs/billeder/film.mp4?raw=true)
 
 *The film (57 seconds, with sound): one flight over the simulated forest from seed 2063, and the persons in
 30 other forests. The orange boxes are the drone's own. What is seen from outside is drawn afterwards, along the
 track the drone flew. The voice is computer generated.*
 
-![One picture, all pictures of the place combined, and the same place without trees](docs/billeder/skoven.png)
+## What the drone does today
 
-*A simulated forest from seed 8, 300 trees per hectare. Left: one picture, where a third of a person in a
-yellow jacket can be seen. Middle: all pictures of the place averaged on the ground. Right: the same place
-without trees.*
-
-## Results
-
-**Which method finds most?** 100 simulated forests at each density, with the camera moved along a line at
-40 m. Each method has a threshold that gave at most one false alarm per hectare in 200 other forests.
-
-| Trees per hectare | A | B | C |
-|---|---|---|---|
-| 0 | 57 % | 57 % | 50 % |
-| 100 | 51 % | 44 % | 38 % |
-| 200 | 43 % | 39 % | 34 % |
-| 300 | 43 % | 35 % | 29 % |
-| 400 | 39 % | 33 % | 23 % |
-| 600 | 35 % | 25 % | 15 % |
-
-With 100 forests each number can be about 10 points off. The false alarms in these forests were 0.9 to
-2.0 per hectare.
-
-Before measuring we wrote down one question: the mean at 300 and 400 trees per hectare. A found 41 %,
-B 34 % and C 26 %. A is 7 percentage points ahead of B (95 % interval 1 to 14), and that lead is
-uncertain: over the practice forests as well it is 2 points and could be chance. C came last both times.
-A wins on people who are nearly hidden, where one glimpse of a jacket is enough and an average washes it
-out. Clothes matter more than the method: blue, red and yellow jackets are nearly always found by A;
-black, brown and green ones almost never by any of them.
-
-**Whole flights.** The drone takes off, searches 200 x 200 m, reports and lands on its own. The
-forests have 300 trees per hectare.
+It takes off, searches 200 x 200 m of forest with 300 trees per hectare from 40 m, flies back to look at each find from
+25 m, reports and lands, all on its own. A detector that we trained looks for people in every picture. "Found" means within
+3 m of the middle of the body.
 
 | | Flights | Landed | Persons found | False alarms per flight |
 |---|---|---|---|---|
-| open field, no trees | 20 | 20 | 19 of 20 | 0.25 |
-| forest, no trouble | 30 | 30 | 16 of 30 | 6.5 |
-| the same forests with the trained detector | 30 | 30 | 30 of 30 | 4.0 |
-| 30 new forests, trained detector, reported straight after the search | 30 | 30 | 30 of 30 | 3.3 |
-| the same flights, after a second look at each find | 30 | 30 | 30 of 30 | 0 |
-| 30 new forests with things left in them, the detector used now, straight after the search | 30 | 30 | 30 of 30 | 4.3 |
-| the same flights, after the second look | 30 | 30 | 30 of 30 | 0.2 |
-| wind, 8 m/s | 10 | 10 | 5 of 10 | 7.1 |
-| dim light, a quarter of the light | 10 | 10 | 5 of 10 | 3.7 |
-| two persons | 10 | 10 | 9 of 20 | 5.6 |
-| three persons | 10 | 10 | 14 of 30 | 6.0 |
-| low battery, flies home early | 5 | 5 | 2 of 5 | 4.4 |
-| lost connection, flies home early | 5 | 5 | 1 of 5 | 3.4 |
+| forest | 30 | 30 | 30 of 30 | 0 (3.3 before the second look) |
+| 30 other forests, with a rucksack, rubbish sacks, a chair and a tent left in each | 30 | 30 | 30 of 30 | 0.2 (4.3 before) |
 
-A person who was found was reported 0.26 m from the right place (median of 16, at most 0.54 m). The jacket
-decided it: on the 30 forest flights without trouble all 16 in red, yellow, white or blue were found, and
-none of the 14 in green, brown, black or grey. The trained detector found all 30, those 14 too, 0.15 m from
-the right place (median, at most 0.63 m). It has been trained in other forests from the same program, so the
-row shows that it keeps up in the air, on an RTX 3070 on the ground, and that the whole search works with it.
-It does not show how well it would do in a real forest.
-
-Thirteen more flights were disturbed: the computer was busy, the graphics card failed, or the disk was full.
-They were flown again and do not count (`docs/forsoeg.md`). The rows with trouble fly ten of the same
-forests, or five of them, and in wind and dim light the same five persons were found as without. Ten flights
-can only show a collapse, not a small difference.
-
-"Found" means within 3 m of the middle of the body.
+The detector was trained in other forests from the same program, so this shows that the whole search works, on an RTX 3070
+on the ground. It does not show how well it would do in a real forest. In the first row it was the detector before the one
+used now.
 
 **A second look.** With `--look-again` the drone flies back to each find after the search, goes from 40 m
 down to 25 m, and flies around it in a square of 12 x 12 m. A find is dropped if the detector is not sure
 enough on average over those pictures. The limit was chosen in 100 practice forests: 0.2 for the detector of
-these flights, 0.1 for the one used now. In the 30 forests with nothing left in them it dropped all 100 false
+the first row, 0.1 for the one used now. In the 30 forests with nothing left in them it dropped all 100 false
 alarms and none of the 30 persons. With so few, up to 4 % of the false alarms could
 still get through and up to 11 % of the persons could be lost (95 % limits). Nearly all of the 30 were easy to
 see for the search, so this says little about people who are hardly visible. It takes two and a half to four
@@ -113,30 +58,13 @@ program takes the colour that most of the pictures agree on. The ground station 
 
 This picture is for whoever has to decide whether to go there. The drone itself still judges the single pictures.
 
-**With a trained detector instead of the colour detector.** RF-DETR Nano, trained further on photographs of
-people seen from a drone (SARD) and on 300 other simulated forests, with the same pictures and rules as
-above, at 300 and 400 trees per hectare:
-
-| Detector | A | B | C |
-|---|---|---|---|
-| colour (RX) | 41 % | 34 % | 26 % |
-| RF-DETR Nano as it comes | 56 % | 39 % | 21 % |
-| trained on real photographs | 14 % | 11 % | 15 % |
-| trained on simulated forests | 98 % | 97 % | 75 % |
-| trained on both | 97 % | 97 % | 76 % |
-
-The high numbers are for this simulator only. The detector was trained in forests from the same program, with
-the same figure in the same set of clothes. On a figure it had never seen, curled up and from 1.2 to 1.95 m,
-it found 98 of 100 as well. On another forest floor under a lower sun it also found 98 of 100, with about
-five times as many false alarms.
-
 **A person or a thing.** With no person in the forest but a thing in the same place, in the colours of the
-jackets, method A with the last model above reported a person at 91 of 100 rucksacks. As it came, before our
-training, it did so at 9. So the 98 % above say that it finds what does not belong in the forest. We trained it
+jackets, our first detector reported a person at 91 of 100 rucksacks. As it came, before our
+training, it did so at 9. So it had learned to find what does not belong in the forest. We trained it
 again with 300 more forests that had a thing in them and nobody to find, and wrote down beforehand what the new
 model had to manage. Then both looked at 100 other forests, once with each of these in the same place:
 
-| Reported as a person by method A | Before | Now |
+| Reported as a person | Before | Now |
 |---|---|---|
 | the usual person | 99 of 100 | 99 of 100 |
 | a figure neither was trained on | 97 of 100 | 94 of 100 |
@@ -159,6 +87,89 @@ thing lay closer to the person than 12 m, so a rucksack right beside its owner i
 On 263 photographs of a quarry that no training used, the new model finds 91 % of 548 persons with one false
 alarm for every ten pictures, the one before it 93 % and the untrained one 82 %. There are no trees in those
 photographs.
+
+## Which method finds most?
+
+The question that the project began with: when the trees get denser, what finds people best?
+
+- **A**: look for the person in each picture alone
+- **B**: look in each picture, and add up the finds at the same spot on the ground
+- **C**: lay the pictures on top of each other on the ground first, and look once (airborne optical
+  sectioning)
+
+![One picture, all pictures of the place combined, and the same place without trees](docs/billeder/skoven.png)
+
+*A simulated forest from seed 8, 300 trees per hectare. Left: one picture, where a third of a person in a
+yellow jacket can be seen. Middle: all pictures of the place averaged on the ground. Right: the same place
+without trees.*
+
+100 simulated forests at each density, with the camera moved along a line at
+40 m. Each method has a threshold that gave at most one false alarm per hectare in 200 other forests.
+
+| Trees per hectare | A | B | C |
+|---|---|---|---|
+| 0 | 57 % | 57 % | 50 % |
+| 100 | 51 % | 44 % | 38 % |
+| 200 | 43 % | 39 % | 34 % |
+| 300 | 43 % | 35 % | 29 % |
+| 400 | 39 % | 33 % | 23 % |
+| 600 | 35 % | 25 % | 15 % |
+
+With 100 forests each number can be about 10 points off. The false alarms in these forests were 0.9 to
+2.0 per hectare.
+
+Before measuring we wrote down one question: the mean at 300 and 400 trees per hectare. A found 41 %,
+B 34 % and C 26 %. A is 7 percentage points ahead of B (95 % interval 1 to 14), and that lead is
+uncertain: over the practice forests as well it is 2 points and could be chance. C came last both times.
+A wins on people who are nearly hidden, where one glimpse of a jacket is enough and an average washes it
+out. Clothes matter more than the method: blue, red and yellow jackets are nearly always found by A;
+black, brown and green ones almost never by any of them.
+
+**Whole flights with the colour detector.** The first flights used method A with a detector that only looks for odd colours
+(RX), and had no second look. The forests have 300 trees per hectare.
+
+| | Flights | Landed | Persons found | False alarms per flight |
+|---|---|---|---|---|
+| open field, no trees | 20 | 20 | 19 of 20 | 0.25 |
+| forest, no trouble | 30 | 30 | 16 of 30 | 6.5 |
+| the same forests with the trained detector | 30 | 30 | 30 of 30 | 4.0 |
+| wind, 8 m/s | 10 | 10 | 5 of 10 | 7.1 |
+| dim light, a quarter of the light | 10 | 10 | 5 of 10 | 3.7 |
+| two persons | 10 | 10 | 9 of 20 | 5.6 |
+| three persons | 10 | 10 | 14 of 30 | 6.0 |
+| low battery, flies home early | 5 | 5 | 2 of 5 | 4.4 |
+| lost connection, flies home early | 5 | 5 | 1 of 5 | 3.4 |
+
+A person who was found was reported 0.26 m from the right place (median of 16, at most 0.54 m). The jacket
+decided it: on the 30 forest flights without trouble all 16 in red, yellow, white or blue were found, and
+none of the 14 in green, brown, black or grey. The trained detector found all 30, those 14 too, 0.15 m from
+the right place (median, at most 0.63 m). It has been trained in other forests from the same program, so the
+row shows that it keeps up in the air, on an RTX 3070 on the ground, and that the whole search works with it.
+It does not show how well it would do in a real forest.
+
+Thirteen more flights were disturbed: the computer was busy, the graphics card failed, or the disk was full.
+They were flown again and do not count (`docs/forsoeg.md`). The rows with trouble fly ten of the same
+forests, or five of them, and in wind and dim light the same five persons were found as without. Ten flights
+can only show a collapse, not a small difference.
+
+"Found" means within 3 m of the middle of the body.
+
+**With a trained detector instead of the colour detector.** RF-DETR Nano, trained further on photographs of
+people seen from a drone (SARD) and on 300 other simulated forests, with the same pictures and rules as
+above, at 300 and 400 trees per hectare:
+
+| Detector | A | B | C |
+|---|---|---|---|
+| colour (RX) | 41 % | 34 % | 26 % |
+| RF-DETR Nano as it comes | 56 % | 39 % | 21 % |
+| trained on real photographs | 14 % | 11 % | 15 % |
+| trained on simulated forests | 98 % | 97 % | 75 % |
+| trained on both | 97 % | 97 % | 76 % |
+
+The high numbers are for this simulator only. The detector was trained in forests from the same program, with
+the same figure in the same set of clothes. On a figure it had never seen, curled up and from 1.2 to 1.95 m,
+it found 98 of 100 as well. On another forest floor under a lower sun it also found 98 of 100, with about
+five times as many false alarms.
 
 **On photographs of a real forest** (20 sets of ten pictures, 35 persons, by Nathan, Kurmi, Schedl and
 Bimber, CC BY, https://zenodo.org/records/5680949) B found 22, C 20 and A 18 with at most one false
