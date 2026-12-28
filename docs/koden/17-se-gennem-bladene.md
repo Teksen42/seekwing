@@ -37,4 +37,16 @@ På den tur var mere end halvdelen af kroppen skjult i 50 af de 65 billeder. Tal
 
 Dækker det samme træ stedet fra alle sider, er der ingen jord at blive enige om, og billedet viser grene. Et menneske, der går, må forsvinde sammen med bladene, for det er heller ikke det samme sted to gange. Vi har kun prøvet det på billederne fra det ekstra kig og ikke på dem fra søgningen.
 
-Dronen afgør stadig selv ud fra de enkelte billeder (kapitel [15](15-et-ekstra-kig.md)). Billedet her kommer bagefter og ændrer ikke på noget, der er målt.
+## Er det også bedre for modellen?
+
+Nej. Dronen afgør stadig selv ud fra de enkelte billeder (kapitel [15](15-et-ekstra-kig.md)), og [`clearer.py`](../../vision/clearer.py) har prøvet, om den hellere skulle se på billedet uden blade. Prøven er de 60 ture over skov 2030-2089: personen fra hver tur, og det fund, der lignede en person mest uden at være det. Tallene er, hvor sikker modellen er, fra 0 til 1.
+
+| Modellen ser på | Den mest usikre person | Personen i midten | Det højeste af de andre | Personer over alle de andre |
+|---|---|---|---|---|
+| hvert billede, og så gennemsnittet af svarene | 0,15 | 0,51 | 0,15 | 60 af 60 |
+| gennemsnittet af billederne | 0,01 | 0,59 | 0,04 | 56 af 60 |
+| billedet uden blade | 0,00 | 0,60 | 0,01 | 59 af 60 |
+
+`python3 vision/clearer.py read docs/resultater/ekstra-kig/uden-blade.jsonl`
+
+Billedet uden blade er det bedste til at sige nej til en busk, men det mister en person helt (skov 2034), som modellen så tydeligt i nogle af de enkelte billeder. Et kort glimt mellem bladene tæller mere for modellen end for øjet. Den er også trænet på enkelte billeder og aldrig på et, der er lagt sammen.
