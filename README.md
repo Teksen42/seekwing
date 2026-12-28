@@ -11,7 +11,7 @@ The question behind it: when the trees get denser, what finds people best?
 - **C**: lay the pictures on top of each other on the ground first, and look once (airborne optical
   sectioning)
 
-[![The drone over the forest](docs/billeder/film.jpg)](docs/billeder/film.mp4)
+[![The drone over the forest. Click to download and view the video](docs/billeder/film.jpg)](docs/billeder/film.mp4?raw=true)
 
 *The film (one minute): flights over the simulated forest from seed 2006, and the persons in 30 forests. The
 scenes from outside are drawn afterwards, along the track the drone flew.*
