@@ -5,7 +5,7 @@ import numpy as np
 from forest import forest
 from geometry import Pose, place_to_pixel
 from things import walking
-from unfamiliar import CAMERA, away_from_walker, walk
+from unfamiliar import CAMERA, FETCHED, away_from_walker, forest_with, walk
 
 
 class Walk(unittest.TestCase):
@@ -27,6 +27,19 @@ class AwayFromWalker(unittest.TestCase):
             u, v = place_to_pixel(CAMERA, poses[clearest], 1, 7)
             looks[clearest][int(v) - 5:int(v) + 5, int(u) - 5:int(u) + 5] = 0.8
             self.assertEqual(away_from_walker(looks, poses, (1, 2), steps, 1, 7), metres)
+
+
+class Fetched(unittest.TestCase):
+    def test_they_are_where_the_usual_person_would_be_in_the_same_forest(self):
+        for seed in range(3):
+            (usual, usual_truth), (models, truth) = forest_with("usual", seed), forest_with("fetched", seed)
+            there, person = truth["persons"][0], usual_truth["persons"][0]
+            self.assertEqual((there["north"], there["east"]), (person["north"], person["east"]))
+            self.assertIn(f"<pose>{there['east']:.3f} {there['north']:.3f} 0 0 0", models)
+            self.assertEqual([FETCHED[there["jacket"]] in models, models.count("/meshes/")], [True, usual.count("/meshes/") + 1])
+
+    def test_all_three_are_used(self):
+        self.assertEqual({forest_with("fetched", seed)[1]["persons"][0]["jacket"] for seed in range(20)}, set(FETCHED))
 
 
 if __name__ == "__main__":

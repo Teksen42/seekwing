@@ -9,7 +9,8 @@ And do they know a person from a thing?
 
 "person" is another figure (things.stranger), and "place" is another ground and another sun. "usual" is the
 usual person, for trying two models on the same new forests. "standing", "sitting" and "walking" are the usual person who does
-not lie down, and the one who walks goes 1.3 m in a second. In all the others there is no person at all, but
+not lie down, and the one who walks goes 1.3 m in a second. "fetched" is someone on their feet or sitting whom others
+have made: a body with a face, hair and cloth, and not our shapes. In all the others there is no person at all, but
 such a thing where the person would lie, and "found" in the table is then how often it was taken for one. Everything else is as in the comparison:
 the same forests, places and trees. The thresholds must be the old ones. --rx lets RX look at the same pictures.
 """
@@ -28,7 +29,7 @@ from PIL import Image
 from compare_model import Detector, finds_of, name_of, one_ahead
 from compare_simulator import in_half_size, what_is_there
 from evaluate import seeds_in
-from forest import forest
+from forest import MODELS, forest
 from geometry import Pose, place_to_pixel
 from ground import make_ground
 from missions import SPEED
@@ -37,8 +38,23 @@ from visibility import along_the_line, for_each_seed, pictures_of
 from worlds import GROUNDS, TEXTURES, texture
 
 DENSITY = 300
+FETCHED = {"woman": "casual_female/meshes/casual_female.dae", "man": "standing_person/meshes/standing.dae",  # both stand
+           "dummy": "rescue_randy_sitting/meshes/rescue_randy.dae"}  # sits, and wears a vest
+
+
+def fetched(rng, north, east, glow=False):
+    """One of three figures from Gazebo Fuel. No model is trained on them. They keep the clothes they came in."""
+    who = list(FETCHED)[rng.integers(len(FETCHED))]
+    return f"""
+        <visual name="person_body">
+          <pose>{east:.3f} {north:.3f} 0 0 0 {rng.uniform(0, 2 * np.pi):.3f}</pose>
+          <geometry><mesh><uri>{MODELS / FETCHED[who]}</uri></mesh></geometry>
+        </visual>""", who
+
+
 CHANGES = {"person": stranger, "place": person, "heap": heap, "rucksack": rucksack, "tarpaulin": tarpaulin,
-           "sacks": sacks, "chair": chair, "tent": tent, "usual": person, "standing": standing, "sitting": sitting, "walking": walking}
+           "sacks": sacks, "chair": chair, "tent": tent, "usual": person, "standing": standing, "sitting": sitting, "walking": walking,
+           "fetched": fetched}
 SUN = (-0.6, 0.2, -0.6)  # lower, and from the other side
 TINT = (0.8, 1.05, 0.9)  # darker and with more moss than the ground the models know
 

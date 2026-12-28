@@ -46,8 +46,15 @@ hent "https://fuel.gazebosim.org/1.0/OpenRobotics/models/Oak%20tree/1/Oak%20tree
   d6048a357d42ebe922980bd2f87e0eb77c80a252f7dbd89f90b5bbcfcb9f228b
 hent "https://fuel.gazebosim.org/1.0/OpenRobotics/models/Pine%20tree/1/Pine%20tree.zip" "$fuel/pine_tree.zip" \
   1ff5a63344dd90a988ae7def1835e130d0966ca9caa81524c90f63e20f7b6afe
-for trae in oak_tree pine_tree; do
-  [ -d "$fuel/$trae/meshes" ] || python3 -m zipfile -e "$fuel/$trae.zip" "$fuel/$trae"
+# Tre mennesker, andre har lavet (CC0). Modellerne bliver kun prøvet på dem, ikke trænet.
+hent "https://fuel.gazebosim.org/1.0/OpenRobotics/models/Casual%20female/3/Casual%20female.zip" "$fuel/casual_female.zip" \
+  b13778cdb3a191ca1388a354bf40e2cd62f7531e4fa60acb24a2eac74ed585aa
+hent "https://fuel.gazebosim.org/1.0/OpenRobotics/models/Standing%20person/1/Standing%20person.zip" "$fuel/standing_person.zip" \
+  7cdc64dcada66f36d78e8de77c9d2d9fef74065650a7a1e8133ecaf82f21f683
+hent "https://fuel.gazebosim.org/1.0/OpenRobotics/models/Rescue%20Randy%20Sitting/7/Rescue%20Randy%20Sitting.zip" "$fuel/rescue_randy_sitting.zip" \
+  21da28d03ba74d9c704f06939d6301c74f06797089c46eb0651239d700b923e2
+for model in oak_tree pine_tree casual_female standing_person rescue_randy_sitting; do
+  [ -d "$fuel/$model/meshes" ] || python3 -m zipfile -e "$fuel/$model.zip" "$fuel/$model"
 done
 
 echo

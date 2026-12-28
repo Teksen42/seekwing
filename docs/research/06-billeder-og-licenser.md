@@ -86,7 +86,7 @@ Set igennem 2026-12-27 i filerne, i de installerede pakker (`importlib.metadata`
 | Skrifttypen Geist | jordstationen | OFL-1.1 | nej, den hentes med npm |
 | Stemmen i videoen | ElevenLabs, model `eleven_v4`, stemmen "Justin", lavet 2026-12-28 på et betalt abonnement | må bruges kommercielt, når den er lavet på et betalt abonnement (https://elevenlabs.io/docs/help-center/legal/can-i-publish-the-content-i-generate-on-the-platform). Om der skal stå, hvem der har lavet den, afhænger af vilkårene, så det står i `README.md` | ja, `docs/billeder/stemme` |
 
-Rescue Randy og de andre figurer fra Fuel blev hentet for at blive prøvet, men bruges ikke. Vores egne personer er lavet af enkle former.
+Casual female, Standing person og Rescue Randy Sitting fra Fuel (alle CC0) bruges kun til at prøve modellerne på nogen, de ikke er trænet på (`vision/unfamiliar.py`). Rescue Randy bruges ikke. Vores egne personer er lavet af enkle former.
 
 ## Før projektet kan blive offentligt
 
