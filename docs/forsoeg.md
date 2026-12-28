@@ -341,3 +341,15 @@ Læseren fandt også, at reglen var for mild. En tur uden resultat blev fløjet 
 **Ændret:** Vi talte, hvor tit en gren faktisk narrer den: 0 gange på 38 ture, også med 4 billeder. Kontrollen er fjernet, og 4 billeder er nok. I 30 øveskove med en, der går, bliver nu alle 23 med mindst fire billeder kendt, hvor det før var 19. De to øveture er dømt igen fra deres egne kasser, og alle otte fund af personen bliver stående, og ingen af de syv andre gør.
 
 **Lært:** En kontrol mod noget, der kunne ske, har også en pris. Den skal måles ligesom alt andet.
+
+## 2026-12-28: En bedre model dumpede, fordi grænsen var sat det forkerte sted
+
+**Prøvet:** `trained-upright` er trænet på 1.514 billeder mere med folk, der står, sidder og går. Grænsen blev sat som altid: højst én falsk alarm pr. hektar i 100 øveskove. Derefter så begge modeller på 100 nye skove.
+
+**Skete:** Den nye fandt flere mennesker, men tog også rygsække, sække, klapstole og telte for mennesker 189 gange af 500 mod 92. Reglen tillod 15 mere og sagde nej (`DECISIONS.md` nr. 104).
+
+**Hvorfor:** Øveskovene har ingen ting, nogen har glemt. Dér giver den nye model næsten ingen falske alarmer, så grænsen måtte gå helt ned til 0,47, før der var én pr. hektar. Ved 0,63 er den i de samme skove bedre til begge dele. Fejlen lå altså mest i grænsen. Reglen målte også kun søgningen, og dronen melder først efter det ekstra kig. Da vi målte begge trin, viste det sig, at den gamle model ville afvise 5 af 39 stående og 6 af 43 siddende, som den selv havde fundet.
+
+**Ændret:** En ny regel tæller det, der er tilbage efter begge trin, og grænsen i det ekstra kig er sat i skove med ting i (`vision/both_looks.py`, nr. 105). De skove, der er set, er nu øveskove, og dommen falder på 100 andre.
+
+**Lært:** Øveskovene skal indeholde det, der kan snyde, også når det kun er en grænse, der bliver sat. Og mål det, dronen siger til sidst, ikke kun det første trin.
