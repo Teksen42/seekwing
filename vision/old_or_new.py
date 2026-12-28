@@ -1,9 +1,9 @@
 """Two trained models on the same forests, with a person or with a thing in them: may the new one take over?
 
-python3 vision/old_or_new.py OLD-TUNING NEW-TUNING FOLDER
+python3 vision/old_or_new.py OLD-TUNING NEW-TUNING FOLDER ...
 
-The tuning files are from compare_model.py and set the thresholds, and FOLDER is from unfamiliar.py. The rules were
-written before the new model was trained: DECISIONS.md number 79, and numbers 95 and 100 if FOLDER has people who do
+The tuning files are from compare_model.py and set the thresholds, and each FOLDER is from unfamiliar.py. The rules were
+written before the new model was trained: DECISIONS.md number 79, and numbers 95 and 100 if there are people who do
 not lie down. The last part of 79 and 95 is about real photographs, and those numbers are from model_on_real.py.
 """
 
@@ -37,12 +37,12 @@ def verdict_upright(old, new, low):
             sum(new[thing] for thing in THINGS) <= sum(old[thing] for thing in THINGS) + MORE, new["fetched"] >= old["fetched"] - FEWER]
 
 
-def main(old, new, folder):
+def main(old, new, *folders):
     names, key = [Path(path).stem for path in (old, new)], (DENSITY, "none")
     tuning, reported, upright = {name: read(path) for name, path in zip(names, (old, new))}, {name: {} for name in names}, []
     print(f"Reported as a person, and other false alarms per hectare. Method A.\n\n| In the forest | {names[0]} | {names[1]} | Difference |\n|---|---|---|---|")
-    for change in [change for change in CHANGES if (Path(folder) / f"{change}-{names[1]}.jsonl").exists()]:
-        found, alarms = zip(*(use(tuning[name], read(Path(folder) / f"{change}-{name}.jsonl"))[key]["A"] for name in names))
+    for change, folder in [(change, Path(folder)) for change in CHANGES for folder in folders if (Path(folder) / f"{change}-{names[1]}.jsonl").exists()]:
+        found, alarms = zip(*(use(tuning[name], read(folder / f"{change}-{name}.jsonl"))[key]["A"] for name in names))
         for name, one in zip(names, found):
             reported[name][change] = round(100 * one.mean(), 6)  # 100 * 0.29 is a little less than 29
         print(f"| {change} | " + " | ".join(f"{100 * one.mean():.0f} %, {some:.1f}" for one, some in zip(found, alarms))

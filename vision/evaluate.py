@@ -128,6 +128,15 @@ def forest_by_forest(rows):
              [f"{row[seed]['found']}/{row[seed]['persons']}" if seed in row else "" for row in by_seed]) for seed in shared]
 
 
+def walked_or_not(flights):
+    """What to say of the finds that were kept because somebody seemed to walk there."""
+    if flights[0]["config"].get("who") != "walking":
+        return ", men ingen gik."
+    each = [len(some) for flight in flights for some in finds_of(flight).get("finds_of_each", []) if some]
+    times = f"{sum(each) / len(each):.1f}".replace(".", ",")
+    return f". Den samme person blev fundet {times} gange i snit."
+
+
 def table(files):
     """One row for each file of flights. The words are Danish, because the documents are."""
     def number(value, digits):
@@ -154,7 +163,7 @@ def table(files):
             got = second_look(flights)
             print(f"{name}: {got['answers']} af {got['asked']} fund blev set igen, og {got['alarms_gone']} falske alarmer blev afvist. Personer, der gik tabt "
                   f"ved det: {', '.join(f'seed {seed}' for seed in got['persons_lost']) or 'ingen'}. Turene varede {got['seconds_in_air']:.0f} s (median)."
-                  + (f" {got['walked']} fund blev stående, fordi nogen var set gå der." if got["walked"] else ""))
+                  + (f" {got['walked']} fund blev stående, fordi nogen så ud til at gå der{walked_or_not(flights)}" if got["walked"] else ""))
     for name, flights in rows.items():
         for kind, (lay, before, after) in left_behind(flights).items():
             if kind == "nothing":

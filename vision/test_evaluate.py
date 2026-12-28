@@ -7,7 +7,7 @@ from types import SimpleNamespace
 from unittest import mock
 
 import evaluate
-from evaluate import before_second_look, counted, fly, forest_by_forest, left_behind, second_look, seeds_in, summary
+from evaluate import before_second_look, counted, fly, forest_by_forest, left_behind, second_look, seeds_in, summary, walked_or_not
 
 
 class SeedsIn(unittest.TestCase):
@@ -118,6 +118,13 @@ class Fly(unittest.TestCase):
 
     def test_a_flight_that_is_only_bad_is_not_flown_again(self):
         self.assertEqual(len(self.fly([{"passed": False, "disturbed": False}] * 2)), 1)
+
+
+class WalkedOrNot(unittest.TestCase):
+    def test_the_words(self):
+        flights = [{"config": {"who": "walking"}, "finds": {"finds_of_each": some}} for some in ([[0, 1, 3]], [[2, 4]], [[]])]
+        self.assertEqual(walked_or_not(flights), ". Den samme person blev fundet 2,5 gange i snit.")
+        self.assertEqual(walked_or_not([{"config": {"who": "standing"}}]), ", men ingen gik.")
 
 
 class Summary(unittest.TestCase):

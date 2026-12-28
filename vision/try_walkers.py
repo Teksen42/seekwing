@@ -69,22 +69,24 @@ def read(paths, threshold):
 
 
 def flights(folders):
-    flown, boxes, found = 0, 0, 0
+    flown, boxes, at_nobody, found = 0, 0, 0, 0
     for folder in folders:
         config = json.loads((folder / "config.json").read_text())
         if not (folder / "seen.jsonl").exists() or not config.get("lower_m") or config.get("who") == "walking":
             continue
-        poses, walkers = Poses(), Walkers()
+        poses, walkers, persons = Poses(), Walkers(), json.loads((folder / "truth.json").read_text())["persons"]
         for line in read_lines(folder / "flight.jsonl"):
             if "q" in line:
                 poses.add(line)
         for line in read_lines(folder / "seen.jsonl"):
             pose = poses.at(line["time"])
             if abs(pose.altitude - config["altitude_m"]) < 2:
-                walkers.add(line["time"], [middle_on_the_ground(pose, box) for box in line["boxes"]])
-                boxes += len(line["boxes"])
+                places = [middle_on_the_ground(pose, box) for box in line["boxes"]]
+                walkers.add(line["time"], places)
+                boxes += len(places)
+                at_nobody += sum(all(np.hypot(place[0] - one["north"], place[1] - one["east"]) > FOUND_WITHIN for one in persons) for place in places)
         flown, found = flown + 1, found + len(walkers.found)
-    print(f"{flown} flights where nobody walks, {boxes} boxes, {found} walkers")
+    print(f"{flown} flights where nobody walks, {boxes} boxes, {at_nobody} of them not at a person, {found} walkers")
 
 
 def main():

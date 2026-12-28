@@ -38,17 +38,18 @@ from visibility import along_the_line, for_each_seed, pictures_of
 from worlds import GROUNDS, TEXTURES, texture
 
 DENSITY = 300
-FETCHED = {"woman": "casual_female/meshes/casual_female.dae", "man": "standing_person/meshes/standing.dae",  # both stand
-           "dummy": "rescue_randy_sitting/meshes/rescue_randy.dae"}  # sits, and wears a vest
+FETCHED = {"woman": ("casual_female/meshes/casual_female.dae", 0), "man": ("standing_person/meshes/standing.dae", 0),  # both stand
+           "dummy": ("rescue_randy_sitting/meshes/rescue_randy.dae", -0.624)}  # sits, and is drawn that much above its place
 
 
 def fetched(rng, north, east, glow=False):
     """One of three figures from Gazebo Fuel. No model is trained on them. They keep the clothes they came in."""
     who = list(FETCHED)[rng.integers(len(FETCHED))]
+    mesh, up = FETCHED[who]
     return f"""
         <visual name="person_body">
-          <pose>{east:.3f} {north:.3f} 0 0 0 {rng.uniform(0, 2 * np.pi):.3f}</pose>
-          <geometry><mesh><uri>{MODELS / FETCHED[who]}</uri></mesh></geometry>
+          <pose>{east:.3f} {north:.3f} {up} 0 0 {rng.uniform(0, 2 * np.pi):.3f}</pose>
+          <geometry><mesh><uri>{MODELS / mesh}</uri></mesh></geometry>
         </visual>""", who
 
 

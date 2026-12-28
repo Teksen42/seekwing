@@ -35,8 +35,13 @@ class Fetched(unittest.TestCase):
             (usual, usual_truth), (models, truth) = forest_with("usual", seed), forest_with("fetched", seed)
             there, person = truth["persons"][0], usual_truth["persons"][0]
             self.assertEqual((there["north"], there["east"]), (person["north"], person["east"]))
-            self.assertIn(f"<pose>{there['east']:.3f} {there['north']:.3f} 0 0 0", models)
-            self.assertEqual([FETCHED[there["jacket"]] in models, models.count("/meshes/")], [True, usual.count("/meshes/") + 1])
+            mesh, up = FETCHED[there["jacket"]]
+            self.assertIn(f"<pose>{there['east']:.3f} {there['north']:.3f} {up} 0 0", models)
+            self.assertEqual([mesh in models, models.count("/meshes/")], [True, usual.count("/meshes/") + 1])
+
+    def test_the_one_who_sits_is_put_down_on_the_ground(self):
+        """The lowest point of that mesh is 0.618 m up. The other two begin at 0."""
+        self.assertEqual({who: up for who, (_, up) in FETCHED.items()}, {"woman": 0, "man": 0, "dummy": -0.624})
 
     def test_all_three_are_used(self):
         self.assertEqual({forest_with("fetched", seed)[1]["persons"][0]["jacket"] for seed in range(20)}, set(FETCHED))

@@ -41,10 +41,16 @@ Dronen regner med, at alt i billedet ligger på jorden. En gren 10 m oppe gør i
 
 `4 · 10 / (40 - 10) = 1,33 m` hvert sekund.
 
-Det er præcis gangfart. En ting 10 m oppe, der hele vejen lignede et menneske, ville altså blive meldt som en, der går lige imod dronen. Den første udgave af programmet afviste alle kasser, en gren kunne forklare, men så forsvandt også dem, der virkelig gik den vej. På 38 ture uden nogen, der gik, tegnede modellen 1.476 kasser, og ingen af dem dannede sådan en linje. En gren ligner et menneske i ét billede og ikke i fire. Derfor er den kontrol væk igen.
+Det er præcis gangfart. En ting 10 m oppe, der hele vejen lignede et menneske, ville altså blive meldt som en, der går lige imod dronen. Den første udgave af programmet afviste alle kasser, en gren kunne forklare, men så forsvandt også dem, der virkelig gik den vej. På 38 ture uden nogen, der gik, dannede ingen af modellens kasser sådan en linje. Derfor er den kontrol væk igen.
+
+Helt sikkert er det ikke. Kun 196 af kasserne på de ture lå ved ingenting, og nul af 38 kan stadig være op til 8 af 100. Sker det, bliver grenen meldt som et menneske, og det ekstra kig kan ikke tage det tilbage.
 
 ## Da dronen kom igen
 
 Et fund bliver normalt afvist, hvis modellen ikke er sikker nok fra 25 m (kapitel [15](15-et-ekstra-kig.md)). Ligger fundet højst 2 m fra den vej, nogen gik, og er dets billede fra samme tid, bliver det i stedet stående som et menneske, og `answers.jsonl` får vejen med: hvor hurtigt, hvilken retning, og hvor de sidst blev set. Jordstationen skriver det ved fundet.
 
 Dronen flyver ikke efter dem. Efter fem minutter i skridttempo kan de være 400 m væk i hvilken som helst retning.
+
+## Hvad den ikke kan
+
+En, der kun er set i ét til tre billeder, bliver ikke kendt, og så afviser det ekstra kig fundet. Det gjaldt 6 af de 29 personer, modellen så i 30 øveskove. Den samme person bliver også meldt flere gange, for efter hver 3 m er det et nyt sted: fire gange på begge de første øveture. Tallene tæller det som én fundet person og ingen falske alarmer.

@@ -193,7 +193,7 @@ class Finds(unittest.TestCase):
     def test_one_of_two_found_twice_and_one_false_alarm(self):
         finds = [{"north": 10, "east": 10}, {"north": 50, "east": 52}, {"north": 49, "east": 50}]
         self.assertEqual(judge_finds(finds, self.PERSONS), {
-            "persons": 2, "found": 1, "metres_wrong": [2.0, None], "first_find": [1, None], "false_alarms": 1,
+            "persons": 2, "found": 1, "metres_wrong": [2.0, None], "first_find": [1, None], "finds_of_each": [[1, 2], []], "false_alarms": 1,
             "jackets": ["red", "green"]})
 
     def test_just_too_far_away(self):
@@ -257,6 +257,13 @@ class SecondLook(unittest.TestCase):
         if answers is not None:
             (folder / "answers.jsonl").write_text("".join(json.dumps(answer) + "\n" for answer in answers))
         return folder
+
+    def test_a_person_is_found_when_the_first_of_their_finds_is_confirmed(self):
+        """Two finds of the same person. The second look answers the second of them first."""
+        folder = self.folder([{"find": i, "person": True, "north": 20, "east": 1, "time": time, "file": "c", "score": 0.8, "late_s": 0} for i, time in ((1, 60), (0, 95))])
+        (folder / "finds.jsonl").write_text("".join(json.dumps(find | {"north": 20, "east": 1}) + "\n" for find in self.FINDS[:2]))
+        found = before_and_after(folder, took_off=10)[1]
+        self.assertEqual((found["found_after_s"], found["finds_of_each"]), ([50], [[0, 1]]))
 
     def test_a_person_who_is_taken_for_nobody_is_lost(self):
         look, after = before_and_after(self.folder(self.ANSWERS), took_off=0)

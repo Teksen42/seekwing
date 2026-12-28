@@ -215,8 +215,8 @@ def metres_from(one, find, times):
 
 
 def judge_finds(finds, persons, times={}):
-    """The only place where the finds meet the right answers. first_find is the number of the find of each person, and times
-    has the time of each picture."""
+    """The only place where the finds meet the right answers. finds_of_each has the numbers of the finds of each person, first_find
+    is the first of them, and times has the time of each picture."""
     away = [[metres_from(person, find, times) for find in finds] for person in persons]
     hits = [[i for i, metres in enumerate(row) if metres <= FOUND_WITHIN] for row in away]
     return {
@@ -224,6 +224,7 @@ def judge_finds(finds, persons, times={}):
         "found": sum(bool(hit) for hit in hits),
         "metres_wrong": [round(away[i][hit[0]], 2) if hit else None for i, hit in enumerate(hits)],
         "first_find": [hit[0] if hit else None for hit in hits],
+        "finds_of_each": hits,
         "false_alarms": len(finds) - len({i for hit in hits for i in hit}),
         "jackets": [person["jacket"] for person in persons],
     }
@@ -247,7 +248,8 @@ def measure_finds(folder, took_off, answers=()):
     if "left" in truth:  # from where the search found it, because the second look moves a find by up to 1.5 m
         rejected = {answer["find"] for answer in answers if not answer["person"]}
         result |= what_lies_there([find for i, find in enumerate(searched) if i not in rejected], truth, times)
-    result["found_after_s"] = [None if i is None else round(finds[i]["time"] - took_off, 1) for i in result["first_find"]]
+    # The second look does not answer the finds in the order that they were made.
+    result["found_after_s"] = [round(min(finds[i]["time"] for i in some) - took_off, 1) if some else None for some in result["finds_of_each"]]
     result["latest_report_s"] = max((find["late_s"] for find in finds if "late_s" in find), default=None)
     return result
 

@@ -5,7 +5,8 @@ if enough of them lie on a line, one after the other and at the pace of someone 
 What two things that lie still can explain does not count.
 
 A thing high up in a tree does the same as someone who walks against the drone: the place that it hides slides away under
-it as the drone flies past. It would be taken for a walker if it looked like a person all the way. On 38 flights nothing did.
+it as the drone flies past. If the model took it for a person in four pictures, it would be taken for a walker, and the
+second look could not take that back. DECISIONS.md number 97 says how often it has been looked for.
 """
 
 from collections import deque
