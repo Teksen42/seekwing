@@ -72,6 +72,9 @@ echo
 echo "The same two after the second look too, with the limits of DECISIONS.md number 105"
 "$python" vision/both_looks.py "$project/docs/resultater/model/begge-trin/"{nye-soegning,nye-igen} trained-things:0.5229:0.1 trained-upright:0.4661:0.14
 echo
+echo "The same in 100 other forests, with the limits of DECISIONS.md number 110, which the drone has now"
+"$python" vision/both_looks.py "$project/docs/resultater/model/begge-trin/"{tredje-soegning,tredje-igen} trained-things:0.5229:0.1 trained-upright:0.6:0.16
+echo
 echo "The second look: the practice forests that the rule was chosen in"
 "$python" vision/closer.py --threshold 0.6543 --read "$project/docs/resultater/ekstra-kig/oeveskove.jsonl"
 echo
