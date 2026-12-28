@@ -194,13 +194,17 @@ En uafhængig gennemgang regnede tallene efter og ledte efter et læk. Tallene p
 
 ## Kør det igen
 
+Træningen bruger sit eget Python-miljø. `START_HER.md` siger, hvordan det bliver lavet.
+
 ```
 python3 vision/sard.py ~/drone-data/model/hentet/sard/SARD-fixed.zip ~/drone-data/model/real
 python3 vision/model_pictures.py --seeds 300-599 --out ~/drone-data/model/simulated
+python3 vision/model_pictures.py --seeds 600-899 --who things --out ~/drone-data/model/things
 cd ~/drone-data/model
 ~/drone-build/venv-model/bin/python ~/drone/vision/train_model.py trained-real real
 ~/drone-build/venv-model/bin/python ~/drone/vision/train_model.py trained-simulated simulated
 ~/drone-build/venv-model/bin/python ~/drone/vision/train_model.py trained-both real simulated
+~/drone-build/venv-model/bin/python ~/drone/vision/train_model.py trained-things real simulated things
 cd ~/drone
 ~/drone-build/venv-model/bin/python vision/compare_model.py --models ordinary ~/drone-data/model/trained-*/checkpoint_best_total.pth --like docs/resultater/skov-maaling.jsonl --densities 300,400 --out ~/drone-data/model/maalt/final
 ~/drone-build/venv-model/bin/python vision/model_on_real.py ~/drone-data/model/hentet/sard/SARD-fixed.zip ordinary ~/drone-data/model/trained-*/checkpoint_best_total.pth

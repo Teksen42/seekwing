@@ -40,7 +40,7 @@ Jordstationen (`ground/` og `vision/serve.py`) læser de samme filer, både mens
 
 ## Fra billede til fund
 
-1. **Billede til score.** `finder.look_for_people` (RX) eller `finder.trained_eyes` (modellen) giver hver pixel et tal.
+1. **Billede til score.** `finder.look_for_people` (RX, som leder efter farver, der skiller sig ud) eller `finder.trained_eyes` (modellen) giver hver pixel et tal.
 2. **Pixel til jord.** `ground_map.GroundMap` lægger tallene på et kort ved hjælp af `geometry.py` og dronens position.
 3. **Sted til fund.** `finder.Search` melder de steder, der er over grænsen, når de er ude af billedet.
 4. **Det ekstra kig**, hvis det er slået til. `second_look.SecondLook` svarer ja eller nej, når dronen har været tilbage.
@@ -77,10 +77,10 @@ Jordstationen (`ground/` og `vision/serve.py`) læser de samme filer, både mens
 
 ## Testene
 
-Testen til en fil hedder det samme med `test_` foran: `vision/geometry.py` har `vision/test_geometry.py`. De køres i kassen.
+Testen til en fil hedder det samme med `test_` foran: `vision/geometry.py` har `vision/test_geometry.py`. De køres i Distrobox-kassen (`START_HER.md`). Hvor et dokument skriver `python3 vision/...`, er det `~/drone-build/venv/bin/python` i kassen, som har de pakker, der skal bruges.
 
 | Del | Kommando |
 |---|---|
 | Python | `cd ~/drone/vision && ~/drone-build/venv/bin/python -m unittest` (`test_rig.py` starter simulatoren og bruger grafikkortet) |
 | C++ | `ctest --test-dir ~/drone-build/flight` |
-| Jordstationen | `npm test` i `ground/` |
+| Jordstationen | `PATH=~/drone-build/node/bin:$PATH npm test` i `ground/` |

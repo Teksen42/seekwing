@@ -66,6 +66,6 @@ Del skovene efter, hvor meget man i gennemsnit ser af personen:
 
 I skov 1015 ligger en person med blå jakke. I gennemsnit er 8 % synlig og i det bedste billede 24 %. A finder personen på det ene billede, hvor et stykke af jakken lyser op mellem bladene. B deler det tal ud på 28 billeder, hvor der næsten intet er. C blander først farven med blade, og så er der ikke noget blåt tilbage.
 
-Er personen fremme hele tiden, er de tre lige gode. Så kan det endda hjælpe at lægge sammen, for støj og tilfældigheder går ud mod hinanden. Skov 1026, 1029 og 1082 blev ved 300 træer fundet af B og ikke af A, og dér er personen helt synlig. (Tabellen her er lavet bagefter for at forstå svaret og var ikke en del af reglen. Men vores egen tegnede skov fra regnedelen viser det samme mønster.)
+Er personen fremme hele tiden, er de tre lige gode. Så kan det endda hjælpe at lægge sammen, for støj og tilfældigheder går ud mod hinanden. Skov 1026, 1029 og 1082 blev ved 300 træer fundet af B og ikke af A, og dér er personen helt synlig. (Tabellen her er lavet bagefter for at forstå svaret og var ikke en del af reglen. Men den tegnede skov i `docs/resultater/regnedelen.md` viser det samme mønster.)
 
 Ingen af dem finder sort, brun eller grøn jakke i mere end 5 % af skovene. Og de falske alarmer er alle sammen vores egne buske og sten, ikke trækroner.

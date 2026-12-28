@@ -1,0 +1,6 @@
+rfdetr[train]==1.14.0
+torch==2.16.0
+torchvision==0.29.2
+numpy==2.5.5
+opencv-python-headless==5.1.0.95
+pyulog==1.4.0

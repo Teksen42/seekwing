@@ -6,9 +6,9 @@ position and lands.
 
 [![The drone over the forest. Click to download and view the video](docs/billeder/film.jpg)](docs/billeder/film.mp4?raw=true)
 
-*The film (57 seconds, with sound): one flight over the simulated forest from seed 2063, and the persons in
-30 other forests. The orange boxes are the drone's own. What is seen from outside is drawn afterwards, along the
-track the drone flew. The voice is computer generated.*
+*The film (57 seconds, with sound): one flight over the simulated forest from seed 2063, and the person in
+each of 30 forests, this one among them. The orange boxes are the drone's own. What is seen from outside is drawn
+afterwards, along the track the drone flew. The voice is computer generated.*
 
 ## What the drone does today
 
@@ -26,7 +26,7 @@ the missing person every time, and landed every time.
 
 The persons lie on the ground. "Found" means within 3 m of the middle of the body. With 60 of 60 the true share in forests
 like these is at least 94 % (95 % limits).
-`python3 vision/evaluate.py --read docs/resultater/ture/ekstra-kig.jsonl docs/resultater/ture/ting.jsonl`
+`~/drone-build/venv/bin/python vision/evaluate.py --read docs/resultater/ture/ekstra-kig.jsonl docs/resultater/ture/ting.jsonl`
 
 ## A second look
 
@@ -85,12 +85,13 @@ yellow jacket can be seen. Middle: all pictures of the place averaged on the gro
 without trees.*
 
 The answer in these forests: **looking in each picture alone is enough, and laying them on top of each other first finds
-fewest.** A and B found 97 % of the persons and C 76 %, with the detector of the first row at the top, in 100 simulated forests
+fewest.** A and B found 97 % of the persons and C 76 %, with the detector before the newest, in 100 simulated forests
 at 300 and at 400 trees per hectare. An average washes out someone who can only be glimpsed in a few of the pictures.
 
-On photographs of a real forest that others took (35 persons, by Nathan, Kurmi, Schedl and Bimber, CC BY,
-https://zenodo.org/records/5680949) the three were too close to put in order. More in `docs/resultater/` (Danish), and
-`scripts/reproduce` makes the tables again from the raw results.
+On photographs of a real forest that others took (by Nathan, Kurmi, Schedl and Bimber, CC BY,
+https://zenodo.org/records/5680949) B came first and A last, but 35 persons are too few to settle the order (tried with an
+earlier detector). More in `docs/resultater/` (Danish), and `scripts/reproduce` makes the tables from the simulator again
+from the raw results.
 
 ## How it works
 
@@ -118,7 +119,7 @@ scripts/run --world forest --density 300 --mission search --seed 1 --detector tr
                                                                # one search as in the tables. The trained model is not
                                                                # in here: docs/resultater/traenet-model.md makes it
 scripts/ground                                                 # http://localhost:8130
-scripts/make-film FLIGHT-FOLDER film.mp4                       # the film, when the flights are flown
+scripts/make-film FLIGHT-FOLDER film.mp4                       # the film, from the folders of the flights in it
 scripts/reproduce                                              # the tables, from the raw results
 ```
 
@@ -128,8 +129,8 @@ scripts/reproduce                                              # the tables, fro
 - The forest has flat ground, two tree models and one sun, and the detector was trained in other forests from the same
   program. A figure it was never trained on it finds in 94 of 100.
 - The detector was trained on single pictures and not on combined ones, which is to the disadvantage of C.
-- The persons in the flights lie still, and nothing lay closer to them than 12 m.
-- The simulated position is about 0.2 m wrong. With 1.7 m each way, as from an ordinary satellite receiver, the finds lay
+- The persons in the flights lie still, and none of the four things lay closer to them than 12 m.
+- The drone's own position is 0.04 m wrong (median, at most 0.2 m). With 1.7 m each way, as from an ordinary satellite receiver, the finds lay
   1.25 m from the right place instead of 0.26 m (median), and some more than 3 m (tried with an earlier detector).
 - 25 m is a safe height here because the tallest tree is known to be 20 m.
 - Flights that were disturbed by the computer were flown again and do not count (`docs/forsoeg.md`).
@@ -146,7 +147,7 @@ scripts/reproduce                                              # the tables, fro
 
 ## Documents (Danish)
 
-- `PLAN.md`: the phases, `PROGRESS.md`: how far it is, `DECISIONS.md`: what was chosen and why
+- `PLAN.md`: the phases, `DECISIONS.md`: what was chosen and why
 - `docs/koden/`: how the code works, part by part. Begin with `00-overblik.md`
 - `docs/resultater/`: the numbers, how they were made, and the raw results
 - `docs/forsoeg.md`: what did not work

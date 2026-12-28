@@ -33,4 +33,4 @@ sudo apt-get install -y mesa-utils python3-venv python3-numpy python3-pil \
   python3-gz-transport13 python3-gz-msgs10 ffmpeg "$pakke"
 
 echo
-echo "Installeret."
+echo "Installeret. Næste trin bygger PX4: bash ~/drone/scripts/byg-miljoe"

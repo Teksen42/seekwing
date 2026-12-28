@@ -18,11 +18,11 @@ Træerne dækker for jorden, men dronen bevæger sig, og to meter længere fremm
 - **B** leder i hvert billede og lægger tallene sammen for hvert sted på jorden.
 - **C** lægger billederne oven på hinanden, så træerne bliver til tåge, og leder så én gang.
 
-A og B finder 97 % og C 76 % i 100 simulerede skove ved 300 og ved 400 træer pr. hektar. Når en person næsten er skjult, er der måske kun få billeder, hvor et stykke af jakken kan ses. A har nok i ét af dem. C blander det med tyve billeder af blade. Reglen for svaret var skrevet ned, før tallene fandtes. På fotos fra en rigtig skov, som andre har taget, lå de tre for tæt til at sætte i rækkefølge.
+A og B finder 97 % og C 76 % i 100 simulerede skove ved 300 og ved 400 træer pr. hektar. Når en person næsten er skjult, er der måske kun få billeder, hvor et stykke af jakken kan ses. A har nok i ét af dem. C blander det med alle billederne af blade. Reglen for svaret var skrevet ned, før tallene fandtes. På fotos fra en rigtig skov, som andre har taget, fandt B flest og A færrest, men 35 personer er for få til at afgøre rækkefølgen (prøvet med en tidligere detektor).
 
-## Det lærte jeg undervejs
+## Tre ting fra arbejdet
 
-- **En model lærer det, den får vist.** Den første tog en rygsæk for et menneske, fordi alt glat og farvet i øvebillederne var en person. Med 300 skove, hvor der kun lå en ting, lærte den forskellen.
+- **En model lærer det, den får vist.** Den første tog en rygsæk for et menneske, fordi alt glat og farvet i øvebillederne var en person. Med 300 skove, hvor der kun lå en ting, lærte den for det meste forskellen. En blå ting kan stadig snyde den.
 - **Et facit skal prøves, ligesom koden.** En uafhængig gennemlæsning fandt, at den første kontrol af turene ville have godkendt en landing ved det forkerte hjørne. Nu er der en prøve for hver måde at dumpe på.
 - **Et kompas kan tage fejl.** Dronen tog fejl af nord med op til 9,6 grader, og stederne på jorden blev op til 2,7 m forkerte. Med en anden kompasmodel blev det 0,3 m.
 

@@ -16,11 +16,11 @@ PX4's vejledning siger, at installationen er lavet til en ren Ubuntu og måske i
 
 Tre scripts, som kan køres igen, hvis noget afbrydes:
 
-| Script | Hvem | Hvad |
-|---|---|---|
-| `scripts/hent-miljoe` | af sig selv | PX4 på mærket v1.18.0 og MAVSDK-pakken [4], som bliver tjekket mod sin kontrolsum |
-| `scripts/installer-miljoe` | i en terminal, fordi den bruger `sudo` | PX4's egen `ubuntu.sh --no-nuttx`, som installerer Gazebo Harmonic, og derefter MAVSDK og Gazebos Python-pakker |
-| `scripts/byg-miljoe` | af sig selv | PX4 og det virtuelle Python-miljø |
+| Script | Hvad |
+|---|---|
+| `scripts/hent-miljoe` | PX4 på mærket v1.18.0 og MAVSDK-pakken [4], som bliver tjekket mod sin kontrolsum |
+| `scripts/installer-miljoe` | PX4's egen `ubuntu.sh --no-nuttx`, som installerer Gazebo Harmonic, og derefter MAVSDK og Gazebos Python-pakker. Bruger `sudo` og spørger om adgangskoden |
+| `scripts/byg-miljoe` | PX4 og det virtuelle Python-miljø |
 
 `--no-nuttx` springer værktøjerne til rigtige flycomputere over. Det virtuelle miljø laves med `--system-site-packages`. Ellers kan det ikke se Gazebos pakker.
 

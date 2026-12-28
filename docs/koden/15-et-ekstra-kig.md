@@ -61,7 +61,7 @@ Reglen er valgt i øveskovene og passer derfor til dem. Om den virker, kan kun n
 
 Dronen fløj før til det nærmeste fund og så til det næste. Det giver den korteste tur, men personen kunne komme til sidst. Nu bruger den søgningens tal til at vælge rækkefølgen. Tallet er for usikkert til at sige ja eller nej, men godt nok til at sige, hvor man skal begynde.
 
-Regnet på 30 nye ture er personen det første sted på 28 i stedet for 7, og svaret kommer efter 65 s i stedet for 107. Til gengæld flyver dronen mere på kryds og tværs, og hele det ekstra kig tager 55 s mere (`python3 vision/order.py`, tabellen står i `docs/resultater/ekstra-kig.md`).
+Regnet på 30 nye ture er personen det første sted på 28 i stedet for 7, og svaret kommer efter 65 s i stedet for 107. Til gengæld flyver dronen mere på kryds og tværs, og hele det ekstra kig tager 55 s mere (`python3 vision/order.py docs/resultater/ekstra-kig/fund.jsonl docs/resultater/ekstra-kig/fund-ting.jsonl`, tabellen står i `docs/resultater/ekstra-kig.md`).
 
 ## Fejlen, vi nær havde fløjet med
 

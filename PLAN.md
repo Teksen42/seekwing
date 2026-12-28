@@ -1,6 +1,6 @@
 # Plan
 
-Hver fase ender med noget, man kan se og måle. En fase er færdig, når kommandoen giver det forventede resultat. Kommandoerne i fase 0 er skrevet. De andre bygges i den fase, hvor de står første gang. Alt køres på den stationære med Linux fra `~/drone`.
+Hver fase ender med noget, man kan se og måle. En fase er færdig, når kommandoen giver det forventede resultat. Kommandoerne i fase 0 er skrevet. De andre bygges i den fase, hvor de står første gang. Alt køres på Linux fra `~/drone`.
 
 Regnedelen er bygget. Fase 0–4 er grunden: en drone, der finder én person på en åben mark. Fase 5–7 er kernen: skoven og sammenligningen. Fase 8–10 gør det til noget, man kan vise frem. Stopper projektet efter fase 4, er der stadig en hel ting, der virker.
 
@@ -37,10 +37,9 @@ Regnedelen er bygget. Fase 0–4 er grunden: en drone, der finder én person på
 **Færdig når:**
 
 - `bash scripts/tjek-miljoe` skriver ingen linjer med `MANGLER`, og grafikken er ikke `llvmpipe`.
-- `bash scripts/foerste-billede` har gemt et billede fra PX4's færdige drone `gz_x500_mono_cam_down`, og det er set efter.
+- `bash scripts/foerste-billede` har gemt et billede fra PX4's færdige drone `gz_x500_mono_cam_down`, og billedet er set efter.
 - `PROGRESS.md` siger, hvor hurtigt simulatoren kører i forhold til virkelig tid, med kameraet tændt, i en tom verden og i PX4's lille skov (`bash scripts/foerste-billede forest`).
 - Man kan se dronen lette i vinduet: `bash scripts/foerste-billede --vindue`.
-- Det er skrevet ned, hvad den stationære er for en.
 
 **Risiko:** Grafikkortet bruges ikke. **Plan B:** Kortets driver, så Gazebos ældre tegnemotor, så tegning på processoren med færre billeder i sekundet. Kan PX4 ikke bygges, findes en færdig Docker-udgave (681 MB). Se `docs/research/01-simulator-og-miljoe.md`.
 
@@ -54,7 +53,7 @@ Regnedelen er bygget. Fase 0–4 er grunden: en drone, der finder én person på
 
 **Risiko:** Dronen nægter at starte motorerne, fordi den savner GPS eller forbindelse. **Plan B:** Vent på, at MAVSDK melder den klar, og læs årsagen i PX4's udskrift. Slå ikke sikkerhedstjek fra uden at skrive hvorfor.
 
-*Fase 0 og 1 hører sammen og er lavet til at kunne nås samme dag.*
+*Fase 0 og 1 hører sammen.*
 
 ## Fase 2: Fra billede til sted på jorden
 
@@ -98,7 +97,7 @@ Regnedelen er bygget. Fase 0–4 er grunden: en drone, der finder én person på
 
 **Det bygges:** Et Python-program, der skriver en Gazebo-verden med fyr og eg i forskellig størrelse, skovbund, sten og en person. Træerne bruger de samme få modeller igen og igen, ellers bliver det for tungt. En måling af, hvor stor en del af personen der er synlig i hvert billede. Et kamera, der kan flyttes langs en linje uden at flyve. Så tager en skov kort tid i stedet for en hel flyvning.
 
-**Færdig når:** To kørsler af `scripts/make-forest --density 300 --seed 7` giver nøjagtig samme fil. En tegning viser, hvor meget af personen der er synlig ved 0, 100, 200, 300, 400 og 600 træer pr. hektar, mindst 30 skove for hver. Der er set på billeder fra hver tæthed.
+**Færdig når:** To kørsler af `scripts/make-forest --density 300 --seed 7` giver nøjagtig samme fil. En tegning viser, hvor meget af personen der er synlig ved 0, 100, 200, 300, 400 og 600 træer pr. hektar, mindst 30 skove for hver. Billeder fra hver tæthed er set efter.
 
 **Risiko:** For langsomt med mange træer. **Plan B:** Mindre skov (60 × 60 m er nok til kernen) og færre slags træer.
 
@@ -120,7 +119,7 @@ Alle tre er bygget i regnedelen og bruger den samme RX-metode. De bliver sammenl
 
 **Færdig når:** Kurverne og tabellen findes, og en ny kørsel giver de samme tal. Resultatet er godkendt, uanset hvem der vinder.
 
-**Beslutningen, skrevet på forhånd:** Dronen bruger den metode, der finder flest ved 300 og 400 træer pr. hektar. Er forskellen til B mindre end usikkerheden, vælges B, fordi den er nemmest at forklare og tåler bedst, at positionen er lidt forkert.
+**Beslutningen, skrevet på forhånd:** Dronen bruger den metode, der finder flest ved 300 og 400 træer pr. hektar. Er forskellen til B mindre end usikkerheden, vælges B, fordi den er enklest og tåler bedst, at positionen er lidt forkert.
 
 **Risiko:** C hjælper ikke. **Plan B:** Så er B eller A svaret, og projektet handler om, hvorfor det samlede billede ikke hjalp. Et forskningshold har selv fundet, at B kan slå C, så det er et muligt udfald. Se `docs/research/05-se-gennem-traeerne.md`.
 
@@ -153,7 +152,7 @@ Alle tre er bygget i regnedelen og bruger den samme RX-metode. De bliver sammenl
 **Mål:** Se, om svaret fra fase 6 også holder uden for simulatoren.
 
 1. **Rigtige billeder (anbefales).** 20 sæt med 10 farvebilleder hver, taget over rigtig skov af forskerne bag metoden (361 MB, CC BY). Kør A, B og C på dem, og skriv, hvad der sker. 20 sæt er få, så det er et eksempel og ikke et bevis.
-2. **Trænet model (ekstra).** Træn RF-DETR Nano videre på en del af NOMAD, som er dronebilleder af folk, der delvis er skjult, og på vores egne billeder. Har den stationære et NVIDIA-kort med mindst 8 GB, sker det dér, og ellers på Kaggles gratis grafikkort. Mål på begge slags billeder hver for sig, og på personer, modellen ikke har set.
+2. **Trænet model (ekstra).** Træn RF-DETR Nano videre på en del af NOMAD, som er dronebilleder af folk, der delvis er skjult, og på vores egne billeder. Det sker på et NVIDIA-kort med mindst 8 GB eller på Kaggles gratis grafikkort. Mål på begge slags billeder hver for sig, og på personer, modellen ikke har set.
 
 **Færdig når:** Del 1 har en tabel og billeder. Del 2, hvis den laves, har den samme sammenligning som fase 6 med den nye model.
 
@@ -169,7 +168,7 @@ Alle tre er bygget i regnedelen og bruger den samme RX-metode. De bliver sammenl
 
 ---
 
-## Ekstra, kun hvis der er lyst
+## Mulige udvidelser
 
 - Dronen flyver tilbage over hvert fund og kigger igen. **Lavet 2026-12-28** (`docs/resultater/ekstra-kig.md`).
 - Søgning i en voksende firkant ud fra det sted, personen sidst blev set.

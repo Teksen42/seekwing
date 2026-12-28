@@ -12,7 +12,7 @@ A, B og C på 20 sæt fotos fra en rigtig skov. Tallene står i `docs/resultater
 
 ![Ét billede og ti billeder af den samme rigtige skov](../billeder/rigtig-skov.png)
 
-*Sæt 8, gjort lidt lysere. Ringene er to personer i blåt, og det hvide er en lampe. Den nederste er med i for få billeder og tæller ikke i målingen. Foto: Nathan, Kurmi, Schedl og Bimber, [zenodo.org/records/5680949](https://zenodo.org/records/5680949), [CC BY](https://creativecommons.org/licenses/by/4.0/). Billedet til højre har vi lavet af deres ti. `python3 vision/real_pictures.py --show SET8 docs/billeder/rigtig-skov.png`*
+*Sæt 8, gjort lidt lysere. Fotoene fra Zenodo skal ligge i `~/drone-data/aos/sets/data`. Ringene er to personer i blåt, og det hvide er en lampe. Den nederste er med i for få billeder og tæller ikke i målingen. Foto: Nathan, Kurmi, Schedl og Bimber, [zenodo.org/records/5680949](https://zenodo.org/records/5680949), [CC BY](https://creativecommons.org/licenses/by/4.0/). Billedet til højre har vi lavet af deres ti. `python3 vision/real_pictures.py --show SET8 docs/billeder/rigtig-skov.png`*
 
 ## Hvorfor
 
