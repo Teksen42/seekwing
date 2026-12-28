@@ -15,9 +15,10 @@ from queue import Queue
 
 import numpy as np
 
-from run import RUNS
+from run import LEFT, RUNS
 from scoring import wilson
 
+DANISH = {"rucksack": "rygsækken", "sacks": "affaldssækkene", "chair": "klapstolen", "tent": "teltet"}
 TRIES = 3  # only for a flight that was disturbed because the computer was busy
 
 
@@ -107,6 +108,14 @@ def second_look(flights):
             "seconds_in_air": float(np.median([flight["seconds_in_air"] for flight in flights]))}
 
 
+def left_behind(flights):
+    """For each thing that somebody had left in the forest: in how many flights it lay there, and in how many it was
+    taken for a person, first by the search and then after the second look."""
+    flights = [flight for flight in flights if flight.get("config", {}).get("left")]
+    return {thing.__name__: (len(flights), *(sum(thing.__name__ in finds_of(flight).get("taken", ()) for flight in some)
+                                             for some in (before_second_look(flights), flights))) for thing in LEFT} if flights else {}
+
+
 def forest_by_forest(rows):
     """rows is the flights by name. For each seed in more than one of them: the jacket, and found/persons in each."""
     by_seed = [{flight["seed"]: finds_of(flight) for flight in flights} for flights in rows.values()]
@@ -141,6 +150,9 @@ def table(files):
             got = second_look(flights)
             print(f"{name}: {got['answers']} af {got['asked']} fund blev set igen, og {got['alarms_gone']} falske alarmer blev afvist. Personer, der gik tabt "
                   f"ved det: {', '.join(f'seed {seed}' for seed in got['persons_lost']) or 'ingen'}. Turene varede {got['seconds_in_air']:.0f} s (median).")
+    for name, flights in rows.items():
+        for kind, (lay, before, after) in left_behind(flights).items():
+            print(f"{name}: {DANISH[kind]} lå i {lay} skove og blev taget for et menneske i {before} af søgningen og i {after} efter det ekstra kig.")
     for name, seeds in disturbed.items():
         if seeds:
             print(f"{name}: {len(seeds)} forstyrrede ture er ikke talt med (seed {', '.join(seeds)}).")
