@@ -2,13 +2,16 @@
 
 python3 vision/old_or_new.py OLD-TUNING NEW-TUNING FOLDER
 
-The tuning files are from compare_model.py and set the thresholds, and FOLDER is from unfamiliar.py. The rule was
-written before the new model was trained: DECISIONS.md number 79. Its third part is about real photographs,
-and those numbers are from model_on_real.py.
+The tuning files are from compare_model.py and set the thresholds, and FOLDER is from unfamiliar.py. The rules were
+written before the new model was trained: DECISIONS.md number 79, and number 95 if FOLDER has people who do not lie
+down. The last part of both is about real photographs, and those numbers are from model_on_real.py.
 """
 
 import sys
+from functools import partial
 from pathlib import Path
+
+import numpy as np
 
 from scoring import difference
 from table import read, use
@@ -17,6 +20,9 @@ from unfamiliar import CHANGES, DENSITY
 PEOPLE = "usual", "person"
 NEVER_SEEN = "sacks", "chair", "tent"  # by any of the models while they were trained
 FEWER = 3  # persons in 100 forests that the new one may lose
+UPRIGHT = "standing", "sitting", "walking"
+THINGS = "rucksack", "tarpaulin", *NEVER_SEEN
+MORE = 15  # times in 500 forests that the new one may take a thing for a person when the old one does not
 
 
 def verdict(old, new):
@@ -25,9 +31,15 @@ def verdict(old, new):
             sum(new[thing] for thing in NEVER_SEEN) <= sum(old[thing] for thing in NEVER_SEEN) / 2]
 
 
+def verdict_upright(old, new, low):
+    """The same for number 95. low is the lower end of the interval for how many more of those who do not lie down it finds."""
+    return [low > 0, *(new[somebody] >= old[somebody] - FEWER for somebody in PEOPLE),
+            sum(new[thing] for thing in THINGS) <= sum(old[thing] for thing in THINGS) + MORE]
+
+
 def main(old, new, folder):
     names, key = [Path(path).stem for path in (old, new)], (DENSITY, "none")
-    tuning, reported = {name: read(path) for name, path in zip(names, (old, new))}, {name: {} for name in names}
+    tuning, reported, upright = {name: read(path) for name, path in zip(names, (old, new))}, {name: {} for name in names}, []
     print(f"Reported as a person, and other false alarms per hectare. Method A.\n\n| In the forest | {names[0]} | {names[1]} | Difference |\n|---|---|---|---|")
     for change in [change for change in CHANGES if (Path(folder) / f"{change}-{names[1]}.jsonl").exists()]:
         found, alarms = zip(*(use(tuning[name], read(Path(folder) / f"{change}-{name}.jsonl"))[key]["A"] for name in names))
@@ -35,7 +47,15 @@ def main(old, new, folder):
             reported[name][change] = 100 * one.mean()
         print(f"| {change} | " + " | ".join(f"{100 * one.mean():.0f} %, {some:.1f}" for one, some in zip(found, alarms))
               + " | {:+.0f} ({:+.0f} to {:+.0f}) |".format(*(100 * x for x in difference(*reversed(found)))))
-    for part, good in zip(("the usual person", "the stranger", "the things that none of them had seen"), verdict(*reported.values())):
+        if change in UPRIGHT:
+            upright.append(found)
+    parts = ["the usual person", "the stranger", "the things that none of them had seen"]
+    good_at = verdict
+    if upright:  # the three are in the same forests, so a forest counts once, with the mean of them
+        mean, low, high = difference(*(np.mean([found[which] for found in upright], axis=0) for which in (1, 0)))
+        print(f"| {', '.join(UPRIGHT)} | | | {100 * mean:+.1f} ({100 * low:+.1f} to {100 * high:+.1f}) |")
+        parts, good_at = ["those who do not lie down", "the usual person", "the stranger", "the things"], partial(verdict_upright, low=low)
+    for part, good in zip(parts, good_at(*reported.values())):
         print(f"{'yes' if good else 'NO'}: {part}")
 
 

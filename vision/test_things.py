@@ -1,10 +1,12 @@
+import re
 import unittest
 import xml.etree.ElementTree as ElementTree
 
 import numpy as np
 
-from things import (JACKETS, SKIN, as_light, bench, bush, chair, heap, log, odd_thing, person, rucksack, sacks, scatter, stone, stranger,
-                    tarpaulin, tent)
+from things import (JACKETS, SKIN, as_light, bench, bush, chair, heap, log, odd_thing, person, rucksack, sacks, scatter, sitting, standing,
+                    stone, stranger, tarpaulin, tent, walk_around, walking, walking_at)
+from worlds import model
 
 
 def visuals(text):
@@ -57,6 +59,34 @@ class Stranger(unittest.TestCase):
             usual = {part.findtext("material/diffuse") for part in visuals(person(np.random.default_rng(seed), 0, 0)[0])}
             self.assertFalse(usual & {part.findtext("material/diffuse") for part in parts})
         self.assertGreater(max(lengths) / min(lengths), 1.4)
+
+
+class NotLyingDown(unittest.TestCase):
+    def parts(self, make, seed):
+        text, jacket = make(np.random.default_rng(seed), 10, 20)
+        return {part.get("name"): middle(part) for part in visuals(text)}, jacket
+
+    def test_the_head_is_as_high_as_it_should_be_and_above_the_place(self):
+        for make, low, high in ((standing, 1.5, 1.65), (walking, 1.5, 1.65), (sitting, 0.7, 0.9)):
+            for seed in range(20):
+                parts, _ = self.parts(make, seed)
+                self.assertTrue(low < parts["person_head"][2] < high)
+                self.assertLess(np.hypot(*(parts["person_head"][:2] - (20, 10))), 0.3)
+                self.assertGreater(min(place[2] for place in parts.values()), 0.03)
+
+    def test_the_feet_are_apart_only_when_walking(self):
+        def stride(make, seed):
+            parts, _ = self.parts(make, seed)
+            return np.hypot(*(parts["person_left_shoe"] - parts["person_right_shoe"])[:2])
+        for seed in range(20):
+            self.assertLess(stride(standing, seed), 0.3)
+            self.assertGreater(stride(walking, seed), 0.5)
+
+    def test_the_same_seed_gives_the_same_clothes_as_lying_down(self):
+        """So that the same forest can be tried with the same person in two ways."""
+        for make in (standing, walking, sitting):
+            for seed in range(20):
+                self.assertEqual(self.parts(make, seed)[1], person(np.random.default_rng(seed), 10, 20)[1])
 
 
 class NotPeople(unittest.TestCase):
@@ -130,6 +160,32 @@ class Things(unittest.TestCase):
         text = "".join(make(rng, i, i, f"{make.__name__}{i}") for make in (stone, log, bush, bench) for i in range(5))
         names = [part.get("name") for part in visuals(text + person(rng, 0, 0)[0])]
         self.assertEqual(len(names), len(set(names)))
+
+
+class WalkAround(unittest.TestCase):
+    """They stand 20 m north and 30 m east, and the middle of the forest is to the north of them."""
+
+    def setUp(self):
+        self.start = {"north": 20.0, "east": 30.0}
+        text, _ = walking(np.random.default_rng(4), 20, 30)
+        self.text, self.walks = walk_around(model("person", text) + model("trees", ""), self.start, (100, 30))
+
+    def test_the_figure_is_built_around_its_own_middle_and_put_in_the_same_place(self):
+        poses = [tuple(map(float, pose.split()[:2])) for pose in re.findall("<pose>(.*?)</pose>", self.text)]
+        self.assertEqual(poses[0], (30, 20))
+        self.assertLess(np.abs(poses[1:]).max(), 1)
+        self.assertEqual(self.text.count("VelocityControl"), 1)
+        self.assertEqual(self.text.count("<static>"), 1)  # the trees
+
+    def test_where_they_are_after_a_while(self):
+        """The first second is 1.3 m straight ahead, and after half a circle they are 30 m from the start, further to the north."""
+        start = 20, 30
+        np.testing.assert_allclose(walking_at(start, self.walks, 0), start, atol=1e-9)
+        a_second = np.subtract(walking_at(start, self.walks, 1), start)
+        np.testing.assert_allclose(a_second, 1.3 * np.array([np.sin(self.walks["heading"]), np.cos(self.walks["heading"])]), atol=0.07)
+        half = walking_at(start, self.walks, np.pi * 15 / 1.3)
+        self.assertAlmostEqual(np.hypot(*np.subtract(half, start)), 30)
+        self.assertGreater(half[0], 20)
 
 
 if __name__ == "__main__":

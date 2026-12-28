@@ -99,6 +99,7 @@ def main():
     parser.add_argument("--like", type=Path)
     parser.add_argument("--density", type=int)
     parser.add_argument("--altitudes")
+    parser.add_argument("--model", type=Path, default=MODEL, help="the one that looks again")
     parser.add_argument("--change", choices=[change for change in CHANGES if change != "place"])
     parser.add_argument("--out", type=Path)
     arguments = parser.parse_args()
@@ -110,7 +111,7 @@ def main():
         return
     altitudes = list(map(int, arguments.altitudes.split(",")))
     lines = [line for line in map(json.loads, arguments.like.read_text().splitlines()) if line["density"] == arguments.density]
-    detector, jobs = Detector(MODEL), []
+    detector, jobs = Detector(arguments.model), []
     for line in lines:
         finds = [find for find in line["finds"]["A"] if find[0] > WEAKEST]
         if finds:

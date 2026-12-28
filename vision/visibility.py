@@ -40,14 +40,14 @@ def along_the_line(seed, step):
     return fly(np.random.default_rng([seed, 5]), step, nose_down=0)
 
 
-def pictures_of(models, poses, seed, **around):
+def pictures_of(models, poses, seed, moved={}, **around):
     from rig import RIG, STEP, take_pictures  # needs Gazebo
 
     draw_textures(seed)
     with tempfile.TemporaryDirectory() as folder:
         path = Path(folder) / "forest.sdf"
         path.write_text(world("forest", models, 0, STEP, RIG, **around))
-        yield from take_pictures(path, poses, seed=seed)
+        yield from take_pictures(path, poses, seed=seed, moved=moved)
 
 
 def glowing(picture):

@@ -30,22 +30,32 @@ class TileWith(unittest.TestCase):
 class OneSeed(unittest.TestCase):
     """Three pictures of a forest: the thing in the middle of the first, a glimpse of it in the second, and none in the third."""
 
-    def take(self, things):
+    shown = 20
+
+    def take(self, who):
         shown = [np.zeros((960, 1280, 3), np.uint8) for _ in range(3)]
-        shown[0][400:420, 600:620], shown[1][400:402, 600:602] = 255, 255
+        shown[0][400:400 + self.shown, 600:620], shown[1][400:402, 600:602] = 255, 255
         with (mock.patch.object(model_pictures, "pictures_of", lambda *_: iter(shown)), mock.patch.object(model_pictures, "glowing", lambda picture: picture[..., 0] > 0),
               mock.patch.object(model_pictures, "along_the_line", lambda *_: [None] * 3), mock.patch.object(model_pictures.Image.Image, "save")):
-            return one_seed(700, Path("nowhere"), things)
+            return one_seed(700, Path("nowhere"), who)
 
     def test_a_person_gets_a_box(self):
-        saved = self.take(things=False)
+        saved = self.take("person")
         self.assertEqual([[box[2:] for box in boxes] for _, boxes in saved], [[(20, 20)], []])
 
     def test_a_thing_is_shown_without_a_box(self):
         """So that the model learns that it is nobody. The picture with nothing in it is left out: there are enough of those."""
-        ((name, boxes),) = self.take(things=True)
+        ((name, boxes),) = self.take("things")
         self.assertEqual(boxes, [])
         self.assertTrue(name.endswith("-0.jpg"))
+
+    def test_someone_on_their_feet_may_show_less_because_only_the_head_and_shoulders_are_seen_from_above(self):
+        """20 x 5 pixels are too few of somebody who lies down. The name is another, because the same forest has a picture with somebody who does."""
+        self.shown = 5
+        self.assertEqual([boxes for _, boxes in self.take("person")], [[]])  # only the picture of nobody
+        ((name, ((*_, width, height),)),) = self.take("upright")
+        self.assertEqual((width, height), (20, 5))
+        self.assertTrue(name.startswith("upright-700-"))
 
 
 class AsCoco(unittest.TestCase):

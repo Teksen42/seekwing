@@ -1,6 +1,6 @@
 import unittest
 
-from old_or_new import verdict
+from old_or_new import verdict, verdict_upright
 
 
 class Verdict(unittest.TestCase):
@@ -20,6 +20,20 @@ class Verdict(unittest.TestCase):
 
     def test_the_rest_does_not_count(self):
         self.assertEqual(verdict(self.old | {"heap": 10}, {"usual": 98, "person": 97, "sacks": 0, "chair": 0, "tent": 0, "heap": 99}), [True] * 3)
+
+
+class VerdictUpright(unittest.TestCase):
+    """Parts 1 to 3 of the rule of DECISIONS.md number 95. low is the lower end of the interval for the first of them."""
+    old = {"usual": 98, "person": 97, "rucksack": 10, "tarpaulin": 10, "sacks": 10, "chair": 10, "tent": 10}
+
+    def test_as_good_as_it_may_just_be(self):
+        self.assertEqual(verdict_upright(self.old, self.old | {"usual": 95, "person": 94, "rucksack": 25}, low=0.1), [True] * 4)
+
+    def test_each_part_on_its_own(self):
+        self.assertEqual(verdict_upright(self.old, self.old, low=0), [False, True, True, True])
+        self.assertEqual(verdict_upright(self.old, self.old | {"usual": 94}, low=1), [True, False, True, True])
+        self.assertEqual(verdict_upright(self.old, self.old | {"person": 93}, low=1), [True, True, False, True])
+        self.assertEqual(verdict_upright(self.old, self.old | {"tent": 20, "chair": 16}, low=1), [True, True, True, False])
 
 
 if __name__ == "__main__":

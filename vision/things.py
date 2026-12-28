@@ -19,6 +19,9 @@ OTHER_SKIN = ((120, 80, 60), (230, 185, 160), (80, 55, 45))
 HAIR = ((38, 28, 24), (200, 168, 105), (135, 132, 130), (118, 58, 30))
 BAG, OTHER_SHOES = (70, 85, 95), (150, 150, 145)
 
+WALKS = 1.3  # metres in a second
+ROUND = 15  # metres from the middle of the circle to someone who walks in it. In the 7 s the drone sees them it is nearly a line.
+
 GLOW = "1 0 1"  # magenta, which nothing else here has. It is the same in the sun and in the shade.
 
 
@@ -93,6 +96,51 @@ def person(rng, north, east, jacket=None, glow=False):
         bent = rng.uniform(0.1, 0.9)
         text += part(f"{name}_arm", capsule(0.44, 0.055), JACKETS[jacket], 0.48 - 0.27 * np.cos(bent),
                      side * (shoulder + 0.27 * np.sin(bent)), 0.07, -side * bent, flat=True)
+    return text, jacket
+
+
+def dressed(rng):
+    """The same clothes and direction as person() takes from the same numbers."""
+    jacket, trousers = list(JACKETS)[rng.integers(len(JACKETS))], TROUSERS[rng.integers(len(TROUSERS))]
+    return jacket, trousers, rng.uniform(0, 2 * np.pi)
+
+
+def on_two_feet(rng, north, east, stride, glow):
+    """1.7 m tall. stride is the angle of each leg from straight down, one to the front and one to the back."""
+    jacket, trousers, heading = dressed(rng)
+    c, s = np.cos(heading), np.sin(heading)
+
+    def part(name, geometry, colour, ahead, aside, up, tip=0.0):
+        return shape(f"person_{name}", geometry, colour, east + c * ahead - s * aside, north + s * ahead + c * aside, up, (0, tip, heading), glow)
+
+    text = part("body", ellipsoid(0.26, 0.44, 0.72), JACKETS[jacket], 0, 0, 1.12)
+    text += part("head", ellipsoid(0.2, 0.17, 0.24), SKIN, 0.03, 0, 1.58)
+    for name, side in (("left", 1), ("right", -1)):
+        for limb, long, thick, colour, aside, top, swing in (("leg", 0.83, 0.075, trousers, 0.1, 0.88, side * stride),
+                                                             ("arm", 0.55, 0.055, JACKETS[jacket], 0.24, 1.38, -side * stride + rng.uniform(0, 0.2))):
+            text += part(f"{name}_{limb}", capsule(long - 2 * thick, thick), colour, long / 2 * np.sin(swing), side * aside, top - long / 2 * np.cos(swing), -swing)
+        text += part(f"{name}_shoe", box(0.26, 0.1, 0.1), SHOES, 0.83 * np.sin(side * stride) + 0.05, side * 0.1, 0.05 + 0.83 * (1 - np.cos(stride)))
+    return text, jacket
+
+
+def standing(rng, north, east, glow=False):
+    return on_two_feet(rng, north, east, 0.0, glow)
+
+
+def walking(rng, north, east, glow=False):
+    """In the middle of a step. Whoever takes the pictures has to move them."""
+    return on_two_feet(rng, north, east, 0.42, glow)
+
+
+def sitting(rng, north, east, glow=False):
+    """On the ground, with the legs stretched out and the hands on the knees."""
+    jacket, trousers, heading = dressed(rng)
+    part = body_part(north, east, heading, glow)
+    text = part("body", ellipsoid(0.28, 0.44, 0.66), JACKETS[jacket], -0.2, 0, 0.35) + part("head", ellipsoid(0.2, 0.17, 0.24), SKIN, -0.16, 0, 0.78)
+    for name, side in (("left", 1), ("right", -1)):
+        text += part(f"{name}_leg", capsule(0.68, 0.075), trousers, 0.2, side * 0.11, 0.09, flat=True)
+        text += part(f"{name}_shoe", box(0.1, 0.1, 0.24), SHOES, 0.66, side * 0.11, 0.12)
+        text += part(f"{name}_arm", capsule(0.4, 0.055), JACKETS[jacket], 0.05, side * 0.2, 0.3, flat=True)
     return text, jacket
 
 
@@ -275,3 +323,33 @@ def bench(rng, north, east, name):
                                          ("leg_1", (0.08, 0.4, 0.43), 0, 0.7, 0.215), ("leg_2", (0.08, 0.4, 0.43), 0, -0.7, 0.215)):
         text += shape(f"{name}_{part}", box(*size), wood, east + c * along - s * aside, north + s * along + c * aside, up, (0, 0, turn))
     return text
+
+
+def walk_around(model, truth, middle):
+    """The person in this forest starts to walk, in a circle, so that they are still in the forest when the drone comes.
+    model is the text of all the models. Returns it, and what walking_at needs to know, for the truth about the person."""
+    start = truth["north"], truth["east"]
+    heading = float(re.search(r'name="person_body">\s*<pose>(.*?)</pose>', model)[1].split()[-1])  # from east towards north
+    # Around to the side where the middle of the forest is, so that they stay in it.
+    turn = max((1, -1), key=lambda side: -np.hypot(*np.subtract(middle_of_round(start, heading, side), middle)))
+    before, rest = model.split('<model name="person">')
+    body, after = rest.split("</model>", 1)
+    body = re.sub(r"<pose>(\S+) (\S+) ", lambda pose: f"<pose>{float(pose[1]) - start[1]:.3f} {float(pose[2]) - start[0]:.3f} ", body)
+    body = body.replace("<static>true</static>", f"<pose>{start[1]} {start[0]} 0 0 0 0</pose>").replace('<link name="link">', '<link name="link"><gravity>false</gravity>')
+    body += f"""  <plugin filename="gz-sim-velocity-control-system" name="gz::sim::systems::VelocityControl">
+        <initial_linear>{WALKS * np.cos(heading):.4f} {WALKS * np.sin(heading):.4f} 0</initial_linear>
+        <initial_angular>0 0 {turn * WALKS / ROUND:.5f}</initial_angular>
+      </plugin>
+    """
+    return f'{before}<model name="person">{body}</model>{after}', {"heading": round(heading, 4), "turn": turn}
+
+
+def middle_of_round(start, heading, turn):
+    return start[0] + turn * ROUND * np.cos(heading), start[1] - turn * ROUND * np.sin(heading)
+
+
+def walking_at(start, walks, time):
+    """North and east after some seconds."""
+    north, east = middle_of_round(start, walks["heading"], walks["turn"])
+    now = walks["heading"] + walks["turn"] * WALKS / ROUND * time
+    return float(north - walks["turn"] * ROUND * np.cos(now)), float(east + walks["turn"] * ROUND * np.sin(now))

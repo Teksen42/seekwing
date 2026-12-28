@@ -8,13 +8,15 @@ And do they know a person from a thing?
 --changes says which of these to try:
 
 "person" is another figure (things.stranger), and "place" is another ground and another sun. "usual" is the
-usual person, for trying two models on the same new forests. In all the others there is no person at all, but
+usual person, for trying two models on the same new forests. "standing", "sitting" and "walking" are the usual person who does
+not lie down, and the one who walks goes 1.3 m in a second. In all the others there is no person at all, but
 such a thing where the person would lie, and "found" in the table is then how often it was taken for one. Everything else is as in the comparison:
 the same forests, places and trees. The thresholds must be the old ones. --rx lets RX look at the same pictures.
 """
 
 import argparse
 import json
+import re
 from functools import partial
 from pathlib import Path
 
@@ -27,14 +29,16 @@ from compare_model import Detector, finds_of, name_of, one_ahead
 from compare_simulator import in_half_size, what_is_there
 from evaluate import seeds_in
 from forest import forest
+from geometry import Pose
 from ground import make_ground
-from things import chair, heap, person, rucksack, sacks, stranger, tarpaulin, tent
+from missions import SPEED
+from things import WALKS, chair, heap, person, rucksack, sacks, sitting, standing, stranger, tarpaulin, tent, walking
 from visibility import along_the_line, for_each_seed, pictures_of
 from worlds import GROUNDS, TEXTURES, texture
 
 DENSITY = 300
 CHANGES = {"person": stranger, "place": person, "heap": heap, "rucksack": rucksack, "tarpaulin": tarpaulin,
-           "sacks": sacks, "chair": chair, "tent": tent, "usual": person}
+           "sacks": sacks, "chair": chair, "tent": tent, "usual": person, "standing": standing, "sitting": sitting, "walking": walking}
 SUN = (-0.6, 0.2, -0.6)  # lower, and from the other side
 TINT = (0.8, 1.05, 0.9)  # darker and with more moss than the ground the models know
 
@@ -52,9 +56,22 @@ def forest_with(change, seed):
     return forest(seed, DENSITY, somebody=CHANGES[change])
 
 
+def walk(models, along):
+    """Where someone who walks is at each picture, as metres north and east from their place. They get to it when the drone does, and
+    go the way their body points. They go straight through the trees."""
+    heading = float(re.search(r'name="person_body">\s*<pose>(.*?)</pose>', models)[1].split()[-1])  # from east towards north
+    gone = [WALKS * pose.north / SPEED for pose in along]
+    return [(metres * np.sin(heading), metres * np.cos(heading)) for metres in gone]
+
+
 def photograph(job):
     change, seed = job
     models, around = forest_with(change, seed)[0], {}
+    if change == "walking":
+        steps = walk(models, along_the_line(seed, 1.0))
+        around["moved"] = {"person": [Pose(north, east, 0, yaw=90) for north, east in steps]}
+        models = models.replace('<model name="person">\n      <static>true</static>\n      <link name="link">',
+                                '<model name="person">\n      <link name="link"><gravity>false</gravity>')
     if change == "place":
         models, around = models.replace(str(texture("forest floor", seed)), str(other_ground(seed))), {"sun_to": SUN}
     return list(pictures_of(models, along_the_line(seed, 1.0), seed, **around))
@@ -78,8 +95,12 @@ def main():
         looks = {name: partial(finds_of, detector, pictures, poses, place) for name, detector in detectors.items()}
         if arguments.rx:
             looks["rx"] = lambda: dict(try_methods([in_half_size(picture) for picture in pictures], poses, seed, ["none"], False, place))["none"]
+        # Someone who walks has been in many places, and a find at any of them is right.
+        been = [(place[0] + north, place[1] + east) for north, east in (walk(forest_with(change, seed)[0], poses) if change == "walking" else [(0, 0)])]
         for name, find in looks.items():
-            finds = {method: [(*one, what_is_there(truth["things"], *one[2:])) for one in some] for method, some in find().items()}
+            finds = {method: [(score, round(min(float(np.hypot(north - n, east - e)) for n, e in been), 2), north, east)
+                              for score, _, north, east in some] for method, some in find().items()}
+            finds = {method: [(*one, what_is_there(truth["things"], *one[2:])) for one in some] for method, some in finds.items()}
             with open(arguments.out / f"{change}-{name}.jsonl", "a") as out:
                 out.write(json.dumps({"seed": seed, "density": DENSITY, "error": "none", "clothes": somebody["jacket"],
                                       "person_visible_mean": None, "person_visible_best": None, "finds": finds}) + "\n")

@@ -6,7 +6,7 @@ Modellen fra [12](12-en-traenet-model.md) tog en rygsæk for et menneske. Her er
 |---|---|
 | [`things.py`](../../vision/things.py) `odd_thing` | en tilfældig klump af to til seks former, kun til træning |
 | [`things.py`](../../vision/things.py) `sacks` `chair` `tent` | ting, modellen aldrig bliver trænet på |
-| [`model_pictures.py`](../../vision/model_pictures.py) `one_seed` | med `--things`: øvebilleder med en ting og uden en kasse |
+| [`model_pictures.py`](../../vision/model_pictures.py) `one_seed` | med `--who things`: øvebilleder med en ting og uden en kasse |
 | [`old_or_new.py`](../../vision/old_or_new.py) `verdict` | reglen: må den nye model afløse den gamle? |
 | [`forest.py`](../../vision/forest.py) `forest` | med `left`: ting i den samme skov som personen |
 | [`measure.py`](../../vision/measure.py) `what_lies_there` | hvilke ting der blev meldt som et menneske, og hvor mange fund der lå ved ingenting |
