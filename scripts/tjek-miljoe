@@ -9,7 +9,7 @@ info()   { printf 'info     %s\n' "$1"; }
 har()    { command -v "$1" >/dev/null 2>&1; }
 
 if [ ! -r /etc/os-release ]; then
-  echo "Dette er ikke Linux. Projektet bygges på den stationære, se START_HER.md."
+  echo "Dette er ikke Linux, og det skal projektet bruge. Se START_HER.md."
   exit 1
 fi
 
