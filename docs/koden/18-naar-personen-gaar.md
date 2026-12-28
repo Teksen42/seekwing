@@ -8,8 +8,7 @@ I de første målinger lå den savnede altid ned. Set oppefra er en, der står, 
 | [`things.py`](../../vision/things.py) `walk_around` | sætter personen i gang i simulatoren: 1,3 m/s i en cirkel med en radius på 15 m |
 | [`things.py`](../../vision/things.py) `walking_at` | hvor personen er efter så mange sekunder |
 | [`walkers.py`](../../vision/walkers.py) `walker_among` | finder en, der går, blandt modellens kasser fra de sidste otte sekunder |
-| [`walkers.py`](../../vision/walkers.py) `hangs_still` | hvor godt en gren, der hænger stille, kunne forklare de samme kasser |
-| [`walkers.py`](../../vision/walkers.py) `moved_on` `two_that_stay` | det samme for ting, der ligger stille på jorden |
+| [`walkers.py`](../../vision/walkers.py) `moved_on` `two_that_stay` | kan kasserne forklares med ting, der ligger stille? |
 | [`second_look.py`](../../vision/second_look.py) `SecondLook` | spørger `who_passed`, før et fund bliver afvist |
 | [`try_walkers.py`](../../vision/try_walkers.py) `judge` | hvor tit en, der går, bliver kendt, og hvor tit andre bliver taget for en |
 | [`measure.py`](../../vision/measure.py) `judge_finds` | sammenligner et fund med, hvor personen var, da billedet blev taget |
@@ -25,28 +24,24 @@ Dronen ser et sted i cirka syv sekunder, mens den flyver over det, og tager fire
 | 2 s | 3,0 og 0,6 |
 | 4 s | 3,0 og 3,2 |
 
-1,3 m for hvert sekund, og altid samme vej. Det er en, der går mod øst. Der skal mindst seks kasser til, over mindst to sekunder, og farten skal være mellem 0,6 og 2,2 m/s.
-
-## En gren går også
-
-Der er en fælde. Dronen regner med, at alt i billedet ligger på jorden. En gren 10 m oppe gør ikke det. Set fra 40 m bliver den sat der, hvor linjen fra kameraet gennem grenen rammer jorden, og det er længere væk. Flyver dronen 4 m frem, flytter det sted sig den anden vej:
-
-`4 · 10 / (40 - 10) = 1,33 m` hvert sekund.
-
-Det er præcis gangfart. Uden videre ville dronen altså se folk gå rundt i trætoppene.
-
-Men en gren går altid den modsatte vej af dronen, og hvor hurtigt afhænger kun af dens højde. Derfor prøver `hangs_still` alle højder fra 0 til 20 m: findes der én, hvor en ting, der hænger helt stille, ville give de samme kasser? Så er det ikke en, der går. Kun det, der ikke kan forklares sådan, tæller.
-
-Prisen er, at en, der går lige imod dronen, ser ud som en gren. Dem gætter den ikke på, og så er det op til det ekstra kig.
+1,3 m for hvert sekund, og altid samme vej. Det er en, der går mod øst. Der skal mindst fire kasser til, over mindst to sekunder, og farten skal være mellem 0,6 og 2,2 m/s.
 
 ## To ting, der ligger stille
 
-Den anden fælde er en rygsæk og dens ejer. Ligger de 3 m fra hinanden, kan man trække en linje fra den ene til den anden, som passer med gangfart: de første billeder viser rygsækken, de sidste viser ejeren. Den første udgave af programmet gjorde præcis det.
+Der er en fælde: en rygsæk og dens ejer. Ligger de 3 m fra hinanden, kan man trække en linje fra den ene til den anden, som passer med gangfart: de første billeder viser rygsækken, de sidste viser ejeren. Den første udgave af programmet gjorde præcis det.
 
 To spørgsmål skiller dem ad:
 
 - **Var der også nogen, da de ikke var kommet endnu?** En, der går, er kun på et sted i et øjeblik. Rygsækken er der i alle billederne. `moved_on` fjerner de kasser, hvor der også er set noget på samme sted, mens den gående skulle være mere end 1 m væk.
 - **Er der noget midt på vejen?** `two_that_stay` deler kasserne i de første og de sidste. Passer de på to faste steder med mindre end 25 cm i gennemsnit, er det to ting og ikke én, der går.
+
+## En gren kan også gå
+
+Dronen regner med, at alt i billedet ligger på jorden. En gren 10 m oppe gør ikke det. Set fra 40 m bliver den sat der, hvor linjen fra kameraet gennem grenen rammer jorden, og det er længere væk. Flyver dronen 4 m frem, flytter det sted sig den anden vej:
+
+`4 · 10 / (40 - 10) = 1,33 m` hvert sekund.
+
+Det er præcis gangfart. En ting 10 m oppe, der hele vejen lignede et menneske, ville altså blive meldt som en, der går lige imod dronen. Den første udgave af programmet afviste alle kasser, en gren kunne forklare, men så forsvandt også dem, der virkelig gik den vej. På 38 ture uden nogen, der gik, tegnede modellen 1.476 kasser, og ingen af dem dannede sådan en linje. En gren ligner et menneske i ét billede og ikke i fire. Derfor er den kontrol væk igen.
 
 ## Da dronen kom igen
 

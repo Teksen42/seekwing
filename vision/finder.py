@@ -249,7 +249,7 @@ def main(folder):
                     write_finds(search.add(odd.result(), pose, frame["file"]), frame)
                     boxes = marks(odd.result(), threshold)
                     if config.get("lower_m"):
-                        walkers.add(frame["time"], (pose.north, pose.east), [middle_on_the_ground(pose, box) for box in boxes])
+                        walkers.add(frame["time"], [middle_on_the_ground(pose, box) for box in boxes])
                 else:  # the last candidates are decided when the search is over
                     odd.cancel()
                     write_finds(search.decide(search.candidates), frame)

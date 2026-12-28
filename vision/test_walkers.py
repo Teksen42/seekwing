@@ -4,13 +4,11 @@ import numpy as np
 
 from walkers import Walkers, off_the_way
 
-SPEED, HEIGHT = 4.0, 40.0  # the drone flies north
-
 
 def seen(place, seconds=7, every=0.25, missing=()):
-    """What the drone has of each picture: the time, where it is, and the boxes. place(time) is where a box is on the ground."""
+    """What the drone has of each picture: the time and the boxes. place(time) is where a box is on the ground."""
     rng = np.random.default_rng(3)
-    return [(time, (SPEED * time - 14, 0.0), [] if i in missing else [tuple(np.add(place(time), rng.normal(0, 0.1, 2)))])
+    return [(time, [] if i in missing else [tuple(np.add(place(time), rng.normal(0, 0.1, 2)))])
             for i, time in enumerate(np.arange(0, seconds, every))]
 
 
@@ -36,18 +34,17 @@ class SomeoneWhoWalks(unittest.TestCase):
     def test_someone_who_lies_still(self):
         self.assertEqual([], found(seen(lambda time: (3, -2))))
 
-    def test_a_branch_ten_metres_up_slides_across_the_ground_but_does_not_walk(self):
-        """The line from the drone through it meets the ground 40 / 30 times as far away. So the place goes 4 / 3 m a second to the south."""
-        self.assertEqual([], found(seen(lambda time: ((SPEED * time - 14) + (5 - (SPEED * time - 14)) * 4 / 3, 2 * 4 / 3))))
-
-    def test_someone_who_walks_against_the_drone_looks_like_the_branch(self):
-        """This is what it cannot tell, and it is not guessed at."""
-        self.assertEqual([], found(seen(lambda time: (5 - 1.3 * time, 0))))
+    def test_someone_who_walks_against_the_drone_and_a_thing_ten_metres_up(self):
+        """The drone flies 4 m/s to the north, 40 m up. The line from it through the thing meets the ground 40 / 30 times as far
+        away, so that place goes 4 / 3 m a second to the south. The two look the same, and both are taken for somebody who walks."""
+        for place in (lambda time: (5 - 4 / 3 * time, 0), lambda time: ((4 * time - 14) + (5 - (4 * time - 14)) * 4 / 3, 0)):
+            walker, = found(seen(place))
+            self.assertAlmostEqual(walker.heading, 180, delta=5)
 
     def test_two_things_that_lie_still_beside_each_other(self):
         """A line from one to the other at walking pace passes close to the first for some pictures and then to the second."""
         for apart in (1.5, 2, 3, 4, 6, 8):
-            pictures = [(time, drone, boxes + [(3 + apart, -2.0)]) for time, drone, boxes in seen(lambda time: (3, -2))]
+            pictures = [(time, boxes + [(3 + apart, -2.0)]) for time, boxes in seen(lambda time: (3, -2))]
             self.assertEqual([], found(pictures), apart)
 
     def test_two_things_that_are_only_seen_one_after_the_other(self):
@@ -57,11 +54,11 @@ class SomeoneWhoWalks(unittest.TestCase):
     def test_wrong_boxes_here_and_there(self):
         rng = np.random.default_rng(1)
         for _ in range(20):
-            self.assertEqual([], found([(time, (SPEED * time - 14, 0.0), [tuple(rng.uniform(-14, 14, 2)) for _ in range(rng.integers(0, 3))])
+            self.assertEqual([], found([(time, [tuple(rng.uniform(-14, 14, 2)) for _ in range(rng.integers(0, 3))])
                                             for time in np.arange(0, 7, 0.25)]))
 
     def test_someone_who_lies_still_and_someone_who_walks(self):
-        pictures = [(time, drone, boxes + [(8.0, 1.0)]) for time, drone, boxes in seen(lambda time: (3, -2 + 1.3 * time))]
+        pictures = [(time, boxes + [(8.0, 1.0)]) for time, boxes in seen(lambda time: (3, -2 + 1.3 * time))]
         self.assertEqual(len(found(pictures)), 1)
 
     def test_a_find_on_their_way_was_them(self):

@@ -2,9 +2,10 @@
 
 So they have to be known from the pictures of the search. The boxes that the model draws are laid out on the ground, and
 if enough of them lie on a line, one after the other and at the pace of someone who walks, it is somebody who does.
+What two things that lie still can explain does not count.
 
-A branch does something like it. It is above the ground, so the place that it hides slides away under it as the drone
-flies past. That is worked out as well, and what a thing that hangs still can explain is not somebody who walks.
+A thing high up in a tree does the same as someone who walks against the drone: the place that it hides slides away under
+it as the drone flies past. It would be taken for a walker if it looked like a person all the way. On 38 flights nothing did.
 """
 
 from collections import deque
@@ -14,11 +15,9 @@ import numpy as np
 
 PACE = 0.6, 2.2  # metres in a second. Slowly through a forest, and fast on a path.
 WITHIN = 0.5  # metres from the line to the middle of a box that is on it
-PICTURES = 6  # that show them on the line
+PICTURES = 4  # that show them on the line
 LASTS = 2.0  # seconds from the first of these to the last. In 2 seconds someone walks 2.6 m.
 WINDOW = 8.0  # seconds. A place is in the picture for about 7.
-TALLEST = 2.0  # how many times as far from the drone a branch 20 m up is put when it is taken for the ground, seen from 40 m
-HANGS = 0.35  # metres. A thing that hangs still fits its boxes this well.
 STAYS = 0.25  # metres. Two things that lie still fit their boxes this well.
 PASSED = 2.0  # metres from the way they went to a find that was them
 AROUND_THEN = 2.0  # seconds before the first or after the last picture of them that the picture of the find may be from
@@ -44,14 +43,6 @@ def on_the_line(times, places, start, pace, time):
     return np.array(sorted(best.values()), int)
 
 
-def hangs_still(drone, places):
-    """How far the boxes are from those of the thing at some height that fits them best: place = drone + times * (thing - drone)."""
-    def off(times):
-        thing = (places - (1 - times) * drone).mean(axis=0)
-        return np.sqrt((((1 - times) * drone + thing - places) ** 2).sum(axis=1).mean())
-    return min(off(times) for times in np.linspace(1, TALLEST, 41))
-
-
 def two_that_stay(places):
     """How far the boxes, in the order of time, are from two places: the first of them at one, and the rest at the other."""
     def off(some):
@@ -67,13 +58,12 @@ def moved_on(times, places, line, speed):
 
 
 def walker_among(pictures):
-    """The one that shows in most of the pictures and also in the last of them, or None. Each picture is (time, (north, east) of
-    the drone, [(north, east) of each box])."""
-    boxes = [(time, *drone, *box) for time, drone, some in pictures for box in some]
-    if len(boxes) < PICTURES or not pictures[-1][2]:
+    """The one that shows in most of the pictures and also in the last of them, or None. Each picture is (time, [(north, east)
+    of each box])."""
+    boxes = np.array([(time, *box) for time, some in pictures for box in some], float)
+    if len(boxes) < PICTURES or not pictures[-1][1]:
         return None
-    boxes = np.array(boxes, float)
-    times, drone, places = boxes[:, 0], boxes[:, 1:3], boxes[:, 3:]
+    times, places = boxes[:, 0], boxes[:, 1:]
     best = np.array([], int)
     for last in np.flatnonzero(times == times[-1]):
         for i in np.flatnonzero(times <= times[last] - LASTS):
@@ -81,7 +71,7 @@ def walker_among(pictures):
             if PACE[0] <= np.hypot(*pace) <= PACE[1]:
                 line = moved_on(times, places, on_the_line(times, places, places[i], pace, times[i]), np.hypot(*pace))
                 if (len(line) > max(len(best), PICTURES - 1) and np.ptp(times[line]) >= LASTS
-                        and two_that_stay(places[line]) > STAYS and hangs_still(drone[line], places[line]) > HANGS):
+                        and two_that_stay(places[line]) > STAYS):
                     best = line
     if len(best) < PICTURES:
         return None
@@ -99,9 +89,9 @@ class Walkers:
     def __init__(self):
         self.pictures, self.found = deque(), []
 
-    def add(self, time, drone, boxes):
-        """One more picture: where the drone is, and the place on the ground of each box in it. Each is north and east."""
-        self.pictures.append((time, drone, boxes))
+    def add(self, time, boxes):
+        """One more picture, and the place on the ground of each box in it: north and east."""
+        self.pictures.append((time, boxes))
         while self.pictures[0][0] < time - WINDOW:
             self.pictures.popleft()
         walker = walker_among(self.pictures)

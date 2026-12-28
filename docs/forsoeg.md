@@ -329,3 +329,15 @@ Læseren fandt også, at reglen var for mild. En tur uden resultat blev fløjet 
 **Ændret:** Kasser, hvor der også er set noget på et tidspunkt, hvor den gående ikke kan være der, tæller ikke, og to faste steder må ikke kunne forklare resten. Så skete det 0 gange i 480 forsøg, og af de samme mønstre, flyttet 1,3 m i sekundet, blev lige så mange kendt som før (119 af 128).
 
 **Lært:** "Ingen falske på 38 ture" er kun noget værd, hvis turene indeholder det, der kunne snyde. Spørg først, hvad der skal til for at narre reglen, og prøv så det.
+
+## 2026-12-28: En kontrol mod grene smed en rigtig person ud
+
+**Prøvet:** To hele øveture med en, der går, skov 101 og 104.
+
+**Skete:** I skov 101 blev personen kendt som gående og blev stående. I skov 104 fandt søgningen personen fire gange på to baner, og det ekstra kig smed alle fire ud.
+
+**Hvorfor:** På den ene bane var der kasser i 4 billeder, og reglen krævede 6. På den anden gik personen lige imod dronen i 1,33 m/s, og det kan også være en gren 10 m oppe. Dem afviste reglen med vilje.
+
+**Ændret:** Vi talte, hvor tit en gren faktisk narrer den: 0 gange på 38 ture, også med 4 billeder. Kontrollen er fjernet, og 4 billeder er nok. I 30 øveskove med en, der går, bliver nu alle 23 med mindst fire billeder kendt, hvor det før var 19. De to øveture er dømt igen fra deres egne kasser, og alle otte fund af personen bliver stående, og ingen af de syv andre gør.
+
+**Lært:** En kontrol mod noget, der kunne ske, har også en pris. Den skal måles ligesom alt andet.

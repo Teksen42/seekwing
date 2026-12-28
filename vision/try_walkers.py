@@ -42,7 +42,7 @@ def take(changes, seeds, out):
             for pose, step, (boxes, sure) in zip(poses, steps, detector.persons(pictures)):
                 on = [[*(round(float(x), 2) for x in pixel_to_place(camera, pose, (left + right) / 2, (top + bottom) / 2)), round(float(one), 3)]
                       for (left, top, right, bottom), one in zip(boxes, sure) if one >= WEAKEST]
-                file.write(json.dumps({"seed": seed, "time": pose.north / SPEED, "drone": [pose.north, pose.east],
+                file.write(json.dumps({"seed": seed, "time": pose.north / SPEED,
                                        "person": [round(person["north"] + step[0], 2), round(person["east"] + step[1], 2)], "boxes": on}) + "\n")
 
 
@@ -52,7 +52,7 @@ def judge(pictures, threshold):
     for picture in pictures:
         boxes = [tuple(box[:2]) for box in picture["boxes"] if box[2] > threshold]
         seen += any(np.hypot(*np.subtract(box, picture["person"])) <= FOUND_WITHIN for box in boxes)
-        walkers.add(picture["time"], tuple(picture["drone"]), boxes)
+        walkers.add(picture["time"], boxes)
     where = {picture["time"]: picture["person"] for picture in pictures}
     right = sum(np.hypot(*np.subtract(one.way[-1], where[one.last])) <= FOUND_WITHIN for one in walkers.found)
     return seen, right, len(walkers.found) - right
@@ -81,7 +81,7 @@ def flights(folders):
         for line in read_lines(folder / "seen.jsonl"):
             pose = poses.at(line["time"])
             if abs(pose.altitude - config["altitude_m"]) < 2:
-                walkers.add(line["time"], (pose.north, pose.east), [middle_on_the_ground(pose, box) for box in line["boxes"]])
+                walkers.add(line["time"], [middle_on_the_ground(pose, box) for box in line["boxes"]])
                 boxes += len(line["boxes"])
         flown, found = flown + 1, found + len(walkers.found)
     print(f"{flown} flights where nobody walks, {boxes} boxes, {found} walkers")

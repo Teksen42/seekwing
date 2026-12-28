@@ -89,7 +89,7 @@ class TheSecondLook(unittest.TestCase):
         for east, when, person in ((0, 1.0, True), (20, 1.0, False), (0, 60.0, False)):
             walkers = Walkers()
             for i in range(28):
-                walkers.add(i / 4, (4 * i / 4 - 14, east - 5), [(1.3 * i / 4, east)])
+                walkers.add(i / 4, [(1.3 * i / 4, east)])
             _, ((_, answer),) = self.fly(lambda _: 0.02, walkers=walkers, when=when)
             self.assertEqual((answer["person"], "walked" in answer), (person, person))
         self.assertEqual(len(walkers.found), 1)
