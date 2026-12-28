@@ -100,6 +100,7 @@ def main():
     parser.add_argument("--density", type=int)
     parser.add_argument("--altitudes")
     parser.add_argument("--model", type=Path, default=MODEL, help="the one that looks again")
+    parser.add_argument("--weakest", type=float, default=WEAKEST, help="leave out the finds that the search was less sure of")
     parser.add_argument("--change", choices=[change for change in CHANGES if change != "place"])
     parser.add_argument("--out", type=Path)
     arguments = parser.parse_args()
@@ -113,7 +114,7 @@ def main():
     lines = [line for line in map(json.loads, arguments.like.read_text().splitlines()) if line["density"] == arguments.density]
     detector, jobs = Detector(arguments.model), []
     for line in lines:
-        finds = [find for find in line["finds"]["A"] if find[0] > WEAKEST]
+        finds = [find for find in line["finds"]["A"] if find[0] > arguments.weakest]
         if finds:
             jobs.append((line["seed"], finds, [pose for find in finds for altitude in altitudes for pose in around(*find[2:4], altitude)]))
     shots = one_ahead(lambda job: next(for_each_seed(photograph, [job], 1)), [(seed, arguments.density, poses, arguments.change) for seed, _, poses in jobs])
