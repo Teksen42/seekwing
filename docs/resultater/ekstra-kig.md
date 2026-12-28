@@ -1,6 +1,6 @@
 # Et ekstra kig, før et fund bliver meldt
 
-Målt 2026-12-27 og 28. Alt er simuleret. Tallene er fra modellen `trained-both`, undtagen i afsnittet om rækkefølgen. Dronen bruger nu `trained-things` med grænsen 0,1, og dens ture står i `ture-over-skoven.md`. Når søgningen er forbi, flyver dronen tilbage til hvert fund, går fra 40 ned i 25 m og ser på det igen fra alle sider. Først derefter bliver det meldt som et menneske eller afvist.
+Målt 2026-12-27 og 28. Alt er simuleret. Tallene er fra modellen `trained-both`, undtagen i afsnittet om rækkefølgen. Dronen bruger nu `trained-upright` med grænsen 0,16 (`traenet-model.md`), og turene med de nyere modeller står i `ture-over-skoven.md`. Når søgningen er forbi, flyver dronen tilbage til hvert fund, går fra 40 ned i 25 m og ser på det igen fra alle sider. Først derefter bliver det meldt som et menneske eller afvist.
 
 ![De seks fund fra turen over skov 2039, først fra søgningen og så fra det ekstra kig](../billeder/ekstra-kig.jpg)
 

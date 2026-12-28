@@ -19,8 +19,9 @@ Målt 2026-12-27. Den samme sammenligning som i `skoven-i-simulatoren.md`, men i
 | `trained-simulated` | også simulerede skove, seed 300-599 med 0 til 600 træer pr. hektar | 2.349 | 9 runder, bedst efter 5 |
 | `trained-both` | også begge dele | 4.208 | 9 runder, bedst efter 5 |
 | `trained-things` | også begge dele og 300 nye skove med ting i stedet for en person, seed 600-899 | 5.693 | 9 runder, bedst efter 5 |
+| `trained-upright` | også det hele og personer, der står, sidder eller går, i skov 300-599 | 7.207 | 7 runder, bedst efter 3 |
 
-Hver træning tog 12-23 minutter på et RTX 3070. Efter hver runde bliver modellen prøvet på billeder, den ikke har set, og den bedste bliver gemt. Træningen stopper, når fire runder i træk ikke er bedre.
+Hver træning tog 12-30 minutter på et RTX 3070. `trained-upright` sidder i dronen nu. Efter hver runde bliver modellen prøvet på billeder, den ikke har set, og den bedste bliver gemt. Træningen stopper, når fire runder i træk ikke er bedre.
 
 ## I de simulerede skove
 
@@ -179,6 +180,42 @@ Det så vi først bagefter, og hvorfor det er sådan, er ikke undersøgt. Før t
 
 **Metoden betyder mere end før.** B lægger svage tegn sammen, og med den nye model giver en ting mange svage tegn: B melder tingene 37-56 gange af 100, hvor A melder dem 18-31. C melder dem kun 0-8 gange, men finder også færre mennesker (87 % og 69 % af den fremmede figur). Tallene kommer fra `python3 vision/table.py docs/resultater/model/tuning/trained-things.jsonl docs/resultater/model/old-or-new/NAVN-trained-things.jsonl`.
 
+## Når personen står, sidder eller går
+
+Målt 2026-12-28. `trained-upright` er trænet på det samme som `trained-things` og på 1.514 billeder mere, hvor personen er på benene eller sidder. Den har afløst `trained-things` i dronen. Begge er prøvet i 100 nye skove (seed 2300-2399, 300 træer pr. hektar), og tallene er det, dronen melder til sidst: fundet i søgningen fra 40 m og stadig godkendt efter det ekstra kig fra 25 m.
+
+| I skoven | `trained-things` | `trained-upright` | Forskel |
+|---|---|---|---|
+| en, der står | 69 % | 94 % | +25 (+17 til +34) |
+| en, der sidder | 80 % | 97 % | +17 (+10 til +25) |
+| en, der går (kun søgningen) | 93 % | 97 % | +4 (+1 til +8) |
+| den sædvanlige person, der ligger | 99 % | 100 % | +1 (0 til +3) |
+| tre figurer, andre har lavet | 95 % | 97 % | +2 (0 til +5) |
+| den fremmede figur, der ligger | 80 % | 73 % | −7 (−15 til +1) |
+| rygsæk | 9 % | 13 % | +4 (−2 til +10) |
+| presenning | 0 % | 0 % | 0 |
+| affaldssække | 2 % | 1 % | −1 (−3 til 0) |
+| klapstol | 3 % | 2 % | −1 (−5 til +3) |
+| telt | 1 % | 0 % | −1 (−3 til 0) |
+
+`python3 vision/both_looks.py docs/resultater/model/begge-trin/tredje-soegning docs/resultater/model/begge-trin/tredje-igen trained-things:0.5229:0.1 trained-upright:0.6:0.16`. 100 skove i hver række. De to tal efter hver model er grænsen i søgningen og i det ekstra kig.
+
+**Ved tingene er lavt godt.** De fem ting blev meldt 16 gange af 500 mod 15 før. De mange flere mennesker er altså ikke købt med flere falske alarmer.
+
+**Den fremmede figur er prisen.** Søgningen finder den 97 gange af 100 med begge modeller, men det ekstra kig godkender den sjældnere: 73 gange mod 80. I skov 2200-2299 var det 76 mod 85. Figuren har andre mål, en anden stilling og andet tøj end øvebillederne, og det sværeste tøj er olivengrønt og beige (19 af 36 i de to farver her mod 54 af 64 i de andre). Næste gang modellen bliver trænet, skal den have flere forskellige mennesker at øve sig på.
+
+**De figurer, der står, sidder og går, er de samme former som i træningen.** De tre fra andre er en kvinde og en mand, der står, og en øvedukke, der sidder, med ansigt, hår og tøj, og dem har modellen aldrig øvet sig på. De siger derfor mest om, hvorvidt den kender et menneske på benene.
+
+**Det var tredje forsøg.** Reglen var skrevet ned før hver måling, og den sagde nej de to første gange:
+
+| Skove | Grænser for den nye | Stående og siddende meldt | Ting meldt, af 500 | Svar |
+|---|---|---|---|---|
+| 2100-2199, kun søgningen | 0,4661 | 10 point oftere, gående talt med | 189 mod 92 | nej, `DECISIONS.md` nr. 104 |
+| 2200-2299, begge trin | 0,4661 og 0,14 | 190 mod 145 af 200 | 38 mod 18 | nej, nr. 109 |
+| 2300-2399, begge trin | 0,60 og 0,16 | 191 mod 149 af 200 | 16 mod 15 | ja, nr. 111 |
+
+Modellen er den samme i alle tre. Det er grænserne, der er flyttet: den første var sat i skove uden ting, den næste på 50 skove med ting og den sidste på 150. De 100 skove i hver prøve var nye, da reglen blev skrevet.
+
 ## Hvad tallene ikke siger
 
 En uafhængig gennemgang regnede tallene efter og ledte efter et læk. Tallene passer, og der er intet læk, men den fandt disse forbehold:
@@ -200,11 +237,13 @@ Træningen bruger sit eget Python-miljø. `START_HER.md` siger, hvordan det bliv
 python3 vision/sard.py ~/drone-data/model/hentet/sard/SARD-fixed.zip ~/drone-data/model/real
 python3 vision/model_pictures.py --seeds 300-599 --out ~/drone-data/model/simulated
 python3 vision/model_pictures.py --seeds 600-899 --who things --out ~/drone-data/model/things
+python3 vision/model_pictures.py --seeds 300-599 --who upright --out ~/drone-data/model/upright
 cd ~/drone-data/model
 ~/drone-build/venv-model/bin/python ~/drone/vision/train_model.py trained-real real
 ~/drone-build/venv-model/bin/python ~/drone/vision/train_model.py trained-simulated simulated
 ~/drone-build/venv-model/bin/python ~/drone/vision/train_model.py trained-both real simulated
 ~/drone-build/venv-model/bin/python ~/drone/vision/train_model.py trained-things real simulated things
+~/drone-build/venv-model/bin/python ~/drone/vision/train_model.py trained-upright simulated real things upright
 cd ~/drone
 ~/drone-build/venv-model/bin/python vision/compare_model.py --models ordinary ~/drone-data/model/trained-*/checkpoint_best_total.pth --like docs/resultater/skov-maaling.jsonl --densities 300,400 --out ~/drone-data/model/maalt/final
 ~/drone-build/venv-model/bin/python vision/model_on_real.py ~/drone-data/model/hentet/sard/SARD-fixed.zip ordinary ~/drone-data/model/trained-*/checkpoint_best_total.pth

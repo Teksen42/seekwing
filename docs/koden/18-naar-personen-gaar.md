@@ -1,6 +1,6 @@
 # Når personen står, sidder eller går
 
-I de første målinger lå den savnede altid ned. Set oppefra er en, der står, meget mindre: et hoved og to skuldre, cirka 30 × 50 cm i stedet for 1,7 m. En, der går, er til gengæld væk, når dronen kommer igen for at se efter.
+I de første målinger lå den savnede altid ned. Modellen i dronen er trænet på dem, der står, sidder og går, og melder 94 af 100 stående og 97 af 100 siddende i nye skove (`docs/resultater/traenet-model.md`). Set oppefra er en, der står, meget mindre: et hoved og to skuldre, cirka 30 × 50 cm i stedet for 1,7 m. En, der går, er til gengæld væk, når dronen kommer igen for at se efter.
 
 | Funktion | Gør |
 |---|---|
@@ -53,4 +53,4 @@ Dronen flyver ikke efter dem. Efter fem minutter i skridttempo kan de være 400 
 
 ## Hvad den ikke kan
 
-En, der kun er set i ét til tre billeder, bliver ikke kendt, og så afviser det ekstra kig fundet. Det gjaldt 6 af de 29 personer, modellen så i 30 øveskove. Den samme person bliver også meldt flere gange, for efter hver 3 m er det et nyt sted: fire gange på begge de første øveture. Tallene tæller det som én fundet person og ingen falske alarmer.
+En, der kun er set i ét til tre billeder, bliver ikke kendt, og så afviser det ekstra kig fundet. Det gjaldt 3 af de 29 personer, modellen så i 30 øveskove (seed 100-129, `python3 vision/try_walkers.py read docs/resultater/model/gaaende/*.jsonl`). Den samme person bliver også meldt flere gange, for efter hver 3 m er det et nyt sted: fire gange på begge de første øveture. Tallene tæller det som én fundet person og ingen falske alarmer.
