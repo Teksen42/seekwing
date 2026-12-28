@@ -172,7 +172,7 @@ function Flight({ name, answer, onAnswer }: Props) {
                   <b>{i + 1}</b>
                   <span>
                     {number(find.north)} m nord, {number(find.east)} m øst
-                    {share !== null && <small>Chance for et menneske: {percent(share)}</small>}
+                    {share !== null && !answers[i] && <small>Chance for et menneske: {percent(share)}</small>}
                     {answers[i] && <small>{secondLook(answers[i]!)}</small>}
                     {answer && <small>{isPerson(find, recording.persons.map((person) => personAt(person, takenAt(find.file)))) ? 'Person' : 'Falsk alarm'}</small>}
                   </span>

@@ -187,8 +187,8 @@ alarm in all. The order is not the one from the simulator, and 35 persons are to
    step can read them.
 4. `ground/` (TypeScript, React) replays a flight, or follows one that is in the air. On the camera
    picture it draws a box around what the drone itself takes for a person. Beside each find is the chance that
-   it is one: how often a find with that score was a person on 15 of the flights (`vision/chance.py`). It can
-   also show where the person is, which the drone never knows.
+   it is one: how often a find with that score was a person on 15 of the flights (`vision/chance.py`). When the
+   drone has looked again, its answer stands there instead. It can also show where the person is, which the drone never knows.
 
 The parts share files. One flight is one folder with the route, the pictures, the finds and PX4's own log.
 

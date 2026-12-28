@@ -52,7 +52,7 @@ chance = 1 / (1 + e^(16,7 - 19,4 × tal))      0,734 giver 8 %      0,94 giver 8
 
 De to tal i formlen er fundet af [`chance.py`](../../vision/chance.py) `curve` ud fra de 85 fund på de første 15 af turene. På de 15 andre ventede kurven 13 mennesker blandt 74 fund, og der var 15. Der er få mennesker i begge halvdele, så procenten er cirka, og den passer kun til skove som disse, med én person og fire ting i.
 
-Procenten står ved fundene og ikke på den orange ramme. Rammen har kun tallet fra ét billede. Et fund har det højeste tal fra cirka 28, og med så mange forsøg får selv en sten en gang imellem et højt tal. Det samme tal er derfor mindre værd i et fund. Der er heller ingen procent på ture med RX eller med den gamle model, for kurven er ikke målt på dem (`model` i `config.json`).
+Procenten står ved fundene og ikke på den orange ramme. Rammen har kun tallet fra ét billede. Et fund har det højeste tal fra cirka 28, og med så mange forsøg får selv en sten en gang imellem et højt tal. Det samme tal er derfor mindre værd i et fund. Der er heller ingen procent på ture med RX eller med den gamle model, for kurven er ikke målt på dem (`model` i `config.json`). Når dronen har kigget igen, står dens svar i stedet for procenten, for så ved den mere.
 
 ## Alt afhænger af ét tal
 
