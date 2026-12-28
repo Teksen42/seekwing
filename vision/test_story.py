@@ -2,7 +2,7 @@ import unittest
 
 from PIL import Image
 
-from story import FADE, in_words, joined, spread
+from story import BREATH, FADE, in_words, joined, one_at_a_time, spread, without_lines
 
 
 def one_colour(value):
@@ -18,6 +18,17 @@ class Joined(unittest.TestCase):
         self.assertEqual(values[20:20 + FADE], sorted(values[20:20 + FADE]))
         self.assertTrue(0 < values[20] < 200)
         self.assertEqual(values[20 + FADE:], [200] * (20 - FADE))
+
+
+class Voice(unittest.TestCase):
+    def test_a_line_starts_where_it_stands_and_is_not_a_picture(self):
+        starts, scene = {}, [one_colour(0)] * 45
+        alone = list(without_lines(joined([[1], scene, [2], scene]), starts))
+        self.assertEqual(starts, {1: 0, 2: 1.5})
+        self.assertEqual([picture.tobytes() for picture in alone], [picture.tobytes() for picture in joined([scene, scene])])
+
+    def test_a_line_waits_for_the_one_before_it(self):
+        self.assertEqual(one_at_a_time({1: 0, 2: 3, 3: 20}, {1: 4, 2: 2, 3: 1}), {1: 0, 2: 4 + BREATH, 3: 20})
 
 
 class InWords(unittest.TestCase):

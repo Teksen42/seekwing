@@ -27,6 +27,7 @@ VIEW = Camera(960, 720, FOV_DEG)
 RATE = 30  # pictures in a second
 HOLD = 2 * RATE  # how long the film stops at a find
 MAP, LEFT, TOP = 272, 984, 150  # the map of the field, in pixels
+HALF = 40  # pixels in the camera picture, half of a close-up
 ROWS = 5  # the newest finds that have a line of text. A forest can give twice as many.
 LIST = TOP + MAP + 24
 BLUE, ORANGE = "#257de0", "#f47230"
@@ -81,6 +82,12 @@ def moments(times, finds, every):
     return chosen
 
 
+def square_around(size, u, v):
+    """The left, top, right and bottom of the close-up of a place, moved so that all of it is in the picture."""
+    left, top = (round(min(max(at - HALF, 0), length - 2 * HALF)) for at, length in zip((u, v), size))
+    return left, top, left + 2 * HALF, top + 2 * HALF
+
+
 class Film:
     def __init__(self, folder, every):
         self.folder, self.every = folder, every
@@ -101,6 +108,13 @@ class Film:
     def frame_of(self, k):
         """The picture with find k in it. When the find is decided, the drone has passed it."""
         return next(frame for frame in self.frames if frame["file"] == self.finds[k]["file"])
+
+    def nearest_to(self, k):
+        """The picture that was taken nearest to find k. The one the find points at can have it in the very edge."""
+        def metres(frame):
+            pose = self.poses.at(frame["time"])
+            return np.hypot(pose.north - self.finds[k]["north"], pose.east - self.finds[k]["east"])
+        return min((frame for frame in self.frames if self.poses.at(frame["time"]).altitude > self.config["altitude_m"] - 3), key=metres)
 
     def title(self):
         world = f"Forest, {self.config['density']} trees per hectare" if self.config["world"] == "forest" else "Open field"
@@ -132,9 +146,8 @@ class Film:
         return (u, v) if 0 <= u < VIEW.width and 0 <= v < VIEW.height else None
 
     def close_up(self, sheet, pen, photo, u, v, what):
-        scale, half = photo.width / VIEW.width, 40
-        middle = u * scale, v * scale
-        cut = photo.crop([round(m + side * half) for side in (-1, 1) for m in middle]).resize(pixels(300, 300), Image.LANCZOS)
+        scale = photo.width / VIEW.width
+        cut = photo.crop(square_around(photo.size, u * scale, v * scale)).resize(pixels(300, 300), Image.LANCZOS)
         x = 20 if u > VIEW.width / 2 else VIEW.width - 320  # not on top of the find
         sheet.paste(cut, pixels(x, 20))
         pen.box((x, 20, x + 300, 320), None, PAPER, 3)
@@ -171,7 +184,7 @@ class Film:
         result = judge_finds(self.finds, self.persons)
         right = [k for k in result["first_find"] if k is not None]
         if right:
-            sheet.paste(self.picture(self.frame_of(right[0]), right[:1], zoom=right[0]).crop((0, 0, *pixels(VIEW.width, HEIGHT))))
+            sheet.paste(self.picture(self.nearest_to(right[0]), right[:1], zoom=right[0]).crop((0, 0, *pixels(VIEW.width, HEIGHT))))
         pen = Pen(sheet)
         y = LIST + 26 * ROWS + 8
         pen.box((VIEW.width, y, WIDTH, HEIGHT), PAPER)
@@ -183,7 +196,8 @@ class Film:
         return sheet
 
     def pictures(self, hold=lambda right: HOLD, after=lambda k: ()):
-        """hold is how many pictures a find is shown in, and after gives pictures to show right after it."""
+        """hold is how many pictures a find is shown in, and after gives pictures to show right after it.
+        after(None) comes when the flight is over, before the answer."""
         found, last = [], None
         for i, new in moments([frame["time"] for frame in self.frames], self.finds, self.every):
             for k in new:
@@ -193,6 +207,7 @@ class Film:
                 yield from after(k)
             last = self.picture(self.frames[i], found)
             yield last
+        yield from after(None)
         yield from [self.answer(last)] * (2 * HOLD)
 
 

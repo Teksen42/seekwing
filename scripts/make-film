@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Laver filmen om projektet ud fra de ture, der er fløjet: distrobox enter drone -- bash ~/drone/scripts/make-film <mappe med en tur> <fil.mp4>
-# Scenerne, der er set udefra, bliver tegnet af Gazebo på grafikkortet. Det tager et par minutter.
+# Scenerne, der er set udefra, bliver tegnet af Gazebo på grafikkortet. Det tager et par minutter. Stemmen ligger i docs/billeder/stemme.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 python="$HOME/drone-build/venv/bin/python"

@@ -1,6 +1,6 @@
 import unittest
 
-from film import LEFT, MAP, TOP, moments, on_map, pixels
+from film import LEFT, MAP, TOP, moments, on_map, pixels, square_around
 
 
 class OnMap(unittest.TestCase):
@@ -15,6 +15,16 @@ class Moments(unittest.TestCase):
         """Pictures 0, 2 and 4 are shown. The find at 1.5 s comes with the picture at 2 s."""
         finds = [{"time": 1.5}, {"time": 2.0}, {"time": 3.5}]
         self.assertEqual(moments([0, 1, 2, 3, 4], finds, every=2), [(0, []), (2, [0, 1]), (4, [2])])
+
+
+class CloseUp(unittest.TestCase):
+    """In a picture of 1280 x 960. The square is 80 pixels, and nothing outside the picture may be in it: that is black."""
+
+    def test_in_the_middle_of_its_square(self):
+        self.assertEqual(square_around((1280, 960), 640, 480), (600, 440, 680, 520))
+
+    def test_moved_in_from_the_edge(self):
+        self.assertEqual(square_around((1280, 960), 1275, 10), (1200, 0, 1280, 80))
 
 
 class Pixels(unittest.TestCase):
