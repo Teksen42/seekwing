@@ -27,6 +27,7 @@ from measure import PROGRAM_ENDED, SIMULATOR_STOPPED, measure, read_lines
 from missions import ALTITUDE, MISSIONS, PROBLEMS, SPEED
 from second_look import AROUND, LOWER
 from tracks import path_length
+from things import chair, rucksack, sacks, tent
 from worlds import draw_textures, field, markers, middle_of, world
 
 PX4 = Path.home() / "PX4-Autopilot/build/px4_sitl_default"
@@ -40,8 +41,9 @@ WORLDS = {
     "empty": lambda config: ("", {}),
     "markers": lambda config: markers(config["seed"]),
     "field": lambda config: field(config["seed"]),
-    "forest": lambda config: forest(config["seed"], config["density"], SEARCH, config["persons"]),
+    "forest": lambda config: forest(config["seed"], config["density"], SEARCH, config["persons"], left=LEFT if config["left"] else ()),
 }
+LEFT = rucksack, sacks, chair, tent  # the model has been trained with other rucksacks, and never with the rest
 ROOM = 20e9  # bytes. A flight over the forest takes 2 GB, and a full disk stops every program on the computer.
 LONGEST_SECOND_LOOK = 2000  # metres, which is about 20 finds
 FASTER = 5  # times real time, when nobody is watching and the computer has nothing else to do
@@ -234,6 +236,7 @@ def main():
     parser.add_argument("--seed", type=int, required=True)
     parser.add_argument("--density", type=int, default=0, help="trees per hectare in the forest")
     parser.add_argument("--persons", type=int, default=1, help="in the forest")
+    parser.add_argument("--left", action="store_true", help="a rucksack, rubbish bags, a chair and a tent lie in the forest too")
     parser.add_argument("--problem", choices=PROBLEMS, default="none")
     parser.add_argument("--detector", choices=("rx", "trained"), default="rx", help="what looks for people")
     parser.add_argument("--look-again", action="store_true", help="look at each find once more from lower down, with the trained model")
@@ -258,7 +261,7 @@ def main():
     folder = RUNS / f"{datetime.now():%Y-%m-%d_%H%M%S}-{arguments.world}-{arguments.mission}-{arguments.seed}"
     folder.mkdir(parents=True)
     config = {"mission": arguments.mission, "world": arguments.world, "seed": arguments.seed,
-              "density": arguments.density, "persons": arguments.persons, "problem": arguments.problem, "detector": arguments.detector,
+              "density": arguments.density, "persons": arguments.persons, "left": arguments.left, "problem": arguments.problem, "detector": arguments.detector,
               "route": MISSIONS[arguments.mission][0], "altitude_m": ALTITUDE[arguments.world], "speed_m_s": SPEED,
               "lower_m": LOWER if arguments.look_again else None,
               "times_real_time": 1 if arguments.window else arguments.faster}

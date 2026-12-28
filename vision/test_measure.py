@@ -253,6 +253,14 @@ class SecondLook(unittest.TestCase):
         self.assertEqual((look["asked"], look["answers"], look["finds_before"]["found"], after["found"]), (3, 2, 1, 0))
         self.assertEqual((look["finds_before"]["false_alarms"], after["false_alarms"]), (2, 2))
 
+    def test_a_tent_that_is_taken_for_a_person(self):
+        folder = self.folder(None)
+        truth = json.loads((folder / "truth.json").read_text())
+        self.assertNotIn("taken", measure_finds(folder, took_off=0))
+        (folder / "truth.json").write_text(json.dumps(truth | {"left": [{"kind": "tent", "north": 10, "east": 2}, {"kind": "chair", "north": 60, "east": 0}]}))
+        found = measure_finds(folder, took_off=0)
+        self.assertEqual((found["taken"], found["found"], found["false_alarms"]), (["tent"], 1, 2))
+
     def test_a_second_look_that_never_came_is_no_good_flight(self):
         look, after = before_and_after(self.folder(None), took_off=0)
         self.assertEqual((look["asked"], look["answers"], after["found"]), (3, 0, 1))

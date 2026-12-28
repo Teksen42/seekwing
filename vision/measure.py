@@ -220,7 +220,11 @@ def judge_finds(finds, persons):
 
 def measure_finds(folder, took_off, answers=()):
     finds = answers_after(read_lines(folder / "finds.jsonl"), answers)
-    result = judge_finds(finds, json.loads((folder / "truth.json").read_text())["persons"])
+    truth = json.loads((folder / "truth.json").read_text())
+    result = judge_finds(finds, truth["persons"])
+    if "left" in truth:  # those that were reported as persons. They are among the false alarms too.
+        result["taken"] = [one["kind"] for one in truth["left"]
+                           if any(np.hypot(find["north"] - one["north"], find["east"] - one["east"]) <= FOUND_WITHIN for find in finds)]
     result["found_after_s"] = [None if i is None else round(finds[i]["time"] - took_off, 1) for i in result["first_find"]]
     result["latest_report_s"] = max((find["late_s"] for find in finds if "late_s" in find), default=None)
     return result

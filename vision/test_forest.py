@@ -4,7 +4,7 @@ import xml.etree.ElementTree as ElementTree
 import numpy as np
 
 from forest import LINE, SEARCH, forest, plant
-from things import stranger
+from things import chair, sacks, stranger, tent
 from worlds import world
 
 
@@ -115,6 +115,22 @@ class ForestToSearch(unittest.TestCase):
 
     def test_the_first_person_is_the_same_when_there_are_more(self):
         self.assertEqual(forest(7, 0, SEARCH, persons=3)[1]["persons"][0], forest(7, 0, SEARCH)[1]["persons"][0])
+
+    def test_things_that_somebody_left_lie_apart_and_the_person_is_the_same(self):
+        models, truth = forest(7, 100, SEARCH, left=(sacks, chair, tent))
+        self.assertEqual(truth["persons"], forest(7, 100, SEARCH)[1]["persons"])
+        self.assertEqual([one["kind"] for one in truth["left"]], ["sacks", "chair", "tent"])
+        places = [(one["north"], one["east"]) for one in truth["left"] + truth["persons"]]
+        self.assertGreater(min(np.hypot(a[0] - b[0], a[1] - b[1]) for i, a in enumerate(places) for b in places[:i]), 10)
+        root = ElementTree.fromstring(world("forest", models))
+        names = [visual.get("name") for visual in root.findall("world/model[@name='left']/link/visual")]
+        self.assertEqual({name.split("_")[0] for name in names}, {"left0", "left1", "left2"})
+        self.assertEqual(len(names), len(set(names)))
+        east, north = map(float, root.find("world/model[@name='left']/link/visual[@name='left2_room']/pose").text.split()[:2])
+        self.assertEqual((north, east), places[2])
+
+    def test_without_them_nothing_is_different(self):
+        self.assertNotIn("left", forest(7, 0, SEARCH)[1])
 
 
 if __name__ == "__main__":
