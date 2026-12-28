@@ -10,7 +10,7 @@ Målt 2026-12-27. Den samme sammenligning som i `skoven-i-simulatoren.md`, men i
 - **En figur, den aldrig har set, finder den lige så tit (98 %).** Men på en ny skovbund med anderledes sol giver den omkring fem gange så mange falske alarmer.
 - **Begge slags billeder er bedst begge steder:** 96-98 % i de simulerede skove og 93 % af personerne på rigtige fotos med én falsk alarm for hver ti billeder.
 
-## Fire modeller
+## Modellerne
 
 | Navn | Trænet på | Billeder | Stoppet efter |
 |---|---|---|---|
@@ -18,6 +18,7 @@ Målt 2026-12-27. Den samme sammenligning som i `skoven-i-simulatoren.md`, men i
 | `trained-real` | også SARD: skuespillere set fra en drone, i alt undtagen stenbruddet | 1.859 | 9 runder, bedst efter 5 |
 | `trained-simulated` | også simulerede skove, seed 300-599 med 0 til 600 træer pr. hektar | 2.349 | 9 runder, bedst efter 5 |
 | `trained-both` | også begge dele | 4.208 | 9 runder, bedst efter 5 |
+| `trained-things` | også begge dele og 300 nye skove med ting i stedet for en person, seed 600-899 | 5.693 | 9 runder, bedst efter 5 |
 
 Hver træning tog 12-23 minutter på et RTX 3070. Efter hver runde bliver modellen prøvet på billeder, den ikke har set, og den bedste bliver gemt. Træningen stopper, når fire runder i træk ikke er bedre.
 
@@ -111,7 +112,7 @@ De 100 skove ved 300 træer er fotograferet igen på to nye måder, og grænsern
 
 ## Kender den et menneske fra en rygsæk?
 
-Nej. I de samme 100 skove ligger der nu slet ingen person, men en ting på det sted, hvor personen lå. Tingene er lavet i `vision/things.py` i jakkernes farver, så farven ikke røber noget:
+Nej, `trained-both` gør ikke. I de samme 100 skove ligger der nu slet ingen person, men en ting på det sted, hvor personen lå. Tingene er lavet i `vision/things.py` i jakkernes farver, så farven ikke røber noget:
 
 - **Rygsæk:** en stor til vandring, 0,7 m lang, med liggeunderlag.
 - **Presenning:** fra 1,2 × 0,8 til 2,2 × 1,5 m med et par folder.
@@ -138,9 +139,45 @@ Tallene er, hvor tit tingen blev meldt som et menneske. Her er lavt altså godt:
 
 **Modellen har mest lært "noget glat og farvet, der ikke hører til i skoven".** Den melder en rygsæk næsten lige så tit som et menneske, men en presenning sjældnere (de grønne gik den næsten altid forbi: 17 af 20). Så de 98 % og de 30 af 30 siger, at den finder det fremmede i skoven. De siger ikke, at den kan se, om det er et menneske.
 
-**Det er vores træning, der har gjort det.** Modellen, som den kommer (`ordinary`), har kun set almindelige fotos, og den tager fejl af 9 % af rygsækkene og ingen af presenningerne. Den finder også kun 60 % af personerne. Den sandsynlige grund er, at vores simulerede øvebilleder aldrig havde andet glat og farvet end personen, buskene, stenene og stammerne. Så var der intet, der lærte modellen forskellen. Hvilken del af træningen der gjorde det, er ikke målt: kun `ordinary` og `trained-both` er prøvet på tingene. Vejen videre kunne være at træne med sådan nogle ting i skoven, som ikke er mennesker. Det er ikke prøvet.
+**Det er vores træning, der har gjort det.** Modellen, som den kommer (`ordinary`), har kun set almindelige fotos, og den tager fejl af 9 % af rygsækkene og ingen af presenningerne. Den finder også kun 60 % af personerne. Den sandsynlige grund er, at vores simulerede øvebilleder aldrig havde andet glat og farvet end personen, buskene, stenene og stammerne. Så var der intet, der lærte modellen forskellen. Hvilken del af træningen der gjorde det, er ikke målt: kun `ordinary` og `trained-both` er prøvet på tingene. Det næste afsnit prøver at træne med sådan nogle ting i skoven.
 
 **Forbehold.** Bunken er den svageste prøve: en krop, et hoved, arme og ben tæt på hinanden ligner et menneske, der er krummet sammen, så at melde den er ikke helt forkert. Rygsækken og presenningen er også lavet af glatte former uden stof og mønster, og hvordan det går med rigtige, er ikke prøvet. For en eftersøgning er en efterladt rygsæk et godt spor, men den skal ikke meldes som et menneske.
+
+## Kan den lære forskellen?
+
+Målt 2026-12-28. Ja, for det meste, men ikke når tingen er blå. `trained-things` er trænet på de samme billeder som `trained-both` og på 1.485 billeder mere fra 300 nye skove. Dér ligger der ingen person, men en rygsæk, en presenning eller en tilfældig klump af to til seks former i jakkernes farver (`odd_thing` i `vision/things.py`). Billederne har ingen kasse, så modellen får at vide, at der ikke er nogen.
+
+Begge modeller er prøvet på de samme 100 nye skove (seed 1100-1199, 300 træer pr. hektar). Reglen for, hvornår den nye måtte afløse den gamle, blev skrevet før træningen (`DECISIONS.md` nr. 79). Affaldssække, klapstol og telt er former, ingen af modellerne er trænet på. Tallene er, hvor tit det, der ligger der, blev meldt som et menneske:
+
+| Det, der ligger der | `trained-both` | `trained-things` | Forskel |
+|---|---|---|---|
+| den sædvanlige person | 99 % | 99 % | 0 |
+| den fremmede figur | 97 % | 94 % | −3 (−8 til +1) |
+| rygsæk, øvet | 95 % | 31 % | −64 (−73 til −55) |
+| presenning, øvet | 77 % | 21 % | −56 (−66 til −46) |
+| affaldssække, ikke øvet | 65 % | 23 % | −42 (−53 til −32) |
+| klapstol, ikke øvet | 95 % | 26 % | −69 (−78 til −60) |
+| telt, ikke øvet | 85 % | 18 % | −67 (−76 til −57) |
+| bunke af personens former | 98 % | 93 % | −5 (−10 til −1) |
+
+`python3 vision/old_or_new.py docs/resultater/model/tuning/trained-both.jsonl docs/resultater/model/tuning/trained-things.jsonl docs/resultater/model/old-or-new`. Metode A, 100 skove i hver række, målt én gang med `vision/unfamiliar.py`. Andre falske alarmer: 0,9-1,1 pr. hektar før og 0,5-0,8 efter.
+
+**De tre ting, den ikke har øvet sig på, bliver meldt 67 gange af 300 mod 245 før.** Den har altså ikke kun lært rygsækken og presenningen udenad. Prøven er dog den samme skov, den samme sol og de samme farver som i træningen, og de tilfældige klumper er lavet af de samme slags former. Telt og klapstol ligner klumperne mindst og siger derfor mest. Det er også de samme 100 skove tre gange og ikke 300 forskellige.
+
+**Blå ting snyder den stadig.** Af de fem ting i blåt meldte den 69 af 110, og af de samme ting i alle andre farver 50 af 390:
+
+| Farve | De tre ikke øvede ting | Rygsæk og presenning |
+|---|---|---|
+| blå | 42 af 66 | 27 af 44 |
+| alle andre | 25 af 234 | 25 af 156 |
+
+Det så vi først bagefter, og hvorfor det er sådan, er ikke undersøgt. Før træningen meldte modellen 110 af de 110 blå. En person i blå jakke bliver fundet i 22 af 22 skove.
+
+**Det koster måske lidt.** Den fremmede figur ligger præcis på reglens grænse, og usikkerheden går helt ned til 8 færre af 100. Alle tre, den mister, har beige jakke (9 af 13 mod 12). Havde øveskovene givet den næste mulige grænse, 0,54 og ikke 0,52, var det blevet fire færre, og så havde reglen sagt nej. På de rigtige fotos fra stenbruddet finder den 91 % af personerne mod 93 % ved én falsk alarm for hver ti billeder (95 mod 97 % ved én for hver to), målt med `vision/model_on_real.py`. Det er også inden for reglen, og grænsen er sat på de samme fotos og ikke på dronens 0,52. Begge tal peger samme vej: den er måske lidt dårligere til mennesker, der ser anderledes ud end i øvebillederne.
+
+**Bunken melder den stadig.** Den er lavet af personens egne former, så dér er der heller ikke meget at kende forskel på.
+
+**Metoden betyder mere end før.** B lægger svage tegn sammen, og med den nye model giver en ting mange svage tegn: B melder tingene 37-56 gange af 100, hvor A melder dem 18-31. C melder dem kun 0-8 gange, men finder også færre mennesker (87 % og 69 % af den fremmede figur). Tallene kommer fra `python3 vision/table.py docs/resultater/model/tuning/trained-things.jsonl docs/resultater/model/old-or-new/NAVN-trained-things.jsonl`.
 
 ## Hvad tallene ikke siger
 

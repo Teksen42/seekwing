@@ -104,16 +104,19 @@ def second_look(flights):
     looks = [flight["second_look"] for flight in flights]
     return {"asked": sum(look["asked"] for look in looks), "answers": sum(look["answers"] for look in looks),
             "persons_lost": [flight["seed"] for look, flight in zip(looks, flights) if finds_of(flight)["found"] < look["finds_before"]["found"]],
-            "alarms_gone": sum(look["finds_before"]["false_alarms"] - finds_of(flight)["false_alarms"] for look, flight in zip(looks, flights)),
+            "alarms_gone": sum(look["finds_before"]["false_alarms"] - flight["finds"]["false_alarms"] for look, flight in zip(looks, flights)
+                               if "finds" in flight),  # one that crashed has none left, and that is no credit to the second look
             "seconds_in_air": float(np.median([flight["seconds_in_air"] for flight in flights]))}
 
 
 def left_behind(flights):
-    """For each thing that somebody had left in the forest: in how many flights it lay there, and in how many it was
-    taken for a person, first by the search and then after the second look."""
-    flights = [flight for flight in flights if flight.get("config", {}).get("left")]
-    return {thing.__name__: (len(flights), *(sum(thing.__name__ in finds_of(flight).get("taken", ()) for flight in some)
-                                             for some in (before_second_look(flights), flights))) for thing in LEFT} if flights else {}
+    """For each thing that somebody had left in the forest: how many flights could have taken it for a person, and how
+    many did, first in the search and then after the second look. Under "nothing" is the number of finds at neither
+    a person nor a thing. A flight that never landed is left out, because nobody knows what it would have kept."""
+    flights = [flight for flight in flights if flight.get("config", {}).get("left") and "finds" in flight]
+    versions = [[flight["finds"] for flight in some] for some in (before_second_look(flights), flights)]
+    return {thing.__name__: (len(flights), *(sum(thing.__name__ in finds["taken"] for finds in some) for some in versions)) for thing in LEFT} | {
+        "nothing": (len(flights), *(sum(finds["at_nothing"] for finds in some) for some in versions))} if flights else {}
 
 
 def forest_by_forest(rows):
@@ -152,7 +155,10 @@ def table(files):
                   f"ved det: {', '.join(f'seed {seed}' for seed in got['persons_lost']) or 'ingen'}. Turene varede {got['seconds_in_air']:.0f} s (median).")
     for name, flights in rows.items():
         for kind, (lay, before, after) in left_behind(flights).items():
-            print(f"{name}: {DANISH[kind]} lå i {lay} skove og blev taget for et menneske i {before} af søgningen og i {after} efter det ekstra kig.")
+            if kind == "nothing":
+                print(f"{name}: {before} andre falske alarmer i de {lay} skove efter søgningen og {after} efter det ekstra kig.")
+            else:
+                print(f"{name}: {DANISH[kind]} lå i {lay} skove og blev taget for et menneske i {before} af søgningen og i {after} efter det ekstra kig.")
     for name, seeds in disturbed.items():
         if seeds:
             print(f"{name}: {len(seeds)} forstyrrede ture er ikke talt med (seed {', '.join(seeds)}).")

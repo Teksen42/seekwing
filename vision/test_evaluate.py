@@ -45,15 +45,18 @@ class SecondLook(unittest.TestCase):
 
     def test_a_flight_that_ends_in_the_second_look_loses_its_person_there(self):
         crashed = {key: value for key, value in self.flights[1].items() if key != "finds"}
-        self.assertEqual(second_look([crashed])["persons_lost"], [2])
+        self.assertEqual((second_look([crashed])["persons_lost"], second_look([crashed])["alarms_gone"]), ([2], 0))
         self.assertEqual(before_second_look([crashed])[0]["finds"]["found"], 1)
 
     def test_the_things_that_were_taken_for_a_person(self):
         flights = [one | {"config": {"left": True}} for one in self.flights]
         for one, before, after in zip(flights, (["tent", "chair"], ["tent"]), (["tent"], [])):
-            one["second_look"] = one["second_look"] | {"finds_before": one["second_look"]["finds_before"] | {"taken": before}}
-            one["finds"] = one["finds"] | {"taken": after}
-        self.assertEqual(left_behind(flights), {"rucksack": (2, 0, 0), "sacks": (2, 0, 0), "chair": (2, 1, 0), "tent": (2, 2, 1)})
+            one["second_look"] = one["second_look"] | {"finds_before": one["second_look"]["finds_before"] | {"taken": before, "at_nothing": 3}}
+            one["finds"] = one["finds"] | {"taken": after, "at_nothing": 1}
+        expected = {"rucksack": (2, 0, 0), "sacks": (2, 0, 0), "chair": (2, 1, 0), "tent": (2, 2, 1), "nothing": (2, 6, 2)}
+        self.assertEqual(left_behind(flights), expected)
+        crashed = {key: value for key, value in flights[0].items() if key != "finds"}  # says nothing about what the second look would keep
+        self.assertEqual(left_behind([*flights, crashed, {"config": {"left": True}}]), expected)
         self.assertEqual(left_behind(self.flights), {})
 
     def test_what_the_search_alone_had_found(self):

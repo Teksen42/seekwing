@@ -218,13 +218,22 @@ def judge_finds(finds, persons):
     }
 
 
+def what_lies_there(finds, truth):
+    """The things that were reported as persons, and how many finds are at neither a person nor a thing."""
+    def at(find, one):
+        return np.hypot(find["north"] - one["north"], find["east"] - one["east"]) <= FOUND_WITHIN
+    return {"taken": [one["kind"] for one in truth["left"] if any(at(find, one) for find in finds)],
+            "at_nothing": sum(not any(at(find, one) for one in truth["persons"] + truth["left"]) for find in finds)}
+
+
 def measure_finds(folder, took_off, answers=()):
-    finds = answers_after(read_lines(folder / "finds.jsonl"), answers)
+    searched = read_lines(folder / "finds.jsonl")
+    finds = answers_after(searched, answers)
     truth = json.loads((folder / "truth.json").read_text())
     result = judge_finds(finds, truth["persons"])
-    if "left" in truth:  # those that were reported as persons. They are among the false alarms too.
-        result["taken"] = [one["kind"] for one in truth["left"]
-                           if any(np.hypot(find["north"] - one["north"], find["east"] - one["east"]) <= FOUND_WITHIN for find in finds)]
+    if "left" in truth:  # from where the search found it, because the second look moves a find by up to 1.5 m
+        rejected = {answer["find"] for answer in answers if not answer["person"]}
+        result |= what_lies_there([find for i, find in enumerate(searched) if i not in rejected], truth)
     result["found_after_s"] = [None if i is None else round(finds[i]["time"] - took_off, 1) for i in result["first_find"]]
     result["latest_report_s"] = max((find["late_s"] for find in finds if "late_s" in find), default=None)
     return result

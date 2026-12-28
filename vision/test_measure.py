@@ -257,9 +257,23 @@ class SecondLook(unittest.TestCase):
         folder = self.folder(None)
         truth = json.loads((folder / "truth.json").read_text())
         self.assertNotIn("taken", measure_finds(folder, took_off=0))
+        # The find at 10 m is 2 m from the tent, and the one at 30 m is at nothing.
         (folder / "truth.json").write_text(json.dumps(truth | {"left": [{"kind": "tent", "north": 10, "east": 2}, {"kind": "chair", "north": 60, "east": 0}]}))
         found = measure_finds(folder, took_off=0)
-        self.assertEqual((found["taken"], found["found"], found["false_alarms"]), (["tent"], 1, 2))
+        self.assertEqual((found["taken"], found["at_nothing"], found["found"], found["false_alarms"]), (["tent"], 1, 1, 2))
+        # The second look moves a find a little. That must not look as if the tent was not taken any more.
+        moved = [{"find": 0, "person": True, "north": 8.8, "east": -1, "time": 8, "file": "c", "score": 0.8, "late_s": 0}]
+        self.assertEqual(measure_finds(folder, 0, moved)["taken"], ["tent"])
+        self.assertEqual(measure_finds(folder, 0, [moved[0] | {"person": False}])["taken"], [])
+
+    def test_two_finds_at_one_tent(self):
+        folder = self.folder(None)
+        truth = json.loads((folder / "truth.json").read_text())
+        (folder / "truth.json").write_text(json.dumps(truth | {"left": [{"kind": "tent", "north": 31, "east": 0}]}))
+        with (folder / "finds.jsonl").open("a") as finds:
+            finds.write(json.dumps(self.FINDS[2] | {"north": 33}) + "\n")
+        found = measure_finds(folder, took_off=0)
+        self.assertEqual((found["taken"], found["at_nothing"], found["false_alarms"]), (["tent"], 1, 3))
 
     def test_a_second_look_that_never_came_is_no_good_flight(self):
         look, after = before_and_after(self.folder(None), took_off=0)
