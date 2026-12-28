@@ -23,7 +23,7 @@ Målt 2026-12-27 og 28. Alt er simuleret. Når søgningen er forbi, flyver drone
 
 Alle 30 ture landede, ingen blev forstyrret eller fløjet om, og alle 130 fund blev set igen. Turene varede 764 s i luften (median, 665-899). De 30 ture fra før uden ekstra kig, over andre skove, varede 612 s. Det koster altså omkring 2½ minut, og cirka et halvt minut mere for hvert fund. Den laveste højde var 24,8 m.
 
-**Hvor tæt var det?** Den mindst sikre person fik 0,31 i gennemsnit (skov 2039, en hvid jakke i skygge med blade over fra flere sider), og den næste 0,41. Det højeste af de 100 andre fund fik 0,11. Grænsen er 0,2. Vi har set på billederne af de otte mest usikre personer og de otte stærkeste af de andre: de otte var personer, og de andre var orange buske bag blade og grene.
+**Hvor tæt var det?** Den mindst sikre person fik 0,31 i gennemsnit (skov 2039, en hvid jakke i skygge med blade over fra flere sider), og den næste 0,41. Det højeste af de 100 andre fund fik 0,11. Grænsen er 0,2. I øveskovene var den laveste person 0,45, så afstanden til grænsen var mindre på de rigtige ture, end vi havde ventet. Vi har set på billederne af de otte mest usikre personer og de otte stærkeste af de andre: de otte var personer, og de andre var orange buske bag blade og grene.
 
 **Hele runden var nødvendig.** Den første regel, vi havde, afgjorde et fund efter lidt mere end én side af firkanten (`DECISIONS.md` nr. 77). Regnet om fra de gemte billeder ville den have afvist 2 af de 30 personer: skov 2031 (0,09 fra den ene side, 0,41 hele vejen rundt) og skov 2039 (0,02 mod 0,31). Den samme omregning gav det samme svar som i luften for alle 130 fund.
 
@@ -31,11 +31,13 @@ Alle 30 ture landede, ingen blev forstyrret eller fløjet om, og alle 130 fund b
 
 **Hvad 0 betyder.** Med 100 falske alarmer og 30 personer kan det rigtige tal i skove som disse være op til 4 % falske alarmer, der slipper igennem, og op til 11 % personer, der bliver afvist (95 % usikkerhed).
 
-**Søgningens egen række er ikke helt det samme som en tur uden ekstra kig.** En tur uden kigger videre på vejen hjem og får cirka 0,3 falske alarm mere af det (9 af 119 på de 30 gamle ture).
+De 11 % gælder personer som disse. Søgningen var mere end 0,85 sikker på alle undtagen én, og det var netop den i skov 2039. Turene siger altså lidt om personer, der næsten ikke kan ses. De 4 % regner med, at alarmerne ikke hænger sammen, men de kommer fra 30 ture, og mange af dem er den samme slags orange busk.
+
+**Søgningens egen række er ikke helt det samme som en tur uden ekstra kig.** En tur uden kigger videre på vejen hjem og får cirka 0,3 falske alarmer mere af det (9 af 119 på de 30 gamle ture).
 
 ## Hvordan reglen er valgt
 
-I 100 øveskove (seed 0-99) er de steder, modellen pegede på, fotograferet igen fra ni steder rundt om, 25 m oppe. Der var 97 personer over søgningens grænse, og de fik alle mindst 0,45 i gennemsnit. De 7 falske alarmer over grænsen fik højst 0,07. Tager man også de svagere fund med, er der 65 steder uden en person, og de fik højst 0,11. Grænsen blev derfor sat til 0,2, før de 30 ture blev fløjet.
+I 100 øveskove (seed 0-99) er de steder, modellen pegede på, fotograferet igen fra ni steder rundt om, 25 m oppe. Der var 97 personer over søgningens grænse, og de fik alle mindst 0,45 i gennemsnit. De 7 falske alarmer over grænsen fik højst 0,07. Tre svagere fund lå også ved en person, men under søgningens grænse, så de ville ikke være blevet meldt. Ét af dem fik 0,48. De to andre lå 2,7 m fra personen og fik 0,02 og 0,01, og dér har modellen nok set noget andet. Et fund, der er lagt så forkert på jorden, ville altså blive afvist. På de 30 ture var den største fejl 0,35 m. Tager man også de svagere fund med på den anden side, er der 65 steder uden en person, og de fik højst 0,11. Grænsen blev derfor sat til 0,2, før de 30 ture blev fløjet.
 
 `python3 vision/closer.py --read docs/resultater/ekstra-kig/oeveskove.jsonl`
 
@@ -48,6 +50,8 @@ Kun 7 falske alarmer er lidt at bygge på. At alle 7 blev afvist, passer også m
 ## Hvad det ikke kan
 
 **Det kender ikke et menneske fra en rygsæk.** Det er den samme model, der kigger. I øveskovene holdt den fast i 9 af 9 bunker, 9 af 9 rygsække og 6 af 7 presenninger, også fra 25 m (`python3 vision/closer.py --read docs/resultater/ekstra-kig/oeveskove-rucksack.jsonl`, i 10 skove, med `-heap` og `-tarpaulin` for de andre; programmet kalder tingen "person"). Det ekstra kig fjerner skovens egne ting, buske, grene og trætoppe, der ligner i et enkelt billede (`traenet-model.md`).
+
+**Det er den samme model begge gange.** Tager den fejl af noget fra alle sider, tager den også fejl i det ekstra kig. Skovene er nye, men figuren, tøjet, træerne og solen er de samme, som den er trænet på, og der var præcis én person i hver.
 
 **Et nej betyder ikke, at der er tomt.** I nogle af de afviste fund dækker bladene næsten hele stedet fra 25 m. En person, der ligger helt skjult dér, ville også få et nej.
 

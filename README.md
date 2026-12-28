@@ -81,7 +81,8 @@ a collapse, not a small difference.
 down to 25 m, and flies around it in a square of 12 x 12 m. A find is dropped if the detector is less than
 0.2 sure on average over those pictures. The rule was chosen in 100 practice forests. In the 30 new forests it
 dropped all 100 false alarms and none of the 30 persons. With so few, up to 4 % of the false alarms could
-still get through and up to 11 % of the persons could be lost (95 % limits). It takes about two and a half
+still get through and up to 11 % of the persons could be lost (95 % limits). Nearly all of the 30 were easy to
+see for the search, so this says little about people who are hardly visible. It takes about two and a half
 minutes more in the air. It is safe only because the tallest tree here is known to be 20 m, and it does not
 help against a rucksack (below). More in `docs/resultater/ekstra-kig.md` (Danish).
 
@@ -111,8 +112,8 @@ five times as many false alarms.
 **It does not know a person from a rucksack.** With no person in the forest but a thing in the same place, in
 the colours of the jackets, method A with the last model reported a person at 91 of 100 rucksacks, 68 of 100
 tarpaulins and 97 of 100 heaps of the figure's own parts. As it came, before our training, it did so at 9, 0
-and 41. Our training made it find far more, and also taught it that anything smooth and coloured on the
-forest floor is a person. The 98 % above say that it finds what does not belong in the forest.
+and 41. After our training it finds far more persons, and it also takes most rucksacks, tarpaulins and heaps in the
+colours of a jacket for one. The 98 % above say that it finds what does not belong in the forest.
 
 On 263 photographs of a quarry that no training used, the last model finds 93 % of 548 persons with one false
 alarm for every ten pictures, and the untrained one 82 %. There are no trees in those photographs.

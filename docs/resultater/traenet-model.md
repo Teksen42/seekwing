@@ -130,14 +130,15 @@ Tallene er, hvor tit tingen blev meldt som et menneske. Her er lavt altså godt:
 | `ordinary` | rygsæk | 9 % (5-16) | 12 % (7-20) | 8 % (4-15) |
 | `ordinary` | presenning | 0 % (0-4) | 1 % (0-5) | 0 % (0-4) |
 | RX | person (fra før) | 43 % | 35 % | 29 % |
+| RX | bunke | 41 % (32-51) | 32 % (24-42) | 28 % (20-37) |
 | RX | rygsæk | 34 % (25-44) | 26 % (18-35) | 25 % (18-34) |
 | RX | presenning | 48 % (38-58) | 42 % (33-52) | 27 % (19-36) |
 
-`python3 vision/table.py docs/resultater/model/tuning/NAVN.jsonl docs/resultater/model/unfamiliar/rucksack-NAVN.jsonl` (`heap-` og `tarpaulin-` for de andre, og for RX er den første fil `docs/resultater/skov-justering.jsonl`). 100 skove i hver række, målt én gang med `vision/unfamiliar.py --changes heap rucksack tarpaulin` og de gamle grænser (`DECISIONS.md` nr. 74). De falske alarmer andre steder i skoven er de samme som før.
+`python3 vision/table.py docs/resultater/model/tuning/NAVN.jsonl docs/resultater/model/unfamiliar/rucksack-NAVN.jsonl` (`heap-` og `tarpaulin-` for de andre, og for RX er den første fil `docs/resultater/skov-justering.jsonl`). 100 skove i hver række, målt én gang med `vision/unfamiliar.py --changes heap rucksack tarpaulin` og de gamle grænser (`DECISIONS.md` nr. 74). Målingen blev startet, stoppet efter et minut for at køre fra en frossen kopi af koden og startet forfra; de første tal blev ikke brugt. De falske alarmer andre steder i skoven er omtrent som før, og med `trained-both` og A er de præcis de samme.
 
-**Modellen har mest lært "noget glat og farvet, der ikke hører til i skoven".** Den er næsten lige så sikker på en rygsæk som på et menneske. Så de 98 % og de 30 af 30 siger, at den finder det fremmede i skoven. De siger ikke, at den kan se, om det er et menneske.
+**Modellen har mest lært "noget glat og farvet, der ikke hører til i skoven".** Den melder en rygsæk næsten lige så tit som et menneske, men en presenning sjældnere (de grønne gik den næsten altid forbi: 17 af 20). Så de 98 % og de 30 af 30 siger, at den finder det fremmede i skoven. De siger ikke, at den kan se, om det er et menneske.
 
-**Det er vores træning, der har gjort det.** Modellen, som den kommer (`ordinary`), har kun set almindelige fotos, og den tager fejl af 9 % af rygsækkene og ingen af presenningerne. Den finder også kun 60 % af personerne. Den sandsynlige grund er, at vores simulerede øvebilleder aldrig havde andet glat og farvet end personen, buskene, stenene og stammerne. Så var der intet, der lærte modellen forskellen. Vejen videre kunne være at træne med sådan nogle ting i skoven, som ikke er mennesker. Det er ikke prøvet.
+**Det er vores træning, der har gjort det.** Modellen, som den kommer (`ordinary`), har kun set almindelige fotos, og den tager fejl af 9 % af rygsækkene og ingen af presenningerne. Den finder også kun 60 % af personerne. Den sandsynlige grund er, at vores simulerede øvebilleder aldrig havde andet glat og farvet end personen, buskene, stenene og stammerne. Så var der intet, der lærte modellen forskellen. Hvilken del af træningen der gjorde det, er ikke målt: kun `ordinary` og `trained-both` er prøvet på tingene. Vejen videre kunne være at træne med sådan nogle ting i skoven, som ikke er mennesker. Det er ikke prøvet.
 
 **Forbehold.** Bunken er den svageste prøve: en krop, et hoved, arme og ben tæt på hinanden ligner et menneske, der er krummet sammen, så at melde den er ikke helt forkert. Rygsækken og presenningen er også lavet af glatte former uden stof og mønster, og hvordan det går med rigtige, er ikke prøvet. For en eftersøgning er en efterladt rygsæk et godt spor, men den skal ikke meldes som et menneske.
 
