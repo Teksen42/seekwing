@@ -15,10 +15,11 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-from finder import Poses
+from finder import ROUTE_FLOWN, Poses
 from forest import SEARCH, forest
 from geometry import Pose
 from measure import judge_finds, read_lines
+from run import LEFT
 from worlds import CAMERA, CAMERA_ABOVE_FEET, FOV_DEG, HEIGHT, WIDTH, draw_textures, world
 
 WIDE = 2560, 1440, 65  # width and height in pixels, and degrees across. The film has fewer, which makes the edges smooth.
@@ -84,7 +85,7 @@ def seen_from_outside(folder, track, eyes):
     from rig import RIG, STEP, take_pictures  # needs Gazebo
 
     config = json.loads((folder / "config.json").read_text())
-    models, _ = forest(config["seed"], config["density"], SEARCH, config["persons"])
+    models, _ = forest(config["seed"], config["density"], SEARCH, config["persons"], left=LEFT if config.get("left") else ())
     draw_textures(config["seed"])
     width, height, across = WIDE
     camera = (CAMERA.replace(f"<width>{WIDTH}</width><height>{HEIGHT}</height>", f"<width>{width}</width><height>{height}</height>")
@@ -128,6 +129,15 @@ class Flown:
         track = self.track(self.up + start, 12, number)
         return track, behind(track, back=2.4, up=1.1, width=2 * (number // 8) + 1)
 
+    def descend(self, number):
+        """From the height of the search down to just above the trees, on the way to the first place it looks at again. Seen from
+        so far above that the edge of the forest is not in the picture, and not from the start, because it begins over that edge."""
+        searched = next(line["time"] for line in read_lines(self.folder / "flight.jsonl") if line.get("event") == ROUTE_FLOWN)
+        height = self.poses.at(searched).altitude
+        start = next(time for time, place in zip(self.poses.time, self.poses.place) if time > searched and place[2] < height - 6)
+        track = self.track(start, 9.5, number)
+        return track, behind(track, back=2.4, up=3.4, width=2 * (number // 8) + 1)
+
     def dive(self, number):
         """From the drone and down to the first person it found."""
         persons = json.loads((self.folder / "truth.json").read_text())["persons"]
@@ -143,7 +153,7 @@ class Flown:
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("shot", choices=["take_off", "follow", "dive", "land"])
+    parser.add_argument("shot", choices=["take_off", "follow", "descend", "dive", "land"])
     parser.add_argument("folder", type=Path)
     parser.add_argument("out", type=Path)
     parser.add_argument("--number", type=int, default=6, help="pictures")

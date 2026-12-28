@@ -9,7 +9,9 @@ Sådan bliver tallene lavet igen, og sådan bliver videoen lavet af ture, der er
 | [`outside.py`](../../vision/outside.py) `seen_from_outside` | ét billede for hvert sted, dronen og kameraet er |
 | [`film.py`](../../vision/film.py) `Film` | film af én tur: kameraet, kortet og fundene |
 | [`story.py`](../../vision/story.py) `main` | scenerne i `docs/billeder/film.mp4` |
-| [`story.py`](../../vision/story.py) `without_lines` `one_at_a_time` | hvornår hver replik bliver sagt |
+| [`story.py`](../../vision/story.py) `Eye` | dronens kamerabillede på et tidspunkt, med de rammer, den selv tegnede |
+| [`story.py`](../../vision/story.py) `through_the_leaves` | flere og flere billeder af det samme sted lagt sammen |
+| [`story.py`](../../vision/story.py) `told` | holder billederne tilbage, til stemmen er klar til den næste replik |
 
 ## Hvad det vil sige at kunne gøre det om
 
@@ -34,4 +36,6 @@ Dronens eget kamera ser kun ned. Alligevel ser man dronen udefra i videoen. Det 
 
 Kameraet skal hele tiden pege på dronen. Når den letter, står kameraet 1,5 m oppe og 3,5 m fra startstedet. Er dronen 40 m oppe, er vinklen `atan(38,6 / 3,5) = 85°`, altså næsten lige op. Kameraet, der følger efter, bruger gennemsnittet af dronens sidste og næste par sekunder. Ellers ville det ryste med, hver gang dronen retter sig op.
 
-Stemmen ligger som 16 små filer i `docs/billeder/stemme`, og `WORDS` i `story.py` har ordene i dem. De samme ord står på skærmen, præcis mens de bliver sagt. En scene er en række billeder, og mellem billederne kan der stå et tal. Tallet 4 betyder "her begynder replik 4". Er replik 3 ikke færdig, bliver billedet stående, til den er (`told`). Den første falske alarm kommer for eksempel 2,5 s inde i søgningen, men replik 3 varer 3,9 s, så filmen venter der. Tallene i ordene er indtalt og kan ikke rette sig selv. Derfor stopper `said` filmen, hvis de ikke længere passer med det, der er talt op.
+Kameraet i dronen tager 4 billeder i sekundet, og videoen viser 30. Mellem to af dem bliver det nærmeste billede skubbet hen over jorden, så langt som dronen har fløjet. Fra 40 m er 1 m på jorden 34 pixels, så ved 4 m/s og tre gange turens fart er det 14 pixels i kameraets billede fra det ene billede i videoen til det næste. De orange rammer kommer fra `seen.jsonl`, altså det, dronen selv pegede på under turen. Videoen lægger ikke sine egne til.
+
+Stemmen ligger som 10 små filer i `docs/billeder/stemme`, og `WORDS` i `story.py` har ordene i dem. De samme ord står på skærmen, præcis mens de bliver sagt. En scene er en række billeder, og mellem billederne kan der stå et tal. Tallet 3 betyder "her begynder replik 3". Er replik 2 ikke færdig, bliver billedet stående, til den er (`told`). Replik 2 varer for eksempel 5,0 s, så replik 3 begynder først 5,3 s efter den, også hvis scenen når dertil før. Tallene i ordene er indtalt og kan ikke rette sig selv. Derfor stopper `said` filmen, hvis de ikke længere passer med det, der er talt op: "It found all 30" bliver holdt op mod `docs/resultater/ture/ting.jsonl`.

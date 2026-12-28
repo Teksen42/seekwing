@@ -13,9 +13,9 @@ The question behind it: when the trees get denser, what finds people best?
 
 [![The drone over the forest. Click to download and view the video](docs/billeder/film.jpg)](docs/billeder/film.mp4?raw=true)
 
-*The film (112 seconds, with sound): flights over the simulated forest from seed 2006, and the persons in
-30 forests. The scenes from outside are drawn afterwards, along the track the drone flew. The voice is computer
-generated.*
+*The film (57 seconds, with sound): one flight over the simulated forest from seed 2063, and the persons in
+30 other forests. The orange boxes are the drone's own. What is seen from outside is drawn afterwards, along the
+track the drone flew. The voice is computer generated.*
 
 ![One picture, all pictures of the place combined, and the same place without trees](docs/billeder/skoven.png)
 
@@ -101,6 +101,17 @@ the drone has been at all four corners around it. More in `docs/resultater/ekstr
 *The flight that was closest to losing its person, seed 2039. Above: each find as the search saw it from 40 m,
 and how sure the detector was. Below: the clearest picture from 25 m, and how sure it was on average. The
 person is on the far right, nearly hidden from 40 m.*
+
+**Without the leaves.** On the second look the drone gets about 80 pictures of each find, from all sides. Laid on
+the ground, the leaves are in a new place in each of them, but someone who lies still is not. So for each point the
+program takes the colour that most of the pictures agree on. The ground station shows the result for each find:
+
+![Three of 65 pictures, the mean of them all, and what most of them agree on](docs/billeder/uden-blade.jpg)
+
+*Seed 2063. More than half of the person is hidden in 50 of these 65 pictures. All five are made equally much lighter.
+`python3 vision/see_through.py FLIGHT-FOLDER --beside docs/billeder/uden-blade.jpg`*
+
+This picture is for whoever has to decide whether to go there. The drone itself still judges the single pictures.
 
 **With a trained detector instead of the colour detector.** RF-DETR Nano, trained further on photographs of
 people seen from a drone (SARD) and on 300 other simulated forests, with the same pictures and rules as

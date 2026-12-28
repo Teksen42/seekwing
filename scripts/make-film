@@ -7,7 +7,7 @@ python="$HOME/drone-build/venv/bin/python"
 flight=$1 out=$2
 scenes="$HOME/drone-data/film/scener"
 rm -rf "$scenes"
-for scene in take_off:180 follow:180 dive:120 land:210; do
+for scene in take_off:150 follow:90 descend:130 dive:120 land:150; do
     bash scripts/med-laas "$python" vision/outside.py "${scene%:*}" "$flight" "$scenes/${scene%:*}" --number "${scene#*:}"
 done
 "$python" vision/story.py "$flight" "$scenes" --out "$out"

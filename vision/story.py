@@ -1,9 +1,9 @@
-"""The film about the project, in about a minute and a half.
+"""The film about the project, in less than a minute.
 
     bash scripts/make-film
 
-Everything in it comes from flights that were flown and results that were counted. outside.py has drawn
-the scenes that are seen from outside. film.py has the layout, and what a place in it means.
+Everything in it comes from flights that were flown. outside.py has drawn the scenes that are seen from outside, and
+the rest is what the drone's own camera and its own programs gave. The orange boxes are the ones it drew itself.
 Between the pictures are numbers. Each is a line of the voice that starts there. WORDS has what it says, and
 that is also what the picture says while it lasts.
 """
@@ -13,46 +13,43 @@ import json
 import subprocess
 from pathlib import Path
 
+import cv2
 import numpy as np
 from PIL import Image
 
-from evaluate import counted, summary
-from figures import COLOURS, INK, LINES, MUTED, PAPER
-from film import HEIGHT, RATE, VIEW, WIDTH, Film, Pen, empty, film_file, pixels
-from finder import CAMERA, SMALLER
-from finding import Grid, look, search
+from evaluate import counted
+from figures import INK, MUTED, PAPER
+from film import HEIGHT, ORANGE, RATE, WIDTH, Film, Pen, film_file, pixels
+from forest import SEARCH, forest
 from geometry import place_to_pixel
-from measure import judge_finds
-from table import read, use
+from measure import read_lines
+from outside import soft
+from run import LEFT
+from second_look import CAMERA
+from see_through import LIGHTER, blend, lighter, of_a_find, votes
+from worlds import FIELD
 
 RESULTS = Path(__file__).parent.parent / "docs/resultater"
 VOICE = Path(__file__).parent.parent / "docs/billeder/stemme"
 WORDS = {  # what is said in 01.mp3 and so on, in two rows
     1: ("Someone is missing in this forest.", "A drone takes off to look for them."),
-    2: ("It flies a fixed route on its own, 40 metres up,", "taking 4 pictures a second."),
-    3: ("This is what its camera sees,", "15 times faster."),
-    4: ("It marks anything with an odd colour,", "so bushes and stones get marked too."),
-    5: ("The map on the right shows", "where it has been."),
-    6: ("There's the person.", "A red jacket, out in the open. That was an easy one."),
-    7: ("It goes back and forth until it has covered the whole forest.", "In real time that takes about 10 minutes."),
-    8: ("1 person found, and 9 false alarms.", ""),
-    9: ("We tried 3 ways to search.", ""),
-    10: ("Looking at one picture at a time found the most people.", ""),
-    11: ("Same forest, 4 flights: normal weather, wind,", "dim light, and 3 people missing."),
-    12: ("In wind and dim light, the drone", "found just as many."),
-    13: ("30 forests, one person in each.", ""),
-    14: ("Searching by colour found 16.", ""),
-    15: ("A model we trained to spot people found all 30.", ""),
-    16: ("When it's done, the drone flies home", "and lands by itself."),
+    2: ("It flies by itself, and a model we trained", "looks for people in every picture."),
+    3: ("The orange boxes are its own. It draws one", "wherever it thinks it sees a person."),
+    4: ("When it has been over the whole forest,", "it goes lower to check the places it marked."),
+    5: ("Here, there are leaves in the way", "in most of the pictures."),
+    6: ("But the leaves move from picture to picture,", "and someone who lies still doesn't."),
+    7: ("So we put all the pictures together,", "and the leaves disappear."),
+    8: ("There they are.", ""),
+    9: ("We tried it in 30 forests, with one person missing in each.", "It found all 30."),
+    10: ("Then it flies home, and lands by itself.", ""),
 }
-BESIDE_THE_MAP = 3, 4, 5, 7, 8  # their band is only as wide as the camera picture
-ON_A_SHEET = 9, 10, 13, 14, 15  # the sheet has the words itself
 WAIT = 0  # stands between pictures as a line does: stay here until the voice is done
-BREATH = 0.4  # seconds between two lines of the voice
-JACKETS = "red", "yellow", "white", "blue", "green", "brown", "black", "grey"
+BREATH = 0.35  # seconds between two lines of the voice
 BAND = 116  # how high the dark band with a caption is
 FADE = 10  # pictures from one scene to the next
-AROUND, CELL = 4.0, 0.0215  # metres around the person in the scene with the three ways, and metres in a pixel
+SKY = "#7cc4ff"  # the route on the dark map
+FASTER = 3  # how much faster than the flight the search is shown, and half of that when the person comes into view
+WIDE = CAMERA.width, CAMERA.width * HEIGHT / WIDTH  # the part of the camera's picture that fills the film, in its own pixels
 
 
 def joined(scenes):
@@ -76,9 +73,7 @@ def told(pictures, lengths, starts):
     def shown(picture):
         nonlocal number
         number += 1
-        if number > end or line == WAIT or line in ON_A_SHEET:
-            return picture
-        return caption(picture.copy(), *WORDS[line], VIEW.width if line in BESIDE_THE_MAP else WIDTH)
+        return picture if number > end or line == WAIT else caption(picture.copy(), *WORDS[line])
 
     last = None
     for picture in pictures:
@@ -117,14 +112,9 @@ def said(line, *numbers):
     return words
 
 
-def spread(things, number):
-    """Each thing again and again, so that together they fill number places."""
-    return (things[i * len(things) // number] for i in range(number))
-
-
-def caption(picture, first, second, width=WIDTH):
+def caption(picture, first, second):
     """Two rows at the bottom, on a dark band."""
-    below = picture.crop(pixels(0, HEIGHT - BAND, width, HEIGHT))
+    below = picture.crop(pixels(0, HEIGHT - BAND, WIDTH, HEIGHT))
     picture.paste(Image.blend(below, Image.new("RGB", below.size, INK), 0.72), pixels(0, HEIGHT - BAND))
     pen = Pen(picture)
     for row, words in enumerate((first, second)):
@@ -132,15 +122,176 @@ def caption(picture, first, second, width=WIDTH):
     return picture
 
 
-def from_outside(folder):
+def from_outside(folder, times=1.0):
+    """times is how much lighter. Where the sky is in the picture, it has to stay as it is."""
     for path in sorted(folder.glob("*.jpg")):
-        yield Image.open(path).convert("RGB").resize(pixels(WIDTH, HEIGHT), Image.LANCZOS)
+        picture = Image.open(path).convert("RGB").resize(pixels(WIDTH, HEIGHT), Image.LANCZOS)
+        yield picture if times == 1 else lighter(picture, times)
 
 
-def front(folder):
+class Eye:
+    """What the drone's camera saw during the search, with the boxes that the drone drew in it."""
+
+    def __init__(self, film):
+        self.film, self.times = film, np.array([frame["time"] for frame in film.frames])
+        self.boxes = {line["file"]: line["boxes"] for line in read_lines(film.folder / "seen.jsonl")}
+        self.name, self.photo = None, None
+
+    def clearest(self, person):
+        """The picture where the drone was surest of a box around this person, and the box. Not at the edge of the picture, because
+        then the film cannot go closer to it."""
+        best = 0, None, None
+        for frame in self.film.frames:
+            pose = self.film.poses.at(frame["time"])
+            if pose.altitude < self.film.config["altitude_m"] - 3:
+                continue
+            u, v = place_to_pixel(CAMERA, pose, person["north"], person["east"])
+            for left, top, width, height, sure in self.boxes.get(frame["file"], []):
+                near = abs(left + width / 2 - u / CAMERA.width) < 0.05 and abs(top + height / 2 - v / CAMERA.height) < 0.05
+                if near and sure > best[0] and 0.12 < left + width / 2 < 0.88 and 0.3 < top + height / 2 < 0.7:
+                    best = sure, frame, (left, top, width, height)
+        return best[1:]
+
+    def at(self, time, closer=0.0, box=None):
+        """The camera gives 4 pictures a second and the film shows 30, so between two of them the nearest one is slid along
+        the ground. closer goes from 0, the whole picture, to 1, close up on the box."""
+        frame = self.film.frames[int(np.argmin(np.abs(self.times - time)))]
+        if frame["file"] != self.name:
+            self.name, self.photo = frame["file"], lighter(Image.open(self.film.folder / frame["file"]).convert("RGB"))
+        there, now = self.film.poses.at(frame["time"]), self.film.poses.at(time)
+        slid = np.subtract(place_to_pixel(CAMERA, there, now.north, now.east), place_to_pixel(CAMERA, there, there.north, there.east))
+        middle, size = np.array([CAMERA.width / 2, CAMERA.height / 2]) + slid, 1.0
+        if box:
+            target = np.array([(box[0] + box[2] / 2) * CAMERA.width, (box[1] + box[3] / 2) * CAMERA.height])
+            middle, size = middle + closer * (target - middle), 1 / (1 + 3 * closer)
+        width, height = size * WIDE[0], size * WIDE[1]
+        left, top = np.clip(middle[0] - width / 2, 0, CAMERA.width - width), np.clip(middle[1] - height / 2, 0, CAMERA.height - height)
+        across, down = pixels(WIDTH, HEIGHT)
+        view = self.photo.transform((across, down), Image.AFFINE, (width / across, 0, left, 0, height / down, top), Image.BICUBIC)
+        pen = Pen(view)
+        for x, y, wide, high, _ in self.boxes.get(frame["file"], []):
+            x, y, wide, high = ((one * whole - start) * WIDTH / width for one, whole, start in (
+                (x, CAMERA.width, left), (y, CAMERA.height, top), (wide, CAMERA.width, 0), (high, CAMERA.height, 0)))
+            pen.box((x - 6, y - 6, x + wide + 6, y + high + 6), None, ORANGE, 3)
+        return view
+
+
+def the_search(film):
+    """From a while before the drone sees the person, and closer to the box it draws."""
+    eye = Eye(film)
+    frame, box = eye.clearest(film.persons[0])
+    slow, fast = np.arange(-4, 0, FASTER / 2 / RATE), np.arange(-18, -4, FASTER / RATE)  # seconds of the flight
+    for i, before in enumerate([*fast, *slow]):
+        if i == 2 * RATE:
+            yield 3
+        yield eye.at(frame["time"] + before)
+    for i in range(3 * RATE):
+        yield eye.at(frame["time"], float(soft(min(1, i / (1.5 * RATE)))), box)
+    yield WAIT
+
+
+def the_map(film, number=round(2.5 * RATE)):
+    """The route as it grows over the trees, and a dot at each place that the drone marked."""
+    config, side, top, left = film.config, 560, 24, (WIDTH - 560) / 2
+    def on(north, east):
+        return left + east / FIELD * side, top + (1 - north / FIELD) * side
+    ground = Image.new("RGB", pixels(WIDTH, HEIGHT), INK)
+    pen = Pen(ground)
+    for tree in trees_of(config):
+        if 0 <= tree[0] <= FIELD and 0 <= tree[1] <= FIELD:
+            pen.circle(*on(*tree), 4.5, "#3f5a34", "#2f4527", 1)
+    pen.box((left, top, left + side, top + side), None, MUTED, 1)
+    over = film.place[:, 2] > config["altitude_m"] - 1
+    flown, times = film.place[over][::5], film.time[over][::5]
+    for i in range(number + RATE // 2):
+        gone = max(2, round(len(flown) * min(1, i / number)))
+        picture = ground.copy()
+        pen = Pen(picture)
+        pen.line([on(north, east) for north, east, _ in flown[:gone]], SKY, 3)
+        for find in film.finds:
+            if find["time"] <= times[gone - 1]:
+                pen.circle(*on(find["north"], find["east"]), 11, ORANGE, PAPER, 2)
+        pen.circle(*on(*flown[gone - 1][:2]), 8, PAPER, INK, 2)
+        yield picture
+
+
+def trees_of(config):
+    models = forest(config["seed"], config["density"], SEARCH, config["persons"], left=LEFT if config.get("left") else ())[0]
+    places = {tuple(map(float, part.split("<pose>")[1].split()[:2]))[::-1] for part in models.split('<model name="trees">')[1].split("<visual")[1:]}
+    return sorted(places)
+
+
+def through_the_leaves(film):
+    """The pictures from the second look, one after the other, and what is left when more and more of them are put together."""
+    answer = next(answer for answer in read_lines(film.folder / "answers.jsonl") if answer["person"])
+    laid = of_a_find(film.folder, film.poses, film.frames, answer["north"], answer["east"])
+    together = [blend(laid[:n], votes(laid[:n])) for n in range(1, len(laid) + 1)]
+
+    def panel(picture, x, y, side):
+        sheet.paste(lighter(picture).resize(pixels(side, side), Image.LANCZOS), pixels(x, y))
+
+    size, sheet = 584, None
+    for i in range(4 * RATE):  # eight pictures a second
+        sheet = Image.new("RGB", pixels(WIDTH, HEIGHT), INK)
+        panel(laid[(i * 8 // RATE) % len(laid)], (WIDTH - size) / 2, 10, size)
+        yield sheet
+    yield 6
+    side = 500
+    for i in range(8 * RATE):
+        n = min(len(laid), 1 + i * len(laid) // (7 * RATE))
+        if n > len(laid) // 2 and (i == 0 or 1 + (i - 1) * len(laid) // (7 * RATE) <= len(laid) // 2):
+            yield 7
+        sheet = Image.new("RGB", pixels(WIDTH, HEIGHT), INK)
+        pen = Pen(sheet)
+        for x, words, picture in ((100, "One picture", laid[n - 1]), (680, f"{n} pictures put together" if n > 1 else "", together[n - 1])):
+            pen.text((x, 18), words, PAPER, 26)
+            panel(picture, x, 62, side)
+        yield sheet
+    yield 8
+    for i in range(round(2.5 * RATE)):
+        share = float(soft(min(1, i / RATE)))
+        sheet = Image.new("RGB", pixels(WIDTH, HEIGHT), INK)
+        now = side + share * (size - side)
+        panel(together[-1], 680 + share * ((WIDTH - size) / 2 - 680), 62 + share * (10 - 62), now)
+        yield sheet
+
+
+def everybody(runs, across=10):
+    """The person in each of the 30 forests, in the picture where the drone was surest."""
+    flights = flown("ting")
+    said(9, sum(flight["finds"]["found"] for flight in flights))
+    said(9, len(flights))
+    assert all(flight["finds"]["persons"] == 1 for flight in flights)
+    views, side = [portrait(runs / flight["folder"]) for flight in flights], (WIDTH - 88 + 8) / across - 8
+    picture = Image.new("RGB", pixels(WIDTH, HEIGHT), INK)
+    for i in range(round(5.5 * RATE)):
+        k, rest = divmod(i, 4)
+        if rest == 0 and k < len(views):
+            picture = picture.copy()
+            picture.paste(views[k].resize(pixels(side, side), Image.LANCZOS), pixels(44 + k % across * (side + 8), 120 + k // across * (side + 8)))
+        yield picture
+
+
+def portrait(folder):
+    """The person in the picture that the answer from the second look points at."""
+    film = Film(folder, 1)
+    person, = film.persons
+    answer = min((answer for answer in read_lines(folder / "answers.jsonl") if answer["person"]),
+                 key=lambda answer: np.hypot(answer["north"] - person["north"], answer["east"] - person["east"]))
+    pose = film.poses.at(next(frame["time"] for frame in film.frames if frame["file"] == answer["file"]))
+    u, v = place_to_pixel(CAMERA, pose, person["north"], person["east"])
+    picture = Image.open(folder / answer["file"]).convert("RGB")
+    left, top = (round(np.clip(at - 70, 0, length - 140)) for at, length in zip((float(u), float(v)), picture.size))
+    return lighter(picture.crop((left, top, left + 140, top + 140)))
+
+
+def flown(name):
+    return counted([json.loads(line) for line in (RESULTS / f"ture/{name}.jsonl").read_text().splitlines()])[0]
+
+
+def front(picture):
     """The picture in README.md. GitHub cannot play the film there, so it says what a click does."""
-    pictures = list(from_outside(folder))
-    picture = caption(pictures[len(pictures) // 2], "", "")
+    picture = caption(picture.copy(), "", "")
     pen, x, y = Pen(picture), 92, HEIGHT - BAND / 2
     pen.circle(x, y, 36, PAPER, PAPER, 1)
     pen.pen.polygon([pixels(x - 11, y - 18), pixels(x - 11, y + 18), pixels(x + 20, y)], INK)
@@ -149,190 +300,29 @@ def front(folder):
     return picture.resize((WIDTH, HEIGHT), Image.LANCZOS)
 
 
-def the_search(film, dive):
-    """What the drone sees, and a dive to the person when the drone finds one."""
-    def after(k):
-        if k is None:
-            yield 8
-        elif film.right[k]:
-            yield 6
-            yield from from_outside(dive)
-            yield WAIT
-        elif k == 0:
-            yield 4
-            yield WAIT
-            yield 5
-        elif k == len(film.finds) - 1:
-            yield 7
-    result = judge_finds(film.finds, film.persons)
-    said(8, sum(k is not None for k in result["first_find"]), result["false_alarms"])
-    yield 3
-    yield from film.pictures(hold=lambda right: RATE if right else RATE // 2, after=after)
-
-
-def three_ways(film, person):
-    """The place of the person, picture by picture: A looks at one, B adds the traces, C adds the pictures."""
-    grid = Grid((person["north"] - AROUND, person["north"] + AROUND), (person["east"] - AROUND, person["east"] + AROUND), CELL)
-    seen = []
-    for frame in film.frames:
-        pose = film.poses.at(frame["time"])
-        if pose.altitude > 39 and abs(pose.north - person["north"]) < 8 and abs(pose.east - person["east"]) < 14:
-            picture = np.asarray(Image.open(film.folder / frame["file"]).reduce(SMALLER))
-            seen.append((picture, look(CAMERA, [picture], pose.altitude)[0], pose))
-    steps = []
-    for n in range(1, len(seen) + 1):
-        one = search(CAMERA, *zip(seen[n - 1]), grid)[1]
-        scores, together = search(CAMERA, *zip(*seen[:n]), grid)
-        steps.append((one, scores["B"], together))
-    brightest = steps[-1][1].max()
-    # A is right if one picture is enough, so the last thing to see is the picture where the person was clearest.
-    best = max(range(len(seen)), key=lambda n: search(CAMERA, *zip(seen[n]), grid)[0]["A"].max())
-    counts = use(read(RESULTS / "skov-justering.jsonl"), read(RESULTS / "skov-maaling.jsonl"))[300, "none"]
-    assert max("ABC", key=lambda method: counts[method][0].mean()) == "A"  # or line 10 is wrong
-
-    def sheet(n, with_numbers):
-        one, traces, together = steps[n]
-        if with_numbers:
-            one = steps[best][0]
-        picture = empty()
-        pen = Pen(picture)
-        pen.text((44, 24), said(10 if with_numbers else 9), INK, 34)
-        pen.text((44, 78), f"The same spot on the ground, seen {n + 1} times while the drone flies past", MUTED, 21)
-        for i, (method, words, view) in enumerate((
-                ("A", "Look at one picture at a time", one),
-                ("B", "Add up the weak traces", np.repeat(np.clip(traces / brightest, 0, 1)[..., None] * 255, 3, axis=2)),
-                ("C", "Combine the pictures first", together))):
-            x = 44 + i * 408
-            picture.paste(Image.fromarray(view[::-1].astype(np.uint8)).resize(pixels(376, 376), Image.LANCZOS), pixels(x, 132))
-            pen.text((x, 516), words, INK, 21)
-            if with_numbers:
-                share = counts[method][0].mean()
-                pen.box((x, 562, x + 376, 572), LINES)
-                pen.box((x, 562, x + 376 * share, 572), COLOURS[method])
-                pen.text((x, 578), f"found {100 * share:.0f} %", INK, 31)
-        if with_numbers:
-            pen.text((44, 652), f"Persons found in {len(counts['A'][0])} forests with 300 trees per hectare. Each limit was set for one false alarm per hectare.", MUTED, 21)
-        return picture
-
-    yield from (sheet(n, False) for n in spread(range(len(steps)), 5 * RATE))
-    yield 10
-    yield from [sheet(len(steps) - 1, True)] * (4 * RATE)
-
-
-def side_by_side(rows, seed, number=11 * RATE):
-    """The same forest on four flights, from 15 seconds before the drone is at the first person to 15 after."""
-    parts, found = [], []
-    for name, words, runs in rows:
-        flights = flown(name)
-        folder = next(flight["folder"] for flight in flights if flight["seed"] == seed)
-        got = [flight["finds"] for flight in flights if flight["seed"] < 2010]
-        film = Film(runs / folder, 1)
-        person = film.persons[0]
-        middle = min(film.frames, key=lambda frame: distance(film.poses.at(frame["time"]), person))["time"]
-        found.append(sum(f["found"] for f in got))
-        parts.append((film, f"{words}: found {found[-1]} of {sum(f['persons'] for f in got)}",
-                      [frame for frame in film.frames if abs(frame["time"] - middle) <= 15]))
-    assert found[0] == found[1] == found[2]  # or line 12 is wrong
-
-    def cell(film, words, frame):
-        view = film.picture(frame, []).crop(pixels(0, 90, 960, 630)).resize(pixels(WIDTH / 2, HEIGHT / 2), Image.LANCZOS)
-        Pen(view).text((20, 10), words, PAPER, 24, edge=2)
-        return view
-
-    for i in range(number):
-        if i == 2 * number // 3:
-            yield 12
-        picture = empty()
-        for k, (film, words, frames) in enumerate(parts):
-            picture.paste(cell(film, words, frames[i * len(frames) // number]), pixels(k % 2 * WIDTH / 2, k // 2 * HEIGHT / 2))
-        pen = Pen(picture)
-        pen.line([(WIDTH / 2, 0), (WIDTH / 2, HEIGHT)], PAPER, 4)
-        pen.line([(0, HEIGHT / 2), (WIDTH, HEIGHT / 2)], PAPER, 4)
-        yield picture
-
-
-def everybody(runs, across=10):
-    """The person in each forest, first with those that the colours gave away, then with those that the model found."""
-    assert [flight["seed"] for flight in flown("skov")] == [flight["seed"] for flight in flown("skov-model")]
-    colours, model = ([flight["finds"]["found"] > 0 for flight in flown(name)] for name in ("skov", "skov-model"))
-    views = [portrait(runs / flight["folder"]) for flight in flown("skov-model")]
-    alarms = [f"{summary(flown(name))['false_alarms'] / len(views):.1f} false alarms per flight." for name in ("skov", "skov-model")]
-    jackets = [flight["finds"]["jackets"][0] for flight in flown("skov")]
-    seen, missed = ({jacket for jacket, found in zip(jackets, colours) if found == right} for right in (True, False))
-    assert not seen & missed  # or the sentence about them is wrong
-    side = (WIDTH - 88 + 8) / across - 8
-
-    def sheet(shown, found, words="", small=""):
-        picture = empty()
-        pen = Pen(picture)
-        pen.text((44, 24), said(13, len(views)), INK, 34)
-        for k, view in enumerate(views[:shown]):
-            x, y = 44 + k % across * (side + 8), 100 + k // across * (side + 8)
-            person = view.resize(pixels(side, side), Image.LANCZOS)
-            picture.paste(person if found[k] else Image.blend(person, Image.new("RGB", person.size, PAPER), 0.75), pixels(x, y))
-        pen.text((44, 520), words, INK, 40)
-        pen.text((44, 586), small, MUTED, 21)
-        return picture
-
-    yield from (sheet(n + 1, [True] * len(views)) for n in spread(range(len(views)), 2 * RATE))
-    yield 14
-    yield from [sheet(len(views), colours, said(14, sum(colours)), f"Every {in_words(seen)} jacket, and no {in_words(missed)} one. {alarms[0]}")] * (4 * RATE)
-    yield 15
-    yield from [sheet(len(views), model, said(15, sum(model)), alarms[1])] * (4 * RATE)
-
-
-def portrait(folder):
-    """The person in the picture that the find points at, or in the one where the drone was closest to it."""
-    film = Film(folder, 1)
-    person, = film.persons
-    if any(film.right):
-        file = film.finds[film.right.index(True)]["file"]
-    else:
-        file = min(film.frames, key=lambda frame: distance(film.poses.at(frame["time"]), person))["file"]
-    time = next(frame["time"] for frame in film.frames if frame["file"] == file)
-    u, v = (SMALLER * pixel for pixel in place_to_pixel(CAMERA, film.poses.at(time), person["north"], person["east"]))
-    picture = Image.open(folder / file).convert("RGB")
-    left, top = (round(np.clip(at - 40, 0, length - 80)) for at, length in zip((u, v), picture.size))
-    return picture.crop((left, top, left + 80, top + 80))
-
-
-def flown(name):
-    return counted([json.loads(line) for line in (RESULTS / f"ture/{name}.jsonl").read_text().splitlines()])[0]
-
-
-def distance(pose, place):
-    return float(np.hypot(pose.north - place["north"], pose.east - place["east"]))
-
-
-def in_words(jackets):
-    *most, last = (jacket for jacket in JACKETS if jacket in jackets)
-    return f"{', '.join(most)} or {last}"
-
-
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("flight", type=Path, help="the flight to follow")
     parser.add_argument("scenes", type=Path, help="the folder with the pictures from outside")
     parser.add_argument("--out", type=Path, required=True)
     arguments = parser.parse_args()
-    # Every second picture is 15 times faster than the flight. With fewer the drone seems to jump from place to place.
-    runs, film = arguments.flight.parent, Film(arguments.flight, 2)
-    rows = [("skov", "Normal weather", runs), ("vind", "Wind", runs), ("svagt-lys", "Dim light", runs),
-            ("tre-personer", "3 people missing", runs)]
+    film, scenes = Film(arguments.flight, 1), arguments.scenes
     lengths = {line: seconds(VOICE / f"{line:02d}.mp3") for line in WORDS}
     starts, silent = {}, arguments.out.with_suffix(".silent.mp4")
     film_file(silent, told(joined([
-        [1], from_outside(arguments.scenes / "take_off"),
-        [2], from_outside(arguments.scenes / "follow"),
-        the_search(film, arguments.scenes / "dive"),
-        [9], three_ways(film, film.persons[0]),
-        [11], side_by_side(rows, film.config["seed"]),
-        [13], everybody(runs),
-        [16], from_outside(arguments.scenes / "land"),
+        [1], from_outside(scenes / "take_off"),
+        [2], from_outside(scenes / "follow"),
+        the_search(film),
+        [4], the_map(film), from_outside(scenes / "descend", LIGHTER),
+        [5], through_the_leaves(film),
+        from_outside(scenes / "dive", LIGHTER),
+        [9], everybody(arguments.flight.parent),
+        [10], from_outside(scenes / "land"),
     ]), lengths, starts))
     add_voice(silent, arguments.out, starts, lengths)
     silent.unlink()
-    front(arguments.scenes / "follow").save(arguments.out.with_suffix(".jpg"), quality=88)
+    pictures = list(from_outside(scenes / "follow"))
+    front(pictures[len(pictures) // 2]).save(arguments.out.with_suffix(".jpg"), quality=88)
 
 
 if __name__ == "__main__":
