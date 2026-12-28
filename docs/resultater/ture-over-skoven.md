@@ -1,8 +1,50 @@
 # Hele ture over skoven
 
-Målt 2026-12-27. Dronen letter, søger 200 × 200 m skov med 300 træer pr. hektar igennem, melder det, den finder, og lander. Alt er simuleret. Den kender kun kameraets billeder og sin egen position. Metoden er A, og RX giver tallene med grænsen 65,5 fra øveskovene i fase 6 (`DECISIONS.md` nr. 62). I rækken med den trænede model er RX skiftet ud med den, og grænsen er 0,6543, også fra øveskove. Intet er stillet på til disse ture. De 30 nye skove med ting i er fløjet dagen efter med en nyere model og har deres eget afsnit.
+Dronen letter, søger 200 × 200 m skov med 300 træer pr. hektar igennem, melder det, den finder, og lander. Alt er simuleret. Den kender kun kameraets billeder og sin egen position. Øverst står den færdige drone: den trænede model leder, og hvert fund får et ekstra kig fra 25 m. Under den står turene med den første detektor, RX, som modellen afløste.
 
-## Resultatet
+En person er fundet, når et fund ligger højst 3 m væk.
+
+## Den færdige drone
+
+Hverken dronen eller modellen havde set de 60 skove før.
+
+| Ture | Antal | Landet | Fundet (95 % usikkerhed) | Fejl, median | Fejl, største | Falske alarmer pr. tur | Tid til fund, median |
+|---|---|---|---|---|---|---|---|
+| én person (seed 2030-2059) | 30 | 30 | 30 af 30 (89-100 %) | 0,09 m | 0,32 m | 0,00 | 613 s |
+| én person og fire glemte ting (seed 2060-2089) | 30 | 30 | 30 af 30 (89-100 %) | 0,09 m | 0,45 m | 0,20 | 620 s |
+
+`python3 vision/evaluate.py --read docs/resultater/ture/ekstra-kig.jsonl docs/resultater/ture/ting.jsonl`, rækkerne "efter det ekstra kig". Den første række er fløjet med modellen `trained-both` og den anden med `trained-things`, som sidder i dronen nu. Hvad det ekstra kig gør ved hvert fund, står i `ekstra-kig.md`, og hvordan modellen er trænet, i `traenet-model.md`.
+
+### 30 nye skove, hvor nogen har glemt noget
+
+Målt 2026-12-28, seed 2060-2089. I hver skov ligger der én person og fire ting: en rygsæk, tre affaldssække, en klapstol og et telt, spredt tilfældigt og i jakkernes farver. Dronen flyver med den nye model (`trained-things`, grænse 0,5229) og med det ekstra kig (grænse 0,1). Model, grænser og skove lå fast, før den første tur (`DECISIONS.md` nr. 81).
+
+| | Fundene fra søgningen | Efter det ekstra kig |
+|---|---|---|
+| Personer fundet | 30 af 30 (89-100 %) | 30 af 30 (89-100 %) |
+| Ting taget for et menneske, af 120 | 19 | 6 |
+| heraf rygsæk, sække, klapstol, telt (30 af hver) | 8, 6, 4, 1 | 1, 3, 2, 0 |
+| heraf blå, af 12 | 8 | 5 |
+| heraf alle andre farver, af 108 | 11 | 1 |
+| Andre falske alarmer (buske, grene, sten) | 110 | 0 |
+| Fejl, median og største | 0,18 og 0,80 m | 0,09 og 0,45 m |
+| Tid til personen er meldt, median | 309 s | 620 s |
+
+`python3 vision/evaluate.py --read docs/resultater/ture/ting.jsonl`. Hvad der lå ved hvert fund, står i `docs/resultater/ekstra-kig/fund-ting.jsonl` (`thing`). Hvor mange der lå af hver farve, er talt i turenes `truth.json`.
+
+Alle 30 ture landede i første forsøg, og ingen blev forstyrret. De varede 802 s i luften (median, 678-897). På 25 af dem var personen det eneste, dronen meldte til sidst.
+
+**Blå snyder den stadig.** 5 af de 6 ting, dronen holdt fast i, var blå, og den sidste var en brun rygsæk. Det er det samme som i prøven uden drone (`traenet-model.md`). På billederne er de seks kun små blå pletter mellem blade, også rygsækken, for den havde et blåt liggeunderlag. En mulig grund er figurens tøj: hver fjerde har mørkeblå bukser på, og ingen busk, sten eller træ er blå (`TROUSERS` i `vision/simple_forest.py`). Personen i skov 2089 ses også kun som en blå plet, for bukserne stikker ud under et træ. Det er et gæt efter at have set på billederne, og det er ikke prøvet.
+
+**Det var tæt på.** De 6 kunne lige så godt have været 3 eller 8. Tre af dem fik 0,12, og to ting, der blev afvist, fik 0,09 og 0,10. I øveskov 11 blev den samme rygsæk beholdt på den ene tur (0,105) og afvist på den næste (0,06). Den mindst sikre person fik 0,20 i det ekstra kig (skov 2089, hvid jakke), og den mest sikre ting fik 0,19. En grænse på 0,2 ville have skilt dem helt ad på netop disse ture, men det ved vi først nu. Grænsen er sat i øveskovene, hvor en person kun fik 0,19, og er ikke ændret bagefter.
+
+**Et enkelt fund fik svar for tidligt.** Fund 5 i skov 2085 blev afgjort på 30 billeder fra én side, mens dronen fløj rundt om naboen (`docs/forsoeg.md`). Det var ikke en person. Bedømt igen med alle billederne er svaret det samme, 0,01.
+
+**Turene siger ikke noget om en person, der ligger lige ved siden af sin rygsæk.** Tingene lå mindst 12 m fra personen.
+
+## Den første detektor, RX, og modellen uden det ekstra kig
+
+Målt 2026-12-27. Metoden er A, og RX giver tallene med grænsen 65,5 fra øveskovene i fase 6 (`DECISIONS.md` nr. 62). I rækken med den trænede model er RX skiftet ud med den, og grænsen er 0,6543, også fra øveskove. Intet er stillet på til disse ture.
 
 | Ture | Antal | Landet | Fundet (95 % usikkerhed) | Fejl, median | Fejl, største | Falske alarmer pr. tur | Tid til fund, median |
 |---|---|---|---|---|---|---|---|
@@ -30,7 +72,7 @@ I alt 110 ture, og alle landede. Skov for skov, fundet af personer i skoven med 
 | 2008 | hvid | 1/1 | 1/1 | 1/1 | 1/2 | 2/3 |  |  |
 | 2009 | brun | 0/1 | 0/1 | 0/1 | 0/2 | 0/3 |  |  |
 
-En person er fundet, når et fund ligger højst 3 m væk. En række er en slags ture. Skov 2000-2009 går igen i alle rækker, så to rækker kan sammenlignes skov for skov, og de fem med lavt batteri og mistet forbindelse er skov 2000-2004.
+En række er en slags ture. Skov 2000-2009 går igen i alle rækker, så to rækker kan sammenlignes skov for skov, og de fem med lavt batteri og mistet forbindelse er skov 2000-2004.
 
 `python3 vision/evaluate.py --read docs/resultater/ture/*.jsonl` (den skriver også rækken `aaben-mark`, turene over den åbne mark fra fase 4)
 
@@ -38,11 +80,11 @@ En person er fundet, når et fund ligger højst 3 m væk. En række er en slags 
 
 De første 28 af de 30 ture uden problemer er fløjet med 4 gange virkelig tid, resten med 3 (`DECISIONS.md` nr. 63).
 
-## Passer det med målingen uden drone?
+### Passer det med målingen uden drone?
 
 Ja. Med det flyttede kamera fandt A 43 % ved 300 træer (34-53 %, 100 skove) med 1,6 falske alarmer pr. hektar. På de 30 hele ture er det 16 af 30, altså 53 % (36-70 %), også med 1,6 falske alarmer pr. hektar (196 på 30 ture). De to usikkerheder dækker hinanden. En tur dækker 4 hektar, og derfor er der så mange alarmer pr. tur.
 
-## Ét problem ad gangen
+### Ét problem ad gangen
 
 **Vind.** 8 m/s på tværs af banerne, med pust. Den samme person bliver fundet i de samme fem skove, men fejlen stiger fra 0,23 til 0,44 m (medianen af de fem fund). Dronen hælder 6,5 grader for at blive på linjen (median, højst 24,8, mod 2,8 og 20,1 uden vind), og fra 40 m bliver én grad for lidt eller for meget til 0,7 m på jorden. Hvor præcist hældningen er målt i pustene, har vi ikke undersøgt.
 
@@ -56,9 +98,9 @@ Her så vi de to eneste oversete med en klar jakke: den tredje person i skov 200
 
 **Mistet forbindelse.** Vores program holder op med at svare efter 250 sekunder. 30 sekunder senere flyver dronen hjem. Den nåede 9 af 17 steder, landede alle fem gange og fandt én af fem. Den gule i skov 2000 lå længere fremme på ruten.
 
-## De samme 30 skove med den trænede model
+### De samme 30 skove med den trænede model
 
-Modellen er RF-DETR Nano, trænet på rigtige fotos og på 300 andre simulerede skove (`traenet-model.md`). Ruten, reglerne for et fund og skovene er de samme som i den første række.
+Modellen er RF-DETR Nano, trænet på rigtige fotos og på 300 andre simulerede skove (`traenet-model.md`). Ruten, reglerne for et fund og skovene er de samme som i rækken uden problemer.
 
 | | RX | Den trænede model |
 |---|---|---|
@@ -70,7 +112,7 @@ Modellen er RF-DETR Nano, trænet på rigtige fotos og på 300 andre simulerede 
 
 **Det er ikke en ny prøve af modellen.** Vi havde allerede prøvet den på billederne fra RX-turene over netop disse 30 skove: 30 af 30, 0,14 m og 3,83 falske alarmer pr. tur (`docs/resultater/model/flights.jsonl`). Intet blev ændret efter det, men vi vidste, hvad vi kunne vente. Turene viser noget andet: at den kan følge med i luften, mens simulatoren bruger det samme grafikkort, og at hele turen fra start til landing virker med den.
 
-**30 af 30 betyder ikke, at den kender et menneske.** Lægger man en rygsæk dér, hvor personen lå, melder den også et menneske i 91 af 100 skove (`traenet-model.md`). I disse 30 skove var der ingen rygsække. Modellen er trænet om siden, og turene med ting i skoven står længere nede.
+**30 af 30 betyder ikke, at den kender et menneske.** Lægger man en rygsæk dér, hvor personen lå, melder den også et menneske i 91 af 100 skove (`traenet-model.md`). I disse 30 skove var der ingen rygsække. Modellen er trænet om siden, og turene med ting i skoven står øverst.
 
 **Den følger med.** Simulatoren kører 3 gange virkelig tid, så der kommer 12 billeder i sekundet. Et fund var klar 0,1 sekund efter det billede, der afgjorde det (median af 149 fund, højst 0,2). Vi har kun skrevet det ned for fundene og ikke for hvert billede.
 
@@ -84,34 +126,7 @@ Modellen er RF-DETR Nano, trænet på rigtige fotos og på 300 andre simulerede 
 
 `python3 vision/evaluate.py --read docs/resultater/ture/skov.jsonl docs/resultater/ture/skov-model.jsonl`
 
-## 30 nye skove, hvor nogen har glemt noget
-
-Målt 2026-12-28, seed 2060-2089. I hver skov ligger der én person og fire ting: en rygsæk, tre affaldssække, en klapstol og et telt, spredt tilfældigt og i jakkernes farver. Dronen flyver med den nye model (`trained-things`, grænse 0,5229) og med det ekstra kig (grænse 0,1). Model, grænser og skove lå fast, før den første tur (`DECISIONS.md` nr. 81).
-
-| | Fundene fra søgningen | Efter det ekstra kig |
-|---|---|---|
-| Personer fundet | 30 af 30 (89-100 %) | 30 af 30 (89-100 %) |
-| Ting taget for et menneske, af 120 | 19 | 6 |
-| heraf rygsæk, sække, klapstol, telt (30 af hver) | 8, 6, 4, 1 | 1, 3, 2, 0 |
-| heraf blå, af 12 | 8 | 5 |
-| heraf alle andre farver, af 108 | 11 | 1 |
-| Andre falske alarmer (buske, grene, sten) | 110 | 0 |
-| Fejl, median og største | 0,18 og 0,80 m | 0,09 og 0,45 m |
-| Tid til personen er meldt, median | 309 s | 620 s |
-
-`python3 vision/evaluate.py --read docs/resultater/ture/ting.jsonl`. Hvad der lå ved hvert fund, står i `docs/resultater/ekstra-kig/fund-ting.jsonl` (`thing`). Hvor mange der lå af hver farve, er talt i turenes `truth.json`.
-
-Alle 30 ture landede i første forsøg, og ingen blev forstyrret. De varede 802 s i luften (median, 678-897). På 25 af dem var personen det eneste, dronen meldte til sidst.
-
-**Blå snyder den stadig.** 5 af de 6 ting, dronen holdt fast i, var blå, og den sidste var en brun rygsæk. Det er det samme som i prøven uden drone (`traenet-model.md`). På billederne er de seks kun små blå pletter mellem blade, også rygsækken, for den havde et blåt liggeunderlag. En mulig grund er figurens tøj: hver fjerde har mørkeblå bukser på, og ingen busk, sten eller træ er blå (`TROUSERS` i `vision/simple_forest.py`). Personen i skov 2089 ses også kun som en blå plet, for bukserne stikker ud under et træ. Det er et gæt efter at have set på billederne, og det er ikke prøvet.
-
-**Det var tæt på.** De 6 kunne lige så godt have været 3 eller 8. Tre af dem fik 0,12, og to ting, der blev afvist, fik 0,09 og 0,10. I øveskov 11 blev den samme rygsæk beholdt på den ene tur (0,105) og afvist på den næste (0,06). Den mindst sikre person fik 0,20 i det ekstra kig (skov 2089, hvid jakke), og den mest sikre ting fik 0,19. En grænse på 0,2 ville have skilt dem helt ad på netop disse ture, men det ved vi først nu. Grænsen er sat i øveskovene, hvor en person kun fik 0,19, og er ikke ændret bagefter.
-
-**Et enkelt fund fik svar for tidligt.** Fund 5 i skov 2085 blev afgjort på 30 billeder fra én side, mens dronen fløj rundt om naboen (`docs/forsoeg.md`). Det var ikke en person. Bedømt igen med alle billederne er svaret det samme, 0,01.
-
-**Turene siger ikke noget om en person, der ligger lige ved siden af sin rygsæk.** Tingene lå mindst 12 m fra personen.
-
-## Hvis dronen tager mere fejl af sin position
+### Hvis dronen tager mere fejl af sin position
 
 Simulatorens satellitmodtager er kun 2 cm forkert. Derfor er de 30 ture søgt igennem igen med de samme billeder og en dårligere tro på, hvor dronen var:
 
@@ -127,11 +142,11 @@ Simulatorens satellitmodtager er kun 2 cm forkert. Derfor er de 30 ture søgt ig
 
 Med GPS-fejl bliver de samme 16 personer set, men tre af dem bliver meldt mere end 3 m forkert og tæller som overset. Det passer med regningen: er fejlen 1,7 m hver vej, er den over 3 m i 21 % af tilfældene. Den fjortende er held: i skov 2025 blev en falsk alarm flyttet hen til personen. De ægte er altså 13, og de tre andre blev meldt 3,6, 3,7 og 4,1 m forkert. De 1,7 m er fra databladet for en almindelig modtager. Hvor hurtigt fejlen driver, er vores eget gæt.
 
-## Billederne
+### Billederne
 
 Hver falsk alarm på de 30 ture er klippet ud og set på, og stederne er sammenlignet med facit: 154 var buske, 41 sten og 1 en træstamme. Det er de samme gulbrune buske og grå sten som i fase 6.
 
-## Tøjet afgør det
+### Tøjet afgør det
 
 | Jakke | Fundet på de 30 ture | Og den anden og tredje person i skov 2000-2009 |
 |---|---|---|
@@ -152,11 +167,12 @@ På de 30 ture er personen altid det fund, der har højest tal. Alle 16 ville og
 - Med ti ture i en række kan man kun se et sammenbrud. Mod 16 af 30 skal en række på ti ende på 0, 1 eller 10 fundne, før forskellen er sikker.
 - Vinden skubber til dronen, men træerne står stille.
 - Svagt lys er det samme billede med en fjerdedel af lyset. Et rigtigt kamera ville vælge længere lukketid og give uskarpe billeder.
-- Søgningen er slut, når ruten er fløjet. Ingen kigger på fundene undervejs.
+- Turene med RX er slut, når ruten er fløjet. Ingen kigger på fundene igen.
 
 ## Kør det igen
 
 ```
+scripts/evaluate --world forest --density 300 --seeds 2060-2089 --faster 3 --detector trained --look-again --left --out FIL
 scripts/evaluate --world forest --density 300 --seeds 2000-2029 --faster 3 --out FIL
 scripts/evaluate --world forest --density 300 --seeds 2000-2029 --faster 3 --detector trained --out FIL
 scripts/evaluate --world forest --density 300 --seeds 2000-2009 --faster 3 --problem wind --out FIL
