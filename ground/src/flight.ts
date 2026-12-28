@@ -9,6 +9,7 @@ export type Run = {
   seed: number
   density: number // trees per hectare
   persons: number
+  who: string // what the person does: 'lying', 'standing', 'sitting' or 'walking'
   problem: string // 'none' or what was made difficult
   detector: string // 'rx' or 'trained'
   model: string | null // which trained one, if the flight says so

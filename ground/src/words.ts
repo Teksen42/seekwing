@@ -8,11 +8,14 @@ const PROBLEMS: Record<string, string> = {
   wind: 'vind', 'dim light': 'svagt lys', 'low battery': 'lavt batteri', 'lost connection': 'forbindelsen forsvinder',
 }
 
+const DOES: Record<string, string> = { standing: 'der står', sitting: 'der sidder', walking: 'der går' }
+
 /** What was flown over, as in "skov med 300 træer pr. hektar, 2 personer, vind, seed 7". */
 export function what(run: Run): string {
   return [
     worldName(run.world).toLowerCase() + (run.world === 'forest' ? ` med ${run.density} træer pr. hektar` : ''),
     run.persons > 1 && `${run.persons} personer`,
+    DOES[run.who] && `en person, ${DOES[run.who]}`,
     PROBLEMS[run.problem],
     run.detector === 'trained' && 'trænet model',
     `seed ${run.seed}`,

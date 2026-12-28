@@ -62,7 +62,7 @@ def describe(folder, now):
     quiet = now - max(path.stat().st_mtime for path in (folder / name for name in WRITTEN) if path.exists())
     return {
         "name": folder.name, "world": config["world"], "mission": config["mission"], "seed": config["seed"],
-        "density": config.get("density", 0), "persons": config.get("persons", 1), "problem": config.get("problem", "none"),
+        "density": config.get("density", 0), "persons": config.get("persons", 1), "who": config.get("who", "lying"), "problem": config.get("problem", "none"),
         "detector": config.get("detector", "rx"), "model": config.get("model"),
         "altitude": config["altitude_m"], "started": folder.name[:17],
         "route": [list(map(float, place)) for place in MISSIONS[config["mission"]][1]],

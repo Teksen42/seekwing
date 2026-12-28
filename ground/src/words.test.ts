@@ -6,6 +6,7 @@ test('two forests with the same seed can be told apart', () => {
   const run = { world: 'forest', density: 300, persons: 1, problem: 'none', seed: 7 } as Run
   expect(what(run)).toBe('skov med 300 træer pr. hektar, seed 7')
   expect(what({ ...run, persons: 2, problem: 'wind' })).toBe('skov med 300 træer pr. hektar, 2 personer, vind, seed 7')
+  expect(what({ ...run, who: 'walking' })).toBe('skov med 300 træer pr. hektar, en person, der går, seed 7')
   expect(what({ ...run, world: 'field' })).toBe('mark, seed 7')
   expect(what({ ...run, detector: 'trained' })).toBe('skov med 300 træer pr. hektar, trænet model, seed 7')
 })
