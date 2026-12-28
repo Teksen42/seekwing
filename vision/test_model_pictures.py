@@ -1,8 +1,11 @@
 import unittest
+from pathlib import Path
+from unittest import mock
 
 import numpy as np
 
-from model_pictures import TILE, as_coco, box_around, tile_with
+import model_pictures
+from model_pictures import TILE, as_coco, box_around, one_seed, tile_with
 
 
 class BoxAround(unittest.TestCase):
@@ -22,6 +25,27 @@ class TileWith(unittest.TestCase):
             self.assertTrue(0 <= top <= box[1] and box[1] + box[3] <= top + TILE <= 960)
             corners.add((left, top))
         self.assertGreater(len(corners), 10)  # so that the person is not always in the middle
+
+
+class OneSeed(unittest.TestCase):
+    """Three pictures of a forest: the thing in the middle of the first, a glimpse of it in the second, and none in the third."""
+
+    def take(self, things):
+        shown = [np.zeros((960, 1280, 3), np.uint8) for _ in range(3)]
+        shown[0][400:420, 600:620], shown[1][400:402, 600:602] = 255, 255
+        with (mock.patch.object(model_pictures, "pictures_of", lambda *_: iter(shown)), mock.patch.object(model_pictures, "glowing", lambda picture: picture[..., 0] > 0),
+              mock.patch.object(model_pictures, "along_the_line", lambda *_: [None] * 3), mock.patch.object(model_pictures.Image.Image, "save")):
+            return one_seed(700, Path("nowhere"), things)
+
+    def test_a_person_gets_a_box(self):
+        saved = self.take(things=False)
+        self.assertEqual([[box[2:] for box in boxes] for _, boxes in saved], [[(20, 20)], []])
+
+    def test_a_thing_is_shown_without_a_box(self):
+        """So that the model learns that it is nobody. The picture with nothing in it is left out: there are enough of those."""
+        ((name, boxes),) = self.take(things=True)
+        self.assertEqual(boxes, [])
+        self.assertTrue(name.endswith("-0.jpg"))
 
 
 class AsCoco(unittest.TestCase):

@@ -3,7 +3,8 @@ import xml.etree.ElementTree as ElementTree
 
 import numpy as np
 
-from things import JACKETS, as_light, bench, bush, heap, log, person, rucksack, scatter, stone, stranger, tarpaulin
+from things import (JACKETS, SKIN, as_light, bench, bush, chair, heap, log, odd_thing, person, rucksack, sacks, scatter, stone, stranger,
+                    tarpaulin, tent)
 
 
 def visuals(text):
@@ -70,11 +71,19 @@ class NotPeople(unittest.TestCase):
         return parts, name
 
     def test_each_is_on_the_ground_at_its_place(self):
-        for make, reach in ((rucksack, 0.5), (tarpaulin, 1.3), (heap, 0.6)):
+        for make, reach in ((rucksack, 0.5), (tarpaulin, 1.3), (heap, 0.6), (sacks, 0.7), (chair, 0.6), (tent, 1.1), (odd_thing, 0.7)):
             for seed in range(30):
                 places = np.array([middle(part) for part in self.parts(make, seed)[0]])
                 self.assertLess(np.hypot(*(places[:, :2] - (20, 10)).T).max(), reach)
                 self.assertLess(places[:, 2].max(), 0.6)
+
+    def test_an_odd_thing_is_new_every_time_and_has_no_skin(self):
+        """A model must not get by with learning a few things by heart, or learn that a face is not a person."""
+        made = [self.parts(odd_thing, seed)[0] for seed in range(100)]
+        self.assertEqual({len(parts) for parts in made}, {2, 3, 4, 5, 6})
+        self.assertEqual({part.find("geometry")[0].tag for parts in made for part in parts}, {"box", "capsule", "ellipsoid", "cylinder"})
+        skin = " ".join(f"{value:.4f}" for value in as_light(SKIN))
+        self.assertFalse(any(part.findtext("material/diffuse").startswith(skin) for parts in made for part in parts))
 
     def test_a_heap_is_the_parts_of_a_person(self):
         """The same shapes in the same colours, so only how they lie is different."""
@@ -87,7 +96,7 @@ class NotPeople(unittest.TestCase):
 
     def test_the_colours_are_those_of_the_jackets(self):
         """A colour must not give the answer away."""
-        for make in (rucksack, tarpaulin):
+        for make in (rucksack, tarpaulin, sacks, chair, tent, odd_thing):
             self.assertEqual({self.parts(make, seed)[1] for seed in range(100)}, set(JACKETS))
 
 

@@ -7,10 +7,10 @@ And do they know a person from a thing?
 
 --changes says which of these to try:
 
-"person" is another figure (things.stranger), and "place" is another ground and another sun. In "heap",
-"rucksack" and "tarpaulin" there is no person at all, but such a thing where the person would lie, and
-"found" in the table is then how often the thing was taken for one. Everything else is as in the comparison:
-the same forests, places and trees. The thresholds must be the old ones. RX looks at the same pictures.
+"person" is another figure (things.stranger), and "place" is another ground and another sun. "usual" is the
+usual person, for trying two models on the same new forests. In all the others there is no person at all, but
+such a thing where the person would lie, and "found" in the table is then how often it was taken for one. Everything else is as in the comparison:
+the same forests, places and trees. The thresholds must be the old ones. --rx lets RX look at the same pictures.
 """
 
 import argparse
@@ -28,12 +28,13 @@ from compare_simulator import in_half_size, what_is_there
 from evaluate import seeds_in
 from forest import forest
 from ground import make_ground
-from things import heap, person, rucksack, stranger, tarpaulin
+from things import chair, heap, person, rucksack, sacks, stranger, tarpaulin, tent
 from visibility import along_the_line, for_each_seed, pictures_of
 from worlds import GROUNDS, TEXTURES, texture
 
 DENSITY = 300
-CHANGES = {"person": stranger, "place": person, "heap": heap, "rucksack": rucksack, "tarpaulin": tarpaulin}
+CHANGES = {"person": stranger, "place": person, "heap": heap, "rucksack": rucksack, "tarpaulin": tarpaulin,
+           "sacks": sacks, "chair": chair, "tent": tent, "usual": person}
 SUN = (-0.6, 0.2, -0.6)  # lower, and from the other side
 TINT = (0.8, 1.05, 0.9)  # darker and with more moss than the ground the models know
 
@@ -63,6 +64,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--models", nargs="+", required=True)
     parser.add_argument("--changes", nargs="+", choices=CHANGES, default=["person", "place"])
+    parser.add_argument("--rx", action="store_true")
     parser.add_argument("--seeds", type=seeds_in, required=True)
     parser.add_argument("--out", type=Path, required=True)
     arguments = parser.parse_args()
@@ -74,7 +76,8 @@ def main():
         somebody = truth["persons"][0]
         place = somebody["north"], somebody["east"]
         looks = {name: partial(finds_of, detector, pictures, poses, place) for name, detector in detectors.items()}
-        looks["rx"] = lambda: dict(try_methods([in_half_size(picture) for picture in pictures], poses, seed, ["none"], False, place))["none"]
+        if arguments.rx:
+            looks["rx"] = lambda: dict(try_methods([in_half_size(picture) for picture in pictures], poses, seed, ["none"], False, place))["none"]
         for name, find in looks.items():
             finds = {method: [(*one, what_is_there(truth["things"], *one[2:])) for one in some] for method, some in find().items()}
             with open(arguments.out / f"{change}-{name}.jsonl", "a") as out:

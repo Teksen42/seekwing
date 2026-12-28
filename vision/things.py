@@ -52,6 +52,10 @@ def capsule(length, radius):
     return f"<capsule><radius>{radius:.3f}</radius><length>{length:.3f}</length></capsule>"
 
 
+def cylinder(length, radius):
+    return f"<cylinder><radius>{radius:.3f}</radius><length>{length:.3f}</length></cylinder>"
+
+
 def ellipsoid(length, width, height):
     return f"<ellipsoid><radii>{length / 2:.3f} {width / 2:.3f} {height / 2:.3f}</radii></ellipsoid>"
 
@@ -166,6 +170,58 @@ def tarpaulin(rng, north, east, glow=False):
     return text, colour
 
 
+def odd_thing(rng, north, east, glow=False):
+    """Two to six shapes on top of each other, never the same twice. Only for training: with these the model has to
+    learn what a person is, because it cannot know everything else by heart."""
+    colours = [np.array(some) for some in (*JACKETS.values(), *TROUSERS)]
+    colour = list(JACKETS)[rng.integers(len(JACKETS))]
+    cloth = [np.array(JACKETS[colour]), colours[rng.integers(len(colours))]]
+    part, text = body_part(north, east, rng.uniform(0, 2 * np.pi), glow), ""
+    for i in range(rng.integers(2, 7)):
+        long, wide, high = rng.uniform(0.2, 1.1), rng.uniform(0.08, 0.5), rng.uniform(0.05, 0.4)
+        kind = rng.integers(4)
+        made = (box(long, wide, high), ellipsoid(long, wide, high), capsule(long, wide / 4), cylinder(long, wide / 4))[kind]
+        text += part(f"part_{i}", made, cloth[int(rng.random() < 0.4)] * rng.uniform(0.8, 1), *rng.uniform(-0.45, 0.45, 2),
+                     high / 2 if kind < 2 else wide / 4, rng.uniform(0, np.pi), flat=kind > 1)
+    return text, colour
+
+
+# Three more that no model is trained on. They are for asking if it has learned more than the things it was shown.
+
+def sacks(rng, north, east, glow=False):
+    """Two to four full rubbish bags in a pile, each with a knot on top."""
+    colour = list(JACKETS)[rng.integers(len(JACKETS))]
+    part, cloth, text = body_part(north, east, rng.uniform(0, 2 * np.pi), glow), np.array(JACKETS[colour]), ""
+    for i in range(rng.integers(2, 5)):
+        along, aside, size = *rng.uniform(-0.4, 0.4, 2), rng.uniform(0.45, 0.65)
+        text += part(f"sack_{i}", ellipsoid(size, 0.8 * size, 0.7 * size), cloth * rng.uniform(0.85, 1), along, aside, 0.3 * size, rng.uniform(0, np.pi))
+        text += part(f"knot_{i}", ellipsoid(0.1, 0.1, 0.14), 0.8 * cloth, along, aside, 0.68 * size)
+    return text, colour
+
+
+def chair(rng, north, east, glow=False):
+    """A folding chair that has tipped over: a seat and a back of cloth, and a frame of thin tubes."""
+    colour, tube = list(JACKETS)[rng.integers(len(JACKETS))], (120, 122, 125)
+    part, cloth = body_part(north, east, rng.uniform(0, 2 * np.pi), glow), np.array(JACKETS[colour])
+    text = part("seat", box(0.5, 0.5, 0.03), cloth, -0.25, 0, 0.12) + part("back", box(0.45, 0.5, 0.03), 0.9 * cloth, 0.27, 0, 0.2)
+    for name, side in (("left", 1), ("right", -1)):
+        text += part(f"{name}_side", capsule(1.0, 0.015), tube, 0, side * 0.27, 0.16, flat=True)
+        text += part(f"{name}_leg", capsule(0.7, 0.015), tube, -0.25, side * 0.24, 0.08, side * rng.uniform(0.5, 0.9), flat=True)
+    return text, colour
+
+
+def tent(rng, north, east, glow=False):
+    """A small one for one person, 2.1 m long, with a porch and four pegs."""
+    colour = list(JACKETS)[rng.integers(len(JACKETS))]
+    part, cloth = body_part(north, east, rng.uniform(0, 2 * np.pi), glow), np.array(JACKETS[colour])
+    width = rng.uniform(0.8, 1.1)
+    text = part("room", ellipsoid(2.1, width, 1.0), cloth, 0, 0, 0) + part("porch", ellipsoid(0.7, 0.8 * width, 0.7), 0.8 * cloth, 0.75, 0, 0)
+    text += part("pole", capsule(1.5, 0.02), (120, 122, 125), 0, 0, 0.49, flat=True)
+    for i, (along, aside) in enumerate(((0.9, 0.5), (0.9, -0.5), (-0.9, 0.5), (-0.9, -0.5))):
+        text += part(f"peg_{i}", box(0.12, 0.03, 0.03), SHOES, along, aside * width, 0.02)
+    return text, colour
+
+
 def is_free(place, keep_free):
     """keep_free is a list of (north, east, metres): the places that nothing may be too close to."""
     return all(np.hypot(place[0] - north, place[1] - east) >= metres for north, east, metres in keep_free)
@@ -194,7 +250,7 @@ def stone(rng, north, east, name):
 
 def log(rng, north, east, name):
     radius = rng.uniform(0.10, 0.18)
-    return shape(name, f"<cylinder><radius>{radius:.3f}</radius><length>{rng.uniform(2, 5):.3f}</length></cylinder>",
+    return shape(name, cylinder(rng.uniform(2, 5), radius),
                  between(rng, (84, 72, 56), (138, 124, 100)), east, north, 0.8 * radius,
                  (0, np.pi / 2, rng.uniform(0, np.pi)))
 
