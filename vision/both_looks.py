@@ -5,7 +5,8 @@
 SEARCH is a folder from unfamiliar.py and AGAIN one with the finds of the same forests from closer.py, both with files
 called CHANGE-MODEL.jsonl. After each model stand its limit in the search and its limit in the second look. Someone
 who walks is gone when the drone comes back, so for them only the search counts, and walkers.py does the rest. The
-rule for whether the second model may take over was written before the new forests were opened: DECISIONS.md number 105.
+rules for whether the second model may take over were written before the new forests were opened: DECISIONS.md number 105,
+and number 110, where the three who come with their own yes or no in 105 count together.
 """
 
 import json
@@ -19,6 +20,8 @@ from old_or_new import FEWER, PEOPLE, THINGS
 from unfamiliar import CHANGES
 
 MORE = 10  # times in 500 forests that the new one may report a thing when the old one does not
+TOGETHER = "usual", "person", "fetched"
+FEWER_TOGETHER = 5  # times in 300 forests
 COMES_BACK = "standing", "sitting"  # those who do not lie down and are still there at the second look
 PARTS = "those who stand and sit", "the usual person", "the stranger", "persons made by others", "the things", "those who walk, in the search"
 
@@ -41,6 +44,10 @@ def verdict(old, new, low):
     kept = {somebody: new[somebody] >= old[somebody] - FEWER for somebody in ("usual", "person", "fetched", "walking")}
     return [low > 0, kept["usual"], kept["person"], kept["fetched"],
             sum(new[thing] for thing in THINGS) <= sum(old[thing] for thing in THINGS) + MORE, kept["walking"]]
+
+
+def together(old, new):
+    return sum(new[somebody] for somebody in TOGETHER) >= sum(old[somebody] for somebody in TOGETHER) - FEWER_TOGETHER
 
 
 def read(path):
@@ -80,6 +87,7 @@ def main(search, again, *models):
         old, new = ({change: int(found[which].sum()) for change, found in reported.items()} for which in (0, 1))
         for part, good in zip(PARTS, verdict(old, new, low)):
             print(f"{'yes' if good else 'NO'}: {part}")
+        print(f"{'yes' if together(old, new) else 'NO'}: the usual person, the stranger and persons made by others together (number 110)")
 
 
 if __name__ == "__main__":

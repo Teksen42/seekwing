@@ -353,3 +353,15 @@ Læseren fandt også, at reglen var for mild. En tur uden resultat blev fløjet 
 **Ændret:** En ny regel tæller det, der er tilbage efter begge trin, og grænsen i det ekstra kig er sat i skove med ting i (`vision/both_looks.py`, nr. 105). De skove, der er set, er nu øveskove, og dommen falder på 100 andre.
 
 **Lært:** Øveskovene skal indeholde det, der kan snyde, også når det kun er en grænse, der bliver sat. Og mål det, dronen siger til sidst, ikke kun det første trin.
+
+## 2026-12-28: Halvtreds skove var for få til at sætte en grænse
+
+**Prøvet:** Den samme model med en ny regel og en grænse på 0,14 i det ekstra kig. I 50 øveskove med hver ting meldte begge modeller 17 ting, så de så ud til at være lige.
+
+**Skete:** I de 100 nye skove meldte den nye 38 ting og den gamle 18. Den fandt også flere stående (94 mod 71 af 100) og siddende (96 mod 74), men reglen sagde nej (`DECISIONS.md` nr. 109).
+
+**Hvorfor:** 17 ting af 250 er et lille tal at sætte en grænse efter. På alle 150 skove skal grænsen være 0,16, før de to melder lige mange. To hundrededele lyder af lidt, men mange rygsække ligger lige der: af 150 bliver 38 meldt ved 0,14 og 27 ved 0,16.
+
+**Ændret:** Grænserne er sat igen på alle 150 skove, 0,60 i søgningen og 0,16 i det ekstra kig, og bliver prøvet i 100 andre (nr. 110). Nr. 105 havde lovet, at der kun var ét forsøg mere. Det står derfor ved resultatet, at det er det tredje.
+
+**Lært:** Før en grænse bliver sat, så regn ud, hvor meget den kunne have flyttet sig ved et tilfælde. Er der få af det, man tæller, skal der flere skove til.

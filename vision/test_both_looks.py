@@ -1,6 +1,6 @@
 import unittest
 
-from both_looks import not_looked_at, told, verdict
+from both_looks import not_looked_at, together, told, verdict
 
 
 def find(seed, score, metres, again):
@@ -52,6 +52,13 @@ class Verdict(unittest.TestCase):
         self.assertEqual(verdict(self.old, self.old, low=0), [False, True, True, True, True, True])
         for i, change in enumerate(({"usual": 94}, {"person": 68}, {"fetched": 76}, {"tent": 10, "chair": 11}, {"walking": 85}), 1):
             self.assertEqual(verdict(self.old, self.old | change, low=1), [part != i for part in range(6)])
+
+
+    def test_those_who_lie_may_count_together(self):
+        # 3 + 2 + 0 fewer is the most, and it does not matter who they are.
+        self.assertTrue(together(self.old, self.old | {"usual": self.old["usual"] - 3, "person": self.old["person"] - 2}))
+        self.assertTrue(together(self.old, self.old | {"usual": self.old["usual"] - 9, "fetched": self.old["fetched"] + 4}))
+        self.assertFalse(together(self.old, self.old | {"person": self.old["person"] - 6}))
 
 
 if __name__ == "__main__":
