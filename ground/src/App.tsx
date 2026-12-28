@@ -142,7 +142,7 @@ function Flight({ name, answer, onAnswer }: Props) {
           {looked?.file === frame?.file && looked?.boxes.map(([left, top, width, height, sure], i) => (
             // The words stay inside the picture: under a box at the top, and to the left of one at the right.
             <b key={i} className={`${top < 0.12 ? 'low' : ''} ${left > 0.6 ? 'left' : ''}`} style={{ left: `${left * 100}%`, top: `${top * 100}%`, width: `${width * 100}%`, height: `${height * 100}%` }}>
-              <small>dronen{run.detector === 'trained' && `: ${Math.round(sure * 100)} %`}</small>
+              <small>Menneske?{run.detector === 'trained' && ` ${Math.round(sure * 100)} % sikker`}</small>
             </b>
           ))}
           {taken && persons.map((person, i) => {
@@ -150,7 +150,7 @@ function Flight({ name, answer, onAnswer }: Props) {
             return place && <span key={i} style={{ left: `${place[0] * 100}%`, top: `${place[1] * 100}%` }}>person</span>
           })}
         </figure>
-        {seen.length > 0 && <p className="none">Den orange ramme er dronens egen: det, den selv tror er et menneske. Den kan tage fejl.</p>}
+        {seen.length > 0 && <p className="none">Den orange ramme er dronens eget gæt på, hvor der ligger et menneske{run.detector === 'trained' && ', og procenten er, hvor sikker den selv er'}. Den kan tage fejl.</p>}
         {recording.persons.length > 0 && (
           <label className="answer">
             <input type="checkbox" checked={answer} onChange={(event) => onAnswer(event.target.checked)} />
