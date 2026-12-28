@@ -18,13 +18,15 @@ class Moments(unittest.TestCase):
 
 
 class CloseUp(unittest.TestCase):
-    """In a picture of 1280 x 960. The square is 80 pixels, and nothing outside the picture may be in it: that is black."""
+    """In a picture of 1280 x 960. The square is 80 pixels."""
 
     def test_in_the_middle_of_its_square(self):
         self.assertEqual(square_around((1280, 960), 640, 480), (600, 440, 680, 520))
 
-    def test_moved_in_from_the_edge(self):
-        self.assertEqual(square_around((1280, 960), 1275, 10), (1200, 0, 1280, 80))
+    def test_none_at_the_edge(self):
+        """Less than half of what was found is in the picture there."""
+        self.assertIsNone(square_around((1280, 960), 1275, 480))
+        self.assertIsNone(square_around((1280, 960), 640, 39))
 
 
 class Pixels(unittest.TestCase):

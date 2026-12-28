@@ -13,7 +13,7 @@ The question behind it: when the trees get denser, what finds people best?
 
 [![The drone over the forest. Click to download and view the video](docs/billeder/film.jpg)](docs/billeder/film.mp4?raw=true)
 
-*The film (a minute and a half, with sound): flights over the simulated forest from seed 2006, and the persons in
+*The film (112 seconds, with sound): flights over the simulated forest from seed 2006, and the persons in
 30 forests. The scenes from outside are drawn afterwards, along the track the drone flew. The voice is computer
 generated.*
 

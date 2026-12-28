@@ -83,9 +83,10 @@ def moments(times, finds, every):
 
 
 def square_around(size, u, v):
-    """The left, top, right and bottom of the close-up of a place, moved so that all of it is in the picture."""
-    left, top = (round(min(max(at - HALF, 0), length - 2 * HALF)) for at, length in zip((u, v), size))
-    return left, top, left + 2 * HALF, top + 2 * HALF
+    """The left, top, right and bottom of the close-up of a place, or None if not all of it is in the picture."""
+    left, top = round(u) - HALF, round(v) - HALF
+    if min(left, top) >= 0 and left + 2 * HALF <= size[0] and top + 2 * HALF <= size[1]:
+        return left, top, left + 2 * HALF, top + 2 * HALF
 
 
 class Film:
@@ -118,7 +119,7 @@ class Film:
 
     def title(self):
         world = f"Forest, {self.config['density']} trees per hectare" if self.config["world"] == "forest" else "Open field"
-        return world, PROBLEMS.get(self.config["problem"], ""), f"Simulated. Seed {self.config['seed']}"
+        return world, PROBLEMS.get(self.config["problem"], ""), f"Seed {self.config['seed']}"
 
     def picture(self, frame, found, zoom=None):
         """One picture of the film, with the finds made so far. zoom is the find to show close up."""
@@ -147,18 +148,21 @@ class Film:
 
     def close_up(self, sheet, pen, photo, u, v, what):
         scale = photo.width / VIEW.width
-        cut = photo.crop(square_around(photo.size, u * scale, v * scale)).resize(pixels(300, 300), Image.LANCZOS)
+        square = square_around(photo.size, u * scale, v * scale)
+        if not square:
+            return
+        cut = photo.crop(square).resize(pixels(300, 300), Image.LANCZOS)
         x = 20 if u > VIEW.width / 2 else VIEW.width - 320  # not on top of the find
         sheet.paste(cut, pixels(x, 20))
         pen.box((x, 20, x + 300, 320), None, PAPER, 3)
         pen.text((x + 14, 308), what, PAPER, 21, edge=2, anchor="ls")
 
     def side(self, pen, frame, pose, found):
-        world, problem, simulated = self.title()
+        world, problem, seed = self.title()
         pen.text((LEFT, 22), world, INK, 21)
-        pen.text((LEFT, 52), problem or simulated, INK if problem else MUTED, 17)
+        pen.text((LEFT, 52), problem or seed, INK if problem else MUTED, 17)
         if problem:
-            pen.text((LEFT, 76), simulated, MUTED, 17)
+            pen.text((LEFT, 76), seed, MUTED, 17)
         seconds = max(0, frame["time"] - self.start - 2)
         pen.text((LEFT, 112), f"{int(seconds // 60)}:{int(seconds % 60):02d}   {pose.altitude:.0f} m up", INK, 17)
         pen.box((LEFT, TOP, LEFT + MAP, TOP + MAP), None, LINES, 2)
