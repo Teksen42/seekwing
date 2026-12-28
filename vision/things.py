@@ -5,6 +5,7 @@ world. Gazebo calls east x and north y, and turns are measured from east towards
 """
 
 import re
+from colorsys import hsv_to_rgb
 
 import numpy as np
 
@@ -232,6 +233,105 @@ def odd_thing(rng, north, east, glow=False):
         text += part(f"part_{i}", made, cloth[int(rng.random() < 0.4)] * rng.uniform(0.8, 1), *rng.uniform(-0.45, 0.45, 2),
                      high / 2 if kind < 2 else wide / 4, rng.uniform(0, np.pi), flat=kind > 1)
     return text, colour
+
+
+# For training only. With these a model has to learn what a person is, and not what the few figures above look like.
+
+def cloth(rng):
+    """Any colour that cloth comes in: from black to white and from grey to bright."""
+    return 255 * np.array(hsv_to_rgb(rng.random(), rng.random() ** 1.5, rng.uniform(0.08, 0.95)))
+
+
+def as_turns(along, aside, up):
+    """The turns that Gazebo wants for a shape whose own three directions point these ways."""
+    return np.arctan2(aside[2], up[2]), -np.arcsin(np.clip(along[2], -1, 1)), np.arctan2(along[1], along[0])
+
+
+def bent(back, front, angle):
+    """Straight down along the body at 0, straight ahead at a quarter of a turn."""
+    return np.cos(angle) * back + np.sin(angle) * front
+
+
+def anybody(rng, north, east, glow=False):
+    """Someone new every time: from 1.1 to 1.95 m tall, thin or stout, lying on any side, sitting, crouching or standing, with
+    any bend in every joint and any clothes. The measures below are for someone of 1.7 m."""
+    size, stout = rng.uniform(0.65, 1.15), rng.uniform(0.8, 1.3)
+    does = rng.choice(["lies", "sits", "crouches", "stands"], p=[0.55, 0.15, 0.1, 0.2])
+    roll, lean = rng.uniform(-np.pi, np.pi), rng.uniform(-0.2, 0.6) if does != "stands" else rng.uniform(-0.05, 0.15)
+    if does == "lies":  # with the head to the east, on the back when roll is 0
+        head, front = np.array([1.0, 0, 0]), np.array([0, -np.sin(roll), np.cos(roll)])
+    else:
+        head, front = np.array([np.sin(lean), 0, np.cos(lean)]), np.array([np.cos(lean), 0, -np.sin(lean)])
+    side = np.cross(front, head)
+    thigh_bend, knee_bend = {"lies": ((0, 1.9), (0, 2.2)), "sits": ((1.3, 2.3), (0, 2.0)), "crouches": ((1.7, 2.3), (1.9, 2.5)), "stands": ((-0.3, 0.4), (0, 0.3))}[does]
+    jacket, trousers, shoes = cloth(rng), cloth(rng), cloth(rng)
+    skin = np.array((62, 42, 34)) + rng.random() * (np.array((238, 198, 172)) - (62, 42, 34))
+    forearm, shin = (skin if rng.random() < share else worn for share, worn in ((0.25, jacket), (0.15, trousers)))
+    on_head = jacket if rng.random() < 0.2 else cloth(rng) if rng.random() < 0.25 else np.array(HAIR[rng.integers(len(HAIR))]) * rng.uniform(0.6, 1.2)
+    parts = []
+
+    def limb(name, colour, start, way, length, thick):
+        end = start + way / np.linalg.norm(way) * length
+        if does == "lies":
+            end[2] = max(end[2], thick / 2)  # the ground stops it
+        parts.append((name, "limb", colour, start, end, thick))
+        return end
+
+    hip = np.zeros(3) if does != "lies" else np.array([0, 0, 0.13])
+    neck = hip + 0.5 * head
+    parts.append(("body", "round", jacket, hip + 0.27 * head, None, (0.66, 0.42 * stout, 0.25 * stout)))
+    parts.append(("hip", "round", trousers, hip, None, (0.3, 0.34 * stout, 0.23 * stout)))
+    nod = bent(head, front, rng.uniform(-0.2, 0.6))
+    parts.append(("head", "round", skin, neck + 0.17 * nod, None, (0.24, 0.17, 0.2)))
+    parts.append(("on_head", "round", on_head, neck + 0.2 * nod - 0.03 * front, None, (0.22, 0.19, 0.2)))
+    for name, way in (("left", 1), ("right", -1)):
+        fold, spread = rng.uniform(*thigh_bend) * (rng.random() if does == "lies" else 1), rng.uniform(0, 0.35)
+        knee = limb(f"{name}_thigh", trousers, hip + way * 0.1 * side, bent(-head, front, fold) + way * spread * side, 0.42, 0.16 * stout)
+        foot = limb(f"{name}_shin", shin, knee, bent(-head, front, fold - rng.uniform(*knee_bend) * (rng.random() if does == "lies" else 1)) + 0.5 * way * spread * side, 0.42, 0.12 * stout)
+        parts.append((f"{name}_shoe", "round", shoes, foot, None, (0.12, 0.11, 0.26)))
+        lift, spread = rng.uniform(-0.4, 2.6) * rng.random(), rng.uniform(0.05, 0.9)
+        elbow = limb(f"{name}_arm", jacket, neck + way * 0.18 * stout * side - 0.05 * head, bent(-head, front, lift) + way * spread * side, 0.29, 0.11 * stout)
+        hand = limb(f"{name}_forearm", forearm, elbow, bent(-head, front, lift + rng.uniform(0, 2.2)) + way * rng.uniform(-0.8, 0.5) * side, 0.26, 0.09 * stout)
+        parts.append((f"{name}_hand", "round", skin, hand, None, (0.16, 0.08, 0.05)))
+    if rng.random() < 0.2:
+        parts.append(("bag", "box", cloth(rng), hip + 0.3 * head - 0.24 * front, None, (0.45, 0.3, 0.2)))
+
+    # The lowest part touches the ground, also when someone sits on a stump or lies on their bag.
+    low = min(min(start[2], start[2] if end is None else end[2]) - (thick if end is not None else min(thick)) / 2 for *_, start, end, thick in parts)
+    middle = np.mean([start for *_, start, _, _ in parts], axis=0) * (1, 1, 0) + (0, 0, low)
+    turn, text = rng.uniform(0, 2 * np.pi), ""
+    around = np.array([[np.cos(turn), -np.sin(turn), 0], [np.sin(turn), np.cos(turn), 0], [0, 0, 1]])
+    for name, kind, colour, start, end, thick in parts:
+        if end is not None:
+            way, long = around @ (end - start), np.linalg.norm(end - start)
+            geometry, turns = capsule(size * max(long - thick / 2, 0.01), size * thick / 2), (0, np.arccos(np.clip(way[2] / long, -1, 1)), np.arctan2(way[1], way[0]))
+        else:
+            geometry, turns = (box if kind == "box" else ellipsoid)(*(size * np.array(thick))), as_turns(around @ head, around @ side, around @ front)
+        put = size * (around @ ((start if end is None else (start + end) / 2) - middle)) + (east, north, 0)
+        text += shape(f"person_{name}", geometry, colour, *put, turns, glow)
+    return text, does
+
+
+def any_bag(rng, north, east, glow=False):
+    """A rucksack or a sports bag, new every time: from 0.35 to 0.8 m long, lying or on end, with or without a mat, pockets and straps."""
+    size, colour = rng.uniform(0.35, 0.8), cloth(rng)
+    other = cloth(rng) if rng.random() < 0.5 else 0.8 * colour
+    wide, deep, stands = rng.uniform(0.5, 0.75) * size, rng.uniform(0.3, 0.5) * size, rng.random() < 0.35
+    turn = rng.uniform(0, 2 * np.pi)
+    around = np.array([[np.cos(turn), -np.sin(turn), 0], [np.sin(turn), np.cos(turn), 0], [0, 0, 1]])
+    along, aside, up = np.array([[0, 0, 1], [0, 1, 0], [-1, 0, 0]] if stands else np.eye(3)) @ around.T
+    text, make = "", (box, ellipsoid)[rng.integers(2)]
+    parts = [("bag", make, (size, wide, deep), colour, (0, 0, 0)), ("front", ellipsoid, (0.9 * size, 0.9 * wide, 0.8 * deep), colour, (0, 0, 0.4 * deep)),
+             ("lid", ellipsoid, (0.4 * size, wide, deep), other, (0.45 * size, 0, 0.1 * deep))]
+    parts += [(f"pocket_{i}", ellipsoid, (0.45 * size, 0.3 * wide, 0.7 * deep), other, (rng.uniform(-0.3, 0.1) * size, way * 0.55 * wide, 0)) for i, way in enumerate((-1, 1)) if rng.random() < 0.6]
+    parts += [(f"strap_{i}", box, (0.8 * size, 0.05, 0.02), SHOES, (0, way * 0.28 * wide, 0.82 * deep)) for i, way in enumerate((-1, 1)) if rng.random() < 0.6]
+    if rng.random() < 0.5:
+        parts.append(("mat", ellipsoid, (0.16, rng.uniform(0.9, 1.4) * wide, 0.16), cloth(rng), (0.6 * size, 0, 0.2 * deep)))
+    lift = size / 2 if stands else deep / 2
+    for name, make, measures, dye, place in parts:
+        put = np.column_stack((along, aside, up)) @ place + (east, north, lift)
+        text += shape(f"person_{name}", make(*measures), dye, *put[:2], max(put[2], 0.03), as_turns(along, aside, up), glow)
+    return text, "bag"
 
 
 # Three more that no model is trained on. They are for asking if it has learned more than the things it was shown.

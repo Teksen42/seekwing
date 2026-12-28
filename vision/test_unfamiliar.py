@@ -1,3 +1,4 @@
+import re
 import unittest
 
 import numpy as np
@@ -5,7 +6,7 @@ import numpy as np
 from forest import forest
 from geometry import Pose, place_to_pixel
 from things import walking
-from unfamiliar import CAMERA, FETCHED, away_from_walker, forest_with, walk
+from unfamiliar import CAMERA, FETCHED, LAID, away_from_walker, forest_with, laid, walk
 
 
 class Walk(unittest.TestCase):
@@ -45,6 +46,25 @@ class Fetched(unittest.TestCase):
 
     def test_all_three_are_used(self):
         self.assertEqual({forest_with("fetched", seed)[1]["persons"][0]["jacket"] for seed in range(20)}, set(FETCHED))
+
+
+class Laid(unittest.TestCase):
+    """The woman and the man that others made, lying down. They are 1.7 and 1.9 m, and stand with their feet at 0 and their face to the south."""
+
+    def test_the_middle_of_the_body_is_at_the_place_and_the_back_or_the_face_is_up(self):
+        seen = set()
+        for seed in range(40):
+            text, who = laid(np.random.default_rng(seed), 10, 20)
+            east, north, up, roll, pitch, yaw = map(float, re.search("<pose>(.*?)</pose>", text)[1].split())
+            turned = np.array([[np.cos(yaw), -np.sin(yaw), 0], [np.sin(yaw), np.cos(yaw), 0], [0, 0, 1]]) @ np.array(
+                [[1, 0, 0], [0, np.cos(roll), -np.sin(roll)], [0, np.sin(roll), np.cos(roll)]])
+            np.testing.assert_allclose((east, north) + (turned @ (0, 0, 0.85))[:2], (20, 10), atol=0.01)
+            face = (turned @ (0, -1, 0))[2]
+            self.assertAlmostEqual(face, 1 if who.endswith("on the back") else -1, places=2)
+            self.assertEqual(pitch, 0)
+            self.assertTrue(0.1 < up < 0.3)
+            seen.add(who)
+        self.assertEqual(seen, {f"{who} on the {side}" for who in LAID for side in ("back", "front")})
 
 
 if __name__ == "__main__":

@@ -10,7 +10,7 @@ And do they know a person from a thing?
 "person" is another figure (things.stranger), and "place" is another ground and another sun. "usual" is the
 usual person, for trying two models on the same new forests. "standing", "sitting" and "walking" are the usual person who does
 not lie down, and the one who walks goes 1.3 m in a second. "fetched" is someone on their feet or sitting whom others
-have made: a body with a face, hair and cloth, and not our shapes. In all the others there is no person at all, but
+have made: a body with a face, hair and cloth, and not our shapes. "laid" is two of the same, lying down. In all the others there is no person at all, but
 such a thing where the person would lie, and "found" in the table is then how often it was taken for one. Everything else is as in the comparison:
 the same forests, places and trees. The thresholds must be the old ones. --rx lets RX look at the same pictures.
 """
@@ -53,9 +53,24 @@ def fetched(rng, north, east, glow=False):
         </visual>""", who
 
 
+LAID = {"woman": (0.16, 0.25), "man": (0.11, 0.22)}  # how far the back and the front are from the middle of the body, in metres
+
+
+def laid(rng, north, east, glow=False):
+    """The woman or the man of the three, lying on the back or the front with the arms as they were. No model is trained on them."""
+    who, on_back, yaw = list(LAID)[rng.integers(len(LAID))], rng.random() < 0.5, rng.uniform(0, 2 * np.pi)
+    way = 1 if on_back else -1  # both look to the south while they stand, and tip over to the north to lie on the back
+    head_east, head_north = -way * np.sin(yaw), way * np.cos(yaw)
+    return f"""
+        <visual name="person_body">
+          <pose>{east - 0.85 * head_east:.3f} {north - 0.85 * head_north:.3f} {LAID[who][0 if on_back else 1]} {-way * np.pi / 2:.4f} 0 {yaw:.3f}</pose>
+          <geometry><mesh><uri>{MODELS / FETCHED[who][0]}</uri></mesh></geometry>
+        </visual>""", f"{who} on the {'back' if on_back else 'front'}"
+
+
 CHANGES = {"person": stranger, "place": person, "heap": heap, "rucksack": rucksack, "tarpaulin": tarpaulin,
            "sacks": sacks, "chair": chair, "tent": tent, "usual": person, "standing": standing, "sitting": sitting, "walking": walking,
-           "fetched": fetched}
+           "fetched": fetched, "laid": laid}
 SUN = (-0.6, 0.2, -0.6)  # lower, and from the other side
 TINT = (0.8, 1.05, 0.9)  # darker and with more moss than the ground the models know
 

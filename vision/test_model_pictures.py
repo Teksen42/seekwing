@@ -5,7 +5,7 @@ from unittest import mock
 import numpy as np
 
 import model_pictures
-from model_pictures import TILE, as_coco, box_around, one_seed, tile_with
+from model_pictures import LOWER_PICTURES, TILE, around_somebody, as_coco, box_around, one_seed, tile_with
 
 
 class BoxAround(unittest.TestCase):
@@ -32,12 +32,12 @@ class OneSeed(unittest.TestCase):
 
     shown = 20
 
-    def take(self, who):
+    def take(self, who, *altitudes):
         shown = [np.zeros((960, 1280, 3), np.uint8) for _ in range(3)]
         shown[0][400:400 + self.shown, 600:620], shown[1][400:402, 600:602] = 255, 255
         with (mock.patch.object(model_pictures, "pictures_of", lambda *_: iter(shown)), mock.patch.object(model_pictures, "glowing", lambda picture: picture[..., 0] > 0),
               mock.patch.object(model_pictures, "along_the_line", lambda *_: [None] * 3), mock.patch.object(model_pictures.Image.Image, "save")):
-            return one_seed(700, Path("nowhere"), who)
+            return one_seed(700, Path("nowhere"), who, *altitudes)
 
     def test_a_person_gets_a_box(self):
         saved = self.take("person")
@@ -56,6 +56,24 @@ class OneSeed(unittest.TestCase):
         ((name, ((*_, width, height),)),) = self.take("upright")
         self.assertEqual((width, height), (20, 5))
         self.assertTrue(name.startswith("upright-700-"))
+
+
+    def test_from_lower_down_the_person_is_seen_from_the_square_that_the_drone_flies(self):
+        """At 25 m a person is 40 / 25 times as long in the picture, and shows 2.56 times as many pixels."""
+        places = []
+        self.shown = 10
+        with mock.patch.object(model_pictures, "around_somebody", lambda rng, north, east: places.append((north, east)) or [None] * 3):
+            self.assertEqual([boxes for _, boxes in self.take("person", (25,))], [[]])  # 200 pixels are too few of the 384 it takes
+            self.shown = 20
+            (first, _), _ = self.take("person", (25,))
+        self.assertEqual(len(set(places)), 1)
+        self.assertIn("-25-", first)
+
+    def test_the_places_around_somebody(self):
+        poses = around_somebody(np.random.default_rng(1), 10, 20)
+        self.assertEqual(len({(pose.north, pose.east) for pose in poses}), LOWER_PICTURES)
+        for pose in poses:
+            self.assertEqual((pose.altitude, max(abs(pose.north - 10), abs(pose.east - 20))), (25, 6))
 
 
 class AsCoco(unittest.TestCase):

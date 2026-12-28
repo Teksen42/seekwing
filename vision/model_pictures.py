@@ -3,6 +3,9 @@
     python3 vision/model_pictures.py --seeds 300-599 --out ~/drone-data/model/simulated
     python3 vision/model_pictures.py --seeds 600-899 --who things --out ~/drone-data/model/things
     python3 vision/model_pictures.py --seeds 300-599 --who upright --out ~/drone-data/model/upright
+    python3 vision/model_pictures.py --seeds 300-599 --who anybody --altitudes 40 25 --out ~/drone-data/model/anybody
+    python3 vision/model_pictures.py --seeds 600-899 --who bags --altitudes 40 25 --out ~/drone-data/model/bags
+    python3 vision/model_pictures.py --seeds 300-599 --who known --altitudes 25 --out ~/drone-data/model/known
 
 Each forest is photographed twice from the same places: as it is, and with a person who glows. The
 second set says which pixels are the person, also between the leaves. Every tenth seed is kept for
@@ -10,6 +13,7 @@ checking the training. The files are laid out the way COCO does it, which is wha
 
 With "things" there is no person. A rucksack, a tarpaulin or an odd thing lies in the same kind of place, and its
 pictures have no box, so that the model learns that these are nobody. With "upright" the person stands, sits or walks.
+With "anybody" and "bags" no two are the same. 40 m is the height of the search, and 25 m that of the second look.
 """
 
 import argparse
@@ -21,7 +25,9 @@ import numpy as np
 from PIL import Image
 
 from forest import forest
-from things import odd_thing, person, rucksack, sitting, standing, tarpaulin, walking
+from geometry import Pose
+from second_look import AROUND, LOWER
+from things import any_bag, anybody, odd_thing, person, rucksack, sitting, standing, tarpaulin, walking
 from visibility import along_the_line, for_each_seed, glowing, pictures_of
 from worlds import HEIGHT, WIDTH
 
@@ -31,7 +37,11 @@ STEP = 4.0  # metres between pictures. Closer together they are nearly the same 
 THINGS = (rucksack, tarpaulin, odd_thing, odd_thing)  # half of them are odd, because no two of those are the same
 WHO = {  # who or what can lie or stand there, and the pixels of it that must show: about a quarter of someone who lies down, and half of the
     # head and shoulders of someone who stands right under the drone
-    "person": ((person,), 150), "things": (THINGS, 150), "upright": ((standing, sitting, walking), 60)}
+    "person": ((person,), 150), "things": (THINGS, 150), "upright": ((standing, sitting, walking), 60), "anybody": ((anybody,), 60),
+    "bags": ((any_bag, rucksack, any_bag, odd_thing, any_bag, tarpaulin, odd_thing), 150), "known": ((person, standing, sitting, walking), 60)}
+NOBODY = "things", "bags"  # their pictures have no box
+SEARCH = 40  # metres
+LOWER_PICTURES = 4  # of the 8 places that closer.py looks from. They all show the same person.
 WITHOUT = 3  # pictures from each forest where nobody can be seen
 
 
@@ -59,25 +69,35 @@ def as_coco(pictures):
     }
 
 
-def one_seed(seed, folder, who="person"):
+def around_somebody(rng, north, east):
+    """Where the drone is at some of its pictures when it flies around them in the second look."""
+    ring = [(a, b) for a in (-AROUND, 0, AROUND) for b in (-AROUND, 0, AROUND) if a or b]
+    return [Pose(north + ring[i][0], east + ring[i][1], LOWER) for i in rng.permutation(len(ring))[:LOWER_PICTURES]]
+
+
+def one_seed(seed, folder, who="person", altitudes=(SEARCH,)):
     """Saves the pictures of one forest. Returns the name of each and the boxes in it, which is one or none."""
     rng = np.random.default_rng([seed, 9])
     density = int(rng.choice(DENSITIES))
     kinds, least = WHO[who]
-    poses, somebody = along_the_line(seed, STEP), kinds[seed % len(kinds)]
-    masks = [glowing(picture) for picture in pictures_of(forest(seed, density, glow=True, somebody=somebody)[0], poses, seed)]
-    saved, without = [], 0
-    for i, (picture, mask) in enumerate(zip(pictures_of(forest(seed, density, somebody=somebody)[0], poses, seed), masks)):
-        if mask.sum() >= least:
+    somebody, saved = kinds[seed % len(kinds)], []
+    glows, truth = forest(seed, density, glow=True, somebody=somebody)
+    place = truth["persons"][0]
+    shots = [(altitude, i, pose) for altitude in altitudes for i, pose in enumerate(
+        along_the_line(seed, STEP) if altitude == SEARCH else around_somebody(rng, place["north"], place["east"]))]
+    poses, without = [pose for *_, pose in shots], 0
+    masks = [glowing(picture) for picture in pictures_of(glows, poses, seed)]
+    for (altitude, i, _), picture, mask in zip(shots, pictures_of(forest(seed, density, somebody=somebody)[0], poses, seed), masks):
+        if mask.sum() >= least * (SEARCH / altitude) ** 2:
             box = box_around(mask)
         elif mask.any() or who != "person" or without == WITHOUT:  # a person who can hardly be seen is neither one nor the other
             continue
         else:
             box, without = None, without + 1
         left, top = tile_with(rng, box or (*rng.integers((WIDTH, HEIGHT)), 0, 0))
-        name = f"{'upright-' if who == 'upright' else ''}{seed}-{density}-{i}.jpg"
+        name = f"{'' if who in ('person', 'things') else who + '-'}{seed}-{density}{'' if altitude == SEARCH else f'-{altitude}'}-{i}.jpg"
         Image.fromarray(picture[top:top + TILE, left:left + TILE]).save(folder / name, quality=95, subsampling=0)
-        saved.append((name, [(box[0] - left, box[1] - top, *box[2:])] if box and who != "things" else []))
+        saved.append((name, [(box[0] - left, box[1] - top, *box[2:])] if box and who not in NOBODY else []))
     return saved
 
 
@@ -85,6 +105,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--seeds", required=True, help="first and last, such as 300-599")
     parser.add_argument("--who", choices=WHO, default="person")
+    parser.add_argument("--altitudes", nargs="+", type=int, choices=(SEARCH, LOWER), default=[SEARCH])
     parser.add_argument("--out", required=True, type=Path)
     parser.add_argument("--processes", type=int, default=2)
     arguments = parser.parse_args()
@@ -93,7 +114,7 @@ def main():
                         ("valid", [seed for seed in range(first, last + 1) if not seed % 10])):
         folder = arguments.out / name
         folder.mkdir(parents=True)
-        pictures = [picture for some in for_each_seed(partial(one_seed, folder=folder, who=arguments.who), seeds, arguments.processes) for picture in some]
+        pictures = [picture for some in for_each_seed(partial(one_seed, folder=folder, who=arguments.who, altitudes=arguments.altitudes), seeds, arguments.processes) for picture in some]
         (folder / "_annotations.coco.json").write_text(json.dumps(as_coco(pictures)))
         print(f"{name}: {len(pictures)} pictures, {sum(bool(boxes) for _, boxes in pictures)} with a person")
 

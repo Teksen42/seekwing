@@ -4,7 +4,7 @@ import xml.etree.ElementTree as ElementTree
 
 import numpy as np
 
-from things import (JACKETS, SKIN, as_light, bench, bush, chair, heap, log, odd_thing, person, rucksack, sacks, scatter, sitting, standing,
+from things import (JACKETS, any_bag, anybody, SKIN, as_light, bench, bush, chair, heap, log, odd_thing, person, rucksack, sacks, scatter, sitting, standing,
                     stone, stranger, tarpaulin, tent, walk_around, walking, walking_at)
 from worlds import model
 
@@ -87,6 +87,55 @@ class NotLyingDown(unittest.TestCase):
         for make in (standing, walking, sitting):
             for seed in range(20):
                 self.assertEqual(self.parts(make, seed)[1], person(np.random.default_rng(seed), 10, 20)[1])
+
+
+class Anybody(unittest.TestCase):
+    """Those a model practises on, so that it learns what a person is and not what one person looks like."""
+
+    def parts(self, make, seed):
+        parts = visuals(make(np.random.default_rng(seed), 10, 20)[0])
+        names = [part.get("name") for part in parts]
+        self.assertEqual(len(names), len(set(names)))
+        self.assertTrue(all(name.startswith("person_") for name in names))
+        return dict(zip(names, parts))
+
+    def test_they_are_on_the_ground_at_their_place_and_no_part_is_far_from_the_rest(self):
+        for seed in range(200):
+            middles = np.array([middle(part) for part in self.parts(anybody, seed).values()])
+            self.assertLess(np.hypot(*(middles[:, :2] - (20, 10)).T).max(), 1.2)
+            self.assertGreater(middles[:, 2].min(), 0.0)
+            self.assertLess(middles[:, 2].min(), 0.35)
+            self.assertLess(middles[:, 2].max(), 2.0)
+
+    def test_some_lie_down_and_some_do_not_and_they_are_from_a_child_to_a_tall_one(self):
+        heads = np.array([middle(self.parts(anybody, seed)["person_head"])[2] for seed in range(300)])
+        self.assertTrue(0.4 < (heads < 0.45).mean() < 0.7)  # they lie
+        self.assertGreater((heads > 1.4).mean(), 0.08)  # grown and standing
+        self.assertGreater(((heads > 0.45) & (heads < 1.0)).mean(), 0.1)  # sitting, crouching or a small child
+        self.assertGreater(heads.max(), 1.65)
+
+    def test_the_legs_hang_together(self):
+        """A shin begins where the thigh ends: their middles are half of each apart, or less when the knee is bent."""
+        for seed in range(100):
+            parts = self.parts(anybody, seed)
+            for side in ("left", "right"):
+                thigh, shin = parts[f"person_{side}_thigh"], parts[f"person_{side}_shin"]
+                reach = sum(float(part.findtext("geometry/capsule/length")) / 2 + float(part.findtext("geometry/capsule/radius")) for part in (thigh, shin))
+                self.assertLess(np.linalg.norm(np.subtract(middle(thigh), middle(shin))), reach + 0.01)
+
+    def test_no_two_have_the_same_clothes(self):
+        jackets = {self.parts(anybody, seed)["person_body"].findtext("material/diffuse") for seed in range(100)}
+        self.assertEqual(len(jackets), 100)
+
+    def test_a_bag_is_new_every_time_and_smaller_than_a_grown_person(self):
+        looks = set()
+        for seed in range(100):
+            parts = self.parts(any_bag, seed)
+            middles = np.array([middle(part) for part in parts.values()])
+            self.assertLess(np.hypot(*(middles[:, :2] - (20, 10)).T).max(), 0.7)
+            self.assertTrue(0 < middles[:, 2].min() and middles[:, 2].max() < 1.0)
+            looks.add(parts["person_bag"].findtext("material/diffuse"))
+        self.assertEqual(len(looks), 100)
 
 
 class NotPeople(unittest.TestCase):

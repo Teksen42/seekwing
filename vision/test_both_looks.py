@@ -1,6 +1,6 @@
 import unittest
 
-from both_looks import not_looked_at, together, told, verdict
+from both_looks import not_looked_at, together, told, verdict, verdict_varied
 
 
 def find(seed, score, metres, again):
@@ -59,6 +59,19 @@ class Verdict(unittest.TestCase):
         self.assertTrue(together(self.old, self.old | {"usual": self.old["usual"] - 3, "person": self.old["person"] - 2}))
         self.assertTrue(together(self.old, self.old | {"usual": self.old["usual"] - 9, "fetched": self.old["fetched"] + 4}))
         self.assertFalse(together(self.old, self.old | {"person": self.old["person"] - 6}))
+
+
+class Varied(unittest.TestCase):
+    """The rule of DECISIONS.md number 113, in forests out of 100. low is the lower end of the interval for the stranger."""
+    old = {"usual": 100, "person": 73, "standing": 94, "sitting": 97, "fetched": 97, "laid": 80, "walking": 97, "rucksack": 13, "tarpaulin": 0, "sacks": 1, "chair": 2, "tent": 0}
+
+    def test_as_good_as_it_may_just_be(self):
+        self.assertEqual(verdict_varied(self.old, self.old | {"standing": 90, "laid": 76, "walking": 94, "tent": 10}, low=0.1), [True] * 4)
+
+    def test_each_part_on_its_own(self):
+        self.assertEqual(verdict_varied(self.old, self.old, low=0), [False, True, True, True])
+        for i, change in enumerate(({"standing": 90, "laid": 75}, {"tent": 11}, {"walking": 93}), 1):
+            self.assertEqual(verdict_varied(self.old, self.old | change, low=1), [part != i for part in range(4)])
 
 
 if __name__ == "__main__":
