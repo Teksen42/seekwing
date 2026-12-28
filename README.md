@@ -54,6 +54,8 @@ forests have 300 trees per hectare.
 | open field, no trees | 20 | 20 | 19 of 20 | 0.25 |
 | forest, no trouble | 30 | 30 | 16 of 30 | 6.5 |
 | the same forests with the trained detector | 30 | 30 | 30 of 30 | 4.0 |
+| 30 new forests, trained detector, reported straight after the search | 30 | 30 | 30 of 30 | 3.3 |
+| the same flights, after a second look at each find | 30 | 30 | 30 of 30 | 0 |
 | wind, 8 m/s | 10 | 10 | 5 of 10 | 7.1 |
 | dim light, a quarter of the light | 10 | 10 | 5 of 10 | 3.7 |
 | two persons | 10 | 10 | 9 of 20 | 5.6 |
@@ -74,6 +76,20 @@ of them, and in wind and dim light the same five persons were found as without. 
 a collapse, not a small difference.
 
 "Found" means within 3 m of the middle of the body.
+
+**A second look.** With `--look-again` the drone flies back to each find after the search, goes from 40 m
+down to 25 m, and flies around it in a square of 12 x 12 m. A find is dropped if the detector is less than
+0.2 sure on average over those pictures. The rule was chosen in 100 practice forests. In the 30 new forests it
+dropped all 100 false alarms and none of the 30 persons. With so few, up to 4 % of the false alarms could
+still get through and up to 11 % of the persons could be lost (95 % limits). It takes about two and a half
+minutes more in the air. It is safe only because the tallest tree here is known to be 20 m, and it does not
+help against a rucksack (below). More in `docs/resultater/ekstra-kig.md` (Danish).
+
+![Six finds in one forest, from the search and from the second look](docs/billeder/ekstra-kig.jpg)
+
+*The flight that was closest to losing its person, seed 2039. Above: each find as the search saw it from 40 m,
+and how sure the detector was. Below: the clearest picture from 25 m, and how sure it was on average. The
+person is on the far right, nearly hidden from 40 m.*
 
 **With a trained detector instead of the colour detector.** RF-DETR Nano, trained further on photographs of
 people seen from a drone (SARD) and on 300 other simulated forests, with the same pictures and rules as
@@ -112,6 +128,7 @@ alarm in all. The order is not the one from the simulator, and 35 persons are to
 2. `vision/finder.py` looks at each picture while the drone flies. It scores how much every pixel differs
    from its surroundings (RX), or how sure the trained detector is of a person, places the score on the
    ground from the drone's own position and tilt, and reports a spot when it has left the picture.
+   With `--look-again`, `vision/second_look.py` judges each find again from lower down before the landing.
 3. `vision/measure.py` compares the finds with the right answers after the landing. Nothing before that
    step can read them.
 4. `ground/` (TypeScript, React) replays a flight, or follows one that is in the air. It can show where the
@@ -127,6 +144,7 @@ installation step by step.
 ```
 scripts/run --world field --mission search --seed 1            # one search over an open field
 scripts/run --world forest --density 300 --mission search --seed 1   # add --detector trained for the model
+                                                               # and --look-again for the second look
 scripts/ground                                                 # http://localhost:8130
 scripts/make-film FLIGHT-FOLDER film.mp4                       # the film, when the flights are flown
 scripts/reproduce                                              # the tables above, from the raw results
@@ -136,6 +154,8 @@ scripts/reproduce                                              # the tables abov
 
 - Nothing here has flown outside a simulator, and nothing here says how many people a real drone would find.
 - The forest has flat ground, two tree models, one sun, no leaves that glitter, and people who lie still.
+- The detector does not know a person from a rucksack or a tarpaulin, and the second look asks the same
+  detector. There were none of those in the forests that were flown over.
 - Every false alarm in the comparison was a bush or a stone that we placed there, in one plain colour.
   With other clutter the order of A and B could change.
 - The simulated position is about 0.2 m wrong. A real satellite receiver is metres wrong. With

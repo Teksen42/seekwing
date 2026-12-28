@@ -293,3 +293,15 @@ Læseren fandt også, at reglen var for mild. En tur uden resultat blev fløjet 
 **Ændret:** Kortet husker nu for hvert sted, hvilket billede der gav det højeste tal, og det er det, fundet peger på (`clearest` i `vision/ground_map.py`, testen blev skrevet først). Sted og tal for et fund er de samme som før. For de 30 personer, modellen fandt, er billedet fundet igen bagefter blandt dem fra før meldingen og rettet i turenes egne filer. De gamle filer ligger ved siden af som `finds-foer.jsonl`. De falske alarmer og de ældre ture peger stadig på det gamle billede.
 
 **Lært:** At tallet er rigtigt, er ikke nok. Den, der skal bruge det, skal også kunne se hvorfor.
+
+## 2026-12-27: Det ekstra kig så kun fundet fra én side
+
+**Prøvet:** Efter søgningen flyver dronen i en firkant om hvert fund, og fundet bliver afgjort, når det er ude af billedet. Prøveturen over øveskov 3 så perfekt ud: fem falske alarmer afvist, personen beholdt.
+
+**Skete:** En uafhængig læser regnede turen efter og så, at alle seks svar kom ved firkantens andet hjørne, efter 32-36 af cirka 80 billeder.
+
+**Hvorfor:** Dronen bremser og hælder i hvert hjørne, og så peger kameraet et øjeblik ved siden af fundet. Det blev taget for, at dronen var fløjet væk. Testen fløj altid lige og med samme fart, så den kunne ikke se det.
+
+**Ændret:** Et fund bliver først afgjort, når dronen er mere end 12 m væk (`DECISIONS.md` nr. 77). Testen hælder nu i hjørnerne, og den fejler på den gamle regel. Det blev rettet, før de 30 ture blev fløjet. Regnet om bagefter ville den gamle regel have afvist 2 af de 30 personer (`python3 vision/sides.py --read docs/resultater/ekstra-kig/sider.jsonl`).
+
+**Lært:** Et rigtigt svar beviser ikke, at det er regnet rigtigt ud. At tallet for billeder var under det halve af det ventede, kunne vi selv have set.

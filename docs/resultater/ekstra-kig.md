@@ -1,0 +1,56 @@
+# Et ekstra kig, før et fund bliver meldt
+
+Målt 2026-12-27 og 28. Alt er simuleret. Når søgningen er forbi, flyver dronen tilbage til hvert fund, går fra 40 ned i 25 m og ser på det igen fra alle sider. Først derefter bliver det meldt som et menneske eller afvist.
+
+![De seks fund fra turen over skov 2039, først fra søgningen og så fra det ekstra kig](../billeder/ekstra-kig.jpg)
+
+*Turen over skov 2039, den der var tættest på at gå galt. Øverst: det bedste billede fra søgningen, 40 m oppe, og hvor sikker modellen var i det. Nederst: det klareste billede fra 25 m, og hvor sikker modellen var i gennemsnit hele vejen rundt. Personen er yderst til højre og næsten skjult fra 40 m. `python3 vision/closer.py --show ~/drone-data/runs/2026-12-27_234030-forest-search-2039 docs/billeder/ekstra-kig.jpg`*
+
+## Resultatet
+
+30 nye skove, seed 2030-2059, 300 træer pr. hektar, én tur i hver med den trænede model. De to rækker er fra de samme ture: fundene, da ruten var fløjet, og dem, der var tilbage efter det ekstra kig.
+
+| | Fundene fra søgningen | Efter det ekstra kig |
+|---|---|---|
+| Fundet | 30 af 30 (89-100 %) | 30 af 30 (89-100 %) |
+| Falske alarmer, i alt | 100 | 0 |
+| Falske alarmer pr. tur | 3,33 | 0 |
+| Fejl, median | 0,12 m | 0,09 m |
+| Fejl, største | 0,35 m | 0,32 m |
+| Tid til personen er meldt, median | 316 s | 613 s |
+
+`python3 vision/evaluate.py --read docs/resultater/ture/ekstra-kig.jsonl`
+
+Alle 30 ture landede, ingen blev forstyrret eller fløjet om, og alle 130 fund blev set igen. Turene varede 764 s i luften (median, 665-899). De 30 ture fra før uden ekstra kig, over andre skove, varede 612 s. Det koster altså omkring 2½ minut, og cirka et halvt minut mere for hvert fund. Den laveste højde var 24,8 m.
+
+**Hvor tæt var det?** Den mindst sikre person fik 0,31 i gennemsnit (skov 2039, en hvid jakke i skygge med blade over fra flere sider), og den næste 0,41. Det højeste af de 100 andre fund fik 0,11. Grænsen er 0,2. Vi har set på billederne af de otte mest usikre personer og de otte stærkeste af de andre: de otte var personer, og de andre var orange buske bag blade og grene.
+
+**Hele runden var nødvendig.** Den første regel, vi havde, afgjorde et fund efter lidt mere end én side af firkanten (`DECISIONS.md` nr. 77). Regnet om fra de gemte billeder ville den have afvist 2 af de 30 personer: skov 2031 (0,09 fra den ene side, 0,41 hele vejen rundt) og skov 2039 (0,02 mod 0,31). Den samme omregning gav det samme svar som i luften for alle 130 fund.
+
+`python3 vision/sides.py --read docs/resultater/ekstra-kig/sider.jsonl`
+
+**Hvad 0 betyder.** Med 100 falske alarmer og 30 personer kan det rigtige tal i skove som disse være op til 4 % falske alarmer, der slipper igennem, og op til 11 % personer, der bliver afvist (95 % usikkerhed).
+
+**Søgningens egen række er ikke helt det samme som en tur uden ekstra kig.** En tur uden kigger videre på vejen hjem og får cirka 0,3 falske alarm mere af det (9 af 119 på de 30 gamle ture).
+
+## Hvordan reglen er valgt
+
+I 100 øveskove (seed 0-99) er de steder, modellen pegede på, fotograferet igen fra ni steder rundt om, 25 m oppe. Der var 97 personer over søgningens grænse, og de fik alle mindst 0,45 i gennemsnit. De 7 falske alarmer over grænsen fik højst 0,07. Tager man også de svagere fund med, er der 65 steder uden en person, og de fik højst 0,11. Grænsen blev derfor sat til 0,2, før de 30 ture blev fløjet.
+
+`python3 vision/closer.py --read docs/resultater/ekstra-kig/oeveskove.jsonl`
+
+Kun 7 falske alarmer er lidt at bygge på. At alle 7 blev afvist, passer også med, at op til 35 % af dem ville slippe igennem.
+
+- **25 m**, fordi de højeste træer i vores skov er 20 m, og dronen ikke kan se dem. Fra 32 og 40 m skiller tallene dårligere: den laveste person fik 0,28 og 0,19 (de første 49 skove).
+- **Hele runden**: et fund bliver afgjort, når dronen er mere end 12 m væk, og kun hvis det er set i mindst 30 billeder.
+- **Et fund, der ikke bliver set igen, bliver stående.** Kun et klart nej tager det væk, og det bliver ikke slettet: jordstationen viser det blegt.
+
+## Hvad det ikke kan
+
+**Det kender ikke et menneske fra en rygsæk.** Det er den samme model, der kigger. I øveskovene holdt den fast i 9 af 9 bunker, 9 af 9 rygsække og 6 af 7 presenninger, også fra 25 m (`python3 vision/closer.py --read docs/resultater/ekstra-kig/oeveskove-rucksack.jsonl`, i 10 skove, med `-heap` og `-tarpaulin` for de andre; programmet kalder tingen "person"). Det ekstra kig fjerner skovens egne ting, buske, grene og trætoppe, der ligner i et enkelt billede (`traenet-model.md`).
+
+**Et nej betyder ikke, at der er tomt.** I nogle af de afviste fund dækker bladene næsten hele stedet fra 25 m. En person, der ligger helt skjult dér, ville også få et nej.
+
+**Dronen skal kende træernes højde.** 25 m er kun sikkert, fordi vi selv har plantet skoven.
+
+**To nødløsninger er ikke prøvet i luften:** at dronen lader være, hvis den allerede er på vej ned, og at den bliver sendt hjem, hvis den nye rute ikke går i gang. Et batteri, der er ved at løbe tør under det ekstra kig, er heller ikke prøvet.

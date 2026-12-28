@@ -171,7 +171,7 @@ Alle tre er bygget i regnedelen og bruger den samme RX-metode. De bliver sammenl
 
 ## Ekstra, kun hvis der er lyst
 
-- Dronen flyver tilbage over et usikkert fund og kigger igen.
+- Dronen flyver tilbage over hvert fund og kigger igen. **Lavet 2026-12-28** (`docs/resultater/ekstra-kig.md`).
 - Søgning i en voksende firkant ud fra det sted, personen sidst blev set.
 - Bakket terræn.
 - Varmekamera. Gazebo har et, og forskningen viser, at varme hjælper meget. Men så er spørgsmålet et andet, for projektet handler om et almindeligt kamera.

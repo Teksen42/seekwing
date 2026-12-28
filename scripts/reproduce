@@ -59,3 +59,9 @@ for change in person place heap rucksack tarpaulin; do
   echo "The detector trained-both. New in these forests: the $change (a heap, rucksack or tarpaulin lies in place of the person)"
   "$python" vision/table.py "$project/docs/resultater/model/"{tuning/trained-both,unfamiliar/$change-trained-both}.jsonl
 done
+echo
+echo "The second look: the practice forests that the rule was chosen in"
+"$python" vision/closer.py --read "$project/docs/resultater/ekstra-kig/oeveskove.jsonl"
+echo
+echo "The second look: the 30 flights judged again from their pictures, and from one side only"
+"$python" vision/sides.py --read "$project/docs/resultater/ekstra-kig/sider.jsonl"
