@@ -1,6 +1,6 @@
 """What is left after the search and the second look together? That is what the drone tells people.
 
-    python3 vision/both_looks.py SEARCH AGAIN trained-things:0.5229:0.1 trained-upright:0.4661:0.1
+    python3 vision/both_looks.py SEARCH AGAIN trained-things:0.5229:0.1 trained-upright:0.4661:0.14
 
 SEARCH is a folder from unfamiliar.py and AGAIN one with the finds of the same forests from closer.py, both with files
 called CHANGE-MODEL.jsonl. After each model stand its limit in the search and its limit in the second look. Someone
@@ -28,6 +28,12 @@ def told(lines, limit, sure):
     left = [line for line in lines if line["find"][0] > limit
             and np.mean([one[0] for i, one in enumerate(line["again"]["25"]) if i != 4]) > sure]  # the drone flies around it and not over it
     return {line["seed"] for line in left if line["find"][1] <= FOUND_WITHIN}, sum(line["find"][1] > FOUND_WITHIN for line in left)
+
+
+def not_looked_at(forests, lines, limit):
+    """How many finds of the search over the limit have no line from the second look."""
+    looked_at = {(line["seed"], *line["find"][:4]) for line in lines}
+    return sum(find[0] > limit and (forest["seed"], *find[:4]) not in looked_at for forest in forests for find in forest["finds"]["A"])
 
 
 def verdict(old, new, low):
@@ -58,7 +64,10 @@ def main(search, again, *models):
                 found.append(by_search)
                 cells += [str(by_search.sum()), "-"]
                 continue
-            seeds, others = told(read(second), limit, sure)
+            lines = read(second)
+            if missing := not_looked_at(forests, lines, limit):
+                sys.exit(f"{second} is not whole: {missing} finds were never looked at again")
+            seeds, others = told(lines, limit, sure)
             found.append(np.array([forest["seed"] in seeds for forest in forests]))
             cells += [str(by_search.sum()), f"{len(seeds)} ({others})"]
         reported[change] = found

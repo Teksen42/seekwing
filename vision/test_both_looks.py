@@ -1,6 +1,6 @@
 import unittest
 
-from both_looks import told, verdict
+from both_looks import not_looked_at, told, verdict
 
 
 def find(seed, score, metres, again):
@@ -26,6 +26,18 @@ class Told(unittest.TestCase):
 
     def test_a_forest_counts_once(self):
         self.assertEqual(told([find(1, 0.6, 0.5, 0.3), find(1, 0.7, 1.5, 0.3)], 0.5, 0.2), ({1}, 0))
+
+
+class NotLookedAt(unittest.TestCase):
+    """If closer.py stops halfway, its file is short, and the finds it never came to must not count as turned down."""
+    forests = [{"seed": 1, "finds": {"A": [[0.6, 0.5, 0, 0, ""], [0.4, 9, 0, 0, ""]]}}, {"seed": 2, "finds": {"A": [[0.7, 0.5, 0, 0, ""]]}}]
+
+    def test_all_of_them(self):
+        self.assertEqual(not_looked_at(self.forests, [find(1, 0.6, 0.5, 0.3), find(2, 0.7, 0.5, 0.3)], 0.5), 0)
+
+    def test_one_is_missing(self):
+        self.assertEqual(not_looked_at(self.forests, [find(1, 0.6, 0.5, 0.3)], 0.5), 1)
+        self.assertEqual(not_looked_at(self.forests, [find(1, 0.6, 0.5, 0.3), find(2, 0.7, 0.5, 0.3)], 0.3), 1)
 
 
 class Verdict(unittest.TestCase):
