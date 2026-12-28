@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import type { Run } from './flight'
-import { clock, number, percent, what } from './words'
+import { clock, number, percent, secondLook, towards, what } from './words'
 
 test('two forests with the same seed can be told apart', () => {
   const run = { world: 'forest', density: 300, persons: 1, problem: 'none', seed: 7 } as Run
@@ -22,4 +22,15 @@ test('a small chance is not no chance', () => {
 
 test('minutes and seconds', () => {
   expect([0, 59.6, 437, 3601].map(clock)).toEqual(['0:00', '1:00', '7:17', '60:01'])
+})
+
+test('eight directions', () => {
+  expect([0, 22, 23, 90, 200, 225, 338, 359].map(towards)).toEqual(['nord', 'nord', 'nordøst', 'øst', 'syd', 'sydvest', 'nord', 'nord'])
+})
+
+test('what the second look said', () => {
+  const answer = { time: 9, find: 0, person: true }
+  expect(secondLook(answer)).toBe('Set igen: et menneske')
+  expect(secondLook({ ...answer, person: false })).toBe('Set igen: ikke et menneske')
+  expect(secondLook({ ...answer, walked: { speed: 1.32, heading: 88, north: 1, east: 2 } })).toBe('Gik mod øst med 1,3 m/s og var væk, da dronen kom igen')
 })

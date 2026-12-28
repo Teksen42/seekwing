@@ -341,7 +341,7 @@ def walk_around(model, truth, middle):
         <initial_angular>0 0 {turn * WALKS / ROUND:.5f}</initial_angular>
       </plugin>
     """
-    return f'{before}<model name="person">{body}</model>{after}', {"heading": round(heading, 4), "turn": turn}
+    return f'{before}<model name="person">{body}</model>{after}', {"speed": WALKS, "radius": ROUND, "heading": round(heading, 4), "turn": turn}
 
 
 def middle_of_round(start, heading, turn):
@@ -350,6 +350,7 @@ def middle_of_round(start, heading, turn):
 
 def walking_at(start, walks, time):
     """North and east after some seconds."""
-    north, east = middle_of_round(start, walks["heading"], walks["turn"])
-    now = walks["heading"] + walks["turn"] * WALKS / ROUND * time
-    return float(north - walks["turn"] * ROUND * np.cos(now)), float(east + walks["turn"] * ROUND * np.sin(now))
+    radius = walks["turn"] * walks["radius"]
+    now = walks["heading"] + walks["speed"] / radius * time
+    return (float(start[0] + radius * (np.cos(walks["heading"]) - np.cos(now))),
+            float(start[1] - radius * (np.sin(walks["heading"]) - np.sin(now))))

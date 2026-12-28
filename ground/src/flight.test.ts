@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { addLines, chance, corners, heading, inPicture, isPerson, lastBefore, parse, phase, speed, type Flight, type Run } from './flight'
+import { addLines, chance, corners, heading, inPicture, isPerson, personAt, lastBefore, parse, phase, speed, type Flight, type Run } from './flight'
 
 const RUN: Run = {
   name: 'a', world: 'field', mission: 'search', seed: 1, density: 0, persons: 1, problem: 'none', detector: 'rx', model: null, altitude: 40, started: '', route: [],
@@ -107,4 +107,14 @@ test('a find is right within 3 metres of a person', () => {
   const persons = [{ north: 100, east: 100 }, { north: 10, east: 20 }]
   expect([[12, 22], [10, 23], [10, 23.1], [50, 50]].map(([north, east]) => isPerson({ north: north!, east: east! }, persons)))
     .toEqual([true, true, false, false])
+})
+
+test('someone who walks in a circle, in the same places as walking_at in things.py', () => {
+  const walks = { speed: 1.3, radius: 15, heading: Math.PI / 2, turn: 1 } // to the north first, and around to the left
+  const person = { north: 50, east: 50, walks }
+  expect(personAt(person, 0)).toEqual({ north: 50, east: 50 })
+  const half = personAt(person, (Math.PI * 15) / 1.3)
+  expect(half.north).toBeCloseTo(50, 6)
+  expect(half.east).toBeCloseTo(20, 6)
+  expect(personAt({ north: 1, east: 2 }, 99)).toEqual({ north: 1, east: 2 })
 })

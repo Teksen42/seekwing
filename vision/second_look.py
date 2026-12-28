@@ -1,12 +1,14 @@
 """A second look at each find from lower down, before it is reported as a person.
 
 When the search is over the drone flies around every find in a square, just above the trees. The model looks
-at the find in each of those pictures, and the answer is how sure it was on average.
+at the find in each of those pictures, and the answer is how sure it was on average. Someone who walked is gone by then,
+so a find on the way of somebody who was seen to walk (walkers.py) stays a person.
 """
 
 import numpy as np
 
 from geometry import Camera, pixel_to_place, place_to_pixel
+from walkers import Walkers
 from worlds import FOV_DEG, HEIGHT, WIDTH
 
 LOWER = 25  # metres. The tallest trees are 20 m, and the drone cannot see them.
@@ -48,9 +50,11 @@ def surest(camera, pose, north, east, boxes, confidences):
 
 
 class SecondLook:
-    """places is the north and east of each find from the search."""
+    """places is the north and east of each find from the search and times is when its picture was taken. walkers is those
+    who walked during the search."""
 
-    def __init__(self, places):
+    def __init__(self, places, times=None, walkers=None):
+        self.times, self.walkers = times or [0.0] * len(places), walkers or Walkers()
         self.places, self.seen, self.decided = places, [[] for _ in places], set()
         self.corners_left = [{(north + n, east + e) for n in (-AROUND, AROUND) for e in (-AROUND, AROUND)} for north, east in places]
 
@@ -80,6 +84,9 @@ class SecondLook:
             sure = float(np.mean([one for one, _, _ in self.seen[i]]))
             where = [place for _, place, _ in self.seen[i] if place]
             north, east = np.median(where, axis=0) if where else self.places[i]
-            answers.append({"find": i, "person": sure > SURE, "score": round(sure, 3), "pictures": len(self.seen[i]),
-                            "north": round(float(north), 2), "east": round(float(east), 2), "file": max(self.seen[i], key=lambda one: one[0])[2]})
+            walker = None if sure > SURE else self.walkers.who_passed(self.places[i], self.times[i])
+            answers.append({"find": i, "person": sure > SURE or walker is not None, "score": round(sure, 3), "pictures": len(self.seen[i]),
+                            "north": round(float(north), 2), "east": round(float(east), 2), "file": max(self.seen[i], key=lambda one: one[0])[2]}
+                           | ({"walked": {"speed": round(walker.speed, 1), "heading": round(walker.heading), "last_seen": walker.last,
+                                          "north": round(walker.way[-1][0], 2), "east": round(walker.way[-1][1], 2)}} if walker else {}))
         return answers

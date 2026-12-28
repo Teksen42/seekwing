@@ -32,11 +32,12 @@ import numpy as np
 from PIL import Image
 
 from finding import Grid, look
-from geometry import Camera, place_to_pixel
+from geometry import Camera, pixel_to_place, place_to_pixel
 from ground_map import GroundMap
 from poses import attitude_at, camera_pose
 from second_look import TILE, SecondLook
 from spots import person_like
+from walkers import Walkers
 from worlds import CAMERA_ABOVE_FEET, FIELD, FOV_DEG, HEIGHT, WIDTH
 
 SMALLER = 2  # the pictures are halved, which is enough for a person and four times as fast
@@ -168,6 +169,11 @@ class Search:
         return self.finds[before:]
 
 
+def middle_on_the_ground(pose, box):
+    left, top, width, height, _ = box
+    return tuple(map(float, pixel_to_place(CAMERA, pose, (left + width / 2) * CAMERA.width, (top + height / 2) * CAMERA.height)))
+
+
 def in_picture(pose, place):
     u, v = place_to_pixel(CAMERA, pose, place.north, place.east)
     return 0 <= u < CAMERA.width and 0 <= v < CAMERA.height
@@ -197,7 +203,8 @@ def main(folder):
     else:
         look_at, pool = partial(look_at_file, altitude=altitude, whole_person=whole_person), ProcessPoolExecutor(AT_ONCE)
     flight, frames = Lines(folder / "flight.jsonl"), Lines(folder / "frames.jsonl")
-    poses, search, waiting, down = Poses(), Search(method, threshold), deque(), False
+    poses, search, waiting, down, walkers = Poses(), Search(method, threshold), deque(), False, Walkers()
+    taken = {}  # when each picture of the search was taken
     route_flown, second_look = np.inf, None  # when the search was over, and what comes after it
 
     def write(path, lines, frame):
@@ -232,14 +239,17 @@ def main(folder):
                 if frame["time"] > route_flown:
                     if second_look is None:
                         write_finds(search.decide(search.candidates), frame)
-                        second_look = SecondLook([(find.north, find.east) for find in search.finds])
+                        second_look = SecondLook([(find.north, find.east) for find in search.finds], [taken[find.file] for find in search.finds], walkers)
                         ask_for_a_second_look(folder / AGAIN, search.finds)
                         (folder / "answers.jsonl").touch()
                     write("answers.jsonl", second_look.add(pose, frame["file"], persons), frame)
                     boxes = marks(np.max(close, axis=0), threshold) if close else []
                 elif is_searching(pose, altitude):
+                    taken[frame["file"]] = frame["time"]
                     write_finds(search.add(odd.result(), pose, frame["file"]), frame)
                     boxes = marks(odd.result(), threshold)
+                    if config.get("lower_m"):
+                        walkers.add(frame["time"], (pose.north, pose.east), [middle_on_the_ground(pose, box) for box in boxes])
                 else:  # the last candidates are decided when the search is over
                     odd.cancel()
                     write_finds(search.decide(search.candidates), frame)

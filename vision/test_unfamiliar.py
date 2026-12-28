@@ -3,9 +3,9 @@ import unittest
 import numpy as np
 
 from forest import forest
-from geometry import Pose
+from geometry import Pose, place_to_pixel
 from things import walking
-from unfamiliar import walk
+from unfamiliar import CAMERA, away_from_walker, walk
 
 
 class Walk(unittest.TestCase):
@@ -16,6 +16,17 @@ class Walk(unittest.TestCase):
         np.testing.assert_allclose(there, (0, 0))
         np.testing.assert_allclose(before, -np.array(after))
         self.assertAlmostEqual(float(np.hypot(*after)), 1.3)
+
+
+class AwayFromWalker(unittest.TestCase):
+    def test_they_have_to_be_there_in_the_picture_that_shows_the_find(self):
+        """They walk 5 m to the east from 1 m north and 2 m east. The model sees something at the end of the way, in the first picture or the last."""
+        poses, steps = [Pose(0, 0, 40), Pose(2, 0, 40)], [(0, 0), (0, 5)]
+        for clearest, metres in ((1, 0), (0, 5)):
+            looks = [np.zeros((CAMERA.height, CAMERA.width)) for _ in poses]
+            u, v = place_to_pixel(CAMERA, poses[clearest], 1, 7)
+            looks[clearest][int(v) - 5:int(v) + 5, int(u) - 5:int(u) + 5] = 0.8
+            self.assertEqual(away_from_walker(looks, poses, (1, 2), steps, 1, 7), metres)
 
 
 if __name__ == "__main__":

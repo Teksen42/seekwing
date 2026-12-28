@@ -73,6 +73,7 @@ Jordstationen (`ground/` og `vision/serve.py`) læser de samme filer, både mens
 | det ekstra kig på hvert fund | [15](15-et-ekstra-kig.md) |
 | hvordan modellen lærte forskel på et menneske og en ting | [16](16-menneske-eller-ting.md) |
 | billedet uden blade | [17](17-se-gennem-bladene.md) |
+| personer, der står, sidder eller går | [18](18-naar-personen-gaar.md) |
 
 ## Testene
 

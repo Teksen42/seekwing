@@ -1,4 +1,4 @@
-import type { Run } from './flight'
+import type { Answer, Run } from './flight'
 
 const WORLDS: Record<Run['world'], string> = { empty: 'Tom verden', markers: 'Øvemærker', field: 'Mark', forest: 'Skov' }
 
@@ -24,6 +24,16 @@ export const number = (value: number, decimals = 1) =>
   (+value.toFixed(decimals) + 0).toLocaleString('da-DK', { minimumFractionDigits: decimals, maximumFractionDigits: decimals })
 
 export const percent = (share: number) => (share < 0.01 ? 'under 1 %' : `${Math.round(share * 100)} %`)
+
+const DIRECTIONS = ['nord', 'nordøst', 'øst', 'sydøst', 'syd', 'sydvest', 'vest', 'nordvest']
+
+/** From degrees clockwise from north to the nearest of eight directions. */
+export const towards = (degrees: number) => DIRECTIONS[Math.round(degrees / 45) % 8]!
+
+export function secondLook({ person, walked }: Answer): string {
+  if (walked) return `Gik mod ${towards(walked.heading)} med ${number(walked.speed)} m/s og var væk, da dronen kom igen`
+  return person ? 'Set igen: et menneske' : 'Set igen: ikke et menneske'
+}
 
 /** Minutes and seconds on the simulator's clock. */
 export function clock(seconds: number): string {

@@ -103,6 +103,7 @@ def second_look(flights):
     flights = [flight for flight in flights if "second_look" in flight]
     looks = [flight["second_look"] for flight in flights]
     return {"asked": sum(look["asked"] for look in looks), "answers": sum(look["answers"] for look in looks),
+            "walked": sum(look.get("walked", 0) for look in looks),
             "persons_lost": [flight["seed"] for look, flight in zip(looks, flights) if finds_of(flight)["found"] < look["finds_before"]["found"]],
             "alarms_gone": sum(look["finds_before"]["false_alarms"] - flight["finds"]["false_alarms"] for look, flight in zip(looks, flights)
                                if "finds" in flight),  # one that crashed has none left, and that is no credit to the second look
@@ -152,7 +153,8 @@ def table(files):
         if any("second_look" in flight for flight in flights):
             got = second_look(flights)
             print(f"{name}: {got['answers']} af {got['asked']} fund blev set igen, og {got['alarms_gone']} falske alarmer blev afvist. Personer, der gik tabt "
-                  f"ved det: {', '.join(f'seed {seed}' for seed in got['persons_lost']) or 'ingen'}. Turene varede {got['seconds_in_air']:.0f} s (median).")
+                  f"ved det: {', '.join(f'seed {seed}' for seed in got['persons_lost']) or 'ingen'}. Turene varede {got['seconds_in_air']:.0f} s (median)."
+                  + (f" {got['walked']} fund blev stående, fordi nogen var set gå der." if got["walked"] else ""))
     for name, flights in rows.items():
         for kind, (lay, before, after) in left_behind(flights).items():
             if kind == "nothing":

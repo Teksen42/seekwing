@@ -41,10 +41,12 @@ class SecondLook(unittest.TestCase):
                         seen_again(flight(2, [0.5]), flight(2, [0.1]), 4, (3, 1))]
 
     def test_what_it_changed(self):
-        self.assertEqual(second_look(self.flights), {"asked": 5, "answers": 5, "persons_lost": [1], "alarms_gone": 2, "seconds_in_air": 802.5})
+        self.assertEqual(second_look(self.flights), {"asked": 5, "answers": 5, "walked": 0, "persons_lost": [1], "alarms_gone": 2, "seconds_in_air": 802.5})
 
     def test_a_flight_that_ends_in_the_second_look_loses_its_person_there(self):
         crashed = {key: value for key, value in self.flights[1].items() if key != "finds"}
+        walked = [one | {"second_look": one["second_look"] | {"walked": 1}} for one in self.flights]
+        self.assertEqual(second_look(walked)["walked"], len(walked))
         self.assertEqual((second_look([crashed])["persons_lost"], second_look([crashed])["alarms_gone"]), ([2], 0))
         self.assertEqual(before_second_look([crashed])[0]["finds"]["found"], 1)
 

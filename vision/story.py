@@ -20,11 +20,10 @@ from PIL import Image
 from evaluate import counted
 from figures import INK, MUTED, PAPER
 from film import HEIGHT, ORANGE, RATE, WIDTH, Film, Pen, film_file, pixels
-from forest import SEARCH, forest
 from geometry import place_to_pixel
 from measure import read_lines
 from outside import soft
-from run import LEFT
+from run import with_somebody
 from second_look import CAMERA
 from see_through import LIGHTER, blend, lighter, of_a_find, votes
 from worlds import FIELD
@@ -216,7 +215,7 @@ def the_map(film, number=round(2.5 * RATE)):
 
 
 def trees_of(config):
-    models = forest(config["seed"], config["density"], SEARCH, config["persons"], left=LEFT if config.get("left") else ())[0]
+    models = with_somebody(config)[0]
     places = {tuple(map(float, part.split("<pose>")[1].split()[:2]))[::-1] for part in models.split('<model name="trees">')[1].split("<visual")[1:]}
     return sorted(places)
 

@@ -27,8 +27,8 @@ from measure import PROGRAM_ENDED, SIMULATOR_STOPPED, measure, read_lines
 from missions import ALTITUDE, MISSIONS, PROBLEMS, SPEED
 from second_look import AROUND, LOWER
 from tracks import path_length
-from things import chair, rucksack, sacks, tent
-from worlds import draw_textures, field, markers, middle_of, world
+from things import chair, person, rucksack, sacks, sitting, standing, tent, walk_around, walking
+from worlds import FIELD, draw_textures, field, markers, middle_of, world
 
 PX4 = Path.home() / "PX4-Autopilot/build/px4_sitl_default"
 FLY = Path.home() / "drone-build/flight/fly"
@@ -41,8 +41,9 @@ WORLDS = {
     "empty": lambda config: ("", {}),
     "markers": lambda config: markers(config["seed"]),
     "field": lambda config: field(config["seed"]),
-    "forest": lambda config: forest(config["seed"], config["density"], SEARCH, config["persons"], left=LEFT if config["left"] else ()),
+    "forest": lambda config: with_somebody(config),  # it is further down
 }
+WHO = {"lying": person, "standing": standing, "sitting": sitting, "walking": walking}
 LEFT = rucksack, sacks, chair, tent  # the model has been trained with other rucksacks, and never with the rest
 ROOM = 20e9  # bytes. A flight over the forest takes 2 GB, and a full disk stops every program on the computer.
 LONGEST_SECOND_LOOK = 2000  # metres, which is about 20 finds
@@ -81,6 +82,14 @@ vehicle_land_detected 0 0
 vehicle_status 0 0
 mission_result 0 0
 """
+
+
+def with_somebody(config):
+    who = config.get("who", "lying")
+    models, truth = forest(config["seed"], config["density"], SEARCH, config["persons"], somebody=WHO[who], left=LEFT if config.get("left") else ())
+    if who == "walking":
+        models, truth["persons"][0]["walks"] = walk_around(models, truth["persons"][0], (FIELD / 2, FIELD / 2))
+    return models, truth
 
 
 # The window looks at the drone from behind and above, and goes where it goes.
@@ -236,6 +245,7 @@ def main():
     parser.add_argument("--seed", type=int, required=True)
     parser.add_argument("--density", type=int, default=0, help="trees per hectare in the forest")
     parser.add_argument("--persons", type=int, default=1, help="in the forest")
+    parser.add_argument("--who", choices=WHO, default="lying", help="what the person in the forest does")
     parser.add_argument("--left", action="store_true", help="a rucksack, rubbish bags, a chair and a tent lie in the forest too")
     parser.add_argument("--problem", choices=PROBLEMS, default="none")
     parser.add_argument("--detector", choices=("rx", "trained"), default="rx", help="what looks for people")
@@ -246,6 +256,8 @@ def main():
     arguments = parser.parse_args()
     if (arguments.mission == "search") != (arguments.world in ("field", "forest")):
         parser.error("--mission search is for --world field and --world forest")
+    if arguments.who == "walking" and arguments.persons != 1:
+        parser.error("only one person can walk")
     if arguments.look_again and (arguments.mission != "search" or arguments.detector != "trained"):
         parser.error("--look-again is for --mission search with --detector trained")
 
@@ -261,7 +273,7 @@ def main():
     folder = RUNS / f"{datetime.now():%Y-%m-%d_%H%M%S}-{arguments.world}-{arguments.mission}-{arguments.seed}"
     folder.mkdir(parents=True)
     config = {"mission": arguments.mission, "world": arguments.world, "seed": arguments.seed,
-              "density": arguments.density, "persons": arguments.persons, "left": arguments.left, "problem": arguments.problem, "detector": arguments.detector,
+              "density": arguments.density, "persons": arguments.persons, "who": arguments.who, "left": arguments.left, "problem": arguments.problem, "detector": arguments.detector,
               "model": MODEL.parent.name if arguments.detector == "trained" else None,
               "route": MISSIONS[arguments.mission][0], "altitude_m": ALTITUDE[arguments.world], "speed_m_s": SPEED,
               "lower_m": LOWER if arguments.look_again else None,

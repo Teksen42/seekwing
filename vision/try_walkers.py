@@ -1,0 +1,108 @@
+"""How often is someone who walks known as one (walkers.py), and who else is?
+
+    ~/drone-build/venv-model/bin/python vision/try_walkers.py take walking standing --seeds 100-129 --out ~/drone-data/walkers
+    python3 vision/try_walkers.py read docs/resultater/gaaende/*.jsonl
+    python3 vision/try_walkers.py flights ~/drone-data/runs/*
+
+"take" writes the boxes of the trained model on the ground, picture by picture, while the camera is moved once over a person.
+"flights" looks for walkers in the boxes that the drone drew on flights where nobody walks, so all it finds are wrong.
+"""
+
+import argparse
+import json
+from pathlib import Path
+
+from compare_model import Detector, one_ahead  # before NumPy, because it sets the number of threads
+
+import numpy as np
+
+from evaluate import seeds_in
+from finder import MODEL, TRAINED, Poses, middle_on_the_ground
+from geometry import Camera, pixel_to_place
+from measure import read_lines
+from missions import SPEED
+from scoring import FOUND_WITHIN
+from unfamiliar import CHANGES, forest_with, photograph, walk
+from visibility import along_the_line, for_each_seed
+from walkers import PICTURES, Walkers
+from worlds import FOV_DEG, HEIGHT, WIDTH
+
+WEAKEST = 0.2  # boxes down to here are written
+
+
+def take(changes, seeds, out):
+    camera, detector = Camera(WIDTH, HEIGHT, FOV_DEG), Detector(MODEL)
+    jobs = [(change, seed) for change in changes for seed in seeds]
+    out.mkdir(parents=True)
+    for (change, seed), pictures in zip(jobs, one_ahead(lambda job: next(for_each_seed(photograph, [job], 1)), jobs)):
+        (models, truth), poses = forest_with(change, seed), along_the_line(seed, 1.0)
+        person = truth["persons"][0]
+        steps = walk(models, poses) if change == "walking" else [(0, 0)] * len(poses)
+        with open(out / f"{change}.jsonl", "a") as file:
+            for pose, step, (boxes, sure) in zip(poses, steps, detector.persons(pictures)):
+                on = [[*(round(float(x), 2) for x in pixel_to_place(camera, pose, (left + right) / 2, (top + bottom) / 2)), round(float(one), 3)]
+                      for (left, top, right, bottom), one in zip(boxes, sure) if one >= WEAKEST]
+                file.write(json.dumps({"seed": seed, "time": pose.north / SPEED, "drone": [pose.north, pose.east],
+                                       "person": [round(person["north"] + step[0], 2), round(person["east"] + step[1], 2)], "boxes": on}) + "\n")
+
+
+def judge(pictures, threshold):
+    """Of one forest: in how many pictures the person has a box, and how many walkers are the person and how many are not."""
+    walkers, seen = Walkers(), 0
+    for picture in pictures:
+        boxes = [tuple(box[:2]) for box in picture["boxes"] if box[2] > threshold]
+        seen += any(np.hypot(*np.subtract(box, picture["person"])) <= FOUND_WITHIN for box in boxes)
+        walkers.add(picture["time"], tuple(picture["drone"]), boxes)
+    where = {picture["time"]: picture["person"] for picture in pictures}
+    right = sum(np.hypot(*np.subtract(one.way[-1], where[one.last])) <= FOUND_WITHIN for one in walkers.found)
+    return seen, right, len(walkers.found) - right
+
+
+def read(paths, threshold):
+    print(f"| The person | Forests | In a box at all | In {PICTURES} pictures or more | Known as someone who walks | Wrong walkers |\n|---|---|---|---|---|---|")
+    for path in paths:
+        forests = {}
+        for line in read_lines(path):
+            forests.setdefault(line["seed"], []).append(line)
+        seen, right, wrong = np.array([judge(pictures, threshold) for pictures in forests.values()]).T
+        print(f"| {path.stem} | {len(forests)} | {(seen > 0).sum()} | {(seen >= PICTURES).sum()} | {(right > 0).sum()} | {wrong.sum()} |")
+
+
+def flights(folders):
+    flown, boxes, found = 0, 0, 0
+    for folder in folders:
+        config = json.loads((folder / "config.json").read_text())
+        if not (folder / "seen.jsonl").exists() or not config.get("lower_m") or config.get("who") == "walking":
+            continue
+        poses, walkers = Poses(), Walkers()
+        for line in read_lines(folder / "flight.jsonl"):
+            if "q" in line:
+                poses.add(line)
+        for line in read_lines(folder / "seen.jsonl"):
+            pose = poses.at(line["time"])
+            if abs(pose.altitude - config["altitude_m"]) < 2:
+                walkers.add(line["time"], (pose.north, pose.east), [middle_on_the_ground(pose, box) for box in line["boxes"]])
+                boxes += len(line["boxes"])
+        flown, found = flown + 1, found + len(walkers.found)
+    print(f"{flown} flights where nobody walks, {boxes} boxes, {found} walkers")
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("what", choices=("take", "read", "flights"))
+    parser.add_argument("which", nargs="+", help="what the person does, files or flights")
+    parser.add_argument("--seeds", type=seeds_in)
+    parser.add_argument("--threshold", type=float, default=TRAINED[1])
+    parser.add_argument("--out", type=Path)
+    arguments = parser.parse_args()
+    if arguments.what == "take":
+        assert set(arguments.which) <= set(CHANGES)
+        take(arguments.which, arguments.seeds, arguments.out)
+    elif arguments.what == "read":
+        read(list(map(Path, arguments.which)), arguments.threshold)
+    else:
+        flights(list(map(Path, arguments.which)))
+
+
+if __name__ == "__main__":
+    main()

@@ -24,10 +24,11 @@ export type Turn = [w: number, x: number, y: number, z: number] // from the dron
 export type Moment = { time: number; north: number; east: number; altitude: number; heading: number; q: Turn }
 export type Frame = { time: number; file: string }
 export type Find = { time: number; north: number; east: number; score: number; file: string }
-export type Answer = { time: number; find: number; person: boolean } // from the second look. find counts from 0
+/** From the second look. find counts from 0, and walked is there if they had been seen to walk and were gone. */
+export type Answer = { time: number; find: number; person: boolean; walked?: { speed: number; heading: number; north: number; east: number } }
 /** What the drone itself took for a person in a picture: left, top, width and height in shares of it, and how sure it was. */
 export type Seen = { time: number; file: string; boxes: [number, number, number, number, number][] }
-export type Person = { north: number; east: number }
+export type Person = { north: number; east: number; walks?: { speed: number; radius: number; heading: number; turn: number } }
 
 export type Flight = {
   moments: Moment[]
@@ -132,6 +133,17 @@ export function corners({ north, east, altitude, heading }: Moment): Place[] {
     north + a * Math.cos(turn) - b * Math.sin(turn),
     east + a * Math.sin(turn) + b * Math.cos(turn),
   ])
+}
+
+/** Where a person is. The same as walking_at in vision/things.py: they walk in a circle, and heading is from east towards north. */
+export function personAt({ north, east, walks }: Person, time: number): Person {
+  if (!walks) return { north, east }
+  const radius = walks.turn * walks.radius
+  const now = walks.heading + (walks.speed / radius) * time
+  return {
+    north: north + radius * (Math.cos(walks.heading) - Math.cos(now)),
+    east: east - radius * (Math.sin(walks.heading) - Math.sin(now)),
+  }
 }
 
 /** Where the camera sees a place on the ground, as shares of the picture from its top left corner. Null outside it. */

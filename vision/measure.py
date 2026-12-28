@@ -22,6 +22,7 @@ from markers import find_markers, time_shift
 from missions import ALTITUDE, CUT_SHORT, MISSIONS, SPEED
 from route import distance_to_route, slowest_pace, visits
 from scoring import FOUND_WITHIN
+from things import walking_at
 from tracks import path_length, pictures_of_each_place
 from worlds import CAMERA_ABOVE_FEET, FIELD, FOV_DEG, HEIGHT, WIDTH, middle_of
 
@@ -86,9 +87,12 @@ def measure_second_look(track, left_route, end):
 
 
 def answers_after(finds, answers):
-    """The finds that are left after the second look. A find without an answer stays: only a clear no takes it away."""
+    """The finds that are left after the second look. A find without an answer stays: only a clear no takes it away.
+    Someone who walked was gone, so of the answer only the time counts."""
     by_find = {answer["find"]: answer for answer in answers}
-    return [find | {key: by_find[i][key] for key in ("time", "north", "east", "file", "score", "late_s")} if i in by_find else find
+    def new(answer):
+        return {key: answer[key] for key in ("time", "late_s", *(() if "walked" in answer else ("north", "east", "file", "score")))}
+    return [find | new(by_find[i]) if i in by_find else find
             for i, find in enumerate(finds) if by_find.get(i, {}).get("person", True)]
 
 
@@ -203,10 +207,17 @@ def measure_search(folder, route):
     }
 
 
-def judge_finds(finds, persons):
-    """The only place where the finds meet the right answers. first_find is the number of the find of each person."""
-    away = [[float(np.hypot(find["north"] - person["north"], find["east"] - person["east"])) for find in finds]
-            for person in persons]
+def metres_from(one, find, times):
+    """From a find to a person or a thing. Someone who walks has to be there when the picture of the find was taken."""
+    start = one["north"], one["east"]
+    place = walking_at(start, one["walks"], times[find["file"]]) if "walks" in one else start
+    return float(np.hypot(find["north"] - place[0], find["east"] - place[1]))
+
+
+def judge_finds(finds, persons, times={}):
+    """The only place where the finds meet the right answers. first_find is the number of the find of each person, and times
+    has the time of each picture."""
+    away = [[metres_from(person, find, times) for find in finds] for person in persons]
     hits = [[i for i, metres in enumerate(row) if metres <= FOUND_WITHIN] for row in away]
     return {
         "persons": len(persons),
@@ -218,10 +229,10 @@ def judge_finds(finds, persons):
     }
 
 
-def what_lies_there(finds, truth):
+def what_lies_there(finds, truth, times={}):
     """The things that were reported as persons, and how many finds are at neither a person nor a thing."""
     def at(find, one):
-        return np.hypot(find["north"] - one["north"], find["east"] - one["east"]) <= FOUND_WITHIN
+        return metres_from(one, find, times) <= FOUND_WITHIN
     return {"taken": [one["kind"] for one in truth["left"] if any(at(find, one) for find in finds)],
             "at_nothing": sum(not any(at(find, one) for one in truth["persons"] + truth["left"]) for find in finds)}
 
@@ -230,10 +241,12 @@ def measure_finds(folder, took_off, answers=()):
     searched = read_lines(folder / "finds.jsonl")
     finds = answers_after(searched, answers)
     truth = json.loads((folder / "truth.json").read_text())
-    result = judge_finds(finds, truth["persons"])
+    walks = any("walks" in person for person in truth["persons"])
+    times = {frame["file"]: frame["time"] for frame in read_lines(folder / "frames.jsonl")} if walks else {}
+    result = judge_finds(finds, truth["persons"], times)
     if "left" in truth:  # from where the search found it, because the second look moves a find by up to 1.5 m
         rejected = {answer["find"] for answer in answers if not answer["person"]}
-        result |= what_lies_there([find for i, find in enumerate(searched) if i not in rejected], truth)
+        result |= what_lies_there([find for i, find in enumerate(searched) if i not in rejected], truth, times)
     result["found_after_s"] = [None if i is None else round(finds[i]["time"] - took_off, 1) for i in result["first_find"]]
     result["latest_report_s"] = max((find["late_s"] for find in finds if "late_s" in find), default=None)
     return result
@@ -244,7 +257,7 @@ def before_and_after(folder, took_off):
     answers if the drone never went back, and then all the finds are left."""
     path = folder / "answers.jsonl"
     answers = read_lines(path) if path.exists() else []
-    return ({"asked": len(read_lines(folder / "finds.jsonl")), "answers": len(answers), "finds_before": measure_finds(folder, took_off)},
+    return ({"asked": len(read_lines(folder / "finds.jsonl")), "answers": len(answers), "walked": sum("walked" in answer for answer in answers), "finds_before": measure_finds(folder, took_off)},
             measure_finds(folder, took_off, answers))
 
 

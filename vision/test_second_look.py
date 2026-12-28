@@ -5,6 +5,7 @@ import numpy as np
 from closer import around
 from geometry import Pose, place_to_pixel
 from second_look import CAMERA, LOWER, TILE, SecondLook, sees, tile_at
+from walkers import Walkers
 from worlds import HEIGHT, WIDTH
 
 
@@ -47,9 +48,9 @@ class TheSecondLook(unittest.TestCase):
     PAST = [(-7, -20), (-7, 20)]  # straight past, 7 m to the side
     BESIDE = [(-6, -20), (-6, -1), (6, -1), (6, -20)]  # around another find 7 m to the west
 
-    def fly(self, sure, route=ROUND, altitude=LOWER, box_at=(0.0, 0.0), leaning=0):
+    def fly(self, sure, route=ROUND, altitude=LOWER, box_at=(0.0, 0.0), leaning=0, walkers=None, when=0.0):
         """leaning is how many degrees the camera is turned away from the find just after each corner."""
-        look, answers, number = SecondLook([(0.0, 0.0)]), [], 0
+        look, answers, number = SecondLook([(0.0, 0.0)], [when], walkers), [], 0
         for (north, east), (to_north, to_east) in zip(route, route[1:]):
             steps = abs(to_north - north) + abs(to_east - east)
             for i in range(steps):
@@ -81,6 +82,17 @@ class TheSecondLook(unittest.TestCase):
     def test_nothing_like_a_person_from_lower_down(self):
         _, ((_, answer),) = self.fly(lambda _: 0.1)
         self.assertFalse(answer["person"])
+
+    def test_someone_who_walked_is_gone_and_still_a_person(self):
+        """They walked past the find at 1.3 m/s, and then to 9 m north of it. Another one walked 20 m away from it, and a third
+        a minute before the picture of the find."""
+        for east, when, person in ((0, 1.0, True), (20, 1.0, False), (0, 60.0, False)):
+            walkers = Walkers()
+            for i in range(28):
+                walkers.add(i / 4, (4 * i / 4 - 14, east - 5), [(1.3 * i / 4, east)])
+            _, ((_, answer),) = self.fly(lambda _: 0.02, walkers=walkers, when=when)
+            self.assertEqual((answer["person"], "walked" in answer), (person, person))
+        self.assertEqual(len(walkers.found), 1)
 
     def test_a_box_beside_the_find_is_something_else(self):
         _, ((_, answer),) = self.fly(lambda _: 0.9, box_at=(3.0, 0.0))

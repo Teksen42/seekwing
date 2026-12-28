@@ -16,10 +16,9 @@ import numpy as np
 from PIL import Image
 
 from finder import ROUTE_FLOWN, Poses
-from forest import SEARCH, forest
 from geometry import Pose
 from measure import judge_finds, read_lines
-from run import LEFT
+from run import with_somebody
 from worlds import CAMERA, CAMERA_ABOVE_FEET, FOV_DEG, HEIGHT, WIDTH, draw_textures, world
 
 WIDE = 2560, 1440, 65  # width and height in pixels, and degrees across. The film has fewer, which makes the edges smooth.
@@ -85,7 +84,9 @@ def seen_from_outside(folder, track, eyes):
     from rig import RIG, STEP, take_pictures  # needs Gazebo
 
     config = json.loads((folder / "config.json").read_text())
-    models, _ = forest(config["seed"], config["density"], SEARCH, config["persons"], left=LEFT if config.get("left") else ())
+    if config.get("who") == "walking":
+        sys.exit("Somebody walks on this flight, and here they would stand still")
+    models, _ = with_somebody(config)
     draw_textures(config["seed"])
     width, height, across = WIDE
     camera = (CAMERA.replace(f"<width>{WIDTH}</width><height>{HEIGHT}</height>", f"<width>{width}</width><height>{height}</height>")

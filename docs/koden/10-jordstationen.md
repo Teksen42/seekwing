@@ -64,8 +64,8 @@ Siden husker ikke "dronen er her, og der er to fund". Den husker kun **tiden**. 
 
 Klik på et fund, og du ser stedet i ét billede, det hvor stedet er tættest på midten, ved siden af alle billeder af det lagt oven på hinanden. Det sidste er sådan, metode C ser stedet (`02-tre-maader-at-lede.md`). Træer og alt andet med højde bliver tværet ud i det sidste, for de står ikke det samme sted set fra to vinkler. Er selve jorden også sløret, tog dronen fejl af, hvor den var.
 
-## Hvor personen ligger
+## Hvor personen er
 
-Sæt flueben ved "Vis, hvor personen ligger", og der kommer en ring om personen på kortet og i kameraets billede, og hvert fund siger "Person" eller "Falsk alarm". Svaret står i `truth.json`, som `run.py` skriver, før dronen letter. Dronen læser den aldrig, og derfor er det kun til os.
+Sæt flueben ved "Vis, hvor personen er", og der kommer en ring om personen på kortet og i kameraets billede, og hvert fund siger "Person" eller "Falsk alarm". Svaret står i `truth.json`, som `run.py` skriver, før dronen letter. Dronen læser den aldrig, og derfor er det kun til os.
 
 At finde ringens plads i billedet er regningen fra `01-fra-pixel-til-jord.md` den anden vej: fra et sted på jorden til en pixel. I skov 2000 med svagt lys ligger personen 15,9 m øst for dronen 5:12 inde i turen. Kameraet ser 18,7 m til hver side, så ringen sidder langt ude til højre, 93 % inde i billedet. Er personen skjult af et træ, viser ringen, hvor man skulle have set noget.

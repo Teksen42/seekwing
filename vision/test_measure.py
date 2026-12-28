@@ -10,7 +10,7 @@ from unittest.mock import patch
 import numpy as np
 
 from flight_log import Track, lost_seconds, own_poses, true_poses, true_track
-from measure import PROGRAM_ENDED, answers_after, before_and_after, judge_finds, measure_finds, measure_second_look, measure_flight, measure_search, own_position, pace_of, was_disturbed, what_is_wrong, when_reached
+from measure import PROGRAM_ENDED, answers_after, before_and_after, judge_finds, measure_finds, measure_second_look, measure_flight, measure_search, own_position, pace_of, was_disturbed, what_is_wrong, what_lies_there, when_reached
 from run import MISSIONS
 
 SQUARE = [(0, 0), (40, 0), (40, 40), (0, 40), (0, 0)]
@@ -200,6 +200,13 @@ class Finds(unittest.TestCase):
         result = judge_finds([{"north": 53.01, "east": 50}], self.PERSONS)
         self.assertEqual((result["found"], result["false_alarms"]), (0, 1))
 
+    def test_someone_who_walks_has_to_be_there_when_the_picture_is_taken(self):
+        """They walk towards north at 1.3 m/s in a circle with a radius of 15 m, and are half way around after 36 s, 30 m to the west."""
+        walks = [{"north": 50, "east": 50, "jacket": "red", "walks": {"speed": 1.3, "radius": 15, "heading": np.pi / 2, "turn": 1}}]
+        finds = [{"north": 50, "east": 20, "file": "late"}, {"north": 50, "east": 20, "file": "early"}]
+        result = judge_finds(finds, walks, {"late": np.pi * 15 / 1.3, "early": 0})
+        self.assertEqual((result["found"], result["first_find"], result["metres_wrong"], result["false_alarms"]), (1, [0], [0], 1))
+
     def test_the_time_is_from_when_it_took_off(self):
         with tempfile.TemporaryDirectory() as folder:
             folder = Path(folder)
@@ -239,6 +246,9 @@ class SecondLook(unittest.TestCase):
         self.assertEqual([(find["north"], find["time"], find["file"]) for find in answers_after(finds, answers)],
                          [(10.5, 8, "c"), (30, 1, "a")])
 
+    def test_someone_who_walked_stays_where_the_search_saw_them_but_is_reported_later(self):
+        answers = [answer | {"person": True, "walked": {"speed": 1.3}} for answer in self.ANSWERS]
+        self.assertEqual(answers_after(self.FINDS, answers), [self.FINDS[0] | {"time": 8, "late_s": 0}, self.FINDS[1] | {"time": 9, "late_s": 0}, self.FINDS[2]])
 
     def folder(self, answers):
         folder = Path(self.enterContext(tempfile.TemporaryDirectory()))
@@ -250,7 +260,7 @@ class SecondLook(unittest.TestCase):
 
     def test_a_person_who_is_taken_for_nobody_is_lost(self):
         look, after = before_and_after(self.folder(self.ANSWERS), took_off=0)
-        self.assertEqual((look["asked"], look["answers"], look["finds_before"]["found"], after["found"]), (3, 2, 1, 0))
+        self.assertEqual((look["asked"], look["answers"], look["walked"], look["finds_before"]["found"], after["found"]), (3, 2, 0, 1, 0))
         self.assertEqual((look["finds_before"]["false_alarms"], after["false_alarms"]), (2, 2))
 
     def test_a_tent_that_is_taken_for_a_person(self):
@@ -265,6 +275,11 @@ class SecondLook(unittest.TestCase):
         moved = [{"find": 0, "person": True, "north": 8.8, "east": -1, "time": 8, "file": "c", "score": 0.8, "late_s": 0}]
         self.assertEqual(measure_finds(folder, 0, moved)["taken"], ["tent"])
         self.assertEqual(measure_finds(folder, 0, [moved[0] | {"person": False}])["taken"], [])
+
+    def test_a_find_of_someone_who_walks_is_not_at_nothing(self):
+        walks = {"north": 50, "east": 50, "walks": {"speed": 1.3, "radius": 15, "heading": np.pi / 2, "turn": 1}}
+        find = {"north": 50, "east": 20, "file": "late"}
+        self.assertEqual(what_lies_there([find], {"persons": [walks], "left": []}, {"late": np.pi * 15 / 1.3})["at_nothing"], 0)
 
     def test_two_finds_at_one_tent(self):
         folder = self.folder(None)

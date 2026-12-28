@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import { FindDialog } from './FindDialog'
-import { chance, inPicture, isPerson, lastBefore, phase, speed, type Run } from './flight'
+import { chance, inPicture, isPerson, lastBefore, personAt, phase, speed, type Run } from './flight'
 import { Map } from './Map'
 import { useRun } from './useRun'
-import { clock, number, outcome, percent, started, what } from './words'
+import { clock, number, outcome, percent, secondLook, started, what } from './words'
 
 const SPEEDS = [1, 5, 20]
 
@@ -106,13 +106,15 @@ function Flight({ name, answer, onAnswer }: Props) {
   const at = useMemo(() => lastBefore(moments, now), [moments, now])
   if (!recording) return <p className="empty">{trouble ? 'Turen kan ikke læses. Prøver igen.' : 'Henter turen'}</p>
   const { run, flight, frames, finds } = recording
-  const persons = answer ? recording.persons : []
+  const persons = answer ? recording.persons.map((person) => personAt(person, now)) : []
   const known = finds.filter((find) => find.time <= now)
-  const second = known.map((_, i) => recording.answers.find((one) => one.find === i && one.time <= now)?.person)
+  const answers = known.map((_, i) => recording.answers.find((one) => one.find === i && one.time <= now))
+  const second = answers.map((one) => one?.person)
   // While it flies the drone needs a moment for each picture. The newest one that it has looked at is shown, so that its boxes fit.
   const { seen } = recording
   const frame = frames[lastBefore(frames, flying && time === null && seen.length ? seen.at(-1)!.time : now)]
   const looked = frame && seen[lastBefore(seen, frame.time)]
+  const takenAt = (file: string) => frames.find((one) => one.file === file)?.time ?? 0
   const moment = moments[at]
   const doing = phase(run, flight, at)
   const taken = frame && moments[lastBefore(moments, frame.time)] // where the drone was when the picture was taken
@@ -146,16 +148,16 @@ function Flight({ name, answer, onAnswer }: Props) {
               <small>Menneske?</small>
             </b>
           ))}
-          {taken && persons.map((person, i) => {
-            const place = inPicture(taken, person)
+          {taken && answer && recording.persons.map((person, i) => {
+            const place = inPicture(taken, personAt(person, frame.time))
             return place && <span key={i} style={{ left: `${place[0] * 100}%`, top: `${place[1] * 100}%` }}>person</span>
           })}
         </figure>
-        {seen.length > 0 && <p className="none">Den orange ramme er dronens eget gæt på, hvor der ligger et menneske, i det ene billede. Den kan tage fejl. Når stedet er ude af billedet, kommer det på listen herunder.</p>}
+        {seen.length > 0 && <p className="none">Den orange ramme er dronens eget gæt på, hvor der er et menneske, i det ene billede. Den kan tage fejl. Når stedet er ude af billedet, kommer det på listen herunder.</p>}
         {recording.persons.length > 0 && (
           <label className="answer">
             <input type="checkbox" checked={answer} onChange={(event) => onAnswer(event.target.checked)} />
-            Vis, hvor {recording.persons.length === 1 ? 'personen' : 'personerne'} ligger. Dronen ved det ikke.
+            Vis, hvor {recording.persons.length === 1 ? 'personen' : 'personerne'} er. Dronen ved det ikke.
           </label>
         )}
         <h2>Fund</h2>
@@ -171,8 +173,8 @@ function Flight({ name, answer, onAnswer }: Props) {
                   <span>
                     {number(find.north)} m nord, {number(find.east)} m øst
                     {share !== null && <small>Chance for et menneske: {percent(share)}</small>}
-                    {second[i] !== undefined && <small>{second[i] ? 'Set igen: et menneske' : 'Set igen: ikke et menneske'}</small>}
-                    {answer && <small>{isPerson(find, persons) ? 'Person' : 'Falsk alarm'}</small>}
+                    {answers[i] && <small>{secondLook(answers[i]!)}</small>}
+                    {answer && <small>{isPerson(find, recording.persons.map((person) => personAt(person, takenAt(find.file)))) ? 'Person' : 'Falsk alarm'}</small>}
                   </span>
                   <span>{clock(find.time - start)}</span>
                 </button>

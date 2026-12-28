@@ -108,10 +108,10 @@ def one_ahead(work, jobs):
                 yield ready.result()
 
 
-def finds_of(detector, pictures, poses, person):
-    """The same as compare.try_methods, but the detector looks and not RX."""
+def finds_of(detector, pictures, poses, person, looks=None):
+    """The same as compare.try_methods, but the detector looks and not RX. looks is what it gave for the pictures, if it is known."""
     small = [in_half_size(picture) for picture in pictures]
-    scores, combined = search(CAMERA, small, detector.look(pictures), poses, FIELD)
+    scores, combined = search(CAMERA, small, looks or detector.look(pictures), poses, FIELD)
     enlarged = np.clip(combined, 0, 255).astype(np.uint8).repeat(SMALL, axis=0).repeat(SMALL, axis=1)
     scores["C"] = average_nearby(detector.look([enlarged])[0], round(PERSON_WIDTH / FIELD.cell))
     return {method: strongest(score, person, digits=4) for method, score in scores.items()}

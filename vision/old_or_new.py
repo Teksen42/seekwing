@@ -44,7 +44,7 @@ def main(old, new, folder):
     for change in [change for change in CHANGES if (Path(folder) / f"{change}-{names[1]}.jsonl").exists()]:
         found, alarms = zip(*(use(tuning[name], read(Path(folder) / f"{change}-{name}.jsonl"))[key]["A"] for name in names))
         for name, one in zip(names, found):
-            reported[name][change] = 100 * one.mean()
+            reported[name][change] = round(100 * one.mean(), 6)  # 100 * 0.29 is a little less than 29
         print(f"| {change} | " + " | ".join(f"{100 * one.mean():.0f} %, {some:.1f}" for one, some in zip(found, alarms))
               + " | {:+.0f} ({:+.0f} to {:+.0f}) |".format(*(100 * x for x in difference(*reversed(found)))))
         if change in UPRIGHT:

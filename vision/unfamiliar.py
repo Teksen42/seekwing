@@ -20,7 +20,7 @@ import re
 from functools import partial
 from pathlib import Path
 
-from compare import try_methods  # before NumPy, because it sets the number of threads
+from compare import CAMERA, try_methods  # before NumPy, because it sets the number of threads
 
 import numpy as np
 from PIL import Image
@@ -29,7 +29,7 @@ from compare_model import Detector, finds_of, name_of, one_ahead
 from compare_simulator import in_half_size, what_is_there
 from evaluate import seeds_in
 from forest import forest
-from geometry import Pose
+from geometry import Pose, place_to_pixel
 from ground import make_ground
 from missions import SPEED
 from things import WALKS, chair, heap, person, rucksack, sacks, sitting, standing, stranger, tarpaulin, tent, walking
@@ -64,6 +64,15 @@ def walk(models, along):
     return [(metres * np.sin(heading), metres * np.cos(heading)) for metres in gone]
 
 
+def away_from_walker(looks, poses, place, steps, north, east):
+    """Metres from a find to where the one who walks was in the picture where the find was clearest."""
+    def score(odd, pose):
+        u, v = place_to_pixel(CAMERA, pose, north, east)
+        return float(odd[int(v), int(u)]) if 0 <= u < CAMERA.width and 0 <= v < CAMERA.height else 0.0
+    step = steps[int(np.argmax([score(odd, pose) for odd, pose in zip(looks, poses)]))]
+    return round(float(np.hypot(north - place[0] - step[0], east - place[1] - step[1])), 2)
+
+
 def photograph(job):
     change, seed = job
     models, around = forest_with(change, seed)[0], {}
@@ -85,6 +94,8 @@ def main():
     parser.add_argument("--seeds", type=seeds_in, required=True)
     parser.add_argument("--out", type=Path, required=True)
     arguments = parser.parse_args()
+    if arguments.rx and "walking" in arguments.changes:
+        parser.error("--rx cannot say in which picture it saw somebody who walks")
     detectors = {name_of(model): Detector(model) for model in arguments.models}
     arguments.out.mkdir(parents=True)
     jobs = [(change, seed) for change in arguments.changes for seed in arguments.seeds]
@@ -95,11 +106,14 @@ def main():
         looks = {name: partial(finds_of, detector, pictures, poses, place) for name, detector in detectors.items()}
         if arguments.rx:
             looks["rx"] = lambda: dict(try_methods([in_half_size(picture) for picture in pictures], poses, seed, ["none"], False, place))["none"]
-        # Someone who walks has been in many places, and a find at any of them is right.
-        been = [(place[0] + north, place[1] + east) for north, east in (walk(forest_with(change, seed)[0], poses) if change == "walking" else [(0, 0)])]
+        steps = walk(forest_with(change, seed)[0], poses) if change == "walking" else None
         for name, find in looks.items():
-            finds = {method: [(score, round(min(float(np.hypot(north - n, east - e)) for n, e in been), 2), north, east)
-                              for score, _, north, east in some] for method, some in find().items()}
+            if steps:
+                odd = detectors[name].look(pictures)
+                finds = {method: [(score, away_from_walker(odd, poses, place, steps, north, east), north, east) for score, _, north, east in some]
+                         for method, some in find(looks=odd).items()}
+            else:
+                finds = find()
             finds = {method: [(*one, what_is_there(truth["things"], *one[2:])) for one in some] for method, some in finds.items()}
             with open(arguments.out / f"{change}-{name}.jsonl", "a") as out:
                 out.write(json.dumps({"seed": seed, "density": DENSITY, "error": "none", "clothes": somebody["jacket"],
