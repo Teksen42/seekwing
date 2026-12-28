@@ -23,17 +23,18 @@ class Verdict(unittest.TestCase):
 
 
 class VerdictUpright(unittest.TestCase):
-    """Parts 1 to 3 of the rule of DECISIONS.md number 95. low is the lower end of the interval for the first of them."""
-    old = {"usual": 98, "person": 97, "rucksack": 10, "tarpaulin": 10, "sacks": 10, "chair": 10, "tent": 10}
+    """Parts 1 to 3 of the rule of DECISIONS.md number 95, and number 100. low is the lower end of the interval for the first of them."""
+    old = {"usual": 98, "person": 97, "rucksack": 10, "tarpaulin": 10, "sacks": 10, "chair": 10, "tent": 10, "fetched": 90}
 
     def test_as_good_as_it_may_just_be(self):
-        self.assertEqual(verdict_upright(self.old, self.old | {"usual": 95, "person": 94, "rucksack": 25}, low=0.1), [True] * 4)
+        self.assertEqual(verdict_upright(self.old, self.old | {"usual": 95, "person": 94, "fetched": 87, "rucksack": 25}, low=0.1), [True] * 5)
 
     def test_each_part_on_its_own(self):
-        self.assertEqual(verdict_upright(self.old, self.old, low=0), [False, True, True, True])
-        self.assertEqual(verdict_upright(self.old, self.old | {"usual": 94}, low=1), [True, False, True, True])
-        self.assertEqual(verdict_upright(self.old, self.old | {"person": 93}, low=1), [True, True, False, True])
-        self.assertEqual(verdict_upright(self.old, self.old | {"tent": 20, "chair": 16}, low=1), [True, True, True, False])
+        self.assertEqual(verdict_upright(self.old, self.old, low=0), [False, True, True, True, True])
+        self.assertEqual(verdict_upright(self.old, self.old | {"usual": 94}, low=1), [True, False, True, True, True])
+        self.assertEqual(verdict_upright(self.old, self.old | {"person": 93}, low=1), [True, True, False, True, True])
+        self.assertEqual(verdict_upright(self.old, self.old | {"tent": 20, "chair": 16}, low=1), [True, True, True, False, True])
+        self.assertEqual(verdict_upright(self.old, self.old | {"fetched": 86}, low=1), [True, True, True, True, False])
 
 
 if __name__ == "__main__":

@@ -3,8 +3,8 @@
 python3 vision/old_or_new.py OLD-TUNING NEW-TUNING FOLDER
 
 The tuning files are from compare_model.py and set the thresholds, and FOLDER is from unfamiliar.py. The rules were
-written before the new model was trained: DECISIONS.md number 79, and number 95 if FOLDER has people who do not lie
-down. The last part of both is about real photographs, and those numbers are from model_on_real.py.
+written before the new model was trained: DECISIONS.md number 79, and numbers 95 and 100 if FOLDER has people who do
+not lie down. The last part of 79 and 95 is about real photographs, and those numbers are from model_on_real.py.
 """
 
 import sys
@@ -32,9 +32,9 @@ def verdict(old, new):
 
 
 def verdict_upright(old, new, low):
-    """The same for number 95. low is the lower end of the interval for how many more of those who do not lie down it finds."""
+    """The same for numbers 95 and 100. low is the lower end of the interval for how many more of those who do not lie down it finds."""
     return [low > 0, *(new[somebody] >= old[somebody] - FEWER for somebody in PEOPLE),
-            sum(new[thing] for thing in THINGS) <= sum(old[thing] for thing in THINGS) + MORE]
+            sum(new[thing] for thing in THINGS) <= sum(old[thing] for thing in THINGS) + MORE, new["fetched"] >= old["fetched"] - FEWER]
 
 
 def main(old, new, folder):
@@ -54,7 +54,7 @@ def main(old, new, folder):
     if upright:  # the three are in the same forests, so a forest counts once, with the mean of them
         mean, low, high = difference(*(np.mean([found[which] for found in upright], axis=0) for which in (1, 0)))
         print(f"| {', '.join(UPRIGHT)} | | | {100 * mean:+.1f} ({100 * low:+.1f} to {100 * high:+.1f}) |")
-        parts, good_at = ["those who do not lie down", "the usual person", "the stranger", "the things"], partial(verdict_upright, low=low)
+        parts, good_at = ["those who do not lie down", "the usual person", "the stranger", "the things", "persons made by others"], partial(verdict_upright, low=low)
     for part, good in zip(parts, good_at(*reported.values())):
         print(f"{'yes' if good else 'NO'}: {part}")
 
