@@ -70,8 +70,11 @@ def main(search, again, *models):
     reported = {}
     for change in CHANGES:
         paths = [(Path(search) / f"{change}-{name}.jsonl", Path(again) / f"{change}-{name}.jsonl") for name, *_ in models]
-        if not all(path.exists() and (change == "walking" or second.exists()) for path, second in paths):
+        needed = [path for pair in paths for path in (pair[:1] if change == "walking" else pair)]
+        if not any(path.exists() for path in needed):
             continue
+        if missing := [str(path) for path in needed if not path.exists()]:
+            sys.exit(f"{change} is not whole: {', '.join(missing)} is missing")
         cells, found = [], []
         for (path, second), (_, limit, sure) in zip(paths, models):
             forests = read(path)
@@ -95,6 +98,7 @@ def main(search, again, *models):
         print()
         for part, good in zip(PARTS_VARIED, verdict_varied(old, new, low)):
             print(f"{'yes' if good else 'NO'}: {part}")
+        print("The fifth part, real photos, is not in these files: vision/model_on_real.py")
     elif len(models) == 2 and len(forests) == 100 and set(PEOPLE + COMES_BACK + THINGS + ("fetched", "walking")) <= set(reported):
         # The same forests with each of them, so a forest counts once, with the mean of them.
         mean, low, high = difference(*(np.mean([reported[somebody][which] for somebody in COMES_BACK], axis=0) for which in (1, 0)))

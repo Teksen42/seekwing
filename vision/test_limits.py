@@ -1,0 +1,39 @@
+import unittest
+
+from limits import best, common, reported
+
+
+def find(seed, score, again, metres=0.5):
+    return {"seed": seed, "find": [score, metres, 0, 0, ""], "again": {"25": [[again, None]] * 9}}
+
+
+class Reported(unittest.TestCase):
+    def test_a_forest_counts_once_and_both_limits_must_be_passed(self):
+        lines = {"usual": [find(1, 0.7, 0.5), find(1, 0.8, 0.5), find(2, 0.7, 0.2), find(3, 0.4, 0.5)], "standing": [find(1, 0.7, 0.5)]}
+        self.assertEqual(reported(lines, 0.5, 0.3), 2)
+        self.assertEqual(reported(lines, 0.5, 0.1), 3)
+        self.assertEqual(reported(lines, 0.3, 0.1), 4)
+
+
+class Best(unittest.TestCase):
+    """Two persons and a thing. The thing has 0.65 and 0.30."""
+    persons = {"usual": [find(1, 0.70, 0.60), find(2, 0.55, 0.40)]}
+    things = {"rucksack": [find(1, 0.65, 0.30)]}
+
+    def test_the_second_look_goes_as_high_as_it_can_before_the_search_does(self):
+        # Without the thing both persons can be kept: over 0.30 and up to 0.39 in the second look, and up to 0.54 in the search.
+        self.assertEqual(best(self.persons, self.things, 0), (2, 0, 0.54, 0.39))
+
+    def test_a_person_is_worth_more_than_a_high_limit(self):
+        self.assertEqual(best(self.persons, {"rucksack": [find(1, 0.65, 0.50)]}, 0), (1, 0, 0.69, 0.59))  # the second person costs the thing
+        self.assertEqual(best(self.persons, {"rucksack": [find(1, 0.65, 0.50)]}, 1), (2, 1, 0.54, 0.39))
+
+
+class Common(unittest.TestCase):
+    def test_only_the_forests_that_both_have_seen(self):
+        old, new = [{"seed": 1}, {"seed": 2}], [{"seed": 2}, {"seed": 3}]
+        self.assertEqual(common(old, new), {2})
+
+
+if __name__ == "__main__":
+    unittest.main()

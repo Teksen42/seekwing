@@ -70,7 +70,7 @@ def main(path, *models):
                     right, false = judge(once_each(*found), there)
                     best += right
                     wrong += false
-            print(f"| {name_of(model)} | " + " | ".join(f"{share_found(best, wrong, round(allowed * len(numbers))):.0%}" for allowed in FALSE_ALARMS) + " |")
+            print(f"| {name_of(model)} | " + " | ".join(f"{share_found(best, wrong, round(allowed * len(numbers))):.1%}" for allowed in FALSE_ALARMS) + " |")
 
 
 if __name__ == "__main__":
