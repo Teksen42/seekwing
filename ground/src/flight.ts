@@ -11,6 +11,7 @@ export type Run = {
   persons: number
   problem: string // 'none' or what was made difficult
   detector: string // 'rx' or 'trained'
+  model: string | null // which trained one, if the flight says so
   altitude: number
   started: string // 2026-12-27_051751
   route: Place[]
@@ -145,6 +146,11 @@ export function inPicture({ north, east, altitude, q: [w, x, y, z] }: Moment, pl
   const down = 0.5 - forward / below / HALF_WIDTH / 0.75 / 2
   return across >= 0 && across <= 1 && down >= 0 && down <= 1 ? [across, down] : null
 }
+
+/** How often a find with this score was a person. The score itself is no chance: of 73 finds with 0.6 to 0.8, two were.
+ *  The numbers are from vision/chance.py and 15 flights over forests with one person and four things in each.
+ *  They are for this model and for finds. A box in one picture has a score from that picture alone. */
+export const chance = (run: Run, score: number) => (run.model === 'trained-things' ? 1 / (1 + Math.exp(16.7 - 19.4 * score)) : null)
 
 const NEAR = 3 // metres. The same rule as in vision/measure.py.
 

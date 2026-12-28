@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
-import type { Find, Run } from './flight'
-import { clock, number } from './words'
+import { chance, type Find, type Run } from './flight'
+import { clock, number, percent } from './words'
 
 type Props = { run: Run; start: number; finds: Find[]; chosen: number | null; onChoose: (number: number | null) => void }
 
@@ -8,6 +8,7 @@ type Props = { run: Run; start: number; finds: Find[]; chosen: number | null; on
 export function FindDialog({ run, start, finds, chosen, onChoose }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   const find = chosen === null ? undefined : finds[chosen]
+  const share = find ? chance(run, find.score) : null
 
   useEffect(() => {
     if (find) dialog.current?.showModal()
@@ -34,7 +35,7 @@ export function FindDialog({ run, start, finds, chosen, onChoose }: Props) {
             </figure>
           </div>
           <p>
-            {number(find.north)} m nord og {number(find.east)} m øst for start. Fundet efter {clock(find.time - start)} med styrken {number(find.score, 0)}.
+            {number(find.north)} m nord og {number(find.east)} m øst for start. Fundet efter {clock(find.time - start)}{share !== null ? ` med ${percent(share)} chance for, at det er et menneske` : ` med styrken ${number(find.score, run.detector === 'trained' ? 2 : 0)}`}.
             Hvert billede er 8 × 8 m, og nord er op.
           </p>
           <footer>

@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import { FindDialog } from './FindDialog'
-import { inPicture, isPerson, lastBefore, phase, speed, type Run } from './flight'
+import { chance, inPicture, isPerson, lastBefore, phase, speed, type Run } from './flight'
 import { Map } from './Map'
 import { useRun } from './useRun'
-import { clock, number, outcome, started, what } from './words'
+import { clock, number, outcome, percent, started, what } from './words'
 
 const SPEEDS = [1, 5, 20]
 
@@ -114,6 +114,7 @@ function Flight({ name, answer, onAnswer }: Props) {
   const frame = frames[lastBefore(frames, flying && time === null && seen.length ? seen.at(-1)!.time : now)]
   const looked = frame && seen[lastBefore(seen, frame.time)]
   const moment = moments[at]
+  const doing = phase(run, flight, at)
   const taken = frame && moments[lastBefore(moments, frame.time)] // where the drone was when the picture was taken
 
   return (
@@ -123,7 +124,7 @@ function Flight({ name, answer, onAnswer }: Props) {
       </section>
 
       <section className="what" aria-label="Kamera og fund">
-        <p className="phase" role="status">{phase(run, flight, at)}</p>
+        <p className="phase" role="status">{doing}</p>
         {flight.failed && <p className="none">Programmet skrev: <span lang="en">{flight.failed.text}</span></p>}
         {trouble && <p className="none">Ingen kontakt til serveren. Prøver igen.</p>}
         {run.closed && moments.length === 0 && <p className="none">Der er ingen positioner fra turen.</p>}
@@ -139,10 +140,10 @@ function Flight({ name, answer, onAnswer }: Props) {
           ) : (
             <div>{frame && 'Billedet er slettet'}</div>
           )}
-          {looked?.file === frame?.file && looked?.boxes.map(([left, top, width, height, sure], i) => (
+          {looked?.file === frame?.file && looked?.boxes.map(([left, top, width, height], i) => (
             // The words stay inside the picture: under a box at the top, and to the left of one at the right.
             <b key={i} className={`${top < 0.12 ? 'low' : ''} ${left > 0.6 ? 'left' : ''}`} style={{ left: `${left * 100}%`, top: `${top * 100}%`, width: `${width * 100}%`, height: `${height * 100}%` }}>
-              <small>Menneske?{run.detector === 'trained' && ` ${Math.round(sure * 100)} % sikker`}</small>
+              <small>Menneske?</small>
             </b>
           ))}
           {taken && persons.map((person, i) => {
@@ -150,7 +151,7 @@ function Flight({ name, answer, onAnswer }: Props) {
             return place && <span key={i} style={{ left: `${place[0] * 100}%`, top: `${place[1] * 100}%` }}>person</span>
           })}
         </figure>
-        {seen.length > 0 && <p className="none">Den orange ramme er dronens eget gæt på, hvor der ligger et menneske{run.detector === 'trained' && ', og procenten er, hvor sikker den selv er'}. Den kan tage fejl.</p>}
+        {seen.length > 0 && <p className="none">Den orange ramme er dronens eget gæt på, hvor der ligger et menneske, i det ene billede. Den kan tage fejl. Når stedet er ude af billedet, kommer det på listen herunder.</p>}
         {recording.persons.length > 0 && (
           <label className="answer">
             <input type="checkbox" checked={answer} onChange={(event) => onAnswer(event.target.checked)} />
@@ -162,19 +163,21 @@ function Flight({ name, answer, onAnswer }: Props) {
           <p className="none">{now < end || !run.closed ? 'Ingen endnu' : 'Ingen'}</p>
         ) : (
           <ol className="finds">
-            {known.map((find, i) => (
-              <li key={i}>
+            {known.map((find, i) => {
+              const share = chance(run, find.score)
+              return <li key={i}>
                 <button type="button" onClick={() => setChosen(i)}>
                   <b>{i + 1}</b>
                   <span>
                     {number(find.north)} m nord, {number(find.east)} m øst
+                    {share !== null && <small>Chance for et menneske: {percent(share)}</small>}
                     {second[i] !== undefined && <small>{second[i] ? 'Set igen: et menneske' : 'Set igen: ikke et menneske'}</small>}
                     {answer && <small>{isPerson(find, persons) ? 'Person' : 'Falsk alarm'}</small>}
                   </span>
                   <span>{clock(find.time - start)}</span>
                 </button>
               </li>
-            ))}
+            })}
           </ol>
         )}
       </section>

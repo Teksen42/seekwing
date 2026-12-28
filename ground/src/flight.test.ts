@@ -1,8 +1,8 @@
 import { expect, test } from 'vitest'
-import { addLines, corners, heading, inPicture, isPerson, lastBefore, parse, phase, speed, type Flight, type Run } from './flight'
+import { addLines, chance, corners, heading, inPicture, isPerson, lastBefore, parse, phase, speed, type Flight, type Run } from './flight'
 
 const RUN: Run = {
-  name: 'a', world: 'field', mission: 'search', seed: 1, density: 0, persons: 1, problem: 'none', detector: 'rx', altitude: 40, started: '', route: [],
+  name: 'a', world: 'field', mission: 'search', seed: 1, density: 0, persons: 1, problem: 'none', detector: 'rx', model: null, altitude: 40, started: '', route: [],
   flying: false, closed: true, passed: true,
 }
 const EMPTY: Flight = { moments: [], armed: null, lookingAgain: null, landed: null, failed: null }
@@ -89,6 +89,18 @@ test('the nose is up in the picture, and a drone that leans to the right looks t
   const lean = (10 * Math.PI) / 180
   const right = { ...east, heading: 0, q: [Math.cos(lean / 2), Math.sin(lean / 2), 0, 0] as typeof NORTH }
   expect(inPicture(right, { north: 0, east: 0 })![0]).toBeCloseTo(0.5 + Math.tan(lean) / half / 2, 6)
+})
+
+test('a score of 0.73 is a stone far more often than a person', () => {
+  // 1 / (1 + exp(16.7 - 19.4 x 0.73)) = 1 / (1 + exp(2.538)) and 1 / (1 + exp(16.7 - 19.4 x 0.94)) = 1 / (1 + exp(-1.536))
+  const flown = { ...RUN, detector: 'trained', model: 'trained-things' }
+  expect(chance(flown, 0.73)).toBeCloseTo(0.0732, 4)
+  expect(chance(flown, 0.94)).toBeCloseTo(0.8229, 4)
+})
+
+test('there is no chance for a detector that it was not measured for', () => {
+  expect(chance(RUN, 80)).toBeNull()
+  expect(chance({ ...RUN, detector: 'trained', model: null }, 0.94)).toBeNull() // the model before this one
 })
 
 test('a find is right within 3 metres of a person', () => {

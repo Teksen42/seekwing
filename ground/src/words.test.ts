@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import type { Run } from './flight'
-import { clock, number, what } from './words'
+import { clock, number, percent, what } from './words'
 
 test('two forests with the same seed can be told apart', () => {
   const run = { world: 'forest', density: 300, persons: 1, problem: 'none', seed: 7 } as Run
@@ -14,6 +14,10 @@ test('Danish numbers, and never minus nothing', () => {
   expect(number(1234.56)).toBe('1.234,6')
   expect(number(-0.01)).toBe('0,0')
   expect(number(-0.06)).toBe('-0,1')
+})
+
+test('a small chance is not no chance', () => {
+  expect([0.0012, 0.0149, 0.073, 0.82].map(percent)).toEqual(['under 1 %', '1 %', '7 %', '82 %'])
 })
 
 test('minutes and seconds', () => {

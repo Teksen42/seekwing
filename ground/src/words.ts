@@ -23,6 +23,8 @@ export function what(run: Run): string {
 export const number = (value: number, decimals = 1) =>
   (+value.toFixed(decimals) + 0).toLocaleString('da-DK', { minimumFractionDigits: decimals, maximumFractionDigits: decimals })
 
+export const percent = (share: number) => (share < 0.01 ? 'under 1 %' : `${Math.round(share * 100)} %`)
+
 /** Minutes and seconds on the simulator's clock. */
 export function clock(seconds: number): string {
   const whole = Math.max(0, Math.round(seconds))

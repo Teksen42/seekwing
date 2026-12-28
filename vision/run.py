@@ -21,7 +21,7 @@ from pathlib import Path
 
 import numpy as np
 
-from finder import AGAIN, Lines
+from finder import AGAIN, MODEL, Lines
 from forest import SEARCH, forest
 from measure import PROGRAM_ENDED, SIMULATOR_STOPPED, measure, read_lines
 from missions import ALTITUDE, MISSIONS, PROBLEMS, SPEED
@@ -262,6 +262,7 @@ def main():
     folder.mkdir(parents=True)
     config = {"mission": arguments.mission, "world": arguments.world, "seed": arguments.seed,
               "density": arguments.density, "persons": arguments.persons, "left": arguments.left, "problem": arguments.problem, "detector": arguments.detector,
+              "model": MODEL.parent.name if arguments.detector == "trained" else None,
               "route": MISSIONS[arguments.mission][0], "altitude_m": ALTITUDE[arguments.world], "speed_m_s": SPEED,
               "lower_m": LOWER if arguments.look_again else None,
               "times_real_time": 1 if arguments.window else arguments.faster}

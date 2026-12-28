@@ -61,7 +61,7 @@ def describe(folder, now):
     return {
         "name": folder.name, "world": config["world"], "mission": config["mission"], "seed": config["seed"],
         "density": config.get("density", 0), "persons": config.get("persons", 1), "problem": config.get("problem", "none"),
-        "detector": config.get("detector", "rx"),
+        "detector": config.get("detector", "rx"), "model": config.get("model"),
         "altitude": config["altitude_m"], "started": folder.name[:17],
         "route": [list(map(float, place)) for place in MISSIONS[config["mission"]][1]],
         "flying": not result.exists() and quiet < STILL_FLYING,
