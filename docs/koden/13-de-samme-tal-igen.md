@@ -9,6 +9,7 @@ Sådan bliver tallene lavet igen, og sådan bliver videoen lavet af ture, der er
 | [`outside.py`](../../vision/outside.py) `seen_from_outside` | ét billede for hvert sted, dronen og kameraet er |
 | [`film.py`](../../vision/film.py) `Film` | film af én tur: kameraet, kortet og fundene |
 | [`story.py`](../../vision/story.py) `main` | scenerne i `docs/billeder/film.mp4` |
+| [`story.py`](../../vision/story.py) `without_lines` `one_at_a_time` | hvornår hver replik bliver sagt |
 
 ## Hvad det vil sige at kunne gøre det om
 
@@ -25,10 +26,12 @@ Hvorfor kun næsten? Når kameraet bliver sat på plads, står simulatoren still
 
 To af skovene blev fløjet fire gange, fordi computeren havde for travlt de tre første. Skov 2024 gav hver gang 8 falske alarmer, og personen blev fundet efter 111,8-112,4 sekunder, 0,35-0,48 m forkert. Skov 2021 gav 4 eller 5 falske alarmer og ingen person (`docs/resultater/ture/skov.jsonl`).
 
-Det, der flytter sig fra gang til gang, er altså lille. Den store usikkerhed er, hvilke 30 skove man tilfældigvis fik: 16 af 30 passer med alt mellem 36 og 70 %.
+Med farver (RX) er det altså lille, hvad der flytter sig fra gang til gang. Med den trænede model flytter de falske alarmer sig mere, for mange af dem ligger lige omkring grænsen: skov 2064 gav 6 fund den ene gang og 2 den anden, og skov 2085 gav 6 og 4. Personen blev fundet hver gang. Den store usikkerhed er, hvilke 30 skove man tilfældigvis fik: 16 af 30 passer med alt mellem 36 og 70 %.
 
 ## En video af en tur, der er slut
 
 Dronens eget kamera ser kun ned. Alligevel ser man dronen udefra i videoen. Det er ikke en ny tur. `flight.jsonl` siger, hvor dronen selv troede, den var, og hvordan den hældte, 30 gange i sekundet. Skoven kan laves igen fra sit seed. Så vi sætter en drone uden motorer ind i den samme skov, flytter den langs ruten og tager billeder med et andet kamera. Turen er målt for længst, så videoen kan ikke ændre noget.
 
 Kameraet skal hele tiden pege på dronen. Når den letter, står kameraet 1,5 m oppe og 3,5 m fra startstedet. Er dronen 40 m oppe, er vinklen `atan(38,6 / 3,5) = 85°`, altså næsten lige op. Kameraet, der følger efter, bruger gennemsnittet af dronens sidste og næste par sekunder. Ellers ville det ryste med, hver gang dronen retter sig op.
+
+Stemmen ligger som 11 små filer i `docs/billeder/stemme`. En scene er en række billeder, og mellem billederne kan der stå et tal. Tallet 4 betyder "her begynder replik 4". `without_lines` tager tallene ud igen og husker, hvor langt filmen var nået. Flytter man en scene eller ændrer farten, følger stemmen med af sig selv. Er en replik ikke færdig, når den næste skal begynde, venter den næste.

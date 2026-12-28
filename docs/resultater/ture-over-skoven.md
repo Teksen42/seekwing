@@ -1,6 +1,6 @@
 # Hele ture over skoven
 
-Målt 2026-12-27. Dronen letter, søger 200 × 200 m skov med 300 træer pr. hektar igennem, melder det, den finder, og lander. Alt er simuleret. Den kender kun kameraets billeder og sin egen position. Metoden er A, og RX giver tallene med grænsen 65,5 fra øveskovene i fase 6 (`DECISIONS.md` nr. 62). I rækken med den trænede model er RX skiftet ud med den, og grænsen er 0,6543, også fra øveskove. Intet er stillet på til disse ture.
+Målt 2026-12-27. Dronen letter, søger 200 × 200 m skov med 300 træer pr. hektar igennem, melder det, den finder, og lander. Alt er simuleret. Den kender kun kameraets billeder og sin egen position. Metoden er A, og RX giver tallene med grænsen 65,5 fra øveskovene i fase 6 (`DECISIONS.md` nr. 62). I rækken med den trænede model er RX skiftet ud med den, og grænsen er 0,6543, også fra øveskove. Intet er stillet på til disse ture. De 30 nye skove med ting i er fløjet dagen efter med en nyere model og har deres eget afsnit.
 
 ## Resultatet
 
@@ -70,7 +70,7 @@ Modellen er RF-DETR Nano, trænet på rigtige fotos og på 300 andre simulerede 
 
 **Det er ikke en ny prøve af modellen.** Vi havde allerede prøvet den på billederne fra RX-turene over netop disse 30 skove: 30 af 30, 0,14 m og 3,83 falske alarmer pr. tur (`docs/resultater/model/flights.jsonl`). Intet blev ændret efter det, men vi vidste, hvad vi kunne vente. Turene viser noget andet: at den kan følge med i luften, mens simulatoren bruger det samme grafikkort, og at hele turen fra start til landing virker med den.
 
-**30 af 30 betyder ikke, at den kender et menneske.** Lægger man en rygsæk dér, hvor personen lå, melder den også et menneske i 91 af 100 skove (`traenet-model.md`). I disse 30 skove var der ingen rygsække.
+**30 af 30 betyder ikke, at den kender et menneske.** Lægger man en rygsæk dér, hvor personen lå, melder den også et menneske i 91 af 100 skove (`traenet-model.md`). I disse 30 skove var der ingen rygsække. Modellen er trænet om siden, og turene med ting i skoven står længere nede.
 
 **Den følger med.** Simulatoren kører 3 gange virkelig tid, så der kommer 12 billeder i sekundet. Et fund var klar 0,1 sekund efter det billede, der afgjorde det (median af 149 fund, højst 0,2). Vi har kun skrevet det ned for fundene og ikke for hvert billede.
 
@@ -83,6 +83,33 @@ Modellen er RF-DETR Nano, trænet på rigtige fotos og på 300 andre simulerede 
 **Det gælder kun den her slags skov.** Modellen er trænet med den samme figur og de samme træer. På en figur, den aldrig har set, fandt den 98 af 100, men den figur er lavet af de samme glatte former, og på en anden skovbund med lavere sol gav den omkring fem gange så mange falske alarmer. Hvor godt den klarer en rigtig skov, er ikke målt.
 
 `python3 vision/evaluate.py --read docs/resultater/ture/skov.jsonl docs/resultater/ture/skov-model.jsonl`
+
+## 30 nye skove, hvor nogen har glemt noget
+
+Målt 2026-12-28, seed 2060-2089. I hver skov ligger der én person og fire ting: en rygsæk, tre affaldssække, en klapstol og et telt, spredt tilfældigt og i jakkernes farver. Dronen flyver med den nye model (`trained-things`, grænse 0,5229) og med det ekstra kig (grænse 0,1). Model, grænser og skove lå fast, før den første tur (`DECISIONS.md` nr. 81).
+
+| | Fundene fra søgningen | Efter det ekstra kig |
+|---|---|---|
+| Personer fundet | 30 af 30 (89-100 %) | 30 af 30 (89-100 %) |
+| Ting taget for et menneske, af 120 | 19 | 6 |
+| heraf rygsæk, sække, klapstol, telt (30 af hver) | 8, 6, 4, 1 | 1, 3, 2, 0 |
+| heraf blå, af 12 | 8 | 5 |
+| heraf alle andre farver, af 108 | 11 | 1 |
+| Andre falske alarmer (buske, grene, sten) | 110 | 0 |
+| Fejl, median og største | 0,18 og 0,80 m | 0,09 og 0,45 m |
+| Tid til personen er meldt, median | 309 s | 620 s |
+
+`python3 vision/evaluate.py --read docs/resultater/ture/ting.jsonl`. Hvad der lå ved hvert fund, står i `docs/resultater/ekstra-kig/fund-ting.jsonl` (`thing`). Hvor mange der lå af hver farve, er talt i turenes `truth.json`.
+
+Alle 30 ture landede i første forsøg, og ingen blev forstyrret. De varede 802 s i luften (median, 678-897). På 25 af dem var personen det eneste, dronen meldte til sidst.
+
+**Blå snyder den stadig.** 5 af de 6 ting, dronen holdt fast i, var blå, og den sidste var en brun rygsæk. Det er det samme som i prøven uden drone (`traenet-model.md`). På billederne er de seks kun små blå pletter mellem blade, også rygsækken, for den havde et blåt liggeunderlag. En mulig grund er figurens tøj: hver fjerde har mørkeblå bukser på, og ingen busk, sten eller træ er blå (`TROUSERS` i `vision/simple_forest.py`). Personen i skov 2089 ses også kun som en blå plet, for bukserne stikker ud under et træ. Det er et gæt efter at have set på billederne, og det er ikke prøvet.
+
+**Det var tæt på.** De 6 kunne lige så godt have været 3 eller 8. Tre af dem fik 0,12, og to ting, der blev afvist, fik 0,09 og 0,10. I øveskov 11 blev den samme rygsæk beholdt på den ene tur (0,105) og afvist på den næste (0,06). Den mindst sikre person fik 0,20 i det ekstra kig (skov 2089, hvid jakke), og den mest sikre ting fik 0,19. En grænse på 0,2 ville have skilt dem helt ad på netop disse ture, men det ved vi først nu. Grænsen er sat i øveskovene, hvor en person kun fik 0,19, og er ikke ændret bagefter.
+
+**Et enkelt fund fik svar for tidligt.** Fund 5 i skov 2085 blev afgjort på 30 billeder fra én side, mens dronen fløj rundt om naboen (`docs/forsoeg.md`). Det var ikke en person. Bedømt igen med alle billederne er svaret det samme, 0,01.
+
+**Turene siger ikke noget om en person, der ligger lige ved siden af sin rygsæk.** Tingene lå mindst 12 m fra personen.
 
 ## Hvis dronen tager mere fejl af sin position
 

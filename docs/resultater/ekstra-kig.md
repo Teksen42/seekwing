@@ -1,6 +1,6 @@
 # Et ekstra kig, før et fund bliver meldt
 
-Målt 2026-12-27 og 28. Alt er simuleret. Når søgningen er forbi, flyver dronen tilbage til hvert fund, går fra 40 ned i 25 m og ser på det igen fra alle sider. Først derefter bliver det meldt som et menneske eller afvist.
+Målt 2026-12-27 og 28. Alt er simuleret. Tallene er fra modellen `trained-both`, undtagen i afsnittet om rækkefølgen. Dronen bruger nu `trained-things` med grænsen 0,1, og dens ture står i `ture-over-skoven.md`. Når søgningen er forbi, flyver dronen tilbage til hvert fund, går fra 40 ned i 25 m og ser på det igen fra alle sider. Først derefter bliver det meldt som et menneske eller afvist.
 
 ![De seks fund fra turen over skov 2039, først fra søgningen og så fra det ekstra kig](../billeder/ekstra-kig.jpg)
 
@@ -44,16 +44,41 @@ I 100 øveskove (seed 0-99) er de steder, modellen pegede på, fotograferet igen
 Kun 7 falske alarmer er lidt at bygge på. At alle 7 blev afvist, passer også med, at op til 35 % af dem ville slippe igennem.
 
 - **25 m**, fordi de højeste træer i vores skov er 20 m, og dronen ikke kan se dem. Fra 32 og 40 m skiller tallene dårligere: den laveste person fik 0,28 og 0,19 (de første 49 skove).
-- **Hele runden**: et fund bliver afgjort, når dronen er mere end 12 m væk, og kun hvis det er set i mindst 30 billeder.
-- **Et fund, der ikke bliver set igen, bliver stående.** Kun et klart nej tager det væk, og det bliver ikke slettet: jordstationen viser det blegt.
+- **Hele runden**: et fund bliver afgjort, når dronen er mere end 12 m væk, og kun hvis det er set i mindst 30 billeder. Siden de 60 ture skal dronen også have været ved alle fire hjørner (`DECISIONS.md` nr. 89).
+- **Et fund, der ikke får sin runde, bliver stående.** Kun et klart nej tager det væk, og det bliver ikke slettet: jordstationen viser det blegt.
+
+## Hvilket fund først?
+
+På turene ovenfor fløj dronen altid til det nærmeste fund. Nu flyver den først til det, søgningen var mest sikker på, og så til det næste (`DECISIONS.md` nr. 86). Den kigger stadig på dem alle.
+
+En tur kan kun prøve én rækkefølge, så begge er regnet ud fra, hvor fundene lå. Tiden for ét fund mere er målt på de gamle ture: 21,1 s og 0,267 s for hver meter hen til det. Valget er truffet på de 30 gamle ture, og de 30 nye (seed 2060-2089, med ting i skoven) er prøven:
+
+| | Nærmeste først | Mest sikre først |
+|---|---|---|
+| Gamle ture: personen er det første sted | 8 af 30 | 29 af 30 |
+| Gamle ture: tid til svaret ved personen, gennemsnit og længste | 100 og 244 s | 59 og 106 s |
+| Gamle ture: hele det ekstra kig, gennemsnit og længste | 221 og 345 s | 260 og 438 s |
+| Nye ture: personen er det første sted | 7 af 30 | 28 af 30 |
+| Nye ture: tid til svaret ved personen, gennemsnit og længste | 107 og 229 s | 65 og 211 s |
+| Nye ture: hele det ekstra kig, gennemsnit og længste | 244 og 345 s | 299 og 464 s |
+
+`python3 vision/order.py docs/resultater/ekstra-kig/fund.jsonl docs/resultater/ekstra-kig/fund-ting.jsonl`. På alle 60 ture fløj dronen den rækkefølge, programmet regner ud for "nærmeste først", og svaret ved personen kom i virkeligheden 4 s senere end regnet, i gennemsnit.
+
+Personen bliver altså set på cirka 40 s før, og turen bliver cirka 40-55 s længere. Det er det værd, når nogen venter på hjælp. På de to nye ture, hvor personen ikke var det første sted, kommer svaret senere end før: efter 211 s i stedet for 43 i skov 2072, hvor personen er nummer 4 af 6, og efter 81 i stedet for 59 i skov 2088. Derfor kigger dronen på alle fund og stopper ikke ved det første ja.
+
+**Fløjet er det fem gange**: øveskov 11 og 12 og skov 2064, og efter en rettelse (`DECISIONS.md` nr. 89) skov 11 og 2085. Alle fem landede, og personen blev set på først hver gang. Svaret kom efter 36-71 s. Det viser, at det virker i luften, men ikke hvor meget det giver. Man kan heller ikke sammenligne med den gamle tur over den samme skov, for søgningen finder ikke de samme steder hver gang: skov 2064 gav 6 fund den ene gang og 2 den anden.
+
+`python3 vision/evaluate.py --read docs/resultater/ekstra-kig/mest-sikre-foerst.jsonl`
 
 ## Hvad det ikke kan
 
-**Det kender ikke et menneske fra en rygsæk.** Det er den samme model, der kigger. I øveskovene holdt den fast i 9 af 9 bunker, 9 af 9 rygsække og 6 af 7 presenninger, også fra 25 m (`python3 vision/closer.py --threshold 0.6543 --read docs/resultater/ekstra-kig/oeveskove-rucksack.jsonl`, i 10 skove, med `-heap` og `-tarpaulin` for de andre; programmet kalder tingen "person"). Det ekstra kig fjerner skovens egne ting, buske, grene og trætoppe, der ligner i et enkelt billede (`traenet-model.md`).
+**Med denne model kender det ikke et menneske fra en rygsæk.** Det er den samme model, der kigger. I øveskovene holdt den fast i 9 af 9 bunker, 9 af 9 rygsække og 6 af 7 presenninger, også fra 25 m (`python3 vision/closer.py --threshold 0.6543 --read docs/resultater/ekstra-kig/oeveskove-rucksack.jsonl`, i 10 skove, med `-heap` og `-tarpaulin` for de andre; programmet kalder tingen "person"). Det ekstra kig fjerner skovens egne ting, buske, grene og trætoppe, der ligner i et enkelt billede (`traenet-model.md`). Med den nye model slap 6 af 120 ting igennem på 30 ture, de fleste af dem blå (`ture-over-skoven.md`).
 
 **Det er den samme model begge gange.** Tager den fejl af noget fra alle sider, tager den også fejl i det ekstra kig. Skovene er nye, men figuren, tøjet, træerne og solen er de samme, som den er trænet på, og der var præcis én person i hver.
 
 **Et nej betyder ikke, at der er tomt.** I nogle af de afviste fund dækker bladene næsten hele stedet fra 25 m. En person, der ligger helt skjult dér, ville også få et nej.
+
+**To fund tæt på hinanden forstyrrer hinandens gennemsnit.** Billeder af et sted, der er taget på vej rundt om naboen, tæller med, og de er alle fra den samme side. Vi har set op til cirka 65 af dem oven i de 80. En person, der lå lige over grænsen, kunne komme under den på den måde. Det er ikke set på turene.
 
 **Dronen skal kende træernes højde.** 25 m er kun sikkert, fordi vi selv har plantet skoven.
 

@@ -41,7 +41,7 @@ Metode og grænse står i `SETTINGS` og `TRAINED` i `finder.py`:
 |---|---|---|---|
 | mark | RX | B | 35 |
 | skov | RX | A | 65,5 |
-| begge | den trænede model | A | 0,6543 |
+| begge | den trænede model | A | 0,5229 |
 
 Programmet får kun det, en rigtig drone har: billederne og den position, dronen selv tror på. Facit ligger i en fil, som finderen aldrig åbner. Den bliver først læst bagefter af `measure.py`.
 

@@ -26,7 +26,7 @@ Det er på et stort grafikkort på jorden. En lille computer på en rigtig drone
 
 ## Grænsen er ikke rettet efter turene
 
-Modellen siger aldrig ja eller nej, kun hvor sikker den er. Grænsen er 0,6543. Den kommer fra 100 øveskove og er den laveste, der gav højst én falsk alarm pr. hektar dér. Havde vi valgt den ud fra de 30 ture, ville resultatet have været for pænt, for så var grænsen passet til netop de skove.
+Modellen siger aldrig ja eller nej, kun hvor sikker den er. På turene her var grænsen 0,6543. Den kommer fra 100 øveskove og er den laveste, der gav højst én falsk alarm pr. hektar dér. Havde vi valgt den ud fra de 30 ture, ville resultatet have været for pænt, for så var grænsen passet til netop de skove.
 
 ## Resultatet
 
@@ -37,6 +37,6 @@ Modellen siger aldrig ja eller nej, kun hvor sikker den er. Grænsen er 0,6543. 
 | Falske alarmer pr. tur | 6,5 | 4,0 |
 | Fejl, median | 0,26 m | 0,15 m |
 
-Alle 30 landede. RX kan ikke se en grøn jakke, for grøn er skovens egen farve. Modellen leder efter formen, og så er farven ikke afgørende. (En senere prøve viste, at det ikke behøver at være et menneskes form. Det handler kapitel 15 om.) Over halvdelen af dens falske alarmer er stadig buske, men sten er næsten væk. Til gengæld tager den fejl af spidse trætoppe og bare grene, der ligner arme og ben.
+Alle 30 landede. RX kan ikke se en grøn jakke, for grøn er skovens egen farve. Modellen leder efter formen, og så er farven ikke afgørende. (En senere prøve viste, at det ikke behøver at være et menneskes form. Det handler kapitel 15 om, og i kapitel 16 får dronen en ny model med sin egen grænse.) Over halvdelen af dens falske alarmer er stadig buske, men sten er næsten væk. Til gengæld tager den fejl af spidse trætoppe og bare grene, der ligner arme og ben.
 
 30 af 30 er ikke 100 %. Med så få ture kan det rigtige tal i skove som disse være helt nede på 89 %.

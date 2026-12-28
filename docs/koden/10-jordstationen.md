@@ -8,6 +8,7 @@ Siden er skrevet i TypeScript og React. Et lille Python-program giver den filern
 | [`serve.py`](../../vision/serve.py) `picture_of_find` | de to små billeder af et fund |
 | [`reader.ts`](../../ground/src/reader.ts) `Reader` | henter kun de nye linjer, hver gang den bliver spurgt |
 | [`flight.ts`](../../ground/src/flight.ts) `lastBefore` `phase` `inPicture` | hvad der gjaldt på et tidspunkt, og hvor i billedet et sted er |
+| [`flight.ts`](../../ground/src/flight.ts) `chance` | hvor tit et sted med sådan et tal er et menneske |
 | [`App.tsx`](../../ground/src/App.tsx) `Flight` | tidslinjen, kameraets billede og listen over fund |
 | [`Map.tsx`](../../ground/src/Map.tsx) `Map` | kortet |
 | [`FindDialog.tsx`](../../ground/src/FindDialog.tsx) `FindDialog` | et fund tæt på |
@@ -37,9 +38,21 @@ Der var også en fælde på den anden side. Først talte siden de nye byte med, 
 
 ## To slags markeringer i billedet
 
-Den orange ramme er dronens egen. Søgeprogrammet skriver for hvert billede i `seen.jsonl`, hvor det så noget over grænsen, og hvor sikkert det var. Fra turen over skov 2013: `[0.3969, 0.1604, 0.0469, 0.0417, 0.93]` er en ramme, der begynder 40 % inde og 16 % nede, er 4,7 % bred og 4,2 % høj, og modellen var 93 % sikker. Det står der på rammen: "Menneske? 93 % sikker". Procenten er modellens egen score. Den siger ikke, hvor tit modellen har ret, og grænsen for at få en ramme er 65 %. Søger dronen med RX, er der ingen procent, for RX måler kun, hvor sjælden farven er. Den hvide cirkel, "person", er facit. Den kommer fra `truth.json`, som dronen aldrig åbner.
+Den orange ramme er dronens egen. Søgeprogrammet skriver for hvert billede i `seen.jsonl`, hvor det så noget over grænsen, og hvor sikkert det var. Fra turen over skov 2013: `[0.3969, 0.1604, 0.0469, 0.0417, 0.93]` er en ramme, der begynder 40 % inde og 16 % nede, er 4,7 % bred og 4,2 % høj, og modellen gav den 0,93. Den hvide cirkel, "person", er facit. Den kommer fra `truth.json`, som dronen aldrig åbner.
 
 Ligger rammen i cirklen, har dronen ret. Er der en ramme uden en cirkel, tager den fejl. Er der en cirkel uden en ramme, overser den personen i det billede. En ramme er ikke det samme som et fund: først når stedet er ude af billedet, bliver det meldt og får en prik på kortet.
+
+## Fra modellens tal til en chance
+
+Modellens tal ligger mellem 0 og 1 og ligner en procent, men det er det ikke. En sten i skov 2064 fik 0,734. På 30 ture lå der 23 fund mellem 0,7 og 0,8, og kun ét af dem var et menneske. Over 0,9 var det 22 af 22. Derfor regner siden tallet om (`chance` i `flight.ts`):
+
+```
+chance = 1 / (1 + e^(16,7 - 19,4 × tal))      0,734 giver 8 %      0,94 giver 82 %
+```
+
+De to tal i formlen er fundet af [`chance.py`](../../vision/chance.py) `curve` ud fra de 85 fund på de første 15 af turene. På de 15 andre ventede kurven 13 mennesker blandt 74 fund, og der var 15. Der er få mennesker i begge halvdele, så procenten er cirka, og den passer kun til skove som disse, med én person og fire ting i.
+
+Procenten står ved fundene og ikke på den orange ramme. Rammen har kun tallet fra ét billede. Et fund har det højeste tal fra cirka 28, og med så mange forsøg får selv en sten en gang imellem et højt tal. Det samme tal er derfor mindre værd i et fund. Der er heller ingen procent på ture med RX eller med den gamle model, for kurven er ikke målt på dem (`model` i `config.json`).
 
 ## Alt afhænger af ét tal
 

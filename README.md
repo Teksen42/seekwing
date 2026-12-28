@@ -13,8 +13,9 @@ The question behind it: when the trees get denser, what finds people best?
 
 [![The drone over the forest. Click to download and view the video](docs/billeder/film.jpg)](docs/billeder/film.mp4?raw=true)
 
-*The film (one minute): flights over the simulated forest from seed 2006, and the persons in 30 forests. The
-scenes from outside are drawn afterwards, along the track the drone flew.*
+*The film (a minute and a half, with sound): flights over the simulated forest from seed 2006, and the persons in
+30 forests. The scenes from outside are drawn afterwards, along the track the drone flew. The voice is computer
+generated.*
 
 ![One picture, all pictures of the place combined, and the same place without trees](docs/billeder/skoven.png)
 
@@ -56,6 +57,8 @@ forests have 300 trees per hectare.
 | the same forests with the trained detector | 30 | 30 | 30 of 30 | 4.0 |
 | 30 new forests, trained detector, reported straight after the search | 30 | 30 | 30 of 30 | 3.3 |
 | the same flights, after a second look at each find | 30 | 30 | 30 of 30 | 0 |
+| 30 new forests with things left in them, the detector used now, straight after the search | 30 | 30 | 30 of 30 | 4.3 |
+| the same flights, after the second look | 30 | 30 | 30 of 30 | 0.2 |
 | wind, 8 m/s | 10 | 10 | 5 of 10 | 7.1 |
 | dim light, a quarter of the light | 10 | 10 | 5 of 10 | 3.7 |
 | two persons | 10 | 10 | 9 of 20 | 5.6 |
@@ -78,13 +81,20 @@ can only show a collapse, not a small difference.
 "Found" means within 3 m of the middle of the body.
 
 **A second look.** With `--look-again` the drone flies back to each find after the search, goes from 40 m
-down to 25 m, and flies around it in a square of 12 x 12 m. A find is dropped if the detector is less than
-0.2 sure on average over those pictures. The rule was chosen in 100 practice forests. In the 30 new forests it
-dropped all 100 false alarms and none of the 30 persons. With so few, up to 4 % of the false alarms could
+down to 25 m, and flies around it in a square of 12 x 12 m. A find is dropped if the detector is not sure
+enough on average over those pictures. The limit was chosen in 100 practice forests: 0.2 for the detector of
+these flights, 0.1 for the one used now. In the 30 forests with nothing left in them it dropped all 100 false
+alarms and none of the 30 persons. With so few, up to 4 % of the false alarms could
 still get through and up to 11 % of the persons could be lost (95 % limits). Nearly all of the 30 were easy to
-see for the search, so this says little about people who are hardly visible. It takes about two and a half
-minutes more in the air. It is safe only because the tallest tree here is known to be 20 m, and it does not
-help against a rucksack (below). More in `docs/resultater/ekstra-kig.md` (Danish).
+see for the search, so this says little about people who are hardly visible. It takes two and a half to four
+minutes more in the air. It is safe only because the tallest tree here is known to be 20 m.
+
+The drone looks at the find it is most sure of first, and then at the others. On all the flights in the table it
+flew to the nearest one first. Calculated from where the finds of the 30 newest flights lay, the person is then
+the first place on 28 of them instead of 7, and is confirmed after 65 seconds on average instead of 107. The
+whole second look takes about 55 seconds more. Five flights have been flown that way, and the drone was at the
+person first on all of them. There is one more change since the flights in the table: a find is judged only when
+the drone has been at all four corners around it. More in `docs/resultater/ekstra-kig.md` (Danish).
 
 ![Six finds in one forest, from the search and from the second look](docs/billeder/ekstra-kig.jpg)
 
@@ -109,14 +119,35 @@ the same figure in the same set of clothes. On a figure it had never seen, curle
 it found 98 of 100 as well. On another forest floor under a lower sun it also found 98 of 100, with about
 five times as many false alarms.
 
-**It does not know a person from a rucksack.** With no person in the forest but a thing in the same place, in
-the colours of the jackets, method A with the last model reported a person at 91 of 100 rucksacks, 68 of 100
-tarpaulins and 97 of 100 heaps of the figure's own parts. As it came, before our training, it did so at 9, 0
-and 41. After our training it finds far more persons, and it also takes most of those things for one. The
-98 % above say that it finds what does not belong in the forest.
+**A person or a thing.** With no person in the forest but a thing in the same place, in the colours of the
+jackets, method A with the last model above reported a person at 91 of 100 rucksacks. As it came, before our
+training, it did so at 9. So the 98 % above say that it finds what does not belong in the forest. We trained it
+again with 300 more forests that had a thing in them and nobody to find, and wrote down beforehand what the new
+model had to manage. Then both looked at 100 other forests, once with each of these in the same place:
 
-On 263 photographs of a quarry that no training used, the last model finds 93 % of 548 persons with one false
-alarm for every ten pictures, and the untrained one 82 %. There are no trees in those photographs.
+| Reported as a person by method A | Before | Now |
+|---|---|---|
+| the usual person | 99 of 100 | 99 of 100 |
+| a figure neither was trained on | 97 of 100 | 94 of 100 |
+| a rucksack | 95 of 100 | 31 of 100 |
+| a tarpaulin | 77 of 100 | 21 of 100 |
+| rubbish sacks, a folding chair and a tent, which neither was trained on | 245 of 300 | 67 of 300 |
+| a heap of the figure's own parts | 98 of 100 | 93 of 100 |
+
+The drone now flies with the new one. It still takes about one thing in four for a person, and blue things most
+often: 42 of the 66 blue sacks, chairs and tents, and 25 of the 234 in other colours. The rule allowed 3 fewer
+of the figure it was not trained on, and it lost exactly 3, so it may be slightly worse at people who look
+different.
+
+Then the drone flew over 30 new forests with one person, a rucksack, rubbish sacks, a folding chair and a tent in
+each. The search took 19 of the 120 things for a person, and 6 were left after the second look: 5 of the 12 blue
+ones and 1 of the 108 others, a brown rucksack with a blue mat. One figure in four wears blue trousers, and no
+bush, stone or tree is blue. That may be why, but we have not tested it. All 30 persons were found and kept. No
+thing lay closer to the person than 12 m, so a rucksack right beside its owner is not tested.
+
+On 263 photographs of a quarry that no training used, the new model finds 91 % of 548 persons with one false
+alarm for every ten pictures, the one before it 93 % and the untrained one 82 %. There are no trees in those
+photographs.
 
 **On photographs of a real forest** (20 sets of ten pictures, 35 persons, by Nathan, Kurmi, Schedl and
 Bimber, CC BY, https://zenodo.org/records/5680949) B found 22, C 20 and A 18 with at most one false
@@ -133,8 +164,9 @@ alarm in all. The order is not the one from the simulator, and 35 persons are to
 3. `vision/measure.py` compares the finds with the right answers after the landing. Nothing before that
    step can read them.
 4. `ground/` (TypeScript, React) replays a flight, or follows one that is in the air. On the camera
-   picture it draws a box around what the drone itself takes for a person. It can also show where the person
-   is, which the drone never knows.
+   picture it draws a box around what the drone itself takes for a person. Beside each find is the chance that
+   it is one: how often a find with that score was a person on 15 of the flights (`vision/chance.py`). It can
+   also show where the person is, which the drone never knows.
 
 The parts share files. One flight is one folder with the route, the pictures, the finds and PX4's own log.
 
@@ -156,8 +188,8 @@ scripts/reproduce                                              # the tables abov
 
 - Nothing here has flown outside a simulator, and nothing here says how many people a real drone would find.
 - The forest has flat ground, two tree models, one sun, no leaves that glitter, and people who lie still.
-- The detector does not know a person from a rucksack or a tarpaulin, and the second look asks the same
-  detector. There were none of those in the forests that were flown over.
+- The detector still takes some things for a person, mostly blue ones, and the second look asks the same
+  detector.
 - Every false alarm in the comparison was a bush or a stone that we placed there, in one plain colour.
   With other clutter the order of A and B could change.
 - The simulated position is about 0.2 m wrong. A real satellite receiver is metres wrong. With
@@ -172,6 +204,7 @@ scripts/reproduce                                              # the tables abov
 - SARD, the photographs of people seen from a drone: CC BY 4.0, https://zenodo.org/records/24034563. Used
   for training and testing, and not shown here.
 - The trees are models by OpenRobotics (CC0), and the drone is PX4's x500 (BSD-3).
+- The voice in the film is made with ElevenLabs (https://elevenlabs.io).
 - The rest, with licences, is in `docs/research/06-billeder-og-licenser.md` (Danish).
 
 ## Documents (Danish)

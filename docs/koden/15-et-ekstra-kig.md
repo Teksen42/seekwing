@@ -7,7 +7,7 @@ Dronen vender tilbage til hvert fund, før det bliver meldt (`scripts/run ... --
 | [`things.py`](../../vision/things.py) `rucksack` `tarpaulin` `heap` | ting, der ikke er mennesker |
 | [`unfamiliar.py`](../../vision/unfamiliar.py) `main` | lægger dem i skoven i stedet for personen og ser, om modellen melder dem |
 | [`finder.py`](../../vision/finder.py) `ask_for_a_second_look` | skriver fundene i `again.txt`, når søgningen er slut |
-| [`route.cpp`](../../flight/route.cpp) `around` | ruten rundt om hvert fund, det nærmeste først |
+| [`route.cpp`](../../flight/route.cpp) `around` | ruten rundt om hvert fund i den rækkefølge, `ask_for_a_second_look` giver dem: det mest sikre først |
 | [`second_look.py`](../../vision/second_look.py) `SecondLook` | samler scoren ved hvert fund og svarer ja eller nej |
 | [`measure.py`](../../vision/measure.py) `before_and_after` | fundene før og efter det ekstra kig |
 
@@ -19,7 +19,7 @@ Det opdager man kun ved at lægge noget andet derud og se, om den råber op. Det
 
 Vi lagde en rygsæk, en presenning og en bunke af de samme former dér, hvor personen plejer at ligge, i 100 skove. Så tit meldte modellen et menneske (metode A):
 
-| Det, der lå der | Vores trænede model | Modellen før vores træning |
+| Det, der lå der | Modellen, vi trænede først | Modellen før vores træning |
 |---|---|---|
 | et menneske | 98 % | 60 % |
 | en bunke af de samme former | 97 % | 41 % |
@@ -49,17 +49,25 @@ Et eksempel fra skov 2039, den tur der var tættest på at gå galt:
 
 I søgningen var modellen mere sikker på en gren end på personen. Ingen grænse kunne have skilt dem ad. Det kan gennemsnittet, for personen er der stadig, når man ser fra en anden side, og det er grenen ikke.
 
-Personen fik kun 0,31, for fra flere sider dækker et træ: fjerdedel for fjerdedel af runden var tallene 0,03, 0,25, 0,72 og 0,20. Grænsen må derfor ikke være den samme som i søgningen (0,65). Den er 0,2. Den er valgt i 100 øveskove, hvor personerne fik mindst 0,45 og skovens egne ting højst 0,11, og den ligger tættest på de falske, for et overset menneske koster mere end en falsk alarm.
+Personen fik kun 0,31, for fra flere sider dækker et træ: fjerdedel for fjerdedel af runden var tallene 0,03, 0,25, 0,72 og 0,20. Grænsen må derfor ikke være den samme som i søgningen (0,65). På turene her var den 0,2. Den er valgt i 100 øveskove, hvor personerne fik mindst 0,45 og skovens egne ting højst 0,11, og den ligger tættest på de falske, for et overset menneske koster mere end en falsk alarm.
 
 ## Resultatet
 
 Reglen er valgt i øveskovene og passer derfor til dem. Om den virker, kan kun nye skove vise. Dronen fløj over 30. Søgningen fandt alle 30 personer og råbte op 100 gange for meget. Det ekstra kig afviste alle 100 og beholdt alle 30. Det tog cirka 2½ minut mere i luften.
 
-0 fejl betyder ikke, at der aldrig kommer en. Med 30 personer kan op til 11 % i virkeligheden gå tabt, uden at vi ville have set det. Og en rygsæk ville stadig blive meldt, for det er den samme model, der kigger.
+0 fejl betyder ikke, at der aldrig kommer en. Med 30 personer kan op til 11 % i virkeligheden gå tabt, uden at vi ville have set det. Og en rygsæk ville stadig blive meldt, for det er den samme model, der kigger. Derfor blev modellen trænet om. Det står i [kapitel 16](16-menneske-eller-ting.md), også hvorfor grænsen her så blev 0,1.
+
+## Det mest sikre først
+
+Dronen fløj før til det nærmeste fund og så til det næste. Det giver den korteste tur, men personen kunne komme til sidst. Nu bruger den søgningens tal til at vælge rækkefølgen. Tallet er for usikkert til at sige ja eller nej, men godt nok til at sige, hvor man skal begynde.
+
+Regnet på 30 nye ture er personen det første sted på 28 i stedet for 7, og svaret kommer efter 65 s i stedet for 107. Til gengæld flyver dronen mere på kryds og tværs, og hele det ekstra kig tager 55 s mere (`python3 vision/order.py`, tabellen står i `docs/resultater/ekstra-kig.md`).
 
 ## Fejlen, vi nær havde fløjet med
 
 Den første udgave gav svaret, så snart fundet var ude af billedet. Det lyder rigtigt, men dronen bremser og hælder i hvert hjørne, og så peger kameraet et øjeblik ved siden af. På prøveturen kom alle seks svar derfor efter én side af firkanten. Testen opdagede det ikke, for dér fløj dronen altid lige. En uafhængig læser regnede prøveturen efter og fandt det, før de 30 ture blev fløjet. Bagefter har vi regnet efter, hvad fejlen ville have kostet: 2 af de 30 personer, også den i skov 2039. Nu kommer svaret, når dronen er mere end 12 m væk, og testen hælder i hjørnerne.
+
+Den samme fejl kom igen på en anden måde. Ligger to fund tæt på hinanden, ser dronen det ene fra siden, mens den flyver rundt om det andet. Derfor skal den også have været ved alle fire hjørner om et fund, før det får svar (`corners_left` i `second_look.py`). Får det aldrig sin egen runde, bliver det stående som fundet.
 
 ## Altid en vej hjem
 

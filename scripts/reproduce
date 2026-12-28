@@ -9,7 +9,7 @@ set -euo pipefail
 project=$(cd "$(dirname "$0")/.." && pwd)
 python="$HOME/drone-build/venv/bin/python"
 raw="$project/docs/resultater"
-flights=(aaben-mark skov skov-model ekstra-kig vind svagt-lys to-personer tre-personer lavt-batteri mistet-forbindelse)
+flights=(aaben-mark skov skov-model ekstra-kig ting vind svagt-lys to-personer tre-personer lavt-batteri mistet-forbindelse)
 cd "$project"
 
 search() {  # <name of the row> <words for evaluate>
@@ -32,9 +32,12 @@ if [ "${1:-}" = --all ]; then
   bash scripts/med-laas bash scripts/compare --densities 300,400 --seeds 400-499 --no-person --out "$raw/skov-uden-person.jsonl" >&2
   # One at a time: a forest takes 3.6 GB, and the box has 6.
   wood=(--world forest --density 300 --at-once 1 --seeds)
+  # skov-model and ekstra-kig were flown with the detector trained-both, nearest find first. Now the drone has
+  # trained-things and flies to the surest find first, so these two rows will not come out quite the same.
   search skov "${wood[@]}" 2000-2029
   search skov-model "${wood[@]}" 2000-2029 --detector trained
   search ekstra-kig "${wood[@]}" 2030-2059 --detector trained --look-again
+  search ting "${wood[@]}" 2060-2089 --detector trained --look-again --left
   search vind "${wood[@]}" 2000-2009 --problem wind
   search svagt-lys "${wood[@]}" 2000-2009 --problem "dim light"
   search to-personer "${wood[@]}" 2000-2009 --persons 2
@@ -71,3 +74,9 @@ echo "The same with trained-things"
 echo
 echo "The second look: the 30 flights judged again from their pictures, and from one side only"
 "$python" vision/sides.py --limit 0.2 --read "$project/docs/resultater/ekstra-kig/sider.jsonl"
+echo
+echo "The second look: the nearest find first against the surest first"
+"$python" vision/order.py "$project/docs/resultater/ekstra-kig/"{fund,fund-ting}.jsonl
+echo
+echo "The chance that a find is a person"
+"$python" vision/chance.py --read "$project/docs/resultater/ekstra-kig/fund-ting.jsonl" --fit 2060-2074

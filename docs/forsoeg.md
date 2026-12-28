@@ -305,3 +305,15 @@ Læseren fandt også, at reglen var for mild. En tur uden resultat blev fløjet 
 **Ændret:** Et fund bliver først afgjort, når dronen er mere end 12 m væk (`DECISIONS.md` nr. 77). Testen hælder nu i hjørnerne, og den fejler på den gamle regel. Det blev rettet, før de 30 ture blev fløjet. Regnet om bagefter ville den gamle regel have afvist 2 af de 30 personer (`python3 vision/sides.py --limit 0.2 --read docs/resultater/ekstra-kig/sider.jsonl`).
 
 **Lært:** Et rigtigt svar beviser ikke, at det er regnet rigtigt ud. At tallet for billeder var under det halve af det ventede, kunne vi selv have set.
+
+## 2026-12-28: Et fund fik svar på vej rundt om naboen
+
+**Prøvet:** Det ekstra kig med det mest sikre fund først, på øveskov 11 og 12 og igen på skov 2064.
+
+**Skete:** I skov 11 kom tre svar inden for et halvt sekund. Ét af de tre fund ligger 10,8 m fra personen, og dronen havde ikke fløjet runden om det endnu. Det havde fået 53 billeder på vejen rundt om personen, alle fra den samme side.
+
+**Hvorfor:** Reglen var mindst 30 billeder og mere end 12 m væk. Vi havde regnet med, at 30 billeder kun kan komme af en hel runde, men en runde om naboen giver også så mange. Fejlen er ældre end den nye rækkefølge: på de 60 ture med det nærmeste først er den sket én gang, i skov 2085 med 30 billeder. Dér var naboen bare næsten altid den næste.
+
+**Ændret:** Et fund bliver først afgjort, når dronen også har været ved alle fire hjørner af firkanten om det (`DECISIONS.md` nr. 89). Testen flyver rundt om en nabo 7 m væk og fejler på den gamle regel. Bagefter er skov 11 og 2085 fløjet igen, og alle ni fund fik 76-89 billeder. Men søgningen fandt ikke de samme steder, og ingen af de ni lå tæt på hinanden. Selve tilfældet er altså kun prøvet i testen og ved at bedømme billederne fra den første tur igen (128 billeder i stedet for 53, og det samme svar).
+
+**Lært:** Da vi lavede rækkefølgen om, så vi kun på, hvad den gør ved tiden. En regel, der virker, kan støtte sig til noget andet, ingen har skrevet ned. Her var det, at naboen kom som den næste.
