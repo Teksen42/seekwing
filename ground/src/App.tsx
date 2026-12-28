@@ -109,7 +109,10 @@ function Flight({ name, answer, onAnswer }: Props) {
   const persons = answer ? recording.persons : []
   const known = finds.filter((find) => find.time <= now)
   const second = known.map((_, i) => recording.answers.find((one) => one.find === i && one.time <= now)?.person)
-  const frame = frames[lastBefore(frames, now)]
+  // While it flies the drone needs a moment for each picture. The newest one that it has looked at is shown, so that its boxes fit.
+  const { seen } = recording
+  const frame = frames[lastBefore(frames, flying && time === null && seen.length ? seen.at(-1)!.time : now)]
+  const looked = frame && seen[lastBefore(seen, frame.time)]
   const moment = moments[at]
   const taken = frame && moments[lastBefore(moments, frame.time)] // where the drone was when the picture was taken
 
@@ -136,11 +139,18 @@ function Flight({ name, answer, onAnswer }: Props) {
           ) : (
             <div>{frame && 'Billedet er slettet'}</div>
           )}
+          {looked?.file === frame?.file && looked?.boxes.map(([left, top, width, height, sure], i) => (
+            // The words stay inside the picture: under a box at the top, and to the left of one at the right.
+            <b key={i} className={`${top < 0.12 ? 'low' : ''} ${left > 0.6 ? 'left' : ''}`} style={{ left: `${left * 100}%`, top: `${top * 100}%`, width: `${width * 100}%`, height: `${height * 100}%` }}>
+              <small>dronen{run.detector === 'trained' && `: ${Math.round(sure * 100)} %`}</small>
+            </b>
+          ))}
           {taken && persons.map((person, i) => {
             const place = inPicture(taken, person)
             return place && <span key={i} style={{ left: `${place[0] * 100}%`, top: `${place[1] * 100}%` }}>person</span>
           })}
         </figure>
+        {seen.length > 0 && <p className="none">Den orange ramme er dronens egen: det, den selv tror er et menneske. Den kan tage fejl.</p>}
         {recording.persons.length > 0 && (
           <label className="answer">
             <input type="checkbox" checked={answer} onChange={(event) => onAnswer(event.target.checked)} />

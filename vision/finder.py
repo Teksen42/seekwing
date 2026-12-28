@@ -2,6 +2,9 @@
 
     python3 vision/finder.py <run folder>
 
+seen.jsonl has a line for each picture with a box around everything that looked like a person in it. Only a few
+of those become finds. The ground station draws them on the picture.
+
 It reads what the drone itself has: the pictures, and where the drone believed it was. The right
 answers in truth.json are never opened here. With "detector": "trained" in config.json it looks with the
 model from train_model.py, and then it needs the packages in ~/drone-build/venv-model.
@@ -24,6 +27,7 @@ from typing import NamedTuple
 # It has to be set before NumPy is loaded.
 os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 
+import cv2
 import numpy as np
 from PIL import Image
 
@@ -117,6 +121,14 @@ def trained_eyes():
     return look_at, look_closer
 
 
+def marks(odd, threshold):
+    """A box around each spot over the threshold: left, top, width and height in shares of the picture, and the highest score."""
+    number, labels, about, _ = cv2.connectedComponentsWithStats((odd > threshold).astype(np.uint8))
+    height, width = odd.shape
+    return [[round(left / width, 4), round(top / height, 4), round(wide / width, 4), round(high / height, 4), round(float(odd[labels == i].max()), 3)]
+            for i, (left, top, wide, high, _) in enumerate(about.tolist()) if i > 0]
+
+
 class Find(NamedTuple):
     score: float
     north: float
@@ -196,7 +208,10 @@ def main(folder):
                               for find in finds], frame)
 
     def persons(file, corner):
-        return pool.submit(look_closer, folder / file, corner).result()
+        from compare_model import confidence_map
+        boxes, confidences = pool.submit(look_closer, folder / file, corner).result()
+        close.append(confidence_map((CAMERA.height, CAMERA.width), [np.asarray(box) + np.tile(corner, 2) for box in boxes], confidences))
+        return boxes, confidences
 
     (folder / "finds.jsonl").touch()
     with pool:
@@ -211,7 +226,7 @@ def main(folder):
                     route_flown = line["time"]
             while waiting and poses.time and (down or poses.time[-1] >= waiting[0][0]["time"]):
                 frame, odd = waiting.popleft()
-                pose = poses.at(frame["time"])
+                pose, close, boxes = poses.at(frame["time"]), [], []
                 if frame["time"] > route_flown:
                     if second_look is None:
                         write_finds(search.decide(search.candidates), frame)
@@ -219,11 +234,14 @@ def main(folder):
                         ask_for_a_second_look(folder / AGAIN, search.finds)
                         (folder / "answers.jsonl").touch()
                     write("answers.jsonl", second_look.add(pose, frame["file"], persons), frame)
+                    boxes = marks(np.max(close, axis=0), threshold) if close else []
                 elif is_searching(pose, altitude):
                     write_finds(search.add(odd.result(), pose, frame["file"]), frame)
+                    boxes = marks(odd.result(), threshold)
                 else:  # the last candidates are decided when the search is over
                     odd.cancel()
                     write_finds(search.decide(search.candidates), frame)
+                write("seen.jsonl", [{"file": frame["file"], "boxes": boxes}], frame)
             if not down:
                 time.sleep(0.05)
         if search.candidates:

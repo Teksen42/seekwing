@@ -24,6 +24,8 @@ export type Moment = { time: number; north: number; east: number; altitude: numb
 export type Frame = { time: number; file: string }
 export type Find = { time: number; north: number; east: number; score: number; file: string }
 export type Answer = { time: number; find: number; person: boolean } // from the second look. find counts from 0
+/** What the drone itself took for a person in a picture: left, top, width and height in shares of it, and how sure it was. */
+export type Seen = { time: number; file: string; boxes: [number, number, number, number, number][] }
 export type Person = { north: number; east: number }
 
 export type Flight = {

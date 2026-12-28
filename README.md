@@ -132,8 +132,9 @@ alarm in all. The order is not the one from the simulator, and 35 persons are to
    With `--look-again`, `vision/second_look.py` judges each find again from lower down before the landing.
 3. `vision/measure.py` compares the finds with the right answers after the landing. Nothing before that
    step can read them.
-4. `ground/` (TypeScript, React) replays a flight, or follows one that is in the air. It can show where the
-   person is, which the drone never knows.
+4. `ground/` (TypeScript, React) replays a flight, or follows one that is in the air. On the camera
+   picture it draws a box around what the drone itself takes for a person. It can also show where the person
+   is, which the drone never knows.
 
 The parts share files. One flight is one folder with the route, the pictures, the finds and PX4's own log.
 

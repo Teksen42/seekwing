@@ -8,7 +8,7 @@ import numpy as np
 from PIL import Image
 
 import finder
-from finder import CAMERA, GRID, Lines, Poses, Search, main
+from finder import CAMERA, GRID, Lines, Poses, Search, main, marks
 from geometry import Pose, pixel_to_place, place_to_pixel
 from worlds import CAMERA_ABOVE_FEET
 
@@ -77,9 +77,26 @@ class DecidedWhenPassed(unittest.TestCase):
         self.assertEqual(len(search.decide(search.candidates)), 1)
 
 
+class Marks(unittest.TestCase):
+    """What the drone itself points at in a picture, for the ground station to draw."""
+
+    def test_a_box_around_each_thing_over_the_threshold(self):
+        """In shares of the picture: from the left, from the top, how wide, how high. And then how sure."""
+        odd = np.zeros((CAMERA.height, CAMERA.width))
+        odd[120:240, 320:480] = 0.7
+        odd[150, 400] = 0.94
+        odd[0:48, 0:64] = 0.9
+        odd[400:410, 10:20] = 0.5
+        self.assertEqual(sorted(marks(odd, 0.65)), [[0, 0, 0.1, 0.1, 0.9], [0.5, 0.25, 0.25, 0.25, 0.94]])
+
+    def test_nothing(self):
+        self.assertEqual(marks(np.zeros((CAMERA.height, CAMERA.width)), 0.65), [])
+
+
 class WholeFlight(unittest.TestCase):
     def test_a_person_is_found_and_a_stone_is_not(self):
         find, = self.finds("rx")
+        self.assertEqual([line["file"] for line in self.seen], [f"frames/{i}.png" for i in range(15)])
         self.assertLess(np.hypot(find["north"] - 60, find["east"] - 50), 0.5)
         self.assertIn(find["file"], [f"frames/{i}.png" for i in range(15)])
         self.assertGreaterEqual(find["late_s"], 0)
@@ -96,6 +113,7 @@ class WholeFlight(unittest.TestCase):
         for confidence, number in ((0.9, 1), (0.5, 0)):
             with mock.patch.object(finder, "trained_eyes", eyes(confidence)):
                 self.assertEqual(len(self.finds("trained")), number)
+            self.assertEqual([len(line["boxes"]) for line in self.seen], [number if i == 2 else 0 for i in range(15)])
 
     def test_a_find_is_looked_at_again_when_the_route_is_flown(self):
         """The stand-in for the model sees something on (60, 50) from 40 m, and says what it is from lower down."""
@@ -114,6 +132,12 @@ class WholeFlight(unittest.TestCase):
             self.assertEqual(places, f"{find['north']} {find['east']}\n")
             self.assertEqual((answer["find"], answer["person"], answer["pictures"]), (0, person, 50))
             self.assertGreater(answer["time"], find["time"])
+            self.assertEqual([len(line["boxes"]) for line in self.seen[15:]], [int(person)] * 50)
+            if person:  # the stand-in points at the middle of the tile, and that is where the find is
+                (left, top, wide, high, sure), = self.seen[15]["boxes"]
+                u, v = place_to_pixel(CAMERA, Pose(60, 50, 25), find["north"], find["east"])
+                np.testing.assert_allclose((left + wide / 2, top + high / 2), (u / CAMERA.width, v / CAMERA.height), atol=0.003)
+                self.assertEqual(sure, 0.9)
 
     def finds(self, detector, lower=False):
         """Fifteen pictures of noisy grass along a line. The person is 1.7 m of red and blue on (60, 50)."""
@@ -146,6 +170,7 @@ class WholeFlight(unittest.TestCase):
             (folder / "flight.jsonl").write_text("".join(json.dumps(line) + "\n" for line in flight))
             (folder / "frames.jsonl").write_text("".join(json.dumps(line) + "\n" for line in frames))
             main(folder)
+            self.seen = [json.loads(line) for line in (folder / "seen.jsonl").read_text().splitlines()]
             finds = [json.loads(line) for line in (folder / "finds.jsonl").read_text().splitlines()]
             if not lower:
                 return finds
