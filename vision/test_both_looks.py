@@ -1,6 +1,6 @@
 import unittest
 
-from both_looks import told
+from both_looks import told, verdict
 
 
 def find(seed, score, metres, again):
@@ -26,6 +26,20 @@ class Told(unittest.TestCase):
 
     def test_a_forest_counts_once(self):
         self.assertEqual(told([find(1, 0.6, 0.5, 0.3), find(1, 0.7, 1.5, 0.3)], 0.5, 0.2), ({1}, 0))
+
+
+class Verdict(unittest.TestCase):
+    """The rule of DECISIONS.md number 105, in forests out of 100. low is the lower end of the interval for those who stand and sit."""
+    old = {"usual": 98, "person": 72, "fetched": 80, "walking": 89, "rucksack": 14, "tarpaulin": 4, "sacks": 6, "chair": 4, "tent": 6}
+
+    def test_as_good_as_it_may_just_be(self):
+        self.assertEqual(verdict(self.old, {"usual": 95, "person": 69, "fetched": 77, "walking": 86, "rucksack": 24, "tarpaulin": 4, "sacks": 6, "chair": 4, "tent": 6}, low=0.1),
+                         [True] * 6)
+
+    def test_each_part_on_its_own(self):
+        self.assertEqual(verdict(self.old, self.old, low=0), [False, True, True, True, True, True])
+        for i, change in enumerate(({"usual": 94}, {"person": 68}, {"fetched": 76}, {"tent": 10, "chair": 11}, {"walking": 85}), 1):
+            self.assertEqual(verdict(self.old, self.old | change, low=1), [part != i for part in range(6)])
 
 
 if __name__ == "__main__":
