@@ -317,3 +317,15 @@ Læseren fandt også, at reglen var for mild. En tur uden resultat blev fløjet 
 **Ændret:** Et fund bliver først afgjort, når dronen også har været ved alle fire hjørner af firkanten om det (`DECISIONS.md` nr. 89). Testen flyver rundt om en nabo 7 m væk og fejler på den gamle regel. Bagefter er skov 11 og 2085 fløjet igen, og alle ni fund fik 76-89 billeder. Men søgningen fandt ikke de samme steder, og ingen af de ni lå tæt på hinanden. Selve tilfældet er altså kun prøvet i testen og ved at bedømme billederne fra den første tur igen (128 billeder i stedet for 53, og det samme svar).
 
 **Lært:** Da vi lavede rækkefølgen om, så vi kun på, hvad den gør ved tiden. En regel, der virker, kan støtte sig til noget andet, ingen har skrevet ned. Her var det, at naboen kom som den næste.
+
+## 2026-12-28: To stille ting blev til én, der gik
+
+**Prøvet:** Den første udgave af `walkers.py` ledte efter mindst seks af modellens kasser på en ret linje i skridttempo. 38 gamle ture gav ingen falske, så det så rigtigt ud.
+
+**Skete:** En uafhængig læser satte to stille ting ved siden af hinanden med de mønstre af kasser, dronen virkelig har set. Lå de 3 m fra hinanden, blev de til en, der går, i 93 af 100 forsøg.
+
+**Hvorfor:** Med en halv meter til hver side dækker en linje i skridttempo den første ting i flere billeder i træk og så den anden. Der behøver ikke at være noget midt imellem. De gamle ture kunne ikke vise det, for `forest.py` lægger personer og ting mindst 10 m fra hinanden, og 35 af de 38 ture har aldrig mere end én kasse i et billede.
+
+**Ændret:** Kasser, hvor der også er set noget på et tidspunkt, hvor den gående ikke kan være der, tæller ikke, og to faste steder må ikke kunne forklare resten. Så skete det 0 gange i 480 forsøg, og af de samme mønstre, flyttet 1,3 m i sekundet, blev lige så mange kendt som før (119 af 128).
+
+**Lært:** "Ingen falske på 38 ture" er kun noget værd, hvis turene indeholder det, der kunne snyde. Spørg først, hvad der skal til for at narre reglen, og prøv så det.
