@@ -1,0 +1,68 @@
+# Er det et menneske? Kig en gang til
+
+Dronen vender tilbage til hvert fund, før det bliver meldt (`scripts/run ... --look-again`). Tallene står i `docs/resultater/ekstra-kig.md` og `docs/resultater/traenet-model.md`.
+
+| Funktion | Gør |
+|---|---|
+| [`things.py`](../../vision/things.py) `rucksack` `tarpaulin` `heap` | ting, der ikke er mennesker |
+| [`unfamiliar.py`](../../vision/unfamiliar.py) `main` | lægger dem i skoven i stedet for personen og ser, om modellen melder dem |
+| [`finder.py`](../../vision/finder.py) `ask_for_a_second_look` | skriver fundene i `again.txt`, når søgningen er slut |
+| [`route.cpp`](../../flight/route.cpp) `around` | ruten rundt om hvert fund, det nærmeste først |
+| [`second_look.py`](../../vision/second_look.py) `SecondLook` | samler scoren ved hvert fund og svarer ja eller nej |
+| [`measure.py`](../../vision/measure.py) `before_and_after` | fundene før og efter det ekstra kig |
+
+## Det, modellen har lært
+
+En model lærer det, der skiller billeder med et menneske fra billeder uden. I øveskovene var personen det eneste glatte og farvede på jorden ud over buske, sten og stammer. Så kan det være nok at lære "noget glat i en tøjfarve på størrelse med et menneske". Det ville give lige så gode tal, så længe der ikke ligger andet af den slags i skoven.
+
+Det opdager man kun ved at lægge noget andet derud og se, om den råber op. Det kaldes en negativ prøve. Den spørger ikke "finder du personen?", men "holder du mund, når der ingen er?"
+
+Vi lagde en rygsæk, en presenning og en bunke af de samme former dér, hvor personen plejer at ligge, i 100 skove. Så tit meldte modellen et menneske (metode A):
+
+| Det, der lå der | Vores trænede model | Modellen før vores træning |
+|---|---|---|
+| et menneske | 98 % | 60 % |
+| en bunke af de samme former | 97 % | 41 % |
+| en rygsæk | 91 % | 9 % |
+| en presenning | 68 % | 0 % |
+
+Vores træning gjorde den meget bedre til at finde, men den holdt næsten op med at kende forskel. De 30 af 30 fra kapitel 14 betyder altså "den finder det, der ikke hører til i skoven". Det er nyttigt i en eftersøgning, men det er noget andet end at kende et menneske.
+
+## Et glimt er ikke nok
+
+I søgningen er det bedste billede af et sted det, der tæller (metode A). Det er godt for en person, der kun kan ses i et enkelt hul mellem bladene. Men det giver også en busk bag en gren mange chancer for i ét billede at ligne en arm og en krop.
+
+Derfor vender dronen tilbage til hvert fund og spørger på en anden måde. Den flyver rundt om stedet i en firkant på 12 × 12 m, 25 m oppe, og får cirka 80 billeder fra alle sider. Nu er det gennemsnittet, der tæller. En tilfældighed ser kun rigtig ud fra én vinkel. Et menneske ser rigtigt ud fra flere.
+
+Et eksempel fra skov 2039, den tur der var tættest på at gå galt:
+
+![Seks fund, øverst fra søgningen og nederst fra det ekstra kig](../billeder/ekstra-kig.jpg)
+
+| Fund | Søgningen, bedste billede | Gennemsnit fra 25 m | Svar |
+|---|---|---|---|
+| 1, busk mellem to grantoppe | 0,73 | 0,01 | nej |
+| 2, grene og en grantop | 0,69 | 0,02 | nej |
+| 3, busk ved en grantop | 0,69 | 0,02 | nej |
+| 4, foden af et træ | 0,82 | 0,02 | nej |
+| 5, gren foran en busk | 0,87 | 0,05 | nej |
+| 6, personen | 0,74 | 0,31 | ja |
+
+I søgningen var modellen mere sikker på en gren end på personen. Ingen grænse kunne have skilt dem ad. Det kan gennemsnittet, for personen er der stadig, når man ser fra en anden side, og det er grenen ikke.
+
+Personen fik kun 0,31, for fra flere sider dækker et træ: fjerdedel for fjerdedel af runden var tallene 0,03, 0,25, 0,72 og 0,20. Grænsen må derfor ikke være den samme som i søgningen (0,65). Den er 0,2. Den er valgt i 100 øveskove, hvor personerne fik mindst 0,45 og skovens egne ting højst 0,11, og den ligger tættest på de falske, for et overset menneske koster mere end en falsk alarm.
+
+## Resultatet
+
+Reglen er valgt i øveskovene og passer derfor til dem. Om den virker, kan kun nye skove vise. Dronen fløj over 30. Søgningen fandt alle 30 personer og råbte op 100 gange for meget. Det ekstra kig afviste alle 100 og beholdt alle 30. Det tog cirka 2½ minut mere i luften.
+
+0 fejl betyder ikke, at der aldrig kommer en. Med 30 personer kan op til 11 % i virkeligheden gå tabt, uden at vi ville have set det. Og en rygsæk ville stadig blive meldt, for det er den samme model, der kigger.
+
+## Fejlen, vi nær havde fløjet med
+
+Den første udgave gav svaret, så snart fundet var ude af billedet. Det lyder rigtigt, men dronen bremser og hælder i hvert hjørne, og så peger kameraet et øjeblik ved siden af. Alle seks svar kom derfor efter én side af firkanten. Testen opdagede det ikke, for dér fløj dronen altid lige. En uafhængig læser regnede prøveturen efter og fandt det, før de 30 ture blev fløjet. Bagefter har vi regnet efter, hvad fejlen ville have kostet: 2 af de 30 personer, også den i skov 2039. Nu kommer svaret, når dronen er mere end 12 m væk, og testen hælder i hjørnerne.
+
+## Altid en vej hjem
+
+Dronen må aldrig hænge i luften uden at vide, hvad den skal. Derfor slutter hver rute med en landing, og den nye rute bliver først sendt, når søgningen er forbi og dronen er på vej hjem. PX4 bliver ved den gamle, til den har hele den nye. Kommer der ingen ny, flyver den bare hjem.
+
+25 m er valgt, fordi de højeste træer i vores skov er 20 m, og dronen kan ikke se dem. I en rigtig skov skal man kende træernes højde først.

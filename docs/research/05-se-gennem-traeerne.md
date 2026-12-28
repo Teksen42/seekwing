@@ -27,7 +27,7 @@ Det giver to tommelfingerregler:
 
 Den sidste artikel er grunden til, at projektet sammenligner tre metoder og ikke to.
 
-## Holder det med et almindeligt kamera?
+## Kan det gøres med et almindeligt kamera og en almindelig computer?
 
 Ja, med forbehold.
 

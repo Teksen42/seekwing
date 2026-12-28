@@ -177,7 +177,7 @@ scripts/reproduce                                              # the tables abov
 ## Documents (Danish)
 
 - `PLAN.md`: the phases, `PROGRESS.md`: how far it is, `DECISIONS.md`: what was chosen and why
-- `docs/forklaring/`: short explanations with worked examples
+- `docs/koden/`: how the code works, part by part. Begin with `00-overblik.md`
 - `docs/resultater/`: the numbers, how they were made, and the raw results
 - `docs/forsoeg.md`: what did not work
 - `docs/research/`: sources, formulas and licences

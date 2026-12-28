@@ -1,0 +1,34 @@
+# De samme tal igen
+
+Sådan bliver tallene lavet igen, og sådan bliver videoen lavet af ture, der er fløjet.
+
+| Funktion | Gør |
+|---|---|
+| [`reproduce`](../../scripts/reproduce) | tabellerne i `README.md` fra de rå resultater, eller det hele forfra med `--all` |
+| [`outside.py`](../../vision/outside.py) `Flown` | en flyvning og de måder, man kan se på den udefra |
+| [`outside.py`](../../vision/outside.py) `seen_from_outside` | ét billede for hvert sted, dronen og kameraet er |
+| [`film.py`](../../vision/film.py) `Film` | film af én tur: kameraet, kortet og fundene |
+| [`story.py`](../../vision/story.py) `main` | scenerne i `docs/billeder/film.mp4` |
+
+## Hvad det vil sige at kunne gøre det om
+
+Et tal i `README.md` er kun noget værd, hvis en anden kan få det samme. Der er to trin, og de er ikke lige gode:
+
+| Kommando | Gør | Giver |
+|---|---|---|
+| `scripts/reproduce` | tæller de rå resultater igen | præcis de samme tal, på sekunder |
+| `scripts/reproduce --all` | laver skovene, flyver og måler forfra | næsten de samme tal, efter mange timer |
+
+Den første viser kun, at der er talt rigtigt op. En fejl i selve målingen kommer med igen.
+
+Hvorfor kun næsten? Når kameraet bliver sat på plads, står simulatoren stille, mens billedet bliver taget. Dér giver det samme seed det samme billede, pixel for pixel (det er prøvet i `vision/test_rig.py`). Når dronen flyver, kører PX4, simulatoren og vores program ved siden af hinanden og venter ikke altid på hinanden. Billederne bliver taget nogle centimeter andre steder.
+
+To af skovene blev fløjet to gange, fordi computeren havde for travlt den første gang. Skov 2024 gav begge gange 8 falske alarmer og personen 0,35 m forkert, men fundet kom efter 112,3 sekunder den ene gang og 111,8 den anden. Skov 2021 gav begge gange 4 falske alarmer og ingen person (`docs/resultater/ture/skov.jsonl`).
+
+Det, der flytter sig fra gang til gang, er altså lille. Den store usikkerhed er, hvilke 30 skove man tilfældigvis fik: 16 af 30 passer med alt mellem 36 og 70 %.
+
+## En video af en tur, der er slut
+
+Dronens eget kamera ser kun ned. Alligevel ser man dronen udefra i videoen. Det er ikke en ny tur. `flight.jsonl` siger, hvor dronen var, og hvordan den hældte, 30 gange i sekundet. Skoven kan laves igen fra sit seed. Så vi sætter en drone uden motorer ind i den samme skov, flytter den langs ruten og tager billeder med et andet kamera. Turen er målt for længst, så videoen kan ikke ændre noget.
+
+Kameraet skal hele tiden pege på dronen. Når den letter, står kameraet 1,5 m oppe og 3,5 m fra startstedet. Er dronen 40 m oppe, er vinklen `atan(38,6 / 3,5) = 85°`, altså næsten lige op. Kameraet, der følger efter, bruger gennemsnittet af dronens sidste og næste par sekunder. Ellers ville det ryste med, hver gang dronen retter sig op.
