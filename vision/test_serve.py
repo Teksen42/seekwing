@@ -99,6 +99,31 @@ class OverHttp(unittest.TestCase):
         add(2, 255)
         second = self.get(address)[1]
         self.assertEqual([int(np.asarray(Image.open(io.BytesIO(png))).max()) for png in (first, second)], [0, 128])
+        # Most of the pictures of an old flight are deleted to get room.
+        (self.run_folder / "frames/000001.jpg").unlink()
+        self.assertEqual(int(np.asarray(Image.open(io.BytesIO(self.get(address)[1]))).max()), 255)
+        (self.run_folder / "frames/000002.jpg").unlink()
+        self.assertEqual([self.get(address.replace("all", which))[0] for which in ("one", "all", "clear")], [404] * 3)
+
+
+    def test_the_picture_without_leaves_is_from_the_second_look_and_where_that_put_the_find(self):
+        """From 40 m there is no such picture. From 25 m the ground is grey, and in one picture of three all is under a green leaf."""
+        (self.run_folder / "frames").mkdir()
+        (self.run_folder / "flight.jsonl").write_text("".join(
+            json.dumps({"time": t, "north": 0, "east": 0, "altitude": 40 if t < 5 else 25, "q": [1, 0, 0, 0]}) + "\n" for t in range(10)))
+        (self.run_folder / "finds.jsonl").write_text(json.dumps({"north": 60, "east": 1}) + "\n")
+        (self.run_folder / "answers.jsonl").write_text(json.dumps({"find": 0, "person": True, "north": 1, "east": 1}) + "\n")
+        address = f"/{self.run_folder.name}/finds/0/clear.png"
+        with open(self.run_folder / "frames.jsonl", "a") as file:
+            for time, colour in ((2, (90, 90, 90)), (6, (90, 90, 90)), (7, (20, 200, 20)), (8, (90, 90, 90))):
+                Image.new("RGB", (1280, 960), colour).save(self.run_folder / f"frames/00000{time}.jpg")
+                file.write(json.dumps({"time": time, "file": f"frames/00000{time}.jpg"}) + "\n")
+                file.flush()
+                if time == 2:
+                    self.assertEqual(self.get(address)[0], 404)
+        status, picture = self.get(address)
+        self.assertEqual(status, 200)
+        np.testing.assert_allclose(np.asarray(Image.open(io.BytesIO(picture))).mean(axis=(0, 1)), (90, 90, 90), atol=8)
 
 
 class OnTheGround(unittest.TestCase):

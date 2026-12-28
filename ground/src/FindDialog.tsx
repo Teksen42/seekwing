@@ -2,10 +2,10 @@ import { useEffect, useRef } from 'react'
 import { chance, type Find, type Run } from './flight'
 import { clock, number, percent } from './words'
 
-type Props = { run: Run; start: number; finds: Find[]; chosen: number | null; onChoose: (number: number | null) => void }
+type Props = { run: Run; start: number; finds: Find[]; chosen: number | null; again: boolean; onChoose: (number: number | null) => void }
 
 /** A find in one picture beside the same place in all the pictures of it. */
-export function FindDialog({ run, start, finds, chosen, onChoose }: Props) {
+export function FindDialog({ run, start, finds, chosen, again, onChoose }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   const find = chosen === null ? undefined : finds[chosen]
   const share = find ? chance(run, find.score) : null
@@ -34,9 +34,15 @@ export function FindDialog({ run, start, finds, chosen, onChoose }: Props) {
               <figcaption>Alle billeder af stedet lagt sammen</figcaption>
             </figure>
           </div>
+          {again && (
+            <figure className="clear">
+              <img key={pictures} src={`${pictures}/clear.png`} width={320} height={320} alt="Stedet fra det ekstra kig, uden blade" />
+              <figcaption>Fra det ekstra kig, uden blade: 4 × 4 m. For hvert punkt vises den farve, flest billeder er enige om. Det tager op til ti sekunder at regne ud.</figcaption>
+            </figure>
+          )}
           <p>
             {number(find.north)} m nord og {number(find.east)} m øst for start. Fundet efter {clock(find.time - start)}{share !== null ? ` med ${percent(share)} chance for, at det er et menneske` : ` med styrken ${number(find.score, run.detector === 'trained' ? 2 : 0)}`}.
-            Hvert billede er 8 × 8 m, og nord er op.
+            De to øverste billeder er 8 × 8 m, og nord er op.
           </p>
           <footer>
             <button type="button" disabled={chosen === 0} onClick={() => onChoose(chosen - 1)}>Forrige</button>

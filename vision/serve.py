@@ -23,7 +23,9 @@ from PIL import Image
 from finder import CAMERA, SMALLER, Poses
 from finding import Grid
 from geometry import place_to_pixel
+from measure import read_lines
 from missions import MISSIONS
+from see_through import of_a_find, without_leaves
 
 RUNS = Path.home() / "drone-data/runs"
 SITE = Path.home() / "drone-build/ground"
@@ -35,7 +37,7 @@ WRITTEN = ("config.json", "flight.jsonl", "frames.jsonl", "finds.jsonl", "answer
 RUN = r"/api/runs/([\w-]+)"
 FILE = re.compile(RUN + r"/files/((?:result|truth)\.json|(?:flight|frames|finds|answers|seen)\.jsonl|frames/\d{6}\.jpg)")
 ONE_RUN = re.compile(RUN)
-FIND = re.compile(RUN + r"/finds/(\d+)/(one|all)\.png")
+FIND = re.compile(RUN + r"/finds/(\d+)/(one|all|clear)\.png")
 NUMBER = re.compile(r"[0-9]{1,12}")
 AROUND = 4.0  # metres to each side of a find in the two small pictures
 CELL = 0.03
@@ -81,27 +83,44 @@ def on_the_ground(pictures, poses, grid):
     return (total / np.maximum(times, 1)[..., None])[::-1].round().astype(np.uint8)
 
 
+def png(picture):
+    out = io.BytesIO()
+    Image.fromarray(picture).save(out, "PNG")
+    return out.getvalue()
+
+
+def place_of(folder, number, find):
+    """Where the second look says that it is, which is nearer than what the search said."""
+    answers = read_lines(folder / "answers.jsonl") if (folder / "answers.jsonl").exists() else []
+    best = next((answer for answer in answers if answer["find"] == number), find)
+    return best["north"], best["east"]
+
+
 def picture_of_find(folder, number, which):
-    """A find seen in one picture, or in all the pictures of the place laid on top of each other."""
+    """A find seen in one picture, or in all the pictures of the place laid on top of each other, or without the leaves above
+    it. The last one takes the pictures from the second look. None if the pictures it needs are not there."""
     find = json.loads((folder / "finds.jsonl").read_text().splitlines()[number])
     poses = Poses()
     for line in map(json.loads, lines_from(folder / "flight.jsonl", 0).splitlines()):
         if "q" in line:
             poses.add(line)
     frames = [json.loads(line) for line in lines_from(folder / "frames.jsonl", 0).splitlines()]
+    if which == "clear":
+        laid = of_a_find(folder, poses, frames, *place_of(folder, number, find))
+        return png(np.clip(without_leaves(laid), 0, 255).astype(np.uint8)) if len(laid) else None
     chosen = []
     for frame in frames:
         pose = poses.at(frame["time"])
         u, v = place_to_pixel(CAMERA, pose, find["north"], find["east"])
-        if pose.altitude > 5 and 0 <= u < CAMERA.width and 0 <= v < CAMERA.height:
+        if pose.altitude > 5 and 0 <= u < CAMERA.width and 0 <= v < CAMERA.height and (folder / frame["file"]).exists():
             chosen.append((float(np.hypot(u - CAMERA.width / 2, v - CAMERA.height / 2)), frame["file"], pose))
+    if not chosen:
+        return None
     if which == "one":
         chosen = [min(chosen, key=lambda one: one[0])]  # the picture where the place is nearest to the middle
     pictures = (np.asarray(Image.open(folder / file).reduce(SMALLER)) for _, file, _ in chosen)
     grid = Grid((find["north"] - AROUND, find["north"] + AROUND), (find["east"] - AROUND, find["east"] + AROUND), CELL)
-    out = io.BytesIO()
-    Image.fromarray(on_the_ground(pictures, [pose for *_, pose in chosen], grid)).save(out, "PNG")
-    return out.getvalue()
+    return png(on_the_ground(pictures, [pose for *_, pose in chosen], grid))
 
 
 # While the drone flies, more pictures of the place may come, so only a finished run is remembered.

@@ -5,7 +5,7 @@ Siden er skrevet i TypeScript og React. Et lille Python-program giver den filern
 | Funktion | Gør |
 |---|---|
 | [`serve.py`](../../vision/serve.py) `lines_from` | de hele linjer efter et bestemt sted i en fil |
-| [`serve.py`](../../vision/serve.py) `picture_of_find` | de to små billeder af et fund |
+| [`serve.py`](../../vision/serve.py) `picture_of_find` | de små billeder af et fund, også det [uden blade](17-se-gennem-bladene.md) |
 | [`reader.ts`](../../ground/src/reader.ts) `Reader` | henter kun de nye linjer, hver gang den bliver spurgt |
 | [`flight.ts`](../../ground/src/flight.ts) `lastBefore` `phase` `inPicture` | hvad der gjaldt på et tidspunkt, og hvor i billedet et sted er |
 | [`flight.ts`](../../ground/src/flight.ts) `chance` | hvor tit et sted med sådan et tal er et menneske |
