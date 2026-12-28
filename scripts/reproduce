@@ -9,7 +9,7 @@ set -euo pipefail
 project=$(cd "$(dirname "$0")/.." && pwd)
 python="$HOME/drone-build/venv/bin/python"
 raw="$project/docs/resultater"
-flights=(aaben-mark skov skov-model vind svagt-lys to-personer tre-personer lavt-batteri mistet-forbindelse)
+flights=(aaben-mark skov skov-model ekstra-kig vind svagt-lys to-personer tre-personer lavt-batteri mistet-forbindelse)
 cd "$project"
 
 search() {  # <name of the row> <words for evaluate>
@@ -34,6 +34,7 @@ if [ "${1:-}" = --all ]; then
   wood=(--world forest --density 300 --at-once 1 --seeds)
   search skov "${wood[@]}" 2000-2029
   search skov-model "${wood[@]}" 2000-2029 --detector trained
+  search ekstra-kig "${wood[@]}" 2030-2059 --detector trained --look-again
   search vind "${wood[@]}" 2000-2009 --problem wind
   search svagt-lys "${wood[@]}" 2000-2009 --problem "dim light"
   search to-personer "${wood[@]}" 2000-2009 --persons 2
@@ -53,8 +54,8 @@ for model in ordinary trained-real trained-simulated trained-both; do
   echo "A, B and C in the same forests with a detector in place of RX: $model"
   "$python" vision/table.py "$project/docs/resultater/model/"{tuning,final}"/$model.jsonl"
 done
-for change in person place; do
+for change in person place heap rucksack tarpaulin; do
   echo
-  echo "The detector trained-both, with a new $change"
+  echo "The detector trained-both. New in these forests: the $change (a heap, rucksack or tarpaulin lies in place of the person)"
   "$python" vision/table.py "$project/docs/resultater/model/"{tuning/trained-both,unfamiliar/$change-trained-both}.jsonl
 done
