@@ -25,7 +25,7 @@ Dronen ser et sted i cirka syv sekunder, mens den flyver over det, og tager fire
 | 2 s | 3,0 og 0,6 |
 | 4 s | 3,0 og 3,2 |
 
-1,3 m for hvert sekund, og altid samme vej. Det er en, der går mod øst. Der skal mindst fire kasser til, over mindst halvandet sekund, og farten skal være mellem 0,6 og 2,2 m/s.
+1,3 m for hvert sekund, og altid samme vej. Det er en, der går mod øst. Når en er kendt, leder programmet igen i de kasser, der er tilbage, så to kan gå på samme tid. Der skal mindst fire kasser til, over mindst halvandet sekund, og farten skal være mellem 0,6 og 2,2 m/s.
 
 ## To ting, der ligger stille
 
@@ -48,7 +48,7 @@ Helt sikkert er det ikke. Kun 196 af kasserne på de ture lå ved ingenting, og 
 
 ## Da dronen kom igen
 
-Et fund bliver normalt afvist, hvis modellen ikke er sikker nok fra 25 m (kapitel [15](15-et-ekstra-kig.md)). Ligger fundet højst 2 m fra den vej, nogen gik, og er dets billede fra samme tid, bliver det i stedet stående som et menneske, og `answers.jsonl` får vejen med: hvor hurtigt, hvilken retning, og hvor de sidst blev set. Jordstationen skriver det ved fundet.
+Et fund bliver normalt afvist, hvis modellen ikke er sikker nok fra 25 m (kapitel [15](15-et-ekstra-kig.md)). Var nogen, der gik, højst 2 m fra stedet, da fundets billede blev taget (`went_past`), bliver det i stedet stående som et menneske, og `answers.jsonl` får vejen med: hvor hurtigt, hvilken retning, og hvor de sidst blev set. Jordstationen skriver det ved fundet.
 
 Der er kun ét fund for hvert sted. Går nogen forbi et sted, hvor der er fundet noget før, giver det ikke et nyt fund, og så ville de blive glemt. Derfor giver `those_who_walked` i `finder.py` hver gående, der ikke har noget fund, et fund fra det sidste billede af dem.
 
@@ -56,4 +56,4 @@ Dronen flyver ikke efter dem. Efter fem minutter i skridttempo kan de være 400 
 
 ## Hvad den ikke kan
 
-En, der kun er set i ét til tre billeder, bliver ikke kendt, og så afviser det ekstra kig fundet. Det gjaldt 3 af de 29 personer, modellen så i 30 øveskove (seed 100-129, `python3 vision/try_walkers.py read docs/resultater/model/gaaende/*.jsonl`). Den samme person bliver også meldt flere gange, for efter hver 3 m er det et nyt sted: fire gange på begge de første øveture. Tallene tæller det som én fundet person og ingen falske alarmer.
+En, der kun er set i ét til tre billeder, bliver ikke kendt, og så afviser det ekstra kig fundet. Det gjaldt 3 af de 29 personer, modellen så i 30 øveskove (seed 100-129, `python3 vision/try_walkers.py read docs/resultater/model/gaaende/*.jsonl`). Den samme person bliver også meldt flere gange, for efter hver 2 m er det et nyt sted (3 m på de ture, der er talt her): fire gange på begge de første øveture. Tallene tæller det som én fundet person og ingen falske alarmer.

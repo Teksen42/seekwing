@@ -67,7 +67,19 @@ Regnet på 30 nye ture er personen det første sted på 28 i stedet for 7, og sv
 
 Den første udgave gav svaret, så snart fundet var ude af billedet. Det lyder rigtigt, men dronen bremser og hælder i hvert hjørne, og så peger kameraet et øjeblik ved siden af. På prøveturen kom alle seks svar derfor efter én side af firkanten. Testen opdagede det ikke, for dér fløj dronen altid lige. En uafhængig læser regnede prøveturen efter og fandt det, før de 30 ture blev fløjet. Bagefter har vi regnet efter, hvad fejlen ville have kostet: 2 af de 30 personer, også den i skov 2039. Nu kommer svaret, når dronen er mere end 12 m væk, og testen hælder i hjørnerne.
 
-Den samme fejl kom igen på en anden måde. Ligger to fund tæt på hinanden, ser dronen det ene fra siden, mens den flyver rundt om det andet. Derfor skal den også have været ved alle fire hjørner om et fund, før det får svar (`corners_left` i `second_look.py`). Får det aldrig sin egen runde, bliver det stående som fundet.
+Den samme fejl kom igen på en anden måde. Ligger to fund tæt på hinanden, ser dronen det ene fra siden, mens den flyver rundt om det andet. Derfor skal den også have været ved alle fire hjørner om et fund, før det får svar (`corners_left` i `second_look.py`), og uden at have været mere end 12 m væk imens. Flyver den først forbi på den ene side og senere på den anden, tæller det ikke som en runde. Får fundet aldrig sin egen runde, bliver det stående.
+
+## Personen og deres rygsæk
+
+Det ekstra kig tæller kun kasser højst 1,5 m fra fundet (`NEAR`), for ellers kunne en busk blive reddet af naboen. To fund skal være mindst 2 m fra hinanden (`APART` i `finder.py`). De to tal skal passe sammen. Da `APART` var 3 m, hørte en person 2 m fra sin rygsæk ingen steder til:
+
+| | Personens afstand til rygsækken: 2 m |
+|---|---|
+| eget fund? | nej, der var allerede et fund inden for 3 m |
+| talt med i rygsækkens ekstra kig? | nej, længere væk end 1,5 m |
+| når rygsækken blev afvist | forsvandt personen med den |
+
+Med `APART` på 2 m får personen sit eget fund og sin egen runde. `forest` kan lægge rygsækken der med `beside`, og sådan bliver det prøvet i luften (`--left --beside`).
 
 ## Altid en vej hjem
 
