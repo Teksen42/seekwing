@@ -17,7 +17,7 @@ import numpy as np
 PACE = 0.6, 2.2  # metres in a second. Slowly through a forest, and fast on a path.
 WITHIN = 0.5  # metres from the line to the middle of a box that is on it
 PICTURES = 4  # that show them on the line
-LASTS = 2.0  # seconds from the first of these to the last. In 2 seconds someone walks 2.6 m.
+LASTS = 1.5  # seconds from the first of these to the last. In 1.5 seconds someone walks 2 m.
 WINDOW = 8.0  # seconds. A place is in the picture for about 7.
 STAYS = 0.25  # metres. Two things that lie still fit their boxes this well.
 PASSED = 2.0  # metres from the way they went to a find that was them

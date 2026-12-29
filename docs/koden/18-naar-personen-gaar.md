@@ -9,6 +9,7 @@ I de første målinger lå den savnede altid ned. Modellen i dronen er trænet p
 | [`things.py`](../../vision/things.py) `walking_at` | hvor personen er efter så mange sekunder |
 | [`walkers.py`](../../vision/walkers.py) `walker_among` | finder en, der går, blandt modellens kasser fra de sidste otte sekunder |
 | [`walkers.py`](../../vision/walkers.py) `moved_on` `two_that_stay` | kan kasserne forklares med ting, der ligger stille? |
+| [`finder.py`](../../vision/finder.py) `those_who_walked` | et fund til hver gående, der ikke har et |
 | [`second_look.py`](../../vision/second_look.py) `SecondLook` | spørger `who_passed`, før et fund bliver afvist |
 | [`try_walkers.py`](../../vision/try_walkers.py) `judge` | hvor tit en, der går, bliver kendt, og hvor tit andre bliver taget for en |
 | [`measure.py`](../../vision/measure.py) `judge_finds` | sammenligner et fund med, hvor personen var, da billedet blev taget |
@@ -24,7 +25,7 @@ Dronen ser et sted i cirka syv sekunder, mens den flyver over det, og tager fire
 | 2 s | 3,0 og 0,6 |
 | 4 s | 3,0 og 3,2 |
 
-1,3 m for hvert sekund, og altid samme vej. Det er en, der går mod øst. Der skal mindst fire kasser til, over mindst to sekunder, og farten skal være mellem 0,6 og 2,2 m/s.
+1,3 m for hvert sekund, og altid samme vej. Det er en, der går mod øst. Der skal mindst fire kasser til, over mindst halvandet sekund, og farten skal være mellem 0,6 og 2,2 m/s.
 
 ## To ting, der ligger stille
 
@@ -48,6 +49,8 @@ Helt sikkert er det ikke. Kun 196 af kasserne på de ture lå ved ingenting, og 
 ## Da dronen kom igen
 
 Et fund bliver normalt afvist, hvis modellen ikke er sikker nok fra 25 m (kapitel [15](15-et-ekstra-kig.md)). Ligger fundet højst 2 m fra den vej, nogen gik, og er dets billede fra samme tid, bliver det i stedet stående som et menneske, og `answers.jsonl` får vejen med: hvor hurtigt, hvilken retning, og hvor de sidst blev set. Jordstationen skriver det ved fundet.
+
+Der er kun ét fund for hvert sted. Går nogen forbi et sted, hvor der er fundet noget før, giver det ikke et nyt fund, og så ville de blive glemt. Derfor giver `those_who_walked` i `finder.py` hver gående, der ikke har noget fund, et fund fra det sidste billede af dem.
 
 Dronen flyver ikke efter dem. Efter fem minutter i skridttempo kan de være 400 m væk i hvilken som helst retning.
 

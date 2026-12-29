@@ -31,6 +31,11 @@ class SomeoneWhoWalks(unittest.TestCase):
     def test_leaves_are_in_the_way_in_two_pictures_of_three(self):
         self.assertEqual(len(found(seen(lambda time: (3 + 0.9 * time, 0.9 * time), missing=[i for i in range(28) if i % 3]))), 1)
 
+    def test_someone_who_is_only_seen_between_two_trees(self):
+        """In 7 pictures from 0 to 1.5 s, as in forest 2098. In one second it is too little to go by."""
+        self.assertEqual(len(found(seen(lambda time: (3, 1.3 * time), seconds=1.6))), 1)
+        self.assertEqual([], found(seen(lambda time: (3, 1.3 * time), seconds=1.1)))
+
     def test_someone_who_lies_still(self):
         self.assertEqual([], found(seen(lambda time: (3, -2))))
 

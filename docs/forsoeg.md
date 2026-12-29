@@ -365,3 +365,15 @@ Læseren fandt også, at reglen var for mild. En tur uden resultat blev fløjet 
 **Ændret:** Grænserne er sat igen på alle 150 skove, 0,60 i søgningen og 0,16 i det ekstra kig, og bliver prøvet i 100 andre (nr. 110). Nr. 105 havde lovet, at der kun var ét forsøg mere. Det står derfor ved resultatet, at det er det tredje.
 
 **Lært:** Før en grænse bliver sat, så regn ud, hvor meget den kunne have flyttet sig ved et tilfælde. Er der få af det, man tæller, skal der flere skove til.
+
+## 2026-12-29: En gående, som dronen kendte, blev aldrig meldt
+
+**Prøvet:** 10 hele ture med en, der går, skov 2090-2099.
+
+**Skete:** Søgningen fandt 9, men kun 7 var tilbage efter det ekstra kig.
+
+**Hvorfor:** I skov 2090 går personen i en cirkel og kom efter 72 sekunder tilbage til et sted, hvor dronen havde et fund. Der er kun ét fund for hvert sted, så det nye syn gav intet fund, selv om 13 billeder i træk viste en, der gik. Det gamle fund var fra kun 5 billeder og blev afvist. I skov 2098 sås personen i 7 billeder mellem to træer, men kun i 1,7 sekund, og reglen krævede 2.
+
+**Ændret:** En gående, der er kendt, får altid et fund, og 1,5 sekund er nok (`DECISIONS.md` nr. 116).
+
+**Lært:** Når to dele af et program ved hver sit, så spørg, hvad der sker, når den ene siger ja og den anden ikke har noget at sige ja til.
