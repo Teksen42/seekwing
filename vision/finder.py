@@ -47,11 +47,11 @@ GRID = Grid(north=(0, FIELD), east=(0, FIELD), cell=0.1)
 # whole person, and among trees there is rarely one to see. Chosen with sweep.py.
 # The forest has the method that found most among 300 and 400 trees per hectare, with its threshold at 300.
 SETTINGS = {"field": ("B", 35.0, True), "forest": ("A", 65.5, False)}
-# The model that has seen real and simulated people, lying, sitting, standing and walking, and things that are not people. Its
-# threshold is from the 150 forests in docs/resultater/model/begge-trin: a lower one finds 5 more of 700 persons and 99 more
-# things, and the drone flies back to each of them.
-TRAINED = "A", 0.6
-MODEL = Path.home() / "drone-data/model/trained-upright/checkpoint_best_total.pth"
+# The model that has seen real and simulated people, no two alike in the simulated ones, from both heights, and things that are
+# not people. Its threshold is from the forests in docs/resultater/model/begge-trin (limits.py): with 0.30 it finds one more of
+# 250 persons, and 828 places without anybody instead of 295, and the drone flies back to each of them. DECISIONS.md number 115.
+TRAINED = "A", 0.41
+MODEL = Path.home() / "drone-data/model/trained-varied/checkpoint_best_total.pth"
 AGAIN = "again.txt"  # where the finder writes what "fly" must go back to
 ROUTE_FLOWN = "route flown"  # the event when the drone turns for home
 AT_ONCE = 3  # pictures looked at in parallel, to keep up with a drone at five times real time

@@ -20,9 +20,9 @@ EDGE = 1.0  # metres from the edge of the picture to a find that is seen
 THERE = 2  # metres from a corner of the square. On 63 flights the drone came within 0.7 m of every one.
 AWAY = 12  # metres from the find. The corners of the square are 8.5 m from it, so then the drone has left.
 ENOUGH = 30  # pictures. Straight past on the way to another find gives about 21, and all the way around about 80.
-# On average, or it is not a person. The lowest limit where things that somebody left were reported no more often than by the
-# model before this one, in 150 forests with each of five things (both_looks.py). DECISIONS.md number 110.
-SURE = 0.16
+# On average, or it is not a person. The limit that kept most persons without reporting more of the things that somebody left
+# than the model before this one, in forests that no verdict rests on (limits.py). DECISIONS.md number 114 and 115.
+SURE = 0.28
 
 
 def tile_at(camera, pose, north, east):
