@@ -50,19 +50,22 @@ def where_it_should_be(lines):
     return {line["seed"] for line in lines if line["find"][1] <= FOUND_WITHIN}, sum(line["find"][1] > FOUND_WITHIN for line in lines)
 
 
+def gone_back_to(lines, limit, bag_limit):
+    """The finds that the drone looks at again. A bag right beside a find that may be a person is no find of its own (bags_alone in finder.py)."""
+    there = [line for line in lines if flown_to(line, limit, bag_limit)]
+    persons = [(line["seed"], *line["find"][2:4]) for line in there if line.get("kind") != "bag"]
+    return [line for line in there if line.get("kind") != "bag" or all(
+        seed != line["seed"] or np.hypot(north - line["find"][2], east - line["find"][3]) >= APART for seed, north, east in persons)]
+
+
 def told(lines, limit, sure, bag_limit=np.inf):
     """Where a person was reported after both looks."""
-    return where_it_should_be([line for line in lines if flown_to(line, limit, bag_limit) and all_around(line["again"]) > sure])
+    return where_it_should_be([line for line in gone_back_to(lines, limit, bag_limit) if all_around(line["again"]) > sure])
 
 
 def told_bags(lines, limit, sure, bag_limit, bag_sure):
-    """The same for a bag. What the model takes for a person is never one, and a bag right beside a find that may be a person is no
-    find of its own (bags_alone in finder.py)."""
-    persons = [(line["seed"], *line["find"][2:4]) for line in lines if line.get("kind") != "bag" and flown_to(line, limit, bag_limit)]
-    def alone(line):
-        return line.get("kind") != "bag" or all(seed != line["seed"] or np.hypot(north - line["find"][2], east - line["find"][3]) >= APART
-                                                for seed, north, east in persons)
-    return where_it_should_be([line for line in lines if flown_to(line, limit, bag_limit) and alone(line) and all_around(line["again"]) <= sure
+    """The same for a bag. What the model takes for a person is never one."""
+    return where_it_should_be([line for line in gone_back_to(lines, limit, bag_limit) if all_around(line["again"]) <= sure
                                and all_around(line["as_bag"]) > bag_sure])
 
 

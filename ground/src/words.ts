@@ -1,4 +1,4 @@
-import type { Answer, Run } from './flight'
+import type { Answer, Find, Run } from './flight'
 
 const WORLDS: Record<Run['world'], string> = { empty: 'Tom verden', markers: 'Øvemærker', field: 'Mark', forest: 'Skov' }
 
@@ -35,10 +35,11 @@ export const towards = (degrees: number) => DIRECTIONS[Math.round(degrees / 45) 
 
 export const A_BAG = 'Ligner en taske, som nogen har lagt'
 
-export function secondLook({ person, bag, walked }: Answer): string {
+/** kind is what the search took it for. */
+export function secondLook({ person, bag, walked }: Answer, kind?: Find['kind']): string {
   if (walked) return `Gik mod ${towards(walked.heading)} med ${number(walked.speed)} m/s og var væk, da dronen kom igen`
   if (bag) return 'Set igen: en taske. Ejeren er måske i nærheden'
-  return person ? 'Set igen: et menneske' : 'Set igen: ikke et menneske'
+  return person ? 'Set igen: et menneske' : kind === 'bag' ? 'Set igen: ingenting' : 'Set igen: ikke et menneske'
 }
 
 /** Minutes and seconds on the simulator's clock. */

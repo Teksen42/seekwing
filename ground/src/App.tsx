@@ -174,7 +174,7 @@ function Flight({ name, answer, onAnswer }: Props) {
                     {number(find.north)} m nord, {number(find.east)} m øst
                     {share !== null && !answers[i] && <small>Chance for et menneske: {percent(share)}</small>}
                     {find.kind === 'bag' && !answers[i] && <small>{A_BAG}</small>}
-                    {answers[i] && <small>{secondLook(answers[i]!)}</small>}
+                    {answers[i] && <small>{secondLook(answers[i]!, find.kind)}</small>}
                     {answer && kinds[i] !== 'bag' && <small>{isPerson(find, recording.persons.map((person) => personAt(person, takenAt(find.file)))) ? 'Person' : 'Falsk alarm'}</small>}
                   </span>
                   <span>{clock(find.time - start)}</span>

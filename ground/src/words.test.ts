@@ -33,6 +33,7 @@ test('what the second look said', () => {
   const answer = { time: 9, find: 0, person: true }
   expect(secondLook(answer)).toBe('Set igen: et menneske')
   expect(secondLook({ ...answer, person: false })).toBe('Set igen: ikke et menneske')
+  expect(secondLook({ ...answer, person: false }, 'bag')).toBe('Set igen: ingenting')
   expect(secondLook({ ...answer, person: false, bag: true })).toBe('Set igen: en taske. Ejeren er måske i nærheden')
   expect(secondLook({ ...answer, walked: { speed: 1.32, heading: 88, north: 1, east: 2 } })).toBe('Gik mod øst med 1,3 m/s og var væk, da dronen kom igen')
 })

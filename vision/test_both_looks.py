@@ -49,6 +49,12 @@ class Bags(unittest.TestCase):
         self.assertEqual([told_bags(lines(north), 0.5, 0.3, 0.5, 0.7) for north in (11.9, 12.1)], [(set(), 0), ({1}, 0)])
         self.assertEqual(told_bags(lines(11.9), 0.75, 0.3, 0.5, 0.7), ({1}, 0))  # the search was not sure enough of the person
 
+    def test_and_cannot_be_reported_as_a_person_either(self):
+        """The model has 0.2 for a person at the rucksack when it goes back to the first find, and 0.4 when it goes back to the second."""
+        def lines(north):
+            return [find(1, 0.7, 0.5, 0.2) | {"find": [0.7, 0.5, 10, 20, ""]}, find(1, 0.6, 0.5, 0.4) | {"kind": "bag", "find": [0.6, 0.5, north, 20, ""]}]
+        self.assertEqual([told(lines(north), 0.5, 0.3, 0.5) for north in (10.1, 12.1)], [(set(), 0), ({1}, 0)])
+
     def test_the_rule_of_number_125(self):
         """Out of 100 forests each. The bags are what the new model reports as a bag."""
         old = {"usual": 98, "person": 97, "standing": 88, "sitting": 91, "fetched": 95, "laid": 96, "walking": 98,

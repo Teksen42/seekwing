@@ -292,7 +292,7 @@ def main(folder):
                         write_finds(rest := the_rest(), frame)
                         search.finds += rest
                         places = [(find.north, find.east) for find in search.finds]
-                        second_look = SecondLook(places, [taken[find.file] for find in search.finds], walkers, [None] * len(places))
+                        second_look = SecondLook(places, [None if find.kind == "bag" else taken[find.file] for find in search.finds], walkers, [None] * len(places))
                         order = ask_for_a_second_look(folder / AGAIN, search.finds)
                         (folder / "answers.jsonl").touch()
                     if from_above and frame["time"] > from_above[0]:

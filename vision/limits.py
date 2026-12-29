@@ -18,7 +18,7 @@ from pathlib import Path
 
 import numpy as np
 
-from both_looks import COMES_BACK, THINGS, TOGETHER, not_looked_at, told, told_bags
+from both_looks import COMES_BACK, THINGS, TOGETHER, gone_back_to, not_looked_at, told, told_bags
 from closer import WEAKEST
 from compare import FIELD as PRACTICE
 from scoring import FOUND_WITHIN
@@ -33,17 +33,23 @@ def common(old, new):
     return {forest["seed"] for forest in old} & {forest["seed"] for forest in new}
 
 
-def reported(lines, limit, sure):
-    """How many times one of them was reported after both looks. lines has the second looks for each kind of person or thing."""
-    return sum(len(told(some, limit, sure)[0]) for some in lines.values())
+def reported(lines, limit, sure, bag_limit=np.inf):
+    """How many times one of them was reported as a person after both looks. lines has the second looks for each kind of person or thing."""
+    return sum(len(told(some, limit, sure, bag_limit)[0]) for some in lines.values())
 
 
-def best(persons, things, allowed):
-    """Persons, things, the limit in the search and the limit in the second look."""
-    counts = [(reported(persons, limit / 100, sure / 100), sure / 100, limit / 100) for sure in SURE_STEPS for limit in STEPS
-              if reported(things, limit / 100, sure / 100) <= allowed]
-    found, sure, limit = max(counts)
-    return found, reported(things, limit, sure), limit, sure
+def best(persons, things, allowed, bag_limit=np.inf):
+    """Persons, things, the limit in the search and the limit in the second look. What the search takes for a bag has a limit of its
+    own there, but in the second look it can turn out to be a person, and then it counts."""
+    counts = []
+    for limit in (step / 100 for step in STEPS):
+        left = [{change: gone_back_to(some, limit, bag_limit) for change, some in lines.items()} for lines in (persons, things)]
+        for sure in (step / 100 for step in SURE_STEPS):
+            found, wrong = (reported(some, limit, sure, bag_limit) for some in left)
+            if wrong <= allowed:
+                counts.append((found, sure, limit, wrong))
+    found, sure, limit, wrong = max(counts)
+    return found, wrong, limit, sure
 
 
 def best_for_bags(lines, limit, sure, bag_limit):
@@ -77,11 +83,11 @@ def read(places, step, change, model):
 
 def main(old, new, *places):
     old, old_limit, old_sure = old.split(":")
-    limits, lines, others = {old: float(old_limit), new: WEAKEST}, {old: {}, new: {}}, {old: [], new: []}
+    limits, lines, others, all_seeds = {old: float(old_limit), new: WEAKEST}, {old: {}, new: {}}, {old: [], new: []}, {}
     print(f"| In the forest | Forests | {old}, both looks |\n|---|---|---|")
     for change in PERSONS + THINGS:
         forests = {model: read(places, "soegning", change, model) for model in limits}
-        seeds = common(*forests.values())
+        seeds = all_seeds[change] = common(*forests.values())
         for model, limit in limits.items():
             looked = [line for line in read(places, "igen", change, model) if line["seed"] in seeds]
             if missing := not_looked_at([forest for forest in forests[model] if forest["seed"] in seeds], looked, limit):
@@ -92,25 +98,26 @@ def main(old, new, *places):
     persons, things = ({model: {change: lines[model][change] for change in group} for model in limits} for group in (PERSONS, THINGS))
     allowed = reported(things[old], limits[old], float(old_sure))
     print()
+    bag_at = few_visits(others[new], method="bag") if any("bag" in forest["finds"] for forest in others[new]) else np.inf
 
-    def show(model, at, sure):
-        print(f"{model} {at} and {sure}: {reported(persons[model], at, sure)} persons and {reported(things[model], at, sure)} things, "
+    def show(model, at, sure, bag_limit=np.inf):
+        print(f"{model} {at} and {sure}: {reported(persons[model], at, sure, bag_limit)} persons and {reported(things[model], at, sure, bag_limit)} things, "
               f"and {visits(others[model], at):.1f} places with nothing to fly back to on a flight")
 
     show(old, limits[old], float(old_sure))
-    _, _, limit, sure = best(persons[new], things[new], allowed)
+    _, _, limit, sure = best(persons[new], things[new], allowed, bag_at)
     if round(100 * limit) in (STEPS[0], STEPS[-1]) or round(100 * sure) in (SURE_STEPS[0], SURE_STEPS[-1]):
         print("One of the next two limits is at the end of what was tried.")
-    show(new, limit, sure)
-    show(new, at := max(limit, few_visits(others[new])), sure)
-    print(", ".join(f"{change} {len(told(lines[new][change], at, sure)[0])}" for change in PERSONS + THINGS))
-    if any("bag" in forest["finds"] for forest in others[new]):
-        bag_at = few_visits(others[new], method="bag")
+    show(new, limit, sure, bag_at)
+    show(new, at := max(limit, few_visits(others[new])), sure, bag_at)
+    print(", ".join(f"{change} {len(told(lines[new][change], at, sure, bag_at)[0])}" for change in PERSONS + THINGS))
+    if bag_at < np.inf:
         for change in PERSONS + THINGS:
-            seeds = {line["seed"] for line in lines[new][change]}
-            if missing := not_looked_at([forest for forest in read(places, "soegning", change, new) if forest["seed"] in seeds], lines[new][change], at, bag_at):
+            if missing := not_looked_at([forest for forest in read(places, "soegning", change, new) if forest["seed"] in all_seeds[change]], lines[new][change], at, bag_at):
                 sys.exit(f"{change} is not whole: {missing} bags were never looked at again")
         right, wrong, bag_sure = best_for_bags(lines[new], at, sure, bag_at)
+        if round(100 * bag_at) == STEPS[0] or round(100 * bag_sure) in (SURE_STEPS[0], SURE_STEPS[-1]):
+            print("One of the next two limits is at the end of what was tried.")
         print(f"As a bag {bag_at} and {bag_sure}: {right} rucksacks and {wrong} others, and {visits(others[new], bag_at, 'bag'):.1f} places with nothing to fly back to on a flight")
         print(", ".join(f"{change} {len(told_bags(lines[new][change], at, sure, bag_at, bag_sure)[0])}" for change in PERSONS + THINGS))
 

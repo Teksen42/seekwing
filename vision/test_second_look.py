@@ -125,6 +125,14 @@ class TheSecondLook(unittest.TestCase):
             self.assertEqual((answer["person"], "walked" in answer), (person, person))
         self.assertEqual(len(walkers.found), 1)
 
+    def test_a_bag_that_somebody_walked_past_is_still_a_bag(self):
+        """The one who walked has a find of their own (those_who_walked in finder.py). A find without a time is one from the search for bags."""
+        walkers = Walkers()
+        for i in range(28):
+            walkers.add(i / 4, [(1.3 * i / 4, 0)])
+        _, ((_, answer),) = self.fly(lambda _: 0.05, walkers=walkers, when=None, bag=lambda _: 0.93)
+        self.assertEqual((answer["person"], answer["bag"], "walked" in answer), (False, True, False))
+
     def test_a_box_beside_the_find_is_something_else(self):
         _, ((_, answer),) = self.fly(lambda _: 0.9, box_at=(3.0, 0.0))
         self.assertEqual((answer["person"], answer["score"]), (False, 0))

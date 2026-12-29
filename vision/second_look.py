@@ -77,8 +77,9 @@ def corners(north, east):
 
 
 class SecondLook:
-    """places is the north and east of each find from the search and times is when its picture was taken. walkers is those
-    who walked during the search, and lower is the height that the drone looks at each of them from, or None as long as nobody knows."""
+    """places is the north and east of each find from the search and times is when its picture was taken, or None for a bag: whoever
+    walked past it has a find of their own. walkers is those who walked during the search, and lower is the height that the drone
+    looks at each find from, or None as long as nobody knows."""
 
     def __init__(self, places, times=None, walkers=None, lower=None):
         self.times, self.walkers, self.lower = times or [0.0] * len(places), walkers or Walkers(), lower or [LOWER] * len(places)
@@ -117,7 +118,7 @@ class SecondLook:
                 continue
             self.decided.add(i)
             sure, as_bag = (float(np.mean([one for one, _, _ in some])) for some in (self.seen[i], self.bags[i]))
-            walker = None if sure > SURE else self.walkers.who_passed(self.places[i], self.times[i])
+            walker = None if sure > SURE or self.times[i] is None else self.walkers.who_passed(self.places[i], self.times[i])
             person = sure > SURE or walker is not None
             bag = not person and as_bag > SURE_BAG
             it = self.bags[i] if bag else self.seen[i]

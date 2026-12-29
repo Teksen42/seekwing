@@ -42,7 +42,7 @@ export function FindDialog({ run, start, finds, chosen, answer, onChoose }: Prop
             </figure>
           )}
           <p>
-            {number(find.north)} m nord og {number(find.east)} m øst for start. Fundet efter {clock(find.time - start)}{answer ? `. ${secondLook(answer)}` : find.kind === 'bag' ? `. ${A_BAG}` : ` med ${sure}`}.
+            {number(find.north)} m nord og {number(find.east)} m øst for start. Fundet efter {clock(find.time - start)}{answer ? `. ${secondLook(answer, find.kind)}` : find.kind === 'bag' ? `. ${A_BAG}` : ` med ${sure}`}.
             De to øverste billeder er 8 × 8 m, og nord er op.
           </p>
           <footer>

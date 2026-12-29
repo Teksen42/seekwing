@@ -14,6 +14,10 @@ class Reported(unittest.TestCase):
         self.assertEqual(reported(lines, 0.5, 0.1), 3)
         self.assertEqual(reported(lines, 0.3, 0.1), 4)
 
+    def test_what_the_search_took_for_a_bag_counts_too(self):
+        lines = {"rucksack": [find(1, 0.7, 0.5) | {"kind": "bag"}]}
+        self.assertEqual([reported(lines, 0.5, 0.3, bag_limit) for bag_limit in (0.6, 0.8)], [1, 0])
+
 
 class Best(unittest.TestCase):
     """Two persons and a thing. The thing has 0.65 and 0.30."""
@@ -27,6 +31,12 @@ class Best(unittest.TestCase):
     def test_a_person_is_worth_more_than_a_high_limit(self):
         self.assertEqual(best(self.persons, {"rucksack": [find(1, 0.65, 0.50)]}, 0), (1, 0, 0.69, 0.59))  # the second person costs the thing
         self.assertEqual(best(self.persons, {"rucksack": [find(1, 0.65, 0.50)]}, 1), (2, 1, 0.54, 0.39))
+
+    def test_a_bag_that_can_be_taken_for_a_person_moves_the_limits(self):
+        """The limit in the search does not keep it out, for it has one of its own. Only the second look does: over 0.45, and one person is lost."""
+        bag = {"rucksack": [find(1, 0.65, 0.45) | {"kind": "bag"}]}
+        self.assertEqual(best(self.persons, bag, 0), (2, 0, 0.54, 0.39))  # as if nobody goes back to bags
+        self.assertEqual(best(self.persons, bag, 0, 0.6), (1, 0, 0.69, 0.59))
 
 
 class Visits(unittest.TestCase):
