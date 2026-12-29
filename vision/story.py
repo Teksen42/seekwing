@@ -46,7 +46,7 @@ WORDS = {  # what is said in 01.mp3 and so on, in two rows
     10: ("Only this one was a person.", ""),
     11: ("Then it flies home, and lands by itself.", ""),
     12: ("It can also spot someone who is walking.", ""),
-    13: ("I tried it in 30 forests, with one person missing in each.", "It found all 30."),
+    13: ("I tried it in 30 forests, with one person lying in each.", "It found all 30."),
 }
 WAIT = 0  # stands between pictures as a line does: stay here until the voice is done
 BREATH = 0.45  # seconds between two lines of the voice
@@ -174,7 +174,8 @@ class Eye:
         middle, size = np.array([CAMERA.width / 2, CAMERA.height / 2]) + slid, 1.0
         if box:
             target = np.array([(box[0] + box[2] / 2) * CAMERA.width, (box[1] + box[3] / 2) * CAMERA.height])
-            middle, size = middle + closer * (target - middle), 1 / (1 + 3 * closer)
+            size = 1 / (1 + 3 * closer)
+            middle = middle + (1 - (1 - closer) * size) * (target - middle)  # so the box goes straight to the middle of the film
         width, height = size * WIDE[0], size * WIDE[1]
         left, top = np.clip(middle[0] - width / 2, 0, CAMERA.width - width), np.clip(middle[1] - height / 2, 0, CAMERA.height - height)
         across, down = pixels(WIDTH, HEIGHT)
@@ -233,7 +234,7 @@ class Above:
                 pen.circle(*self.on(find["north"], find["east"]), size, colour, PAPER if look != "no" else None, 2)
         return picture
 
-    def search(self, number=round(1.4 * RATE)):
+    def search(self, number=round(1.9 * RATE)):
         """The route, and then on to the first place that the drone looks at again."""
         def with_the_drone(gone, place):
             picture = self.picture(gone, ["marked"] * len(self.film.finds))
@@ -286,47 +287,50 @@ def hidden_first(laid, clear):
     return laid[np.argsort(unlike, kind="stable")[::-1]]
 
 
+def one_by_one(number, lasts, a_second):
+    """Which of the pictures is shown at each picture of the film: evenly from the first to the last of them, and that many a second."""
+    each = RATE // a_second
+    last = (lasts - 1) // each
+    return [round(i // each * (number - 1) / last) for i in range(lasts)]
+
+
 def built_up(number, first, second):
     """How many pictures are put together at each picture of the film: a little more than half of them after first, and all after second more."""
     return [round(n) for n in np.interp(range(first + second + 1), (0, first, first + second), (1, number // 2 + 1, number))]
 
 
 def through_the_leaves(film, lasts):
-    """The pictures from the second look, one after the other, and what is left when more and more of them are put together. While
-    the last half of them are added, the one in the middle of the row stays beside them: as many hide more of the person as hide less.
-    lasts is how many pictures of the film each line of the voice needs."""
+    """The pictures from the second look, one after the other, and then what is left when more and more of them are put together. The
+    one in the middle of the row stays beside them: as many hide more of the person as hide less. lasts is how many pictures of the
+    film each line of the voice needs."""
     answer = next(answer for answer in read_lines(film.folder / "answers.jsonl") if answer["person"])
     laid = of_a_find(film.folder, film.poses, film.frames, answer["north"], answer["east"])
     laid = hidden_first(laid, blend(laid, votes(laid)))
     together = [blend(laid[:n], votes(laid[:n])) for n in range(1, len(laid) + 1)]
 
-    def panel(picture, x, y, side):
-        sheet.paste(lighter(picture, LEAVES).resize(pixels(side, side), Image.LANCZOS), pixels(x, y))
+    def sheet_with(*panels):
+        """Each panel is a picture, the words over it, how far it is from the left and from the top, and how wide it is."""
+        sheet = Image.new("RGB", pixels(WIDTH, HEIGHT), INK)
+        for picture, words, x, y, side in panels:
+            Pen(sheet).text((x, 12), words, PAPER, 32)
+            sheet.paste(lighter(picture, LEAVES).resize(pixels(side, side), Image.LANCZOS), pixels(x, y))
+        return sheet
 
-    size, sheet = 564, None
-    for i in range(lasts[5]):  # eight pictures a second
-        sheet = Image.new("RGB", pixels(WIDTH, HEIGHT), INK)
-        panel(laid[(i * 8 // RATE) % len(laid)], (WIDTH - size) / 2, 10, size)
-        yield sheet
-    yield 6
-    side, half = 500, len(laid) // 2 + 1
-    for i, n in enumerate(built_up(len(laid), lasts[6], lasts[7] - RATE // 2)):
-        if i == lasts[6]:
-            yield 7
-        sheet = Image.new("RGB", pixels(WIDTH, HEIGHT), INK)
-        pen = Pen(sheet)
-        for x, words, picture in ((100, "One picture, the most hidden first" if n <= half else "One picture", laid[min(n, half) - 1]),
-                                  (680, f"{n} pictures put together" if n > 1 else "", together[n - 1])):
-            pen.text((x, 12), words, PAPER, 32)
-            panel(picture, x, 66, side)
-        yield sheet
+    half, side, left, right, middle = len(laid) // 2 + 1, 500, 100, 680, (WIDTH - 500) / 2
+    for i, n in enumerate(one_by_one(half, lasts[5] + lasts[6], 3)):
+        if i == lasts[5]:
+            yield 6
+        yield sheet_with((laid[n], "One picture, the most hidden first", middle, 66, side))
+    yield 7
+    aside, first = round(0.4 * RATE), round(1.2 * RATE)
+    for i in range(aside):  # it makes room
+        yield sheet_with((laid[half - 1], "One picture", middle + float(soft(i / aside)) * (left - middle), 66, side))
+    for n in built_up(len(laid), first, lasts[7] - first):
+        yield sheet_with((laid[half - 1], "One picture", left, 66, side), (together[n - 1], f"{n} pictures put together" if n > 1 else "", right, 66, side))
     yield 8
     for i in range(round(2.6 * RATE)):
-        share = float(soft(min(1, i / RATE)))
-        sheet = Image.new("RGB", pixels(WIDTH, HEIGHT), INK)
-        now = side + share * (size - side)
-        panel(together[-1], 680 + share * ((WIDTH - size) / 2 - 680), 66 + share * (10 - 66), now)
-        yield sheet
+        share, size = float(soft(min(1, i / RATE))), 564
+        yield sheet_with((together[-1], "", right + share * ((WIDTH - size) / 2 - right), 66 + share * (10 - 66), side + share * (size - side)))
 
 
 class Still:
@@ -386,7 +390,7 @@ def someone_walks(folder, a_second=7):
 def everybody(runs, lasts, across=8):
     """The person in each of the 30 forests, in the picture where the drone was surest. The last one comes just before the voice is
     done, and lasts is how many pictures of the film that takes."""
-    flights = flown("ting")
+    flights = flown("ting-ny")
     said(13, sum(flight["finds"]["found"] for flight in flights))
     said(13, len(flights))
     assert all(flight["finds"]["persons"] == 1 for flight in flights)
@@ -453,10 +457,10 @@ def main():
         [1], from_outside(scenes / "take_off", ((15, LIGHTER), (45, 1))),
         [2], follow(),
         the_search(film, lasts[3]),
-        [4], above.search(), from_outside(scenes / "descend", ((0, LIGHTER),), first=60),
+        [4], above.search(), from_outside(scenes / "descend", ((0, LIGHTER),), first=70),
         [5], through_the_leaves(film, lasts),
         [9], above.answers(lengths[9] + 0.6),
-        dive[:35], [10], dive[35:],  # the voice comes when the person is about to be seen
+        [*dive[:50], 10, *dive[50:], *dive[-1:] * RATE],  # the voice comes when the person is about to be seen
         [11], from_outside(scenes / "land", ((105, 1), (135, LIGHTER))),
         [12], someone_walks(arguments.walks),
         [13], everybody(arguments.flight.parent, lasts[13]),

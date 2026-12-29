@@ -8,7 +8,7 @@ from PIL import Image
 from film import HEIGHT, RATE, WIDTH, pixels
 from geometry import Pose, place_to_pixel
 from second_look import CAMERA
-from story import BAND, BREATH, FADE, VOICE, WAIT, WORDS, Eye, Still, built_up, caption, dots, hidden_first, in_a_row, joined, on_the_way, told
+from story import BAND, BREATH, FADE, VOICE, WAIT, WORDS, Eye, Still, built_up, caption, dots, hidden_first, in_a_row, joined, on_the_way, one_by_one, told
 
 
 def one_colour(value):
@@ -76,7 +76,14 @@ class Leaves(unittest.TestCase):
         half[10:30, 10:20], whole[10:30, 10:30], none[:13] = 0, 0, 0
         np.testing.assert_array_equal(hidden_first(np.array([half, none, whole]), ground), np.array([whole, half, none]))
 
-    def test_the_number_grows_all_the_way_through_both_lines(self):
+    def test_each_picture_stays_long_enough_to_be_seen(self):
+        """The first 33 pictures of a row, in 4 seconds with 3 a second: 12 of them, 10 pictures of the film each, from the first to the last."""
+        shown = one_by_one(33, 4 * RATE, 3)
+        self.assertEqual((len(shown), shown[0], shown[-1]), (4 * RATE, 0, 32))
+        self.assertEqual([shown.count(i) for i in sorted(set(shown))], [10] * 12)
+        self.assertEqual(shown, sorted(shown))
+
+    def test_the_number_grows_all_the_way(self):
         """65 pictures, 3 seconds to the half and 2 more to the last one, and never still for more than four pictures of the film."""
         numbers = built_up(65, 3 * RATE, 2 * RATE)
         self.assertEqual((numbers[0], numbers[3 * RATE], numbers[-1], len(numbers)), (1, 33, 65, 5 * RATE + 1))
@@ -156,6 +163,15 @@ class TheEye(unittest.TestCase):
             eye.boxes = {"a": [[620 / 1280, top / 960, 40 / 1280, 20 / 960, 0.9]]}
             eye.at(0.0)
             self.assertEqual(eye.shown, shown, top)
+
+    def test_the_box_goes_straight_to_the_middle_when_the_film_goes_closer(self):
+        """It begins 320 pixels left of the middle and 180 under it. Half way it is 160 and 90 from it, and never lower than where it began."""
+        eye = self.eye()
+        eye.photo = Image.new("RGB", (CAMERA.width, CAMERA.height))
+        eye.photo.paste((255, 255, 255), (310, 650, 330, 670))
+        for closer, across, down in ((0, 320, 540), (0.5, 480, 450), (1, 640, 360)):
+            picture = eye.at(0.0, closer, (310 / 1280, 650 / 960, 20 / 1280, 20 / 960))
+            np.testing.assert_allclose(self.white(picture), (down / 720, across / 1280), atol=0.004)
 
     def test_the_box_is_around_what_it_was_around_in_the_picture(self):
         for time, closer in ((0.0, 0), (0.25, 0), (0.0, 1), (0.0, 0.5)):

@@ -16,7 +16,7 @@ Dronen er 25 m oppe og flyver rundt om stedet i en firkant på 12 × 12 m. En gr
 
 Lægger man billederne oven på hinanden, så jorden passer, står jorden altså stille, mens bladene løber hen over den:
 
-![Tre af de 65 billeder, gennemsnittet af dem alle, og det, de fleste er enige om](../billeder/uden-blade.jpg)
+![Tre af de 132 billeder, gennemsnittet af dem alle, og det, de fleste er enige om](../billeder/uden-blade.jpg)
 
 *Simuleret skov, seed 2063. Alle fem er gjort lige meget lysere. `python3 vision/see_through.py <turens mappe> --beside docs/billeder/uden-blade.jpg`*
 
@@ -24,12 +24,12 @@ Metode C tager gennemsnittet. Så bliver bladene til en grøn tåge, som stadig 
 
 | Hvem | Farve |
 |---|---|
-| 32 billeder ser jakken | cirka 7, 8, 6, hver gang |
-| 33 billeder ser blade | 21, 23, 4 og 40, 44, 11 og 31, 35, 9 ... |
-| gennemsnittet af alle 65 | 22, 24, 7: grønt |
-| det, de fleste er enige om | 7, 8, 6: jakken |
+| 60 billeder ser jakken | cirka 7, 7, 7, hver gang |
+| 72 billeder ser blade | 32, 31, 3 og 21, 25, 2 og 30, 43, 0 ... |
+| gennemsnittet af alle 132 | 19, 21, 7: grønt |
+| det, de fleste er enige om | 7, 7, 7: jakken |
 
-Jakken vinder, selv om knap halvdelen så den, for de 32 er enige, og de 33 er uenige med hinanden. Et blad kan tilfældigvis ligne et andet. Derfor skal to billeder være enige om et helt lille felt, 9 × 9 punkter i halv størrelse, og ikke kun om ét punkt.
+Jakken vinder, selv om under halvdelen så den, for de 60 er enige, og de 72 er uenige med hinanden. Et blad kan tilfældigvis ligne et andet. Derfor skal to billeder være enige om et helt lille felt, 9 × 9 punkter i halv størrelse, og ikke kun om ét punkt.
 
 ## Hvornår det ikke virker
 
