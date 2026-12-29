@@ -51,7 +51,34 @@ Vi kan ikke gøre simulatorens modtager dårligere uden at flyve alt om. Men vi 
 
 Metode A tåler det godt, for den bruger ét billede ad gangen og skal ikke have dem til at passe sammen. Personen bliver stadig set, bare meldt godt en meter ved siden af, og et par gange mere end de 3 m, der tæller som fundet. Havde dronen brugt C, var det gået anderledes: dér skal billederne ligge præcist oven på hinanden (`docs/resultater/regnedelen.md`).
 
-## Resultatet
+## Resultatet med dronen, som den er nu
+
+Den trænede model leder, og hvert fund får et ekstra kig. De ti skove er de samme som nedenfor, så rækkerne kan sættes op mod hinanden:
+
+| | Ture | Fundet | Falske alarmer pr. tur | Fejl, median og største |
+|---|---|---|---|---|
+| vind | 10 | 10 af 10 | 0 | 0,06 og 0,19 m |
+| svagt lys | 10 | 10 af 10 | 0 | 0,08 og 0,30 m |
+| tre personer | 10 | 30 af 30 | 0 | 0,07 og 0,14 m |
+
+`python3 vision/evaluate.py --read docs/resultater/ture/{vind,svagt-lys,tre-personer}-model.jsonl`, rækkerne "efter det ekstra kig"
+
+Alle 30 ture landede i første forsøg. Søgningen pegede også på 77 steder, hvor der ikke var nogen, og det ekstra kig afviste dem alle. Den mindst sikre person fik 0,34, den mest sikre af de 77 fik 0,09, og grænsen er 0,28.
+
+## Batteri og forbindelse under det ekstra kig
+
+Under det ekstra kig er dronen nede i 25 m og langt fra hjørnet. Det er det værste sted at miste strøm eller forbindelse, så dér er begge dele prøvet for sig. Seks simulerede ture i skov 2001 og 2002:
+
+| Hvad der sker | Hvornår | Ture | Lander fra hjørnet | Lavest mellem træerne | Personen er meldt |
+|---|---|---|---|---|---|
+| Batteriet er på 30 % | under det ekstra kig, efter 628 s | 2 | 0,05 og 0,02 m | 24,9 m | ja, i begge |
+| Forbindelsen ryger | under det ekstra kig, efter 620 s | 2 | 0,04 og 0,05 m | 24,8 m | ja, i begge |
+| Batteriet er på 30 % | midt i søgningen, efter 418 s | 1 | 0,03 m | 38,1 m | ja |
+| Forbindelsen ryger | midt i søgningen, efter 250 s | 1 | under 0,01 m | 38,2 m | ja |
+
+PX4 tager selv over: Den venter 5 sekunder, stiger lodret, flyver lige hjem og lander. På de seks ture steg den til mindst 30 m. Nu stiger den til søgehøjden på 40 m, så den også er over høje træer (`RTL_RETURN_ALT` i `run.py`). De fund, dronen ikke nåede at se igen, står i `finds.jsonl` uden et svar, så den, der læser dem, kan se, hvor der stadig skal kigges.
+
+## Resultatet med den første detektor, RX
 
 80 ture tæller, og alle landede. Tolv andre blev forstyrret, fordi computeren havde for travlt eller grafikkortet faldt ud, og er fløjet igen (`docs/resultater/ture-over-skoven.md`):
 

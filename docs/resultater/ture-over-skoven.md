@@ -6,17 +6,28 @@ En person er fundet, når et fund ligger højst 3 m væk. Går personen, er det 
 
 ## Den færdige drone
 
-Målt 2026-12-29 med modellen `trained-varied`, grænsen 0,61 i søgningen og 0,28 i det ekstra kig. Hverken dronen eller modellen havde set skovene før. I hver skov ligger der også en rygsæk, tre affaldssække, en klapstol og et telt.
+Målt 2026-12-29 med modellen `trained-varied`, grænsen 0,61 i søgningen og 0,28 i det ekstra kig. Modellen er ikke trænet på nogen af skovene, og ingen grænse er sat efter dem.
 
 | Ture | Antal | Landet | Fundet (95 % usikkerhed) | Fejl, median | Fejl, største | Falske alarmer pr. tur | Tid til fund, median |
 |---|---|---|---|---|---|---|---|
 | personen ligger ned (seed 2510-2539) | 30 | 30 | 30 af 30 (89-100 %) | 0,09 m | 0,16 m | 0,00 | 592 s |
 | rygsækken ligger lige ved siden af personen (seed 2540-2549) | 10 | 10 | 10 af 10 (72-100 %) | 0,04 m | 0,26 m | 0,00 | 600 s |
+| personen står op (seed 2561-2570) | 10 | 10 | 10 af 10 (72-100 %) | 0,15 m | 0,29 m | 0,20 | 593 s |
+| personen går (seed 2551-2560) | 10 | 10 | 9 af 10 (60-98 %) | 0,29 m | 0,54 m | 0,10 | 607 s |
+| vind, 8 m/s med pust (seed 2000-2009) | 10 | 10 | 10 af 10 (72-100 %) | 0,06 m | 0,19 m | 0,00 | 599 s |
+| svagt lys, en fjerdedel (de samme ti skove) | 10 | 10 | 10 af 10 (72-100 %) | 0,08 m | 0,30 m | 0,00 | 593 s |
+| tre personer (de samme ti skove) | 10 | 10 | 30 af 30 (89-100 %) | 0,07 m | 0,14 m | 0,00 | 631 s |
+
+Tyve ture er fløjet, lige før reglen for gående blev ændret (`DECISIONS.md` nr. 120), i ti andre skove:
+
+| Ture | Antal | Landet | Fundet (95 % usikkerhed) | Fejl, median | Fejl, største | Falske alarmer pr. tur | Tid til fund, median |
+|---|---|---|---|---|---|---|---|
 | personen står op (seed 2501-2509 og 2550) | 10 | 10 | 10 af 10 (72-100 %) | 0,11 m | 0,17 m | 0,10 | 590 s |
 | personen går (de samme ti skove) | 10 | 10 | 9 af 10 (60-98 %) | 0,21 m | 0,71 m | 0,10 | 601 s |
-| personen går, ti nye skove (seed 2551-2560) | 10 | 10 | 9 af 10 (60-98 %) | 0,29 m | 0,54 m | 0,10 | 607 s |
 
-`python3 vision/evaluate.py --read docs/resultater/ture/{ting-ny,ved-siden,staaende,gaaende,gaaende-ny}.jsonl`, rækkerne "efter det ekstra kig". Hvilke skove der skulle flyves, og hvad der skulle tælle, var skrevet ned før (`DECISIONS.md` nr. 116, 117, 119 og 120). De to første rækker og den sidste er fløjet med dronen, som den er nu. De to andre er fløjet lige før reglen for gående blev ændret (nr. 120).
+`python3 vision/evaluate.py --read docs/resultater/ture/{ting-ny,ved-siden,staaende-ny,gaaende-ny,vind-model,svagt-lys-model,tre-personer-model,staaende,gaaende}.jsonl`, rækkerne "efter det ekstra kig". Hvilke skove der skulle flyves, og hvad der skulle tælle, var skrevet ned før (`DECISIONS.md` nr. 116, 117 og 119-121). Alle 110 ture er fløjet, før dronen begyndte at måle træerne ved hvert fund (nr. 129), så den så fundene igen fra 25 m hver gang.
+
+I skov 2501-2570 ligger der også en rygsæk, tre affaldssække, en klapstol og et telt. De skove var helt nye. Skov 2000-2009 er fløjet før med den første detektor (længere nede), så dér kan man se, hvad der er blevet bedre.
 
 ### 30 skove, hvor nogen har glemt noget
 
@@ -49,9 +60,15 @@ Rygsækken lå 1,6-2,4 m fra personen. Søgningen pegede også på rygsækken i 
 
 Den mindst sikre person fik 0,42 i det ekstra kig, og den mest sikre ting 0,22. Grænsen på 0,28 ligger altså imellem dem med luft til begge sider.
 
+### Vind, svagt lys og tre savnede
+
+Alle 50 personer blev fundet, og dronen meldte intet andet. Den første detektor fandt 24 af de samme 50: 5 af 10 i vind, 5 af 10 i svagt lys og 14 af 30, når der var tre.
+
+Søgningen pegede også på 77 steder, hvor der ikke var nogen, og det ekstra kig afviste dem alle. Der er langt imellem: den mindst sikre person fik 0,34, den mest sikre af de 77 fik 0,09, og grænsen er 0,28. På alle 30 ture fløj dronen til personerne først. Alle landede i første forsøg, efter 661-900 s i luften.
+
 ### Når personen står eller går
 
-**Den, der står,** blev fundet på alle ti ture. Oppefra er det kun et hoved og to skuldre.
+**Den, der står,** blev fundet på alle 20 ture. Oppefra er det kun et hoved og to skuldre.
 
 **Den, der går,** er væk, når dronen kommer tilbage. Derfor skal dronen kende dem på, at rammerne i søgningen flytter sig i gangfart (`docs/koden/18-naar-personen-gaar.md`). Søgningen fandt alle 20. 18 af dem blev også kendt som gående og meldt. Meldingen siger, hvor de sidst var, hvilken vej de gik, og hvor hurtigt. Den kom, da dronen var tilbage ved stedet: 121-558 s, efter at de var set dér, med 320 og 384 s som medianer på de to slags ture. Den samme person blev meldt flere gange, for hver 2 m er et nyt sted: 4,1 og 5,2 gange i snit. De to andre var kun i billedet et øjeblik:
 
@@ -60,13 +77,13 @@ Den mindst sikre person fik 0,42 i det ekstra kig, og den mest sikre ting 0,22. 
 
 I begge skove fik personen et fund i søgningen, men da dronen kom igen, var stedet tomt.
 
-**Ingen blev taget for at gå, uden at de gjorde det,** på nogen af de 50 ture, hvor personen lå eller stod. De 40 er med reglen, som den er nu.
+**Ingen blev taget for at gå, uden at de gjorde det,** på nogen af de 90 ture, hvor personen lå eller stod. De 80 er med reglen, som den er nu.
 
-**De tre falske alarmer på de 70 ture var alle en rygsæk:** en hvid i skov 2504 på begge ture (0,35 og 0,47 i det ekstra kig) og en brun i skov 2552 (0,60). 239 andre blev afvist, og der var ingen fra buske, grene eller sten.
+**De fem falske alarmer på de 110 ture var alle en rygsæk:** en hvid i skov 2504 på begge ture (0,35 og 0,47 i det ekstra kig), en brun i skov 2552 (0,60), en blå i skov 2564 (0,38) og en rød i skov 2565 (0,31). En ny model, der kender en rygsæk fra et menneske, er på vej (`DECISIONS.md` nr. 125). 351 andre blev afvist, og der var ingen fra buske, grene eller sten.
 
-**Søgningen peger på flere tomme steder, end øveskovene lovede:** 131 på de 70 ture, altså 1,9 pr. tur mod de 0,7, grænsen blev valgt efter (`DECISIONS.md` nr. 119). Det koster flyvetid og ikke falske alarmer, for det ekstra kig afviste dem alle.
+**Søgningen peger på flere tomme steder, end øveskovene lovede:** 231 på de 110 ture, altså 2,1 pr. tur mod de 0,7, grænsen blev valgt efter (`DECISIONS.md` nr. 119). Det koster flyvetid og ikke falske alarmer, for det ekstra kig afviste dem alle.
 
-Fem ture tæller ikke med, fordi computeren var for langsom imens (skov 2501 to gange, 2502, 2540 og 2552). De står i de rå resultater og er fløjet igen. I skov 2540 og 2552 gik det på samme måde begge gange. En tur mere over skov 2540 er stoppet undervejs for at skifte til reglen i nr. 120. Skov 2500 skulle også have været med. Den første tur dér havde grænsen 0,41 og fik 38 fund, så den blev stoppet, grænsen blev hævet til 0,61, og skov 2550 kom i stedet (nr. 119).
+Otte ture tæller ikke med, fordi computeren var for langsom imens (skov 2501 og 2567 to gange, 2502, 2540, 2552 og 2562). De står i de rå resultater og er fløjet igen. I skov 2540, 2552, 2562 og 2567 gik det på samme måde hver gang. En tur mere over skov 2540 er stoppet undervejs for at skifte til reglen i nr. 120. Skov 2500 skulle også have været med. Den første tur dér havde grænsen 0,41 og fik 38 fund, så den blev stoppet, grænsen blev hævet til 0,61, og skov 2550 kom i stedet (nr. 119).
 
 ## Turene med modellerne før
 

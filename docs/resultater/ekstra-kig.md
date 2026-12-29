@@ -82,6 +82,6 @@ Personen bliver altså set på cirka 40 s før, og turen bliver cirka 40-55 s l�
 
 **To fund tæt på hinanden forstyrrer hinandens gennemsnit.** Billeder af et sted, der er taget på vej rundt om naboen, tæller med, og de er alle fra den samme side. Vi har set op til cirka 65 af dem oven i de 80. En person, der lå lige over grænsen, kunne komme under den på den måde. Det er ikke set på turene.
 
-**Dronen skal kende træernes højde.** 25 m er kun sikkert, fordi vi selv har plantet skoven.
+**Dronen måler nu selv træernes højde.** På turene på denne side var den altid 25 m oppe, for de højeste træer i skoven er 20 m. Nu måler den træerne ved hvert fund, før den går ned ([kapitel 20](../koden/20-traeernes-hoejde.md)).
 
-**To nødløsninger er ikke prøvet i luften:** at dronen lader være, hvis den allerede er på vej ned, og at den bliver sendt hjem, hvis den nye rute ikke går i gang. Et batteri, der er ved at løbe tør under det ekstra kig, er heller ikke prøvet.
+**To nødløsninger er ikke prøvet i luften:** at dronen lader være, hvis den allerede er på vej ned, og at den bliver sendt hjem, hvis den nye rute ikke går i gang. Et batteri, der løber tør, og en forbindelse, der ryger under det ekstra kig, er prøvet på fire ture, og dronen kom hjem på dem alle ([her](../koden/09-naar-noget-gaar-galt.md)).

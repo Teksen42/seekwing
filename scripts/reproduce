@@ -9,7 +9,9 @@ set -euo pipefail
 project=$(cd "$(dirname "$0")/.." && pwd)
 python="$HOME/drone-build/venv/bin/python"
 raw="$project/docs/resultater"
-flights=(aaben-mark skov skov-model ekstra-kig ting vind svagt-lys to-personer tre-personer lavt-batteri mistet-forbindelse)
+flights=(ting-ny ved-siden staaende-ny gaaende-ny vind-model svagt-lys-model tre-personer-model  # the drone as it is now
+         staaende gaaende ekstra-kig ting skov-model                                             # with a rule or a model before it
+         aaben-mark skov vind svagt-lys to-personer tre-personer lavt-batteri mistet-forbindelse)
 cd "$project"
 
 search() {  # <name of the row> <words for evaluate>
@@ -32,12 +34,22 @@ if [ "${1:-}" = --all ]; then
   bash scripts/med-laas bash scripts/compare --densities 300,400 --seeds 400-499 --no-person --out "$raw/skov-uden-person.jsonl" >&2
   # One at a time: a forest takes 3.6 GB, and the box has 6.
   wood=(--world forest --density 300 --at-once 1 --seeds)
-  # skov-model and ekstra-kig were flown with the detector trained-both, nearest find first. Now the drone has
-  # trained-things and flies to the surest find first, so these two rows will not come out quite the same.
+  now=(--detector trained --look-again)
+  search ting-ny "${wood[@]}" 2510-2539 "${now[@]}" --left
+  search ved-siden "${wood[@]}" 2540-2549 "${now[@]}" --left --beside
+  search staaende-ny "${wood[@]}" 2561-2570 "${now[@]}" --left --who standing
+  search gaaende-ny "${wood[@]}" 2551-2560 "${now[@]}" --left --who walking
+  search vind-model "${wood[@]}" 2000-2009 "${now[@]}" --problem wind
+  search svagt-lys-model "${wood[@]}" 2000-2009 "${now[@]}" --problem "dim light"
+  search tre-personer-model "${wood[@]}" 2000-2009 "${now[@]}" --persons 3
+  # The next five were flown before the drone was as it is now, so they will not come out quite the same: staaende and gaaende
+  # with an earlier rule for walking, skov-model and ekstra-kig with trained-both and ting with trained-things, nearest find first.
+  search staaende "${wood[@]}" 2501-2509,2550 "${now[@]}" --left --who standing
+  search gaaende "${wood[@]}" 2501-2509,2550 "${now[@]}" --left --who walking
   search skov "${wood[@]}" 2000-2029
   search skov-model "${wood[@]}" 2000-2029 --detector trained
-  search ekstra-kig "${wood[@]}" 2030-2059 --detector trained --look-again
-  search ting "${wood[@]}" 2060-2089 --detector trained --look-again --left
+  search ekstra-kig "${wood[@]}" 2030-2059 "${now[@]}"
+  search ting "${wood[@]}" 2060-2089 "${now[@]}" --left
   search vind "${wood[@]}" 2000-2009 --problem wind
   search svagt-lys "${wood[@]}" 2000-2009 --problem "dim light"
   search to-personer "${wood[@]}" 2000-2009 --persons 2
@@ -94,7 +106,10 @@ echo "The second look: the 30 flights judged again from their pictures, and from
 "$python" vision/sides.py --limit 0.2 --read "$project/docs/resultater/ekstra-kig/sider.jsonl"
 echo
 echo "The second look: the nearest find first against the surest first"
-"$python" vision/order.py "$project/docs/resultater/ekstra-kig/"{fund,fund-ting}.jsonl
+"$python" vision/order.py "$project/docs/resultater/ekstra-kig/"{fund,fund-ting,fund-varieret}.jsonl
 echo
 echo "The chance that a find is a person"
+"$python" vision/chance.py --read "$project/docs/resultater/ekstra-kig/fund-varieret.jsonl" --fit 2510-2524
+echo
+echo "The same with trained-things"
 "$python" vision/chance.py --read "$project/docs/resultater/ekstra-kig/fund-ting.jsonl" --fit 2060-2074

@@ -22,8 +22,11 @@ a tent.
 |---|---|---|---|---|
 | the person lies on the ground | 30 | 30 | 30 of 30 | 0 |
 | their rucksack lies right beside them | 10 | 10 | 10 of 10 | 0 |
-| the person stands | 10 | 10 | 10 of 10 | 0.1 |
+| the person stands | 10 | 10 | 10 of 10 | 0.2 |
 | the person walks around | 10 | 10 | 9 of 10 | 0.1 |
+| there is a wind of 8 m/s with gusts | 10 | 10 | 10 of 10 | 0 |
+| there is a quarter of the light | 10 | 10 | 10 of 10 | 0 |
+| three persons are missing | 10 | 10 | 30 of 30 | 0 |
 
 - It searches 200 x 200 m with 300 trees per hectare from 40 m, in about 13 minutes with the second look.
 - The reported position is 0.09 m from the middle of the body (median, at most 0.16 m, on the 30 flights).
@@ -31,9 +34,10 @@ a tent.
 
 "Found" means within 3 m of the middle of the body. Someone who walks is gone when the drone comes back.
 The drone knows them by how they moved from picture to picture, and reports where they were last seen, which way they went and how
-fast. For them "found" means within 3 m of where they were in the picture. Both false alarms in the table are a rucksack. With 30 of
-30 the true share in forests like these is at least 89 % (95 % limits).
-`~/drone-build/venv/bin/python vision/evaluate.py --read docs/resultater/ture/{ting-ny,ved-siden,staaende,gaaende-ny}.jsonl`
+fast. For them "found" means within 3 m of where they were in the picture. The three false alarms in the table are all a rucksack.
+The last three rows are ten forests that earlier versions had flown over, and the rest were new. With 30 of 30 the true share in
+forests like these is at least 89 % (95 % limits).
+`~/drone-build/venv/bin/python vision/evaluate.py --read docs/resultater/ture/{ting-ny,ved-siden,staaende-ny,gaaende-ny,vind-model,svagt-lys-model,tre-personer-model}.jsonl`
 
 ## A second look
 
@@ -141,7 +145,8 @@ scripts/reproduce                                              # the tables, fro
 - The detector was trained on single pictures and not on combined ones, which is to the disadvantage of C.
 - The drone's own position is 0.04 m wrong (median, at most 0.2 m). With 1.7 m each way, as from an ordinary satellite receiver, the finds lay
   1.25 m from the right place instead of 0.26 m (median), and some more than 3 m (tried with an earlier detector).
-- 25 m is a safe height here because the tallest tree is known to be 20 m.
+- The drone measures the treetops at each find from 40 m before it goes down, and stays 6 m over the tallest one it measured. The
+  flights in the first table were flown just before that, always from 25 m, over trees of up to 20 m.
 - Flights that were disturbed by the computer were flown again and do not count (`docs/forsoeg.md`).
 
 ## Made with work by others

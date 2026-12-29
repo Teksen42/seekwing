@@ -59,7 +59,7 @@ Dronen flyver ikke efter dem. Efter fem minutter i skridttempo kan de være 400 
 
 ## Prøven i luften
 
-På 20 ture gik personen rundt i en cirkel, og på 10 stod de stille op. Alle 30 blev set i søgningen. De 10 stående og 18 af de 20 gående blev også meldt, og på de 50 ture, hvor ingen gik, blev ingen taget for det (`docs/resultater/ture-over-skoven.md`).
+På 20 ture gik personen rundt i en cirkel, og på 20 stod de stille op. Alle 40 blev set i søgningen. De 20 stående og 18 af de 20 gående blev også meldt, og på de 90 ture, hvor ingen gik, blev ingen taget for det (`docs/resultater/ture-over-skoven.md`).
 
 De to sidste viser, hvor reglen har sin grænse. I skov 2552 gik personen langs kanten af billedet, og de fire kasser kom inden for ét sekund. Så langt kan én, der går, kun nå 1,3 m, og det er for lidt til at skille dem fra to ting, der ligger stille.
 
