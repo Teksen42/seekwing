@@ -6,9 +6,9 @@ import numpy as np
 from PIL import Image
 
 from film import HEIGHT, RATE, WIDTH, pixels
-from geometry import Pose, place_to_pixel
+from geometry import Pose
 from second_look import CAMERA
-from story import BAND, BREATH, FADE, VOICE, WAIT, WORDS, Eye, Still, built_up, caption, dots, hidden_first, in_a_row, joined, on_the_way, one_by_one, told
+from story import BAND, BREATH, FADE, VOICE, WAIT, WORDS, Eye, built_up, caption, dots, hidden_first, joined, on_the_way, one_by_one, told
 
 
 def one_colour(value):
@@ -92,7 +92,7 @@ class Leaves(unittest.TestCase):
 
 
 class Dots(unittest.TestCase):
-    def test_a_place_goes_out_when_the_drone_has_said_no_to_it(self):
+    def test_a_place_is_crossed_out_when_the_drone_has_said_no_to_it(self):
         """Three places, asked in the order 2, 0, 1. Only number 2 is a person."""
         answers = [{"find": 2, "person": True}, {"find": 0, "person": False}, {"find": 1, "person": False}]
         self.assertEqual([dots(3, answers, given) for given in range(4)],
@@ -104,33 +104,6 @@ class OnTheWay(unittest.TestCase):
         """Straight east past a place 100 m away. The corners of the square are 8.5 m from it, so it is there after 92 m."""
         track = np.array([(0, east, 25) for east in range(0, 200, 4)])
         np.testing.assert_array_equal(on_the_way(track, (0, 100))[[0, -1]], [(0, 0, 25), (0, 92, 25)])
-
-
-class SomeoneWalks(unittest.TestCase):
-    def test_what_lies_on_the_ground_is_in_the_same_place_from_wherever_the_drone_is(self):
-        """A stone 2 m north and 3 m east of the middle. The drone comes from the south, and then it is 4 m further and has turned around."""
-        still = Still(100, 50)
-        for pose in (Pose(97, 50, 40), Pose(101, 50, 40), Pose(101, 50, 40, yaw=np.pi)):
-            photo = Image.new("RGB", (CAMERA.width, CAMERA.height))
-            u, v = (round(float(at)) for at in place_to_pixel(CAMERA, pose, 102, 53))
-            photo.paste((255, 255, 255), (u - 4, v - 4, u + 5, v + 5))
-            picture = still.picture(photo, pose, [[(u - 10) / CAMERA.width, (v - 5) / CAMERA.height, 20 / CAMERA.width, 10 / CAMERA.height, 0.9]])
-            rows, columns = np.nonzero(np.asarray(picture).min(axis=2) > 200)
-            x, y = still.on(102, 53)
-            np.testing.assert_allclose((columns.mean(), rows.mean()), pixels(x, y), atol=4)
-            self.assertAlmostEqual((x, y), (WIDTH / 2 + 3 * still.scale, (HEIGHT - BAND) / 2 - 2 * still.scale))
-            colours = np.asarray(picture).astype(int)
-            orange = np.nonzero((colours[..., 0] > 200) & (colours[..., 2] < 100))
-            np.testing.assert_allclose([(at.min() + at.max()) / 2 for at in orange], (rows.mean(), columns.mean()), atol=4)
-
-    def test_all_of_the_ground_has_to_be_in_the_picture(self):
-        still = Still(100, 50)
-        self.assertTrue(still.inside(Pose(100, 50, 40)))
-        self.assertFalse(still.inside(Pose(110, 50, 40)))
-
-    def test_the_longest_row(self):
-        self.assertEqual(in_a_row([True, False, True, True, True, False, True]), [2, 3, 4])
-        self.assertEqual(in_a_row([False]), [])
 
 
 class TheEye(unittest.TestCase):

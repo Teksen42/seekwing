@@ -6,11 +6,11 @@ position and lands.
 
 [![The drone over the forest. Click to download and view the video](docs/billeder/film.jpg)](docs/billeder/film.mp4?raw=true)
 
-*The film (one minute, with sound): one flight over the simulated forest from seed 2063, someone who walks (seed 2507), and
-the person in each of the 30 forests in the first row below. The orange boxes are the drone's own. What is seen from outside, also the
-look down at the person, is drawn afterwards along the track the drone flew. The drone decides from the single pictures. The one
-without leaves is for whoever looks at its finds, and it begins with the pictures where the person is most hidden. The flights are shown
-faster than they were, and some pictures are made lighter. The voice is computer generated.*
+*The film (one minute, with sound): one flight over the simulated forest from seed 2063, and the person
+in each of the 30 forests in the first row below. The orange boxes are the drone's own. What is seen from outside, also the look
+down at the person, is drawn afterwards along the track the drone flew. The drone decides from the single pictures. The one without
+leaves is for whoever looks at its finds, and those where the person is hidden are put in first. The flight is shown faster than it
+was, and some pictures are made lighter. The voice is computer generated.*
 
 ## What the drone does today
 
@@ -27,12 +27,12 @@ a tent.
 
 - It searches 200 x 200 m with 300 trees per hectare from 40 m, in about 13 minutes with the second look.
 - The reported position is 0.09 m from the middle of the body (median, at most 0.16 m, on the 30 flights).
-- The detector is one that I trained, and it keeps up with the camera in the air on an RTX 3070 on the ground.
+- I trained the detector. It runs on an RTX 3070 on the ground, fast enough to keep up with the camera in the air.
 
-"Found" means within 3 m of the middle of the body. Someone who walks is gone when the drone comes back. It knows them by how
-they moved from picture to picture, and reports where they were last seen, which way they went and how fast. For them "found" means
-within 3 m of where they were in the picture. Both false alarms in the table are a rucksack. With 30 of 30 the true share in forests like these is at least 89 %
-(95 % limits).
+"Found" means within 3 m of the middle of the body. Someone who walks is gone when the drone comes back.
+The drone knows them by how they moved from picture to picture, and reports where they were last seen, which way they went and how
+fast. For them "found" means within 3 m of where they were in the picture. Both false alarms in the table are a rucksack. With 30 of
+30 the true share in forests like these is at least 89 % (95 % limits).
 `~/drone-build/venv/bin/python vision/evaluate.py --read docs/resultater/ture/{ting-ny,ved-siden,staaende,gaaende-ny}.jsonl`
 
 ## A second look
@@ -51,18 +51,20 @@ of the search on average (at most 83). More in `docs/resultater/ekstra-kig.md` (
 
 **Without the leaves.** Laid on the ground, the leaves are in a new place in each picture, but someone who lies still is
 not. For each point the program takes the colour that most of the pictures agree on, and the person comes out from under
-the tree. The ground station shows this for each find:
+the tree. The ground station shows this for each find. It is for the person who looks: the drone has decided from the single pictures.
 
 ![Three of 132 pictures, the mean of them all, and what most of them agree on](docs/billeder/uden-blade.jpg)
 
-*Seed 2063. Three of the 132 pictures from the second look, their mean, and what most of them agree on, all made equally much lighter.
-`python3 vision/see_through.py FLIGHT-FOLDER --beside docs/billeder/uden-blade.jpg`*
+*Seed 2063. Three of the 132 pictures that show the place, their mean, and what most of them agree on, all made equally much lighter.
+There are more than 80, because the drone also flew around another find 8 m away.
+`~/drone-build/venv/bin/python vision/see_through.py FLIGHT-FOLDER --beside docs/billeder/uden-blade.jpg`*
 
 ## A person or a thing
 
 A rucksack in a jacket colour looks a lot like a person from 40 m. So the detector was also trained on 300 forests with a
-thing in them and nobody to find, and then on 5,253 more pictures, with people and bags where no two are alike. On the 30 flights over forests with things it let all 120 of them be: 30 rucksacks, 30 heaps
-of rubbish sacks, 30 folding chairs and 30 tents. In 100 more forests, photographed without flying, it reported 9 of 500 such
+thing in them and nobody to find, and then on 5,253 more pictures, with people and bags where no two are alike. On the 30 flights
+the search still marked 40 of the 120 things, and after the second look all 120 were let be: 30 rucksacks, 30 heaps of rubbish sacks,
+30 folding chairs and 30 tents. In 100 more forests, photographed without flying, it reported 9 of 500 such
 things, 8 of them rucksacks. When the rucksack lay 2 m from its owner, the drone still reported only the owner:
 
 ![Five finds in one forest, from the search and from the second look](docs/billeder/rygsaek.jpg)
@@ -72,9 +74,9 @@ things, 8 of them rucksacks. When the rucksack lay 2 m from its owner, the drone
 ## Someone it has never seen
 
 The detector was trained on people of many heights, in many clothes, who lie, sit and stand. It was also tried in 100 new
-forests on figures that it was never trained on. After the second look it had reported a woman and a man modelled by others 100 times of
-100, and a figure that I put together in another way 98 times. On 263 photographs of a real quarry that no
-training used it finds 91 % of 548 persons, with one false alarm for every ten pictures. More in
+forests on figures that it was never trained on. After the second look it reported a woman and a man modelled by others 100 times of
+100, and a figure that I put together in another way 98 times. On 263 photographs of a real quarry it finds 91 % of 548 persons, with
+one false alarm for every ten pictures. It was trained on other photographs from the same collection, but on none from the quarry. More in
 `docs/resultater/traenet-model.md` (Danish).
 
 ## Which method finds most?
@@ -123,11 +125,11 @@ It needs Ubuntu 24.04 (a Distrobox box is fine) and a graphics card. `START_HER.
 installation step by step.
 
 ```
-scripts/run --world forest --density 300 --mission search --seed 1 --detector trained --look-again
-                                                               # one search as in the tables. The trained model is not
-                                                               # in here: docs/resultater/traenet-model.md makes it
+scripts/run --world forest --density 300 --mission search --seed 1 --left --detector trained --look-again
+                                                               # one search as in the first row. The trained model is
+                                                               # not in here: docs/resultater/traenet-model.md makes it
 scripts/ground                                                 # http://localhost:8130
-scripts/make-film FLIGHT-FOLDER WALKING-FLIGHT-FOLDER film.mp4 # the film, from the folders of the flights in it
+scripts/make-film FLIGHT-FOLDER film.mp4                       # the film, from the folder of the flight in it
 scripts/reproduce                                              # the tables, from the raw results
 ```
 

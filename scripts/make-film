@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# Laver filmen om projektet ud fra de ture, der er fløjet: distrobox enter drone -- bash ~/drone/scripts/make-film <mappe med en tur> <mappe med en tur, hvor personen går> <fil.mp4>
+# Laver filmen om projektet ud fra de ture, der er fløjet: distrobox enter drone -- bash ~/drone/scripts/make-film <mappe med en tur> <fil.mp4>
 # Scenerne, der er set udefra, bliver tegnet af Gazebo på grafikkortet. Det tager et par minutter. Stemmen ligger i docs/billeder/stemme.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 python="$HOME/drone-build/venv/bin/python"
-flight=$1 walks=$2 out=$3
+flight=$1 out=$2
 scenes="$HOME/drone-data/film/scener"
 rm -rf "$scenes"
 for scene in take_off:150 follow:90 descend:130 dive:120 land:150; do
     bash scripts/med-laas "$python" vision/outside.py "${scene%:*}" "$flight" "$scenes/${scene%:*}" --number "${scene#*:}"
 done
-"$python" vision/story.py "$flight" "$walks" "$scenes" --out "$out"
+"$python" vision/story.py "$flight" "$scenes" --out "$out"
