@@ -59,7 +59,7 @@ def read(places, step, change, model):
 
 def main(old, new, *places):
     old, old_limit, old_sure = old.split(":")
-    limits, lines, others = {old: float(old_limit), new: WEAKEST}, {old: {}, new: {}}, []
+    limits, lines, others = {old: float(old_limit), new: WEAKEST}, {old: {}, new: {}}, {old: [], new: []}
     print(f"| In the forest | Forests | {old}, both looks |\n|---|---|---|")
     for change in PERSONS + THINGS:
         forests = {model: read(places, "soegning", change, model) for model in limits}
@@ -69,17 +69,22 @@ def main(old, new, *places):
             if missing := not_looked_at([forest for forest in forests[model] if forest["seed"] in seeds], looked, limit):
                 sys.exit(f"{change} is not whole: {missing} finds of {model} were never looked at again")
             lines[model][change] = looked
-        others += [forest for forest in forests[new] if forest["seed"] in seeds]
+            others[model] += [forest for forest in forests[model] if forest["seed"] in seeds]
         print(f"| {change} | {len(seeds)} | {len(told(lines[old][change], limits[old], float(old_sure))[0])} |")
     persons, things = ({model: {change: lines[model][change] for change in group} for model in limits} for group in (PERSONS, THINGS))
     allowed = reported(things[old], limits[old], float(old_sure))
-    print(f"\n{old} {old_limit} and {old_sure}: {reported(persons[old], limits[old], float(old_sure))} persons and {allowed} things")
+    print()
+
+    def show(model, at, sure):
+        print(f"{model} {at} and {sure}: {reported(persons[model], at, sure)} persons and {reported(things[model], at, sure)} things, "
+              f"and the search has {elsewhere(others[model], at)} finds at other places")
+
+    show(old, limits[old], float(old_sure))
     _, _, limit, sure = best(persons[new], things[new], allowed)
     if round(100 * limit) in (STEPS[0], STEPS[-1]) or round(100 * sure) in (SURE_STEPS[0], SURE_STEPS[-1]):
         print("One of the next two limits is at the end of what was tried.")
-    for at in (limit, higher(persons[new], limit, sure)):
-        print(f"{new} {at} and {sure}: {reported(persons[new], at, sure)} persons and {reported(things[new], at, sure)} things, "
-              f"and the search has {elsewhere(others, at)} finds at other places")
+    show(new, limit, sure)
+    show(new, at := higher(persons[new], limit, sure), sure)
     print(", ".join(f"{change} {len(told(lines[new][change], at, sure)[0])}" for change in PERSONS + THINGS))
 
 
