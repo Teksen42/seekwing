@@ -54,7 +54,7 @@ Hver model har sin egen måde at være sikker på. Derfor er begge grænser sat 
 
 | Grænse | `trained-both` | `trained-things` | `trained-upright` | `trained-varied`, i dronen nu |
 |---|---|---|---|---|
-| i søgningen, bedste billede | 0,6543 | 0,5229 | 0,60 | 0,41 |
+| i søgningen, bedste billede | 0,6543 | 0,5229 | 0,60 | 0,61 |
 | i det ekstra kig, gennemsnit | 0,2 | 0,1 | 0,16 | 0,28 |
 
 Den i det ekstra kig var tæt på at blive glemt første gang. Personen i øveskov 76 ses kun tydeligt fra én af otte sider og får 0,19 i gennemsnit. Med den gamle grænse på 0,2 havde dronen fundet personen, kigget en gang til og svaret nej. Grænserne for de to nyeste er sat i skove, hvor der også lå ting, for i en skov uden ting ser en for lav grænse fin ud.

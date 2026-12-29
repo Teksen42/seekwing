@@ -8,7 +8,7 @@ Den savnede ligner sjældent dem, modellen har øvet sig på. Derfor er `trained
 | [`things.py`](../../vision/things.py) `any_bag` | en ny rygsæk eller sportstaske for hvert seed |
 | [`model_pictures.py`](../../vision/model_pictures.py) `around_somebody` | steder i firkanten omkring et fund, 25 m oppe, hvor øvebillederne bliver taget |
 | [`unfamiliar.py`](../../vision/unfamiliar.py) `laid` | en kvinde og en mand, som andre har tegnet, lagt ned. Kun til prøven |
-| [`limits.py`](../../vision/limits.py) `best` `higher` | de to grænser for en ny model, fundet i skove, der er set før |
+| [`limits.py`](../../vision/limits.py) `best` `few_visits` | de to grænser for en ny model, fundet i skove, der er set før |
 | [`both_looks.py`](../../vision/both_looks.py) `verdict_varied` | reglen: må den nye model afløse den gamle? |
 
 ![Tolv øvemennesker set fra 25 m](../billeder/oevemennesker.jpg)
@@ -42,13 +42,14 @@ Fra 25 m er et menneske 40 / 25 = 1,6 gange så langt i billedet som fra 40 m, o
 
 ## Fra to grænser til én dom
 
-`limits.py` prøver alle par af grænser i skove, der er set før, og tager det par, der melder flest personer uden at melde flere ting end den gamle model. Så må grænsen i søgningen gå op, så længe det koster højst én person, for hvert fund koster 40-50 sekunder i luften:
+`limits.py` prøver alle par af grænser i skove, der er set før, og tager det par, der melder flest personer uden at melde flere ting end den gamle model. Så går grænsen i søgningen op, til dronen i gennemsnit højst skal tilbage til ét sted pr. tur, hvor der ikke er noget (`few_visits`). Hvert af dem koster 40-50 sekunder i luften:
 
-| Grænser | Personer af 250 | Ting af 550 | Fund andre steder |
+| Grænser | Personer af 250 | Ting af 550 | Steder uden noget pr. tur |
 |---|---|---|---|
-| gammel model, 0,60 og 0,16 | 234 | 32 | 8 |
-| ny model, 0,30 og 0,28 | 249 | 24 | 828 |
-| ny model, 0,41 og 0,28 | 248 | 21 | 295 |
+| gammel model, 0,60 og 0,16 | 234 | 32 | 0,5 |
+| ny model, 0,30 og 0,28 | 249 | 24 | 56 |
+| ny model, 0,41 og 0,28 | 248 | 21 | 20 |
+| ny model, 0,61 og 0,28 | 246 | 16 | 0,7 |
 
 `python3 vision/limits.py trained-upright:0.6:0.16 trained-varied docs/resultater/model/begge-trin/{nye,tredje,varieret-oeve}`
 
@@ -56,10 +57,12 @@ Grænserne er valgt, fordi de ser gode ud i netop de skove. Derfor tæller talle
 
 | Krav | Gammel | Ny | Svar |
 |---|---|---|---|
-| den fremmede figur bliver meldt oftere, og ikke ved et tilfælde | 82 | 99 af 100 | ja |
-| fem andre slags mennesker: højst 8 færre | 492 | 497 af 500 | ja |
+| den fremmede figur bliver meldt oftere, og ikke ved et tilfælde | 82 | 98 af 100 | ja |
+| fem andre slags mennesker: højst 8 færre | 492 | 492 af 500 | ja |
 | fem slags ting: højst 10 flere | 20 | 9 af 500 | ja |
-| en, der går: højst 3 færre i søgningen | 100 | 100 af 100 | ja |
+| en, der går: højst 3 færre i søgningen | 100 | 98 af 100 | ja |
 | rigtige fotos: højst 3 procentpoint færre | 91,6 | 91,1 % | ja |
 
-`python3 vision/both_looks.py docs/resultater/model/begge-trin/fjerde-soegning docs/resultater/model/begge-trin/fjerde-igen trained-upright:0.6:0.16 trained-varied:0.41:0.28`
+`python3 vision/both_looks.py docs/resultater/model/begge-trin/fjerde-soegning docs/resultater/model/begge-trin/fjerde-igen trained-upright:0.6:0.16 trained-varied:0.61:0.28`
+
+Dommen faldt først med 0,41 i søgningen. Tallet 295 fund i 800 øveskove lød af lidt, men en øveskov er 20 × 37 m, og en tur er over 200 × 200 m, 54 gange så meget. På den første tur blev det til 38 fund, og dronen skulle tilbage til dem alle. `visits` regner det om til en hel tur, så den fejl kan ses på forhånd (`DECISIONS.md` nr. 119).

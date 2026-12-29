@@ -1,6 +1,6 @@
 import unittest
 
-from limits import best, common, higher, reported
+from limits import best, common, few_visits, reported, visits
 
 
 def find(seed, score, again, metres=0.5):
@@ -29,15 +29,17 @@ class Best(unittest.TestCase):
         self.assertEqual(best(self.persons, {"rucksack": [find(1, 0.65, 0.50)]}, 1), (2, 1, 0.54, 0.39))
 
 
-class Higher(unittest.TestCase):
-    """Each extra look costs time in the air, so the limit in the search goes up as long as it costs no more than one person."""
-    persons = {"usual": [find(1, 0.35, 0.6), find(2, 0.55, 0.6), find(3, 0.80, 0.6)]}
+class Visits(unittest.TestCase):
+    """The drone flies back to each find. A practice forest is 20 x 37 m and a flight is over 200 x 200 m, which is 54 times as much."""
+    forests = [{"finds": {"A": [[0.9, 0.2], [0.55, 9.0], [0.35, 9.0]]}}] + [{"finds": {"A": []}}] * 99
 
-    def test_one_person_may_be_lost_but_not_two(self):
-        self.assertEqual(higher(self.persons, 0.3, 0.4), 0.54)
+    def test_a_find_in_a_hundred_practice_forests_is_half_a_visit_on_a_flight(self):
+        self.assertAlmostEqual(visits(self.forests, 0.30), 2 * 40_000 / 740 / 100)
+        self.assertAlmostEqual(visits(self.forests, 0.40), 40_000 / 740 / 100)
+        self.assertEqual(visits(self.forests, 0.60), 0)  # the one at 0.9 is at the person
 
-    def test_nobody_is_lost_when_the_first_step_costs_two(self):
-        self.assertEqual(higher({"usual": [find(1, 0.35, 0.6), find(2, 0.35, 0.6)]}, 0.3, 0.4), 0.34)
+    def test_the_lowest_limit_with_no_more_visits_than_that(self):
+        self.assertEqual([few_visits(self.forests, most) for most in (2, 1, 0.5)], [0.30, 0.35, 0.55])
 
 
 class Common(unittest.TestCase):

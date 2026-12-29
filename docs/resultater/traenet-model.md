@@ -223,24 +223,24 @@ Målt 2026-12-29. `trained-varied` er modellen i dronen. Den er trænet på det 
 
 | I skoven | `trained-upright` | `trained-varied` | Forskel |
 |---|---|---|---|
-| den sædvanlige person, der ligger | 99 % | 100 % | +1 (0 til +3) |
-| en, der står | 96 % | 98 % | +2 (−2 til +6) |
+| den sædvanlige person, der ligger | 99 % | 99 % | 0 |
+| en, der står | 96 % | 95 % | −1 (−5 til +2) |
 | en, der sidder | 98 % | 99 % | +1 (0 til +3) |
-| en, der går (kun søgningen) | 100 % | 100 % | 0 |
-| den fremmede figur, der ligger | 82 % | **99 %** | +17 (+9 til +25) |
+| en, der går (kun søgningen) | 100 % | 98 % | −2 (−5 til 0) |
+| den fremmede figur, der ligger | 82 % | **98 %** | +16 (+8 til +24) |
 | en kvinde og en mand, andre har lavet, lagt ned | 100 % | 100 % | 0 |
-| tre figurer, andre har lavet, stående og siddende | 99 % | 100 % | +1 (0 til +3) |
+| tre figurer, andre har lavet, stående og siddende | 99 % | 99 % | 0 |
 | rygsæk | 16 % | 8 % | −8 (−14 til −2) |
 | presenning | 0 % | 0 % | 0 |
 | affaldssække | 2 % | 0 % | −2 (−5 til 0) |
 | klapstol | 2 % | 1 % | −1 (−5 til +2) |
 | telt | 0 % | 0 % | 0 |
 
-`python3 vision/both_looks.py docs/resultater/model/begge-trin/fjerde-soegning docs/resultater/model/begge-trin/fjerde-igen trained-upright:0.6:0.16 trained-varied:0.41:0.28`. 100 skove i hver række, ét forsøg, og reglen stod i `DECISIONS.md` nr. 113, før træningen gik i gang. Ved tingene er lavt godt.
+`python3 vision/both_looks.py docs/resultater/model/begge-trin/fjerde-soegning docs/resultater/model/begge-trin/fjerde-igen trained-upright:0.6:0.16 trained-varied:0.61:0.28`. 100 skove i hver række, og reglen stod i `DECISIONS.md` nr. 113, før træningen gik i gang. Ved tingene er lavt godt.
 
-**Den finder flere og tager mindre fejl.** Af seks slags mennesker, der ikke går, bliver 596 af 600 meldt mod 574. Af de fem slags ting bliver 9 af 500 taget for et menneske mod 20.
+**Den finder flere og tager mindre fejl.** Af seks slags mennesker, der ikke går, bliver 590 af 600 meldt mod 574. Af de fem slags ting bliver 9 af 500 taget for et menneske mod 20.
 
-**Det ekstra kig afgør det.** I søgningen er grænsen sat lavt, 0,41, så næsten intet bliver overset. Så melder søgningen også rygsækken 73 gange af 100, og fra 25 m bliver 65 af dem afvist igen. Prisen er flyvetid: dronen skal tilbage til hvert fund.
+**Grænsen i søgningen er sat efter flyvetiden.** Dommen blev først fældet med 0,41, og også dér var alle krav opfyldt: 596 af 600 personer og de samme 9 ting. Men så skal dronen i gennemsnit tilbage til 20 steder pr. tur, hvor der ikke er noget, og på den første tur var der 38 fund. Med 0,61 er det 0,7 pr. tur i øveskovene, og det koster 6 af de 600. Grænsen er flyttet efter øveskovene og den ene tur, og ikke efter tallene her (`DECISIONS.md` nr. 119).
 
 **På rigtige fotos er den lige så god som før.** I stenbruddet finder den 91,1 % af de 548 personer ved én falsk alarm for hver ti billeder mod 91,6 % for `trained-upright`, og 97,3 mod 96,4 % ved én for hvert billede (`vision/model_on_real.py`).
 

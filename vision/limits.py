@@ -1,12 +1,12 @@
-"""The two limits for a new model, set in forests that have been seen: DECISIONS.md number 113 to 115.
+"""The two limits for a new model, set in forests that have been seen: DECISIONS.md number 113, 114 and 119.
 
     python3 vision/limits.py trained-upright:0.6:0.16 trained-varied docs/resultater/model/begge-trin/{nye,tredje,varieret-oeve}
 
 After the names come the places of the results, without -soegning and -igen: the finds of the search are in the first, the
 second looks at them in the other. Only forests that both models have seen are used. The limits are the two that report the
 most persons without reporting more things than the old model does with its own. When several are as good, the highest
-limit in the second look comes first, and then the highest in the search. At last the limit in the search goes up as long
-as that costs at most one person: number 115.
+limit in the second look comes first, and then the highest in the search. At last the limit in the search goes up until the
+drone has to fly back to no more than one place on a flight where there is nothing: number 119.
 """
 
 import json
@@ -17,7 +17,9 @@ import numpy as np
 
 from both_looks import COMES_BACK, THINGS, TOGETHER, not_looked_at, told
 from closer import WEAKEST
+from compare import FIELD as PRACTICE
 from scoring import FOUND_WITHIN
+from worlds import FIELD
 
 PERSONS = TOGETHER + COMES_BACK
 STEPS = range(round(100 * WEAKEST), 100)  # hundredths. Nobody has looked again at a find under WEAKEST.
@@ -41,15 +43,19 @@ def best(persons, things, allowed):
     return found, reported(things, limit, sure), limit, sure
 
 
-def higher(persons, limit, sure):
-    """The highest limit in the search that reports at most one person fewer. The drone flies back to every find, so a low one costs time in the air."""
-    least = reported(persons, limit, sure) - 1
-    return max(step / 100 for step in STEPS if reported(persons, step / 100, sure) >= least)
-
-
 def elsewhere(forests, limit):
     """How many finds of the search are not at the person or the thing."""
     return sum(find[0] > limit and find[1] > FOUND_WITHIN for forest in forests for find in forest["finds"]["A"])
+
+
+def visits(forests, limit):
+    """How many such finds there would be on a flight, which is over more forest. Each of them is 40 to 50 seconds in the air."""
+    return elsewhere(forests, limit) / len(forests) * FIELD ** 2 / float(np.ptp(PRACTICE.north) * np.ptp(PRACTICE.east))
+
+
+def few_visits(forests, most=1):
+    """The lowest limit in the search with no more of them on a flight than that."""
+    return next(step / 100 for step in STEPS if visits(forests, step / 100) <= most)
 
 
 def read(places, step, change, model):
@@ -77,14 +83,14 @@ def main(old, new, *places):
 
     def show(model, at, sure):
         print(f"{model} {at} and {sure}: {reported(persons[model], at, sure)} persons and {reported(things[model], at, sure)} things, "
-              f"and the search has {elsewhere(others[model], at)} finds at other places")
+              f"and {visits(others[model], at):.1f} places with nothing to fly back to on a flight")
 
     show(old, limits[old], float(old_sure))
     _, _, limit, sure = best(persons[new], things[new], allowed)
     if round(100 * limit) in (STEPS[0], STEPS[-1]) or round(100 * sure) in (SURE_STEPS[0], SURE_STEPS[-1]):
         print("One of the next two limits is at the end of what was tried.")
     show(new, limit, sure)
-    show(new, at := higher(persons[new], limit, sure), sure)
+    show(new, at := few_visits(others[new]), sure)
     print(", ".join(f"{change} {len(told(lines[new][change], at, sure)[0])}" for change in PERSONS + THINGS))
 
 
