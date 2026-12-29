@@ -8,8 +8,9 @@ import numpy as np
 from PIL import Image
 
 import finder
-from finder import CAMERA, GRID, Lines, Poses, Search, main, marks
+from finder import CAMERA, GRID, Find, Lines, Poses, Search, main, marks, those_who_walked
 from geometry import Pose, pixel_to_place, place_to_pixel
+from walkers import Walkers
 from worlds import CAMERA_ABOVE_FEET
 
 
@@ -91,6 +92,23 @@ class Marks(unittest.TestCase):
 
     def test_nothing(self):
         self.assertEqual(marks(np.zeros((CAMERA.height, CAMERA.width)), 0.65), [])
+
+
+class ThoseWhoWalked(unittest.TestCase):
+    """Someone goes 1.3 m/s to the east, 3 m north, from 70 s and on. A stone lies at (9, 9)."""
+    def setUp(self):
+        self.walkers, self.drawn = Walkers(), {}
+        for i in range(12):
+            time, boxes = 70 + i / 4, [(0.7, 9.0, 9.0), (0.8, 3.0, 1.3 * i / 4)]
+            self.walkers.add(time, [box[1:] for box in boxes])
+            self.drawn[time] = f"{i}.jpg", boxes
+
+    def test_they_are_found_where_they_were_last(self):
+        old = Find(0.75, 3.0, 1.0, "old.jpg")
+        self.assertEqual(those_who_walked(self.walkers, [old], {"old.jpg": 5.0}, self.drawn), [Find(0.8, 3.0, 1.3 * 11 / 4, "11.jpg")])
+
+    def test_nothing_new_when_they_have_a_find(self):
+        self.assertEqual(those_who_walked(self.walkers, [Find(0.75, 3.0, 1.0, "3.jpg")], {"3.jpg": 70.75}, self.drawn), [])
 
 
 class WholeFlight(unittest.TestCase):

@@ -70,6 +70,21 @@ class SomeoneWhoWalks(unittest.TestCase):
         self.assertIsNone(walkers.who_passed((4, 2), 90))  # on the next track
 
 
+class WithoutAFind(unittest.TestCase):
+    """One who walked past (3, 0) after 71 s. There is only one find for each place, and somebody can have been found there before."""
+    def setUp(self):
+        self.walkers = Walkers()
+        for time, boxes in seen(lambda time: (3, -2 + 1.3 * time)):
+            self.walkers.add(time + 70, boxes)
+
+    def test_a_find_from_long_before_is_not_them(self):
+        self.assertEqual(self.walkers.without_a_find([((3, 0), 5.0)]), self.walkers.found)
+        self.assertEqual(len(self.walkers.found), 1)
+
+    def test_a_find_from_then_is_them(self):
+        self.assertEqual(self.walkers.without_a_find([((3, 0), 5.0), ((3, 0), 71.5)]), [])
+
+
 class OffTheWay(unittest.TestCase):
     def test_beside_it_and_past_the_end(self):
         way = [(0, 0), (10, 0), (10, 5)]

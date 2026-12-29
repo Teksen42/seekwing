@@ -108,8 +108,15 @@ class Walkers:
 
     def who_passed(self, place, time):
         """The one who went past this place at about this time, or None."""
-        return next((walker for walker in self.found if walker.first - AROUND_THEN <= time <= walker.last + AROUND_THEN
-                     and off_the_way(place, walker.way) <= PASSED), None)
+        return next((walker for walker in self.found if went_past(walker, place, time)), None)
+
+    def without_a_find(self, finds):
+        """Those that none of the finds is. finds is ((north, east), when its picture was taken) for each."""
+        return [walker for walker in self.found if not any(went_past(walker, *find) for find in finds)]
+
+
+def went_past(walker, place, time):
+    return walker.first - AROUND_THEN <= time <= walker.last + AROUND_THEN and off_the_way(place, walker.way) <= PASSED
 
 
 def off_the_way(place, way):
