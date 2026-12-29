@@ -8,8 +8,9 @@ most persons without reporting more things than the old model does with its own.
 limit in the second look comes first, and then the highest in the search. At last the limit in the search goes up until the
 drone has to fly back to no more than one place on a flight where there is nothing: number 119.
 
-A model that knows bags has two more limits, number 127. The one in the search is the lowest with no more than one such place on
-a flight, and the one in the second look is where the rucksacks that are reported as a bag are most ahead of everything else that is.
+A model that knows bags has two more limits, number 127 and 135. The one in the search is the lowest with no more than one such place on
+a flight. The one in the second look is where the rucksacks that are reported as a bag are most ahead of everything else that is, when
+a rucksack that is missed weighs as much as two other things.
 """
 
 import json
@@ -58,7 +59,7 @@ def best_for_bags(lines, limit, sure, bag_limit):
         there = {change: told_bags(some, limit, sure, bag_limit, bag_sure) for change, some in lines.items()}
         right = len(there["rucksack"][0])
         return right, sum(len(seeds) + others for seeds, others in there.values()) - right
-    return max(((*counts(step / 100), step / 100) for step in SURE_STEPS), key=lambda one: (one[0] - one[1], one[2]))
+    return max(((*counts(step / 100), step / 100) for step in SURE_STEPS), key=lambda one: (2 * one[0] - one[1], one[2]))
 
 
 def elsewhere(forests, limit, method="A"):

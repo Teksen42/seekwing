@@ -53,12 +53,12 @@ class Visits(unittest.TestCase):
 
 
 class Bags(unittest.TestCase):
-    def test_a_wrong_bag_weighs_as_much_as_a_right_one(self):
-        """Three rucksacks at 0.9, 0.6 and 0.3, and two chairs at 0.5 and 0.4. Under 0.5 the third rucksack costs two chairs."""
+    def test_a_rucksack_that_is_missed_weighs_as_much_as_two_wrong_bags(self):
+        """Three rucksacks at 0.9, 0.6 and 0.3, and the third costs one, two or three chairs."""
         def lines(*all_sure):
             return [find(seed, 0.7, 0.1) | {"as_bag": {"25": [sure] * 9}} for seed, sure in enumerate(all_sure)]
-        self.assertEqual(best_for_bags({"rucksack": lines(0.9, 0.6, 0.3), "chair": lines(0.5, 0.4)}, 0.5, 0.3, 0.5), (3 - 1, 0, 0.59))
-        self.assertEqual(best_for_bags({"rucksack": lines(0.9, 0.6, 0.3), "chair": lines(0.2)}, 0.5, 0.3, 0.5), (3, 0, 0.29))
+        for chairs, right, wrong, bag_sure in (((0.5,), 3, 1, 0.29), ((0.5, 0.4), 2, 0, 0.59), ((0.5, 0.45, 0.4), 2, 0, 0.59), ((0.2,), 3, 0, 0.29)):
+            self.assertEqual(best_for_bags({"rucksack": lines(0.9, 0.6, 0.3), "chair": lines(*chairs)}, 0.5, 0.3, 0.5), (right, wrong, bag_sure))
 
     def test_the_finds_of_a_search_for_bags_have_their_own_visits(self):
         forests = [{"finds": {"A": [], "bag": [[0.8, 9.0]]}}] + [{"finds": {"A": []}}] * 99

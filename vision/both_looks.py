@@ -18,6 +18,7 @@ import numpy as np
 
 from finder import APART
 from scoring import FOUND_WITHIN, count, difference
+from second_look import clearest
 from old_or_new import FEWER, PEOPLE, THINGS
 from unfamiliar import CHANGES
 
@@ -35,9 +36,13 @@ PARTS_VARIED = "the stranger", "everybody else together", "the things", "those w
 PARTS = "those who stand and sit", "the usual person", "the stranger", "persons made by others", "the things", "those who walk, in the search"
 
 
+def from_the_sides(looks):
+    """How sure the model was in each picture. The drone flies around a find and not over it, so the middle one does not count."""
+    return [one[0] if isinstance(one, list) else one for i, one in enumerate(looks["25"]) if i != 4]
+
+
 def all_around(looks):
-    """How sure the model was on average. The drone flies around a find and not over it, so the middle one does not count."""
-    return np.mean([one[0] if isinstance(one, list) else one for i, one in enumerate(looks["25"]) if i != 4])
+    return np.mean(from_the_sides(looks))
 
 
 def flown_to(line, limit, bag_limit):
@@ -66,7 +71,7 @@ def told(lines, limit, sure, bag_limit=np.inf):
 def told_bags(lines, limit, sure, bag_limit, bag_sure):
     """The same for a bag. What the model takes for a person is never one."""
     return where_it_should_be([line for line in gone_back_to(lines, limit, bag_limit) if all_around(line["again"]) <= sure
-                               and all_around(line["as_bag"]) > bag_sure])
+                               and clearest(from_the_sides(line["as_bag"])) > bag_sure])
 
 
 def not_looked_at(forests, lines, limit, bag_limit=np.inf):

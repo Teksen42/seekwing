@@ -4,7 +4,8 @@ When the search is over the drone flies to every find. It goes around it in a sq
 tall the trees are there (treetops.py), and then the same way back just above them. The model looks at the find in each of the
 pictures from the way back, and the answer is how sure it was on average. Someone who walked is gone by then,
 so a find on the way of somebody who was seen to walk (walkers.py) stays a person. What is not a person can still be a
-bag that somebody left. That is a clue: whoever carried it may be near.
+bag that somebody left. That is a clue: whoever carried it may be near. A bag is so small that leaves hide it from most
+sides, so there the clearest quarter of the pictures counts.
 """
 
 import numpy as np
@@ -71,6 +72,11 @@ def surest(camera, pose, north, east, boxes, confidences):
     return best, where
 
 
+def clearest(sure):
+    """How sure the model was on average in the clearest quarter of the pictures. DECISIONS.md number 135."""
+    return float(np.mean(sorted(sure)[-max(1, round(len(sure) / 4)):]))
+
+
 def corners(north, east):
     """Of the square that the drone flies around a find."""
     return {(north + n, east + e) for n in (-AROUND, AROUND) for e in (-AROUND, AROUND)}
@@ -117,7 +123,7 @@ class SecondLook:
             if i in self.decided or self.corners_left[i] or len(self.seen[i]) < ENOUGH:
                 continue
             self.decided.add(i)
-            sure, as_bag = (float(np.mean([one for one, _, _ in some])) for some in (self.seen[i], self.bags[i]))
+            sure, as_bag = float(np.mean([one for one, _, _ in self.seen[i]])), clearest([one for one, _, _ in self.bags[i]])
             walker = None if sure > SURE or self.times[i] is None else self.walkers.who_passed(self.places[i], self.times[i])
             person = sure > SURE or walker is not None
             bag = not person and as_bag > SURE_BAG

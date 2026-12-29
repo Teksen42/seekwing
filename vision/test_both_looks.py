@@ -37,6 +37,12 @@ class Bags(unittest.TestCase):
         self.assertEqual(told_bags(self.lines, 0.5, 0.3, 0.65, 0.7), ({1}, 0))  # less sure of the second than the search has to be
         self.assertEqual(told_bags(self.lines, 0.5, 0.3, 0.5, 0.9), (set(), 0))
 
+    def test_the_two_clearest_of_the_eight_count_for_a_bag(self):
+        """Leaves hide it from the rest. The picture in the middle is from right above, where the drone does not come."""
+        seen = [0.0, 0.9, 0.0, 0.0, 1.0, 0.0, 0.7, 0.1, 0.0]
+        line = find(1, 0.7, 0.5, 0.1) | {"as_bag": {"25": seen}}
+        self.assertEqual([told_bags([line], 0.5, 0.3, 0.5, sure) for sure in (0.79, 0.81)], [({1}, 0), (set(), 0)])
+
     def test_a_person_is_never_a_bag(self):
         self.assertEqual(told_bags(self.lines, 0.5, 0.05, 0.5, 0.7), (set(), 0))
         self.assertEqual(told(self.lines, 0.5, 0.05, 0.5), ({1, 2}, 0))

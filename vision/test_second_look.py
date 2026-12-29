@@ -150,6 +150,15 @@ class TheSecondLook(unittest.TestCase):
         _, ((_, answer),) = self.fly(lambda i: 0.1, bag=lambda i: 0.9)
         self.assertEqual((answer["person"], answer["bag"], answer["as_bag"]), (False, True, 0.9))
 
+    def test_a_bag_that_is_seen_clearly_from_a_quarter_of_the_way_around_is_a_bag(self):
+        """Leaves hide it from everywhere else. A person has to be seen well on average."""
+        def clear(pictures):  # number 10 is the first where the find is seen
+            return lambda number: 0.9 if number < 10 + pictures else 0.0
+        _, ((_, answer),) = self.fly(clear(11), bag=clear(11))
+        self.assertEqual((answer["person"], answer["bag"], answer["as_bag"]), (False, True, 0.9))
+        _, ((_, answer),) = self.fly(clear(0), bag=clear(4))
+        self.assertFalse(answer["bag"])
+
     def test_a_person_with_a_rucksack_on_is_a_person(self):
         _, ((_, answer),) = self.fly(lambda i: 0.9, bag=lambda i: 0.95)
         self.assertEqual((answer["person"], answer["bag"]), (True, False))
