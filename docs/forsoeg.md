@@ -377,3 +377,27 @@ Læseren fandt også, at reglen var for mild. En tur uden resultat blev fløjet 
 **Ændret:** En gående, der er kendt, får altid et fund, og 1,5 sekund er nok (`DECISIONS.md` nr. 116).
 
 **Lært:** Når to dele af et program ved hver sit, så spørg, hvad der sker, når den ene siger ja og den anden ikke har noget at sige ja til.
+
+## 2026-12-29: En person ved siden af sin rygsæk kunne blive væk
+
+**Prøvet:** En uafhængig læser gik koden til gående og til fund igennem før de 90 ture med den nye model.
+
+**Skete:** Fem steder kunne et rigtigt syn gå tabt. Fund tættere end 3 m på hinanden blev til ét, så en person ved siden af en rygsæk fik ikke sit eget. To, der gik samtidig, blev til én. En ting, der lå der, hvor nogen var gået forbi, kunne blive svaret for personen, der var gået videre. Et fund kunne få svar, mens dronen fløj forbi på vej til et andet. Og blev turen afbrudt, blev de gående, der var kendt, aldrig skrevet ned.
+
+**Hvorfor:** `forest.py` lægger ting mindst 10 m fra personen, så ingen tur havde vist det.
+
+**Ændret:** Fund skal nu være 2 m fra hinanden for at være to, og resten er rettet i `vision/walkers.py` og `vision/second_look.py` med en test for hver. 32 gamle ture med 137 fund gav de samme svar som før. Der er også kommet en skov, hvor rygsækken ligger lige ved siden af personen (`--beside`, `DECISIONS.md` nr. 117).
+
+**Lært:** Det samme som med de to stille ting den 28. december: skovene viser kun de fejl, de er lavet til at kunne vise.
+
+## 2026-12-29: 38 fund på én tur
+
+**Prøvet:** Den første tur med `trained-varied` og grænsen 0,41 i søgningen, skov 2500.
+
+**Skete:** Søgningen fandt personen og 37 andre steder. Dronen skal tilbage til hvert af dem, og turen var på vej mod 40 minutter i stedet for 13. Den blev stoppet.
+
+**Hvorfor:** Reglen for grænsen så på personer og ting og talte "295 fund andre steder i 800 øveskove". Det lød af lidt. Men en øveskov er 740 m², og en tur er over 40.000 m². Regnet om er det 20 steder pr. tur.
+
+**Ændret:** `vision/limits.py` regner tallet om til en hel tur, og grænsen er den laveste, der giver højst ét sted uden noget pr. tur. Den blev 0,61, og de fem krav til modellen er stadig opfyldt (`DECISIONS.md` nr. 119).
+
+**Lært:** Et tal fra en lille øveskov siger først noget, når det er regnet om til det, dronen skal gøre på en hel tur.
