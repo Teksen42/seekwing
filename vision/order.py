@@ -3,7 +3,7 @@
     python3 vision/order.py docs/resultater/ekstra-kig/fund.jsonl docs/resultater/ekstra-kig/fund-ting.jsonl
 
 A flight can only try one order, so both are calculated from where the finds of the flights lay. These flights flew to
-the nearest one first. What one more find costs in seconds is fitted to the flights in the first file. chance.py --out
+the nearest one first, and those in fund-varieret.jsonl to the surest. What one more find costs in seconds is fitted to the flights in the first file. chance.py --out
 writes the files.
 """
 
@@ -73,10 +73,11 @@ def main():
     print(f"One more find takes {a_find:.1f} s and {per_metre:.3f} s for each metre to it, give or take {off:.1f} s ({len(metres)} finds).")
 
     for file, flights in files.items():
-        same = sum(legs(finds, nearest)[0] == sorted(range(len(finds)), key=lambda i: finds[i]["answered_s"]) for finds in flights)
+        same = [sum(legs(finds, choose)[0] == sorted(range(len(finds)), key=lambda i: finds[i]["answered_s"]) for finds in flights)
+                for choose in (nearest, surest)]
         flown = np.mean([find["answered_s"] for finds in flights for find in finds if find["person"]])
-        print(f"\n{file.name}: {len(flights)} flights, {sum(map(len, flights))} finds. {same} of them flew in the calculated order, "
-              f"nearest first, and answered at the person after {flown:.0f} s on average.\n")
+        print(f"\n{file.name}: {len(flights)} flights, {sum(map(len, flights))} finds. {same[0]} of them flew to the nearest first, all the way, "
+              f"and {same[1]} to the surest. They answered at the person after {flown:.0f} s on average.\n")
         print("| First to | The person is looked at first | Seconds until the answer at the person: mean, median, longest "
               "| The whole second look and home: mean, longest |\n|---|---|---|---|")
         for name, choose in (("the nearest", nearest), ("the surest", surest)):

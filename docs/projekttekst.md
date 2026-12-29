@@ -4,10 +4,11 @@ En drone, der selv leder efter en savnet person i en skov. Den letter, flyver fr
 
 ## Det kan den
 
-På 60 ture over 60 nye skove fandt den personen hver gang og landede hver gang. Stedet var i midten 9 cm forkert. I halvdelen af skovene lå der også en rygsæk, affaldssække, en klapstol og et telt, og den lod 114 af de 120 ting være.
+På 30 ture over 30 nye skove fandt den personen hver gang, meldte intet andet og landede hver gang. Stedet var i midten 9 cm forkert. I hver skov lå der også en rygsæk, affaldssække, en klapstol og et telt, og den lod alle 120 ting være, også på ti andre ture, hvor rygsækken lå lige ved siden af sin ejer.
 
 - **Den ser det, man næsten ikke kan se.** Jeg har trænet en model til at kende mennesker set lige ovenfra. Den finder også personer med grøn, brun og sort jakke, som går i ét med skovbunden.
-- **Den er sikker, før den melder.** Den flyver tilbage til hvert fund, går fra 40 til 25 meters højde og flyver hele vejen rundt om det. Det fjernede 223 af 229 falske alarmer på de 60 ture, og ingen af personerne.
+- **Den er sikker, før den melder.** Den flyver tilbage til hvert fund, går fra 40 til 25 meters højde og flyver hele vejen rundt om det. Det fjernede alle 95 falske alarmer på de 30 ture, og ingen af personerne.
+- **Den finder også en, der står eller går.** Oppefra er en, der står, kun et hoved og to skuldre: 10 af 10 blev fundet. En, der går, er væk, når dronen kommer tilbage. Derfor kender den dem på, hvordan de flyttede sig fra billede til billede, og melder, hvor de sidst var, og hvilken vej de gik: 9 af 10.
 - **Den kan se gennem bladene.** På vej rundt flytter bladene sig fra billede til billede, men en, der ligger stille, gør ikke. Programmet lægger billederne sammen og viser den farve, de fleste er enige om. Så kommer personen frem under træet.
 
 ## Spørgsmålet bag
@@ -22,7 +23,7 @@ A og B finder 97 % og C 76 % i 100 simulerede skove ved 300 og ved 400 træer pr
 
 ## Tre ting fra arbejdet
 
-- **En model lærer det, den får vist.** Den første tog en rygsæk for et menneske, fordi alt glat og farvet i øvebillederne var en person. Med 300 skove, hvor der kun lå en ting, lærte den for det meste forskellen. En blå ting kan stadig snyde den.
+- **En model lærer det, den får vist.** Den første tog en rygsæk for et menneske, fordi alt glat og farvet i øvebillederne var en person. Med 300 skove, hvor der kun lå en ting, lærte den det meste af forskellen. Resten kom med billeder af mennesker og tasker, hvor ikke to er ens. På 70 ture med den nyeste model lå der 280 ting, og 3 af dem blev taget for et menneske, alle tre en rygsæk.
 - **Et facit skal prøves, ligesom koden.** En uafhængig gennemlæsning fandt, at den første kontrol af turene ville have godkendt en landing ved det forkerte hjørne. Nu er der en prøve for hver måde at dumpe på.
 - **Et kompas kan tage fejl.** Dronen tog fejl af nord med op til 9,6 grader, og stederne på jorden blev op til 2,7 m forkerte. Med en anden kompasmodel blev det 0,3 m.
 

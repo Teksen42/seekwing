@@ -61,14 +61,14 @@ Den i det ekstra kig var tæt på at blive glemt første gang. Personen i øvesk
 
 ## Prøven i luften
 
-Øvebilleder og faste kameraer er ikke en tur. Derfor fløj dronen over 30 nye skove med én person og fire ting i hver:
+Øvebilleder og faste kameraer er ikke en tur. Derfor fløj dronen over 30 nye skove med én person og fire ting i hver, først med `trained-things` og siden med `trained-varied` over 30 andre:
 
-| | Efter søgningen | Efter det ekstra kig |
+| Efter søgningen, og efter det ekstra kig | `trained-things` | `trained-varied`, i dronen nu |
 |---|---|---|
-| personer fundet | 30 af 30 | 30 af 30 |
-| ting taget for et menneske, af 120 | 19 | 6 |
-| andre falske alarmer | 110 | 0 |
+| personer fundet, af 30 | 30, 30 | 30, 30 |
+| ting taget for et menneske, af 120 | 19, 6 | 40, 0 |
+| andre falske alarmer | 110, 0 | 55, 0 |
 
-De to dele hjælper hver for sig. Modellen lader de fleste ting være, og det ekstra kig fjerner resten af skoven. 5 af de 6 ting, der slap igennem, var blå, og den sidste havde et blåt liggeunderlag. Hver fjerde figur har blå bukser på, og ingen busk, sten eller træ er blå, så det er måske derfor. Det er ikke prøvet, men det er dér, man skal begynde, hvis modellen skal blive bedre.
+De to trin hjælper hver for sig. Søgningen må gerne pege på en rygsæk for meget, for det koster kun et ekstra kig. Det er i det ekstra kig, der bliver svaret, og dér er afstanden mellem mennesker og ting blevet større: den mindst sikre person fik 0,42 og den mest sikre ting 0,26. Med `trained-things` var det 0,20 og 0,19, og 5 af de 6 ting, der slap igennem, var blå. Den nye model har set mennesker i mange slags tøj ([19](19-ikke-to-ens.md)), og på de 30 ture afviste den alle blå ting. Helt sikker er den ikke: på de 40 andre ture fik en rygsæk mere end grænsen på 0,28 tre gange (0,35, 0,47 og 0,60).
 
 De ting, der lå tættest på personen, lå 12 m væk. Hvad der sker, når rygsækken ligger lige ved siden af sin ejer, står i [kapitel 15](15-et-ekstra-kig.md).

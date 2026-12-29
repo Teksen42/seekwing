@@ -47,7 +47,7 @@ Dronen regner med, at alt i billedet ligger på jorden. En gren 10 m oppe gør i
 
 Det er præcis gangfart. En ting 10 m oppe, der hele vejen lignede et menneske, ville altså blive meldt som en, der går lige imod dronen, og det ekstra kig kan ikke tage det tilbage. Programmet kunne afvise alle kasser, en gren kan forklare, men så forsvandt også dem, der virkelig gik den vej.
 
-I stedet er det prøvet. På alle søgebillederne fra 10 ture, hvor ingen gik, tegnede modellen 706 kasser på mindst 0,4 et andet sted end på personen. Ingen af dem dannede sådan en linje (skov 2010-2019, `python3 vision/try_walkers.py read docs/resultater/model/gaaende/*varied.jsonl --threshold 0.4`, som også giver tallene fra øveskovene). Heller ikke på 57 andre ture med kasserne på 0,61 og op.
+I stedet er det prøvet. På alle søgebillederne fra 10 ture, hvor ingen gik, tegnede modellen 706 kasser på mindst 0,4 et andet sted end på personen. Ingen af dem dannede sådan en linje (skov 2010-2019, `python3 vision/try_walkers.py read docs/resultater/model/gaaende/*varied.jsonl --threshold 0.4`, som også giver tallene fra øveskovene). Heller ikke på 57 ældre ture med de to modeller før og deres egne grænser, 0,52 og 0,60 (`DECISIONS.md` nr. 117).
 
 ## Da dronen kom igen
 
@@ -59,7 +59,7 @@ Dronen flyver ikke efter dem. Efter fem minutter i skridttempo kan de være 400 
 
 ## Prøven i luften
 
-På 20 ture gik personen rundt i en cirkel, og på 10 stod de stille op. Alle 30 blev set i søgningen. De 10 stående og 18 af de 20 gående blev også meldt, og på de 20 ture, hvor ingen gik, blev ingen taget for det (`docs/resultater/ture-over-skoven.md`).
+På 20 ture gik personen rundt i en cirkel, og på 10 stod de stille op. Alle 30 blev set i søgningen. De 10 stående og 18 af de 20 gående blev også meldt, og på de 50 ture, hvor ingen gik, blev ingen taget for det (`docs/resultater/ture-over-skoven.md`).
 
 De to sidste viser, hvor reglen har sin grænse. I skov 2552 gik personen langs kanten af billedet, og de fire kasser kom inden for ét sekund. Så langt kan én, der går, kun nå 1,3 m, og det er for lidt til at skille dem fra to ting, der ligger stille.
 

@@ -66,13 +66,15 @@ En tur kan kun prøve én rækkefølge, så begge er regnet ud fra, hvor fundene
 
 Personen bliver altså set på cirka 40 s før, og turen bliver cirka 40-55 s længere. Det er det værd, når nogen venter på hjælp. På de to nye ture, hvor personen ikke var det første sted, kommer svaret senere end før: efter 211 s i stedet for 43 i skov 2072, hvor personen er nummer 4 af 6, og efter 81 i stedet for 59 i skov 2088. Derfor kigger dronen på alle fund og stopper ikke ved det første ja.
 
-**Fløjet er det fem gange**: øveskov 11 og 12 og skov 2064, og efter en rettelse (`DECISIONS.md` nr. 89) skov 11 og 2085. Alle fem landede, og personen blev set på først hver gang. Svaret kom efter 36-71 s. Det viser, at det virker i luften, men ikke hvor meget det giver. Man kan heller ikke sammenligne med den gamle tur over den samme skov, for søgningen finder ikke de samme steder hver gang: skov 2064 gav 6 fund den ene gang og 2 den anden.
+**På de 30 nyeste ture med den færdige drone** (seed 2510-2539) var personen det første sted hver gang, og svaret kom efter 63 s i gennemsnit og højst 83. Med det nærmeste først var det blevet 99 s i gennemsnit og højst 246 (regnet). `python3 vision/order.py docs/resultater/ekstra-kig/fund.jsonl docs/resultater/ekstra-kig/fund-varieret.jsonl`
+
+**Før det var det fløjet fem gange**: øveskov 11 og 12 og skov 2064, og efter en rettelse (`DECISIONS.md` nr. 89) skov 11 og 2085. Alle fem landede, og personen blev set på først hver gang. Svaret kom efter 36-71 s. Det viser, at det virker i luften, men ikke hvor meget det giver. Man kan heller ikke sammenligne med den gamle tur over den samme skov, for søgningen finder ikke de samme steder hver gang: skov 2064 gav 6 fund den ene gang og 2 den anden.
 
 `python3 vision/evaluate.py --read docs/resultater/ekstra-kig/mest-sikre-foerst.jsonl`
 
 ## Hvad det ikke kan
 
-**Med denne model kender det ikke et menneske fra en rygsæk.** Det er den samme model, der kigger. I øveskovene holdt den fast i 9 af 9 bunker, 9 af 9 rygsække og 6 af 7 presenninger, også fra 25 m (`python3 vision/closer.py --threshold 0.6543 --read docs/resultater/ekstra-kig/oeveskove-rucksack.jsonl`, i 10 skove, med `-heap` og `-tarpaulin` for de andre; programmet kalder tingen "person"). Det ekstra kig fjerner skovens egne ting, buske, grene og trætoppe, der ligner i et enkelt billede (`traenet-model.md`). Med den nye model slap 6 af 120 ting igennem på 30 ture, de fleste af dem blå (`ture-over-skoven.md`).
+**Med denne model kender det ikke et menneske fra en rygsæk.** Det er den samme model, der kigger. I øveskovene holdt den fast i 9 af 9 bunker, 9 af 9 rygsække og 6 af 7 presenninger, også fra 25 m (`python3 vision/closer.py --threshold 0.6543 --read docs/resultater/ekstra-kig/oeveskove-rucksack.jsonl`, i 10 skove, med `-heap` og `-tarpaulin` for de andre; programmet kalder tingen "person"). Det ekstra kig fjerner skovens egne ting, buske, grene og trætoppe, der ligner i et enkelt billede (`traenet-model.md`). Med `trained-things` slap 6 af 120 ting igennem på 30 ture, de fleste af dem blå, og med `trained-varied`, som er i dronen nu, ingen af 120 (`ture-over-skoven.md`).
 
 **Det er den samme model begge gange.** Tager den fejl af noget fra alle sider, tager den også fejl i det ekstra kig. Skovene er nye, men figuren, tøjet, træerne og solen er de samme, som den er trænet på, og der var præcis én person i hver.
 

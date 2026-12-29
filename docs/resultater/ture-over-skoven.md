@@ -2,7 +2,7 @@
 
 Dronen letter, søger 200 × 200 m skov med 300 træer pr. hektar igennem, melder det, den finder, og lander. Alt er simuleret. Den kender kun kameraets billeder og sin egen position. Øverst står den færdige drone: den trænede model leder, og hvert fund får et ekstra kig fra 25 m. Under den står turene med den første detektor, RX, som modellen afløste.
 
-En person er fundet, når et fund ligger højst 3 m væk.
+En person er fundet, når et fund ligger højst 3 m væk. Går personen, er det 3 m fra, hvor de var, da billedet blev taget.
 
 ## Den færdige drone
 
@@ -10,12 +10,34 @@ Målt 2026-12-29 med modellen `trained-varied`, grænsen 0,61 i søgningen og 0,
 
 | Ture | Antal | Landet | Fundet (95 % usikkerhed) | Fejl, median | Fejl, største | Falske alarmer pr. tur | Tid til fund, median |
 |---|---|---|---|---|---|---|---|
+| personen ligger ned (seed 2510-2539) | 30 | 30 | 30 af 30 (89-100 %) | 0,09 m | 0,16 m | 0,00 | 592 s |
 | rygsækken ligger lige ved siden af personen (seed 2540-2549) | 10 | 10 | 10 af 10 (72-100 %) | 0,04 m | 0,26 m | 0,00 | 600 s |
 | personen står op (seed 2501-2509 og 2550) | 10 | 10 | 10 af 10 (72-100 %) | 0,11 m | 0,17 m | 0,10 | 590 s |
 | personen går (de samme ti skove) | 10 | 10 | 9 af 10 (60-98 %) | 0,21 m | 0,71 m | 0,10 | 601 s |
 | personen går, ti nye skove (seed 2551-2560) | 10 | 10 | 9 af 10 (60-98 %) | 0,29 m | 0,54 m | 0,10 | 607 s |
 
-`python3 vision/evaluate.py --read docs/resultater/ture/ved-siden.jsonl docs/resultater/ture/staaende.jsonl docs/resultater/ture/gaaende.jsonl docs/resultater/ture/gaaende-ny.jsonl`, rækkerne "efter det ekstra kig". Hvilke skove der skulle flyves, og hvad der skulle tælle, var skrevet ned før (`DECISIONS.md` nr. 116, 117 og 120).
+`python3 vision/evaluate.py --read docs/resultater/ture/{ting-ny,ved-siden,staaende,gaaende,gaaende-ny}.jsonl`, rækkerne "efter det ekstra kig". Hvilke skove der skulle flyves, og hvad der skulle tælle, var skrevet ned før (`DECISIONS.md` nr. 116, 117, 119 og 120). De to første rækker og den sidste er fløjet med dronen, som den er nu. De to andre er fløjet lige før reglen for gående blev ændret (nr. 120).
+
+### 30 skove, hvor nogen har glemt noget
+
+| | Fundene fra søgningen | Efter det ekstra kig |
+|---|---|---|
+| Personer fundet | 30 af 30 | 30 af 30 |
+| Ting taget for et menneske, af 120 | 40 | 0 |
+| heraf rygsæk, sække, klapstol, telt (30 af hver) | 18, 6, 9, 7 | 0, 0, 0, 0 |
+| Andre falske alarmer (buske, grene, sten) | 55 | 0 |
+| Fejl, median og største | 0,10 og 0,30 m | 0,09 og 0,16 m |
+| Tid til personen er meldt, median | 234 s | 592 s |
+
+Personen var det eneste, dronen meldte, på alle 30 ture. De varede 797 s i luften (median, 667-939), alle landede i første forsøg, og ingen blev forstyrret.
+
+**Personen var det første sted, den fløj hen til, på alle 30 ture.** Svaret kom 63 s efter, at søgningen var slut (gennemsnit, 37-83 s). `python3 vision/order.py docs/resultater/ekstra-kig/fund.jsonl docs/resultater/ekstra-kig/fund-varieret.jsonl`
+
+**Der er luft til begge sider.** Den mindst sikre person fik 0,42 i det ekstra kig, og den mest sikre ting 0,26. Grænsen er 0,28. Alle blå ting blev afvist, 11 af dem, som søgningen pegede på. Det var dem, der snød modellen før.
+
+![Tre fund fra skov 2520, øverst fra søgningen og nederst fra det ekstra kig](../billeder/kig-igen.jpg)
+
+*Skov 2520, alle tre fund. Øverst det bedste billede fra 40 m, nederst det klareste fra 25 m, alle gjort lige meget lysere. Fra 40 m er personen et par røde pletter mellem bladene. Den i midten er en rygsæk. `python3 vision/closer.py --show <turens mappe> docs/billeder/kig-igen.jpg`*
 
 ### Personen ved siden af sin rygsæk
 
@@ -31,18 +53,20 @@ Den mindst sikre person fik 0,42 i det ekstra kig, og den mest sikre ting 0,22. 
 
 **Den, der står,** blev fundet på alle ti ture. Oppefra er det kun et hoved og to skuldre.
 
-**Den, der går,** er væk, når dronen kommer tilbage. Derfor skal dronen kende dem på, at rammerne i søgningen flytter sig i gangfart (`docs/koden/18-naar-personen-gaar.md`). Søgningen fandt alle 20. 18 af dem blev også kendt som gående og meldt. De to andre var kun i billedet et øjeblik:
+**Den, der går,** er væk, når dronen kommer tilbage. Derfor skal dronen kende dem på, at rammerne i søgningen flytter sig i gangfart (`docs/koden/18-naar-personen-gaar.md`). Søgningen fandt alle 20. 18 af dem blev også kendt som gående og meldt. Meldingen siger, hvor de sidst var, hvilken vej de gik, og hvor hurtigt. Den kom, da dronen var tilbage ved stedet: 121-558 s, efter at de var set dér, med 320 og 384 s som medianer på de to slags ture. Den samme person blev meldt flere gange, for hver 2 m er et nyt sted: 4,1 og 5,2 gange i snit. De to andre var kun i billedet et øjeblik:
 
 - I skov 2505 havde ét billede en sikker ramme om personen, og der skal være fire på en linje. Efter den tur blev reglen ændret, så en gående også kan kendes på svagere rammer (`DECISIONS.md` nr. 120), og de ti nye skove er fløjet med den.
 - I skov 2552 gik personen langs kanten af billedet. Der var fire rammer, men de lå inden for ét sekund, og der skal være mindst halvandet. Kortere må det ikke være, for så kan to ting, der ligger stille, se ud som en, der går.
 
 I begge skove fik personen et fund i søgningen, men da dronen kom igen, var stedet tomt.
 
-**Ingen blev taget for at gå, uden at de gjorde det,** på nogen af de 20 ture, hvor personen lå eller stod.
+**Ingen blev taget for at gå, uden at de gjorde det,** på nogen af de 50 ture, hvor personen lå eller stod. De 40 er med reglen, som den er nu.
 
-**De tre falske alarmer på de 40 ture var alle en rygsæk:** en hvid i skov 2504 på begge ture (0,35 og 0,47 i det ekstra kig) og en brun i skov 2552 (0,60). 144 andre blev afvist, og der var ingen fra buske, grene eller sten.
+**De tre falske alarmer på de 70 ture var alle en rygsæk:** en hvid i skov 2504 på begge ture (0,35 og 0,47 i det ekstra kig) og en brun i skov 2552 (0,60). 239 andre blev afvist, og der var ingen fra buske, grene eller sten.
 
-Fem ture tæller ikke med, fordi computeren var for langsom imens (skov 2501 to gange, 2502, 2540 og 2552). De er fløjet igen. I skov 2540 og 2552 gik det på samme måde begge gange. En tur mere over skov 2540 er stoppet undervejs for at skifte til reglen i nr. 120.
+**Søgningen peger på flere tomme steder, end øveskovene lovede:** 131 på de 70 ture, altså 1,9 pr. tur mod de 0,7, grænsen blev valgt efter (`DECISIONS.md` nr. 119). Det koster flyvetid og ikke falske alarmer, for det ekstra kig afviste dem alle.
+
+Fem ture tæller ikke med, fordi computeren var for langsom imens (skov 2501 to gange, 2502, 2540 og 2552). De står i de rå resultater og er fløjet igen. I skov 2540 og 2552 gik det på samme måde begge gange. En tur mere over skov 2540 er stoppet undervejs for at skifte til reglen i nr. 120. Skov 2500 skulle også have været med. Den første tur dér havde grænsen 0,41 og fik 38 fund, så den blev stoppet, grænsen blev hævet til 0,61, og skov 2550 kom i stedet (nr. 119).
 
 ## Turene med modellerne før
 
@@ -55,7 +79,7 @@ De to rækker her er fløjet med de to modeller, `trained-varied` afløste. Skov
 
 `python3 vision/evaluate.py --read docs/resultater/ture/ekstra-kig.jsonl docs/resultater/ture/ting.jsonl`, rækkerne "efter det ekstra kig". Den første række er fløjet med modellen `trained-both` og den anden med `trained-things`. Hvad det ekstra kig gør ved hvert fund, står i `ekstra-kig.md`, og hvordan modellen er trænet, i `traenet-model.md`.
 
-### 30 nye skove, hvor nogen har glemt noget
+### De første 30 skove, hvor nogen havde glemt noget
 
 Målt 2026-12-28, seed 2060-2089. I hver skov ligger der én person og fire ting: en rygsæk, tre affaldssække, en klapstol og et telt, spredt tilfældigt og i jakkernes farver. Dronen flyver med den nye model (`trained-things`, grænse 0,5229) og med det ekstra kig (grænse 0,1). Model, grænser og skove lå fast, før den første tur (`DECISIONS.md` nr. 81).
 
