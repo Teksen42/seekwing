@@ -3,35 +3,66 @@
     ~/drone-build/venv-model/bin/python vision/try_walkers.py take walking standing --seeds 100-129 --out ~/drone-data/walkers
     python3 vision/try_walkers.py read docs/resultater/gaaende/*.jsonl
     python3 vision/try_walkers.py flights ~/drone-data/runs/*
+    ~/drone-build/venv-model/bin/python vision/try_walkers.py again ~/drone-data/runs/*-forest-search-201? --out ~/drone-data/walkers-flights
 
 "take" writes the boxes of the trained model on the ground, picture by picture, while the camera is moved once over a person.
+"again" writes the same from the pictures of flights, so that the weak boxes come along too. "read" judges both.
 "flights" looks for walkers in the boxes that the drone drew on flights where nobody walks, so all it finds are wrong.
 """
 
 import argparse
 import json
+from itertools import batched
 from pathlib import Path
 
 from compare_model import Detector, one_ahead  # before NumPy, because it sets the number of threads
 
 import numpy as np
+from PIL import Image
 
 from evaluate import seeds_in
-from finder import MODEL, TRAINED, Poses, middle_on_the_ground
-from geometry import Camera, pixel_to_place
+from finder import MODEL, TRAINED, Poses, is_searching, middle_on_the_ground
+from geometry import pixel_to_place
 from measure import read_lines
 from missions import SPEED
 from scoring import FOUND_WITHIN
+from second_look import CAMERA
 from unfamiliar import CHANGES, forest_with, photograph, walk
 from visibility import along_the_line, for_each_seed
 from walkers import PICTURES, Walkers
-from worlds import FOV_DEG, HEIGHT, WIDTH
 
 WEAKEST = 0.2  # boxes down to here are written
+IN_MEMORY = 16  # pictures at a time
+
+
+def on_the_ground(pose, boxes, confidences):
+    """The middle of each box that is not too weak: north, east and how sure the model is."""
+    return [[*(round(float(x), 2) for x in pixel_to_place(CAMERA, pose, (left + right) / 2, (top + bottom) / 2)), round(float(one), 3)]
+            for (left, top, right, bottom), one in zip(boxes, confidences) if one >= WEAKEST]
+
+
+def again(folders, out):
+    """Every picture of the search on these flights. Nobody walks on them, and there is one person on each."""
+    detector = Detector(MODEL)
+    out.mkdir(parents=True)
+    with open(out / "flights.jsonl", "a") as file:
+        for folder in folders:
+            config, (person,) = json.loads((folder / "config.json").read_text()), json.loads((folder / "truth.json").read_text())["persons"]
+            poses = Poses()
+            for line in read_lines(folder / "flight.jsonl"):
+                if "q" in line:
+                    poses.add(line)
+            frames = [(frame, poses.at(frame["time"])) for frame in read_lines(folder / "frames.jsonl")]
+            for some in batched([(frame, pose) for frame, pose in frames if is_searching(pose, config["altitude_m"])], IN_MEMORY):
+                pictures = [np.asarray(Image.open(folder / frame["file"]).convert("RGB")) for frame, _ in some]
+                for (frame, pose), found in zip(some, detector.persons(pictures)):
+                    file.write(json.dumps({"seed": config["seed"], "time": frame["time"], "person": [person["north"], person["east"]],
+                                           "boxes": on_the_ground(pose, *found)}) + "\n")
+            print(folder.name, flush=True)
 
 
 def take(changes, seeds, out):
-    camera, detector = Camera(WIDTH, HEIGHT, FOV_DEG), Detector(MODEL)
+    detector = Detector(MODEL)
     jobs = [(change, seed) for change in changes for seed in seeds]
     out.mkdir(parents=True)
     for (change, seed), pictures in zip(jobs, one_ahead(lambda job: next(for_each_seed(photograph, [job], 1)), jobs)):
@@ -39,11 +70,10 @@ def take(changes, seeds, out):
         person = truth["persons"][0]
         steps = walk(models, poses) if change == "walking" else [(0, 0)] * len(poses)
         with open(out / f"{change}.jsonl", "a") as file:
-            for pose, step, (boxes, sure) in zip(poses, steps, detector.persons(pictures)):
-                on = [[*(round(float(x), 2) for x in pixel_to_place(camera, pose, (left + right) / 2, (top + bottom) / 2)), round(float(one), 3)]
-                      for (left, top, right, bottom), one in zip(boxes, sure) if one >= WEAKEST]
+            for pose, step, found in zip(poses, steps, detector.persons(pictures)):
                 file.write(json.dumps({"seed": seed, "time": pose.north / SPEED,
-                                       "person": [round(person["north"] + step[0], 2), round(person["east"] + step[1], 2)], "boxes": on}) + "\n")
+                                       "person": [round(person["north"] + step[0], 2), round(person["east"] + step[1], 2)],
+                                       "boxes": on_the_ground(pose, *found)}) + "\n")
 
 
 def judge(pictures, threshold):
@@ -81,7 +111,7 @@ def flights(folders):
         for line in read_lines(folder / "seen.jsonl"):
             pose = poses.at(line["time"])
             if abs(pose.altitude - config["altitude_m"]) < 2:
-                places = [middle_on_the_ground(pose, box) for box in line["boxes"]]
+                places = [middle_on_the_ground(pose, box) for box in line.get("weaker", line["boxes"])]
                 walkers.add(line["time"], places)
                 boxes += len(places)
                 at_nobody += sum(all(np.hypot(place[0] - one["north"], place[1] - one["east"]) > FOUND_WITHIN for one in persons) for place in places)
@@ -91,7 +121,7 @@ def flights(folders):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("what", choices=("take", "read", "flights"))
+    parser.add_argument("what", choices=("take", "again", "read", "flights"))
     parser.add_argument("which", nargs="+", help="what the person does, files or flights")
     parser.add_argument("--seeds", type=seeds_in)
     parser.add_argument("--threshold", type=float, default=TRAINED[1])
@@ -100,6 +130,8 @@ def main():
     if arguments.what == "take":
         assert set(arguments.which) <= set(CHANGES)
         take(arguments.which, arguments.seeds, arguments.out)
+    elif arguments.what == "again":
+        again(list(map(Path, arguments.which)), arguments.out)
     elif arguments.what == "read":
         read(list(map(Path, arguments.which)), arguments.threshold)
     else:

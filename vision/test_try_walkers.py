@@ -1,6 +1,8 @@
 import unittest
 
-from try_walkers import judge
+from geometry import Pose
+from second_look import CAMERA
+from try_walkers import WEAKEST, judge, on_the_ground
 
 
 class Judge(unittest.TestCase):
@@ -18,6 +20,14 @@ class Judge(unittest.TestCase):
 
     def test_boxes_under_the_threshold_do_not_count(self):
         self.assertEqual(judge(self.pictures(lambda time: (3, 1.3 * time)), 0.7), (0, 0, 0))
+
+
+class OnTheGround(unittest.TestCase):
+    def test_the_middle_of_each_box_that_is_not_too_weak(self):
+        """The camera looks straight down from 40 m, so what is in the middle of the picture lies right under it."""
+        u, v = CAMERA.width / 2, CAMERA.height / 2
+        boxes = [[u - 9, v - 20, u + 9, v + 20], [0, 0, 10, 10]]
+        self.assertEqual(on_the_ground(Pose(30, 50, 40), boxes, [0.7, WEAKEST - 0.01]), [[30.0, 50.0, 0.7]])
 
 
 if __name__ == "__main__":

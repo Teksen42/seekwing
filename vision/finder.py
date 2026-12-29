@@ -3,7 +3,8 @@
     python3 vision/finder.py <run folder>
 
 seen.jsonl has a line for each picture with a box around everything that looked like a person in it. Only a few
-of those become finds. The ground station draws them on the picture.
+of those become finds. The ground station draws them on the picture. "weaker" has the boxes that someone who walks is
+known from as well.
 
 It reads what the drone itself has: the pictures, and where the drone believed it was. The right
 answers in truth.json are never opened here. With "detector": "trained" in config.json it looks with the
@@ -52,6 +53,8 @@ SETTINGS = {"field": ("B", 35.0, True), "forest": ("A", 65.5, False)}
 # 250 persons, but then the drone has to fly back to 20 places on a flight where there is nothing, and now to one. DECISIONS.md
 # number 119.
 TRAINED = "A", 0.61
+# Someone who walks is known from many boxes on a line, so each of them can be weaker (walkers.py). DECISIONS.md number 120.
+WEAKER = 0.4
 MODEL = Path.home() / "drone-data/model/trained-varied/checkpoint_best_total.pth"
 AGAIN = "again.txt"  # where the finder writes what "fly" must go back to
 ROUTE_FLOWN = "route flown"  # the event when the drone turns for home
@@ -251,7 +254,7 @@ def main(folder):
                     route_flown = line["time"]
             while waiting and poses.time and (down or poses.time[-1] >= waiting[0][0]["time"]):
                 frame, odd = waiting.popleft()
-                pose, close, boxes = poses.at(frame["time"]), [], []
+                pose, close, boxes, weaker = poses.at(frame["time"]), [], [], []
                 if frame["time"] > route_flown:
                     if second_look is None:
                         write_finds(search.decide(search.candidates), frame)
@@ -268,13 +271,14 @@ def main(folder):
                     write_finds(search.add(odd.result(), pose, frame["file"]), frame)
                     boxes = marks(odd.result(), threshold)
                     if config.get("lower_m"):
-                        places = [middle_on_the_ground(pose, box) for box in boxes]
+                        weaker = marks(odd.result(), WEAKER)
+                        places = [middle_on_the_ground(pose, box) for box in weaker]
                         walkers.add(frame["time"], places)
-                        drawn[frame["time"]] = frame["file"], [(box[-1], *place) for box, place in zip(boxes, places)]
+                        drawn[frame["time"]] = frame["file"], [(box[-1], *place) for box, place in zip(weaker, places)]
                 else:  # the last candidates are decided when the search is over
                     odd.cancel()
                     write_finds(search.decide(search.candidates), frame)
-                write("seen.jsonl", [{"file": frame["file"], "boxes": boxes}], frame)
+                write("seen.jsonl", [{"file": frame["file"], "boxes": boxes, "weaker": weaker}], frame)
             if not down:
                 time.sleep(0.05)
         if search.candidates:

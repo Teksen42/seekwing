@@ -8,7 +8,7 @@ import numpy as np
 from PIL import Image
 
 import finder
-from finder import CAMERA, GRID, TRAINED, Find, Lines, Poses, Search, main, marks, those_who_walked
+from finder import CAMERA, GRID, TRAINED, WEAKER, Find, Lines, Poses, Search, main, marks, those_who_walked
 from geometry import Pose, pixel_to_place, place_to_pixel
 from walkers import Walkers
 from worlds import CAMERA_ABOVE_FEET
@@ -180,6 +180,25 @@ class WholeFlight(unittest.TestCase):
         with mock.patch.object(finder, "trained_eyes", blind), mock.patch.object(finder, "those_who_walked", lambda *_: walked):
             find, = self.finds("trained", lower=True, broken_off=True)
         self.assertEqual((find["north"], find["east"], find["file"]), (61.0, 51.0, "frames/3.png"))
+
+    def test_someone_who_walks_is_known_from_boxes_that_are_too_weak_for_a_find(self):
+        """1.3 m/s to the east, 62 m north. What is even weaker does not count."""
+        def eyes(confidence):
+            def look_at(path):
+                seen, i = np.zeros((CAMERA.height, CAMERA.width)), int(path.stem)
+                if 3 <= i <= 8:
+                    u, v = place_to_pixel(CAMERA, Pose(53 + i, 48, 40), 62, 44 + 1.3 * i)
+                    seen[round(float(v)) - 5:round(float(v)) + 5, round(float(u)) - 5:round(float(u)) + 5] = confidence
+                return seen
+            return lambda: (look_at, None)
+        for confidence, number in ((WEAKER + 0.05, 1), (WEAKER - 0.05, 0)):
+            with mock.patch.object(finder, "trained_eyes", eyes(confidence)):
+                finds = self.finds("trained", lower=True, broken_off=True)
+            self.assertEqual(len(finds), number)
+            self.assertTrue(all(line["boxes"] == [] for line in self.seen))  # the ones that count as a find are the ones to draw
+            self.assertEqual([len(line["weaker"]) for line in self.seen], [number if 3 <= i <= 8 else 0 for i in range(15)])
+            for find in finds:
+                np.testing.assert_allclose((find["north"], find["east"]), (62, 44 + 1.3 * 8), atol=0.2)
 
     def test_the_surest_find_is_looked_at_first(self):
         finds = [mock.Mock(north=10, east=20, score=0.6), mock.Mock(north=30.123, east=40, score=0.9)]
