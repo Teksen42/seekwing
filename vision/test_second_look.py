@@ -167,6 +167,11 @@ class TheSecondLook(unittest.TestCase):
         _, answers = self.fly(lambda i: 0.9, altitude=33, lower=33)
         self.assertEqual(len(answers), 1)
 
+    def test_from_higher_up_less_is_enough_for_a_person(self):
+        """A person is smaller in the picture there, and the model is less sure of everything."""
+        persons = [answer["person"] for height in (25, 33) for _, answer in self.fly(lambda i: 0.25, altitude=height, lower=height)[1]]
+        self.assertEqual(persons, [False, True])
+
     def test_from_the_altitude_of_the_search_nothing_is_decided(self):
         look, answers = self.fly(lambda _: 0.9, altitude=40)
         self.assertEqual((answers, look.decide()), ([], []))

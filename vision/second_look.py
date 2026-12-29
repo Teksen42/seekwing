@@ -31,6 +31,8 @@ ENOUGH = 30  # pictures. Straight past on the way to another find gives about 21
 # On average, or it is not a person. The limit that kept most persons without reporting more of the things that somebody left
 # than the model before this one, in forests that no verdict rests on (limits.py). DECISIONS.md number 114 and 115.
 SURE = 0.28
+SURE_HIGH = 0.2  # from more than HIGH metres, where a person is smaller in the picture (higher.py). DECISIONS.md number 133.
+HIGH = 29
 SURE_BAG = 0.5
 
 
@@ -124,8 +126,9 @@ class SecondLook:
                 continue
             self.decided.add(i)
             sure, as_bag = float(np.mean([one for one, _, _ in self.seen[i]])), clearest([one for one, _, _ in self.bags[i]])
-            walker = None if sure > SURE or self.times[i] is None else self.walkers.who_passed(self.places[i], self.times[i])
-            person = sure > SURE or walker is not None
+            alike = sure > (SURE_HIGH if self.lower[i] > HIGH else SURE)
+            walker = None if alike or self.times[i] is None else self.walkers.who_passed(self.places[i], self.times[i])
+            person = alike or walker is not None
             bag = not person and as_bag > SURE_BAG
             it = self.bags[i] if bag else self.seen[i]
             where = [place for _, place, _ in it if place]

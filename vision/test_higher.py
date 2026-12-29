@@ -1,6 +1,6 @@
 import unittest
 
-from higher import as_from, good_enough, reported
+from higher import as_from, good_enough, own_limit, reported
 
 
 def find(seed, metres, again, as_bag=0.0):
@@ -26,6 +26,19 @@ class Higher(unittest.TestCase):
         low = 140, 2, 45
         self.assertTrue(good_enough(low, (135, 4, 40)))
         self.assertEqual([good_enough(low, high) for high in ((134, 2, 45), (140, 5, 45), (140, 2, 39))], [False] * 3)
+
+    def test_a_limit_of_its_own(self):
+        """From 25 m one chair is taken for a person, so from 33 and 40 m together two may be. The third chair is at 0.12, and one
+        person is only over 0.1."""
+        low = {"usual": [find(1, 0.5, {"25": 0.6})], "chair": [find(1, 0.5, {"25": 0.4}), find(2, 0.5, {"25": 0.2})]}
+        high = {"usual": [find(1, 0.5, {"33": 0.25, "40": 0.1})], "chair": [find(1, 0.5, {"33": 0.2, "40": 0.17}), find(2, 0.5, {"33": 0.12, "40": 0.0})]}
+        self.assertEqual(own_limit(low, high, self.limits), (1, 0, 0.24))
+        high["usual"][0]["again"]["40"] = [[0.13, None]] * 9
+        self.assertEqual(own_limit(low, high, self.limits), (2, 2, 0.12))
+
+    def test_what_is_reported_beside_the_thing_is_wrong_too(self):
+        low, high = {"usual": [find(1, 9.0, {"25": 0.1})]}, {"usual": [find(1, 9.0, {"33": 0.2, "40": 0.1})]}
+        self.assertEqual(own_limit(low, high, self.limits), (0, 0, 0.99))
 
 
 if __name__ == "__main__":
