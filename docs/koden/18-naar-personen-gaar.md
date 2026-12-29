@@ -57,6 +57,12 @@ Der er kun ét fund for hvert sted. Går nogen forbi et sted, hvor der er fundet
 
 Dronen flyver ikke efter dem. Efter fem minutter i skridttempo kan de være 400 m væk i hvilken som helst retning.
 
+## Prøven i luften
+
+På 20 ture gik personen rundt i en cirkel, og på 10 stod de stille op. Alle 30 blev set i søgningen. De 10 stående og 18 af de 20 gående blev også meldt, og på de 20 ture, hvor ingen gik, blev ingen taget for det (`docs/resultater/ture-over-skoven.md`).
+
+De to sidste viser, hvor reglen har sin grænse. I skov 2552 gik personen langs kanten af billedet, og de fire kasser kom inden for ét sekund. Så langt kan én, der går, kun nå 1,3 m, og det er for lidt til at skille dem fra to ting, der ligger stille.
+
 ## Hvad den ikke kan
 
-En, der kun er set i ét til tre billeder, bliver ikke kendt, og så afviser det ekstra kig fundet. Den samme person bliver også meldt flere gange, for efter hver 2 m er det et nyt sted. Tallene tæller det som én fundet person og ingen falske alarmer.
+En, der kun er set i ét til tre billeder eller i mindre end halvandet sekund, bliver ikke kendt, og så afviser det ekstra kig fundet. Den samme person bliver også meldt flere gange, for efter hver 2 m er det et nyt sted. Tallene tæller det som én fundet person og ingen falske alarmer.

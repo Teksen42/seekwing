@@ -71,4 +71,4 @@ Den i det ekstra kig var tæt på at blive glemt første gang. Personen i øvesk
 
 De to dele hjælper hver for sig. Modellen lader de fleste ting være, og det ekstra kig fjerner resten af skoven. 5 af de 6 ting, der slap igennem, var blå, og den sidste havde et blåt liggeunderlag. Hver fjerde figur har blå bukser på, og ingen busk, sten eller træ er blå, så det er måske derfor. Det er ikke prøvet, men det er dér, man skal begynde, hvis modellen skal blive bedre.
 
-De ting, der lå tættest på personen, lå 12 m væk. Om dronen kan se to steder, når rygsækken ligger lige ved siden af sin ejer, er ikke prøvet.
+De ting, der lå tættest på personen, lå 12 m væk. Hvad der sker, når rygsækken ligger lige ved siden af sin ejer, står i [kapitel 15](15-et-ekstra-kig.md).

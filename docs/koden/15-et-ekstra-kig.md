@@ -79,7 +79,11 @@ Det ekstra kig tæller kun kasser højst 1,5 m fra fundet (`NEAR`), for ellers k
 | talt med i rygsækkens ekstra kig? | nej, længere væk end 1,5 m |
 | når rygsækken blev afvist | forsvandt personen med den |
 
-Med `APART` på 2 m får personen sit eget fund og sin egen runde. `forest` kan lægge rygsækken der med `beside`, og sådan bliver det prøvet i luften (`--left --beside`).
+Med `APART` på 2 m får personen sit eget fund og sin egen runde. `forest` kan lægge rygsækken der med `beside`, og sådan er det prøvet i luften (`--left --beside`). På 10 ture over 10 nye skove blev personen meldt hver gang og rygsækken ikke én eneste gang:
+
+![Fem fund fra skov 2540. De to første er personen og rygsækken](../billeder/rygsaek.jpg)
+
+*Skov 2540. Fra 40 m peger søgningen på både personen (0,93) og rygsækken (0,68). Fra 25 m får de 0,85 og 0,15, og grænsen er 0,28.*
 
 ## Altid en vej hjem
 

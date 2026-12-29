@@ -30,6 +30,7 @@ from geometry import Pose, place_to_pixel
 from measure import read_lines
 from scoring import FOUND_WITHIN
 from second_look import AROUND, CAMERA, LOWER, TILE, surest, tile_at
+from see_through import lighter
 from things import person
 from unfamiliar import CHANGES
 from visibility import for_each_seed, pictures_of
@@ -83,8 +84,9 @@ def show(folder, path):
         for row, (seen, words) in enumerate(((find, f"40 m: {find['score']:.2f}"), (answer, f"{LOWER} m: {answer['score']:.2f}, {'person' if answer['person'] else 'no'}"))):
             pose = poses.at(taken[seen["file"]])
             u, v = map(float, place_to_pixel(CAMERA, pose, find["north"], find["east"]))
-            half = 2.2 * CAMERA.focal / pose.altitude  # 4.4 m across
-            cut = Image.open(folder / seen["file"]).convert("RGB").crop(tuple(round(x) for x in (u - half, v - half, u + half, v + half)))
+            across = 4.4 * CAMERA.focal / pose.altitude  # metres. At the edge of the picture the find is not in the middle
+            left, top = np.clip((u - across / 2, v - across / 2), 0, (CAMERA.width - across, CAMERA.height - across))
+            cut = lighter(Image.open(folder / seen["file"]).convert("RGB")).crop(tuple(round(x) for x in (left, top, left + across, top + across)))
             x, y = column * (side + gap), row * (side + head)
             pen.text((x, y + 5), words, INK, font(16))
             sheet.paste(cut.resize((side, side), Image.LANCZOS), (x, y + head))
