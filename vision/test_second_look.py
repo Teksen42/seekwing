@@ -125,6 +125,15 @@ class TheSecondLook(unittest.TestCase):
         _, ((_, answer),) = self.fly(lambda _: 0.9, route=self.BESIDE + self.ROUND)
         self.assertEqual(answer["pictures"], 31 + 45)
 
+    def test_past_on_both_sides_is_not_a_round(self):
+        """The drone has been at all four corners, but on two ways past to other finds. In forest 2098 a find was judged like that
+        from 36 pictures, four minutes before its own round."""
+        both = [(-6, -20), (-6, 20), (6, 20), (6, -20)]
+        look, answers = self.fly(lambda _: 0.9, route=both)
+        self.assertEqual((answers, look.decide()), ([], []))
+        _, ((_, answer),) = self.fly(lambda _: 0.9, route=both + self.ROUND)
+        self.assertGreater(answer["pictures"], 45)
+
     def test_a_find_that_never_got_its_round_gets_no_answer(self):
         """The search reported it, and pictures from one side are not enough to take it away again."""
         look, _ = self.fly(lambda _: 0, route=self.BESIDE)

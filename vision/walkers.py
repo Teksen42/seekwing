@@ -20,18 +20,23 @@ PICTURES = 4  # that show them on the line
 LASTS = 1.5  # seconds from the first of these to the last. In 1.5 seconds someone walks 2 m.
 WINDOW = 8.0  # seconds. A place is in the picture for about 7.
 STAYS = 0.25  # metres. Two things that lie still fit their boxes this well.
-PASSED = 2.0  # metres from the way they went to a find that was them
+PASSED = 2.0  # metres from where they were to a find that was them
 AROUND_THEN = 2.0  # seconds before the first or after the last picture of them that the picture of the find may be from
 
 
 @dataclass
 class Walker:
     way: list  # (north, east), from where they were first to where they were last
+    times: list  # when they were at each of these, in seconds
     speed: float
     heading: float  # degrees, from north towards east
     pictures: int
     first: float  # seconds
     last: float
+
+    def position(self, time):
+        """Where they were at this time. Before and after it is where they were first and last."""
+        return tuple(float(np.interp(time, self.times, side)) for side in zip(*self.way))
 
 
 def on_the_line(times, places, start, pace, time):
@@ -81,7 +86,7 @@ def walker_among(pictures):
     if not PACE[0] <= np.hypot(*pace) <= PACE[1]:
         return None
     way = [tuple(map(float, place + pace * (time - middle))) for time in (first, end)]
-    return Walker(way, float(np.hypot(*pace)), float(np.degrees(np.arctan2(pace[1], pace[0])) % 360), len(best), float(first), float(end))
+    return Walker(way, [float(first), float(end)], float(np.hypot(*pace)), float(np.degrees(np.arctan2(pace[1], pace[0])) % 360), len(best), float(first), float(end))
 
 
 class Walkers:
@@ -95,12 +100,18 @@ class Walkers:
         self.pictures.append((time, boxes))
         while self.pictures[0][0] < time - WINDOW:
             self.pictures.popleft()
-        walker = walker_among(self.pictures)
-        if walker is None:
-            return
+        pictures = list(self.pictures)
+        for _ in boxes:  # two can walk at once, but no more than there are boxes
+            walker = walker_among(pictures)
+            if walker is None:
+                return
+            pictures = [(when, [box for box in some if off(box, walker.position(when)) > 2 * WITHIN]) for when, some in pictures]
+            self.remember(walker)
+
+    def remember(self, walker):
         for i, known in enumerate(self.found):
-            if walker.first <= known.last and np.hypot(*np.subtract(walker.way[-1], known.way[-1])) <= PASSED + PACE[1] * (walker.last - known.last):
-                walker.way, walker.first = known.way + walker.way[-1:], known.first
+            if walker.first <= known.last and off(walker.way[-1], known.way[-1]) <= PASSED + PACE[1] * (walker.last - known.last):
+                walker.way, walker.times, walker.first = known.way + walker.way[-1:], known.times + walker.times[-1:], known.first
                 walker.pictures = max(walker.pictures, known.pictures)
                 self.found[i] = walker
                 return
@@ -116,13 +127,9 @@ class Walkers:
 
 
 def went_past(walker, place, time):
-    return walker.first - AROUND_THEN <= time <= walker.last + AROUND_THEN and off_the_way(place, walker.way) <= PASSED
+    return walker.first - AROUND_THEN <= time <= walker.last + AROUND_THEN and off(place, walker.position(time)) <= PASSED
 
 
-def off_the_way(place, way):
-    """Metres from a place to the nearest point of a way."""
-    place, nearest = np.array(place), np.inf
-    for start, end in zip(np.array(way[:-1]), np.array(way[1:])):
-        share = np.clip((place - start) @ (end - start) / max((end - start) @ (end - start), 1e-9), 0, 1)
-        nearest = min(nearest, float(np.linalg.norm(start + share * (end - start) - place)))
-    return nearest
+def off(place, other):
+    """Metres between two places."""
+    return float(np.hypot(place[0] - other[0], place[1] - other[1]))

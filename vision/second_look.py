@@ -49,6 +49,11 @@ def surest(camera, pose, north, east, boxes, confidences):
     return best, where
 
 
+def corners(north, east):
+    """Of the square that the drone flies around a find."""
+    return {(north + n, east + e) for n in (-AROUND, AROUND) for e in (-AROUND, AROUND)}
+
+
 class SecondLook:
     """places is the north and east of each find from the search and times is when its picture was taken. walkers is those
     who walked during the search."""
@@ -56,7 +61,7 @@ class SecondLook:
     def __init__(self, places, times=None, walkers=None):
         self.times, self.walkers = times or [0.0] * len(places), walkers or Walkers()
         self.places, self.seen, self.decided = places, [[] for _ in places], set()
-        self.corners_left = [{(north + n, east + e) for n in (-AROUND, AROUND) for e in (-AROUND, AROUND)} for north, east in places]
+        self.corners_left = [corners(*place) for place in places]
 
     def add(self, pose, file, persons):
         """The answers that are ready after one more picture. persons(file, corner) gives the boxes in a tile of it."""
@@ -71,7 +76,12 @@ class SecondLook:
             self.corners_left[i] -= {(north, east) for north, east in self.corners_left[i]
                                      if np.hypot(pose.north - north, pose.east - east) <= THERE}
         # Not as soon as it is out of the picture: the drone leans in the corners, and then it often is for a moment.
-        return self.decide([i for i, (north, east) in enumerate(self.places) if np.hypot(pose.north - north, pose.east - east) > AWAY])
+        left = [i for i, (north, east) in enumerate(self.places) if np.hypot(pose.north - north, pose.east - east) > AWAY]
+        answers = self.decide(left)
+        for i in left:
+            if self.corners_left[i]:  # it only went past on the way to another find, and begins again when it comes back
+                self.corners_left[i] = corners(*self.places[i])
+        return answers
 
     def decide(self, finds=None):
         """The answers for these finds, or for all that are left. A find gets none before the drone has been all the way

@@ -8,7 +8,7 @@ import numpy as np
 from PIL import Image
 
 import finder
-from finder import CAMERA, GRID, Find, Lines, Poses, Search, main, marks, those_who_walked
+from finder import CAMERA, GRID, TRAINED, Find, Lines, Poses, Search, main, marks, those_who_walked
 from geometry import Pose, pixel_to_place, place_to_pixel
 from walkers import Walkers
 from worlds import CAMERA_ABOVE_FEET
@@ -78,6 +78,22 @@ class DecidedWhenPassed(unittest.TestCase):
         self.assertEqual(len(search.decide(search.candidates)), 1)
 
 
+class SideBySide(unittest.TestCase):
+    def test_a_person_beside_something_else_has_a_find_of_their_own(self):
+        """A rucksack on (60, 50) and a person 2.3 m from it. The second look only counts what is within 1.5 m of a find,
+        so if they shared one the person would be thrown away with the rucksack."""
+        search, (north, east), found = Search("A", 100.0), GRID.places(), []
+        for i, position in enumerate(range(40, 90)):
+            pose, odd = Pose(position, 50, 40), np.zeros((CAMERA.height, CAMERA.width))
+            for (n, e), score in (((60, 50), 210), ((60, 52.3), 200)):
+                spot = np.hypot(north - n, east - e) < 0.4
+                u, v = place_to_pixel(CAMERA, pose, north[spot], east[spot])
+                inside = (v >= 0) & (v < CAMERA.height)
+                odd[v[inside].astype(int), u[inside].astype(int)] = score
+            found += search.add(odd, pose, f"{i}.jpg")
+        self.assertEqual(sorted(round(find.east) for find in found), [50, 52])
+
+
 class Marks(unittest.TestCase):
     """What the drone itself points at in a picture, for the ground station to draw."""
 
@@ -125,10 +141,10 @@ class WholeFlight(unittest.TestCase):
             def look_at(path):
                 seen = np.zeros((CAMERA.height, CAMERA.width))
                 if path.stem == "2":
-                    seen[220:260, 300:340] = confidence
+                    seen[227:253, 307:333] = confidence
                 return seen
             return lambda: (look_at, None)
-        for confidence, number in ((0.9, 1), (0.5, 0)):
+        for confidence, number in ((0.9, 1), (TRAINED[1] - 0.1, 0)):
             with mock.patch.object(finder, "trained_eyes", eyes(confidence)):
                 self.assertEqual(len(self.finds("trained")), number)
             self.assertEqual([len(line["boxes"]) for line in self.seen], [number if i == 2 else 0 for i in range(15)])
@@ -139,7 +155,7 @@ class WholeFlight(unittest.TestCase):
             def look_at(path):
                 seen = np.zeros((CAMERA.height, CAMERA.width))
                 if path.stem == "7":
-                    seen[220:260, 370:400] = 0.9
+                    seen[227:253, 372:398] = 0.9
                 return seen
             def look_closer(path, corner):
                 return [np.array([310.0, 310.0, 330.0, 330.0])], [confidence]
@@ -157,13 +173,21 @@ class WholeFlight(unittest.TestCase):
                 np.testing.assert_allclose((left + wide / 2, top + high / 2), (u / CAMERA.width, v / CAMERA.height), atol=0.003)
                 self.assertEqual(sure, 0.9)
 
+    def test_someone_who_walks_is_a_find_when_the_flight_is_broken_off(self):
+        """The battery is low or the link is lost, so the route is never flown to the end and nobody looks again."""
+        blind = lambda: (lambda path: np.zeros((CAMERA.height, CAMERA.width)), None)
+        walked = [Find(0.8, 61.0, 51.0, "frames/3.png")]
+        with mock.patch.object(finder, "trained_eyes", blind), mock.patch.object(finder, "those_who_walked", lambda *_: walked):
+            find, = self.finds("trained", lower=True, broken_off=True)
+        self.assertEqual((find["north"], find["east"], find["file"]), (61.0, 51.0, "frames/3.png"))
+
     def test_the_surest_find_is_looked_at_first(self):
         finds = [mock.Mock(north=10, east=20, score=0.6), mock.Mock(north=30.123, east=40, score=0.9)]
         with tempfile.TemporaryDirectory() as folder:
             finder.ask_for_a_second_look(Path(folder) / "again.txt", finds)
             self.assertEqual((Path(folder) / "again.txt").read_text(), "30.12 40\n10 20\n")
 
-    def finds(self, detector, lower=False):
+    def finds(self, detector, lower=False, broken_off=False):
         """Fifteen pictures of noisy grass along a line. The person is 1.7 m of red and blue on (60, 50)."""
         rng = np.random.default_rng(1)
         u, v = np.meshgrid(np.arange(CAMERA.width) + 0.5, np.arange(CAMERA.height) + 0.5)
@@ -185,7 +209,7 @@ class WholeFlight(unittest.TestCase):
                 Image.fromarray(np.clip(picture, 0, 255).astype(np.uint8).repeat(2, axis=0).repeat(2, axis=1)).save(
                     folder / f"frames/{i}.png")
                 frames.append({"time": float(i), "wall": 0.0, "file": f"frames/{i}.png"})
-            if lower:  # over the find, to the four corners around it and back. The picture does not matter to the stand-in
+            if lower and not broken_off:  # over the find, to the four corners around it and back. The picture does not matter to the stand-in
                 flight.append({"time": 14.5, "event": "route flown"})
                 corners = {16: (54, 44), 17: (54, 56), 18: (66, 56), 19: (66, 44)}
                 for i in range(15, 65):
@@ -198,7 +222,7 @@ class WholeFlight(unittest.TestCase):
             main(folder)
             self.seen = [json.loads(line) for line in (folder / "seen.jsonl").read_text().splitlines()]
             finds = [json.loads(line) for line in (folder / "finds.jsonl").read_text().splitlines()]
-            if not lower:
+            if not lower or broken_off:
                 return finds
             return finds, [json.loads(line) for line in (folder / "answers.jsonl").read_text().splitlines()], (folder / "again.txt").read_text()
 

@@ -2,7 +2,7 @@ import unittest
 
 import numpy as np
 
-from walkers import Walkers, off_the_way
+from walkers import Walkers
 
 
 def seen(place, seconds=7, every=0.25, missing=()):
@@ -66,6 +66,13 @@ class SomeoneWhoWalks(unittest.TestCase):
         pictures = [(time, boxes + [(8.0, 1.0)]) for time, boxes in seen(lambda time: (3, -2 + 1.3 * time))]
         self.assertEqual(len(found(pictures)), 1)
 
+    def test_two_who_walk_at_the_same_time(self):
+        """10 m apart and in opposite ways. The first is in every picture and the second in two of three."""
+        first = seen(lambda time: (3, -2 + 1.3 * time))
+        second = seen(lambda time: (13, 5 - 1.3 * time), missing=range(0, 28, 3))
+        walkers = found([(time, boxes + other) for (time, boxes), (_, other) in zip(first, second)])
+        self.assertEqual(sorted(round(walker.way[-1][0]) for walker in walkers), [3, 13])
+
     def test_a_find_on_their_way_was_them(self):
         walkers = Walkers()
         for picture in seen(lambda time: (3, -2 + 1.3 * time)):
@@ -73,6 +80,14 @@ class SomeoneWhoWalks(unittest.TestCase):
         self.assertIsNotNone(walkers.who_passed((4, 2), 3))
         self.assertIsNone(walkers.who_passed((8, 2), 3))
         self.assertIsNone(walkers.who_passed((4, 2), 90))  # on the next track
+
+    def test_a_thing_beside_their_way_is_not_them_when_they_are_gone(self):
+        """They passed it after 2 s, and its picture is from 6.5 s, when they were 6 m further on."""
+        walkers = Walkers()
+        for picture in seen(lambda time: (3, -2 + 1.3 * time)):
+            walkers.add(*picture)
+        self.assertIsNotNone(walkers.who_passed((3.5, 0.5), 2))
+        self.assertIsNone(walkers.who_passed((3.5, 0.5), 6.5))
 
 
 class WithoutAFind(unittest.TestCase):
@@ -89,11 +104,6 @@ class WithoutAFind(unittest.TestCase):
     def test_a_find_from_then_is_them(self):
         self.assertEqual(self.walkers.without_a_find([((3, 0), 5.0), ((3, 0), 71.5)]), [])
 
-
-class OffTheWay(unittest.TestCase):
-    def test_beside_it_and_past_the_end(self):
-        way = [(0, 0), (10, 0), (10, 5)]
-        self.assertEqual([off_the_way(place, way) for place in ((5, 1), (13, 9), (10, 3))], [1, 5, 0])
 
 
 if __name__ == "__main__":

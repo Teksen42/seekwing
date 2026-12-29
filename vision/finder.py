@@ -56,7 +56,9 @@ AGAIN = "again.txt"  # where the finder writes what "fly" must go back to
 ROUTE_FLOWN = "route flown"  # the event when the drone turns for home
 AT_ONCE = 3  # pictures looked at in parallel, to keep up with a drone at five times real time
 LEAST = 10  # pictures of a place before it can be a find. A place on the track is in about 28.
-APART = 3.0  # metres between two finds
+# Metres between two finds. A little more than NEAR in second_look.py, or a person who lies beside a rucksack would belong to
+# neither: no find of their own, and too far from the rucksack to count when the drone looks at it again.
+APART = 2.0
 
 
 class Lines:
@@ -276,6 +278,8 @@ def main(folder):
                 time.sleep(0.05)
         if search.candidates:
             write_finds(search.decide(search.candidates), frame)  # if it never came down
+        if second_look is None and (walked := those_who_walked(walkers, search.finds, taken, drawn)):
+            write_finds(walked, frame)  # the flight was broken off, and nobody looks again
         if second_look:
             write("answers.jsonl", second_look.decide(), frame)
 
