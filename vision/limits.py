@@ -1,11 +1,12 @@
-"""The two limits for a new model, set in forests that have been seen: DECISIONS.md number 113 and 114.
+"""The two limits for a new model, set in forests that have been seen: DECISIONS.md number 113 to 115.
 
     python3 vision/limits.py trained-upright:0.6:0.16 trained-varied docs/resultater/model/begge-trin/{nye,tredje,varieret-oeve}
 
 After the names come the places of the results, without -soegning and -igen: the finds of the search are in the first, the
 second looks at them in the other. Only forests that both models have seen are used. The limits are the two that report the
 most persons without reporting more things than the old model does with its own. When several are as good, the highest
-limit in the second look comes first, and then the highest in the search.
+limit in the second look comes first, and then the highest in the search. At last the limit in the search goes up as long
+as that costs at most one person: number 115.
 """
 
 import json
@@ -16,6 +17,7 @@ import numpy as np
 
 from both_looks import COMES_BACK, THINGS, TOGETHER, not_looked_at, told
 from closer import WEAKEST
+from scoring import FOUND_WITHIN
 
 PERSONS = TOGETHER + COMES_BACK
 STEPS = range(round(100 * WEAKEST), 100)  # hundredths. Nobody has looked again at a find under WEAKEST.
@@ -39,6 +41,17 @@ def best(persons, things, allowed):
     return found, reported(things, limit, sure), limit, sure
 
 
+def higher(persons, limit, sure):
+    """The highest limit in the search that reports at most one person fewer. The drone flies back to every find, so a low one costs time in the air."""
+    least = reported(persons, limit, sure) - 1
+    return max(step / 100 for step in STEPS if reported(persons, step / 100, sure) >= least)
+
+
+def elsewhere(forests, limit):
+    """How many finds of the search are not at the person or the thing."""
+    return sum(find[0] > limit and find[1] > FOUND_WITHIN for forest in forests for find in forest["finds"]["A"])
+
+
 def read(places, step, change, model):
     paths = [Path(f"{place}-{step}/{change}-{model}.jsonl") for place in places]
     return [json.loads(line) for path in paths if path.exists() for line in path.read_text().splitlines()]
@@ -46,7 +59,7 @@ def read(places, step, change, model):
 
 def main(old, new, *places):
     old, old_limit, old_sure = old.split(":")
-    limits, lines = {old: float(old_limit), new: WEAKEST}, {old: {}, new: {}}
+    limits, lines, others = {old: float(old_limit), new: WEAKEST}, {old: {}, new: {}}, []
     print(f"| In the forest | Forests | {old}, both looks |\n|---|---|---|")
     for change in PERSONS + THINGS:
         forests = {model: read(places, "soegning", change, model) for model in limits}
@@ -56,16 +69,18 @@ def main(old, new, *places):
             if missing := not_looked_at([forest for forest in forests[model] if forest["seed"] in seeds], looked, limit):
                 sys.exit(f"{change} is not whole: {missing} finds of {model} were never looked at again")
             lines[model][change] = looked
+        others += [forest for forest in forests[new] if forest["seed"] in seeds]
         print(f"| {change} | {len(seeds)} | {len(told(lines[old][change], limits[old], float(old_sure))[0])} |")
     persons, things = ({model: {change: lines[model][change] for change in group} for model in limits} for group in (PERSONS, THINGS))
     allowed = reported(things[old], limits[old], float(old_sure))
     print(f"\n{old} {old_limit} and {old_sure}: {reported(persons[old], limits[old], float(old_sure))} persons and {allowed} things")
-    found, wrong, limit, sure = best(persons[new], things[new], allowed)
-    print(f"{new} {limit} and {sure}: {found} persons and {wrong} things")
-    for change in PERSONS + THINGS:
-        print(f"  {change}: {len(told(lines[new][change], limit, sure)[0])}")
+    _, _, limit, sure = best(persons[new], things[new], allowed)
     if round(100 * limit) in (STEPS[0], STEPS[-1]) or round(100 * sure) in (SURE_STEPS[0], SURE_STEPS[-1]):
-        print("One of them is at the end of what was tried.")
+        print("One of the next two limits is at the end of what was tried.")
+    for at in (limit, higher(persons[new], limit, sure)):
+        print(f"{new} {at} and {sure}: {reported(persons[new], at, sure)} persons and {reported(things[new], at, sure)} things, "
+              f"and the search has {elsewhere(others, at)} finds at other places")
+    print(", ".join(f"{change} {len(told(lines[new][change], at, sure)[0])}" for change in PERSONS + THINGS))
 
 
 if __name__ == "__main__":

@@ -1,6 +1,6 @@
 import unittest
 
-from limits import best, common, reported
+from limits import best, common, higher, reported
 
 
 def find(seed, score, again, metres=0.5):
@@ -27,6 +27,17 @@ class Best(unittest.TestCase):
     def test_a_person_is_worth_more_than_a_high_limit(self):
         self.assertEqual(best(self.persons, {"rucksack": [find(1, 0.65, 0.50)]}, 0), (1, 0, 0.69, 0.59))  # the second person costs the thing
         self.assertEqual(best(self.persons, {"rucksack": [find(1, 0.65, 0.50)]}, 1), (2, 1, 0.54, 0.39))
+
+
+class Higher(unittest.TestCase):
+    """Each extra look costs time in the air, so the limit in the search goes up as long as it costs no more than one person."""
+    persons = {"usual": [find(1, 0.35, 0.6), find(2, 0.55, 0.6), find(3, 0.80, 0.6)]}
+
+    def test_one_person_may_be_lost_but_not_two(self):
+        self.assertEqual(higher(self.persons, 0.3, 0.4), 0.54)
+
+    def test_nobody_is_lost_when_the_first_step_costs_two(self):
+        self.assertEqual(higher({"usual": [find(1, 0.35, 0.6), find(2, 0.35, 0.6)]}, 0.3, 0.4), 0.34)
 
 
 class Common(unittest.TestCase):
