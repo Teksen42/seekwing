@@ -44,15 +44,15 @@ Ligger rammen i cirklen, har dronen ret. Er der en ramme uden en cirkel, tager d
 
 ## Fra modellens tal til en chance
 
-Modellens tal ligger mellem 0 og 1 og ligner en procent, men det er det ikke. En sten i skov 2064 fik 0,734. På 30 ture lå der 23 fund mellem 0,7 og 0,8, og kun ét af dem var et menneske. Over 0,9 var det 22 af 22. Derfor regner siden tallet om (`chance` i `flight.ts`):
+Modellens tal ligger mellem 0 og 1 og ligner en procent, men det er det ikke. En hvid rygsæk i skov 2534 fik 0,78. På 30 ture lå der 35 fund mellem 0,7 og 0,8, og kun ét af dem var et menneske. Over 0,9 var det 28 af 28. Derfor regner siden tallet om (`chance` i `flight.ts`):
 
 ```
-chance = 1 / (1 + e^(16,7 - 19,4 × tal))      0,734 giver 8 %      0,94 giver 82 %
+chance = 1 / (1 + e^(21,5 - 25,5 × tal))      0,78 giver 17 %      0,94 giver 92 %
 ```
 
-De to tal i formlen er fundet af [`chance.py`](../../vision/chance.py) `curve` ud fra de 85 fund på de første 15 af turene. På de 15 andre ventede kurven 13 mennesker blandt 74 fund, og der var 15. Der er få mennesker i begge halvdele, så procenten er cirka, og den passer kun til skove som disse, med én person og fire ting i.
+De to tal i formlen er fundet af [`chance.py`](../../vision/chance.py) `curve` ud fra de 64 fund på de første 15 af turene. På de 15 andre ventede kurven 16 mennesker blandt 61 fund, og der var 15. (`python3 vision/chance.py --read docs/resultater/ekstra-kig/fund-varieret.jsonl --fit 2510-2524`.) Der er få mennesker i begge halvdele, så procenten er cirka, og den passer kun til skove som disse, med én person og fire ting i.
 
-Procenten står ved fundene og ikke på den orange ramme. Rammen har kun tallet fra ét billede. Et fund har det højeste tal fra cirka 28, og med så mange forsøg får selv en sten en gang imellem et højt tal. Det samme tal er derfor mindre værd i et fund. Der er heller ingen procent på ture med RX eller med den gamle model, for kurven er ikke målt på dem (`model` i `config.json`). Når dronen har kigget igen, står dens svar i stedet for procenten, for så ved den mere.
+Procenten står ved fundene og ikke på den orange ramme. Rammen har kun tallet fra ét billede. Et fund har det højeste tal fra cirka 28, og med så mange forsøg får selv en sten en gang imellem et højt tal. Det samme tal er derfor mindre værd i et fund. Hver model skal have sin egen kurve (`CURVES`), og derfor er der ingen procent på ture med RX eller med de modeller, der ikke er målt sådan (`model` i `config.json`). Når dronen har kigget igen, står dens svar i stedet for procenten, for så ved den mere.
 
 ## Alt afhænger af ét tal
 

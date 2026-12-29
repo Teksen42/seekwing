@@ -160,10 +160,19 @@ export function inPicture({ north, east, altitude, q: [w, x, y, z] }: Moment, pl
   return across >= 0 && across <= 1 && down >= 0 && down <= 1 ? [across, down] : null
 }
 
-/** How often a find with this score was a person. The score itself is no chance: of 73 finds with 0.6 to 0.8, two were.
- *  The numbers are from vision/chance.py and 15 flights over forests with one person and four things in each.
- *  They are for this model and for finds, until the drone has looked again and knows better. A box in one picture has a score from that picture alone. */
-export const chance = (run: Run, score: number) => (run.model === 'trained-things' ? 1 / (1 + Math.exp(16.7 - 19.4 * score)) : null)
+// From vision/chance.py: the slope and the start of the curve, each from 15 flights over forests with one person and four things,
+// and the limit of the search. Under the limit a find is only there because somebody was seen to walk.
+const CURVES: Record<string, { slope: number; start: number; limit: number }> = {
+  'trained-things': { slope: 19.4, start: -16.7, limit: 0.5229 },
+  'trained-varied': { slope: 25.5, start: -21.5, limit: 0.61 },
+}
+
+/** How often a find with this score was a person. The score itself is no chance: of 93 finds with 0.6 to 0.8, one was.
+ *  It holds for finds, until the drone has looked again and knows better. A box in one picture has a score from that picture alone. */
+export function chance({ model }: Run, score: number): number | null {
+  const curve = model ? CURVES[model] : undefined
+  return curve && score >= curve.limit ? 1 / (1 + Math.exp(-(curve.slope * score + curve.start))) : null
+}
 
 const NEAR = 3 // metres. The same rule as in vision/measure.py.
 

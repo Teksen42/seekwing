@@ -208,7 +208,7 @@ function Flight({ name, answer, onAnswer }: Props) {
         )}
       </section>
 
-      <FindDialog run={run} start={start} finds={known} chosen={chosen} again={chosen !== null && second[chosen] !== undefined} onChoose={setChosen} />
+      <FindDialog run={run} start={start} finds={known} chosen={chosen} answer={chosen === null ? undefined : answers[chosen]} onChoose={setChosen} />
     </main>
   )
 }
