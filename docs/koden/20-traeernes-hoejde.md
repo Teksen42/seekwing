@@ -70,7 +70,9 @@ Træerne på ti gamle ture og på prøveturen med træer op til 30 m er målt ig
 | 99 ud af 100 | under 2,8 m |
 | det værste | 3,4 m |
 
-Derfor er der 6 m luft. Det højeste træ i hver af de ti skove er 20,0 m, og det blev målt til mellem 19,7 og 21,3 m.
+De højeste træer bliver målt mest for lavt: 81 træer på 27-30 m i øveskov 5 blev i midten målt 2,0 m for lavt, og det værste 3,5 m. Derfor er der 6 m luft. På to prøveture med de færdige regler var dronen 3,2 m over det nærmeste træ i skoven med træer på op til 30 m og 5,6 m i den sædvanlige.
+
+Det højeste træ i hver af de ti skove er 20,0 m, og det blev målt til mellem 19,7 og 21,3 m.
 
 `~/drone-build/venv/bin/python vision/treetops.py <tur-mapperne>`, 11 ture (skov 2010-2019 og øveskov 5) med op til 2.247 billeder hver.
 
