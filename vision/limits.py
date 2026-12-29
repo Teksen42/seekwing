@@ -7,6 +7,9 @@ second looks at them in the other. Only forests that both models have seen are u
 most persons without reporting more things than the old model does with its own. When several are as good, the highest
 limit in the second look comes first, and then the highest in the search. At last the limit in the search goes up until the
 drone has to fly back to no more than one place on a flight where there is nothing: number 119.
+
+A model that knows bags has two more limits, number 127. The one in the search is the lowest with no more than one such place on
+a flight, and the one in the second look is where the rucksacks that are reported as a bag are most ahead of everything else that is.
 """
 
 import json
@@ -15,7 +18,7 @@ from pathlib import Path
 
 import numpy as np
 
-from both_looks import COMES_BACK, THINGS, TOGETHER, not_looked_at, told
+from both_looks import COMES_BACK, THINGS, TOGETHER, not_looked_at, told, told_bags
 from closer import WEAKEST
 from compare import FIELD as PRACTICE
 from scoring import FOUND_WITHIN
@@ -43,19 +46,28 @@ def best(persons, things, allowed):
     return found, reported(things, limit, sure), limit, sure
 
 
-def elsewhere(forests, limit):
+def best_for_bags(lines, limit, sure, bag_limit):
+    """Rucksacks that are reported as a bag, other things and persons that are, and the limit in the second look."""
+    def counts(bag_sure):
+        there = {change: told_bags(some, limit, sure, bag_limit, bag_sure) for change, some in lines.items()}
+        right = len(there["rucksack"][0])
+        return right, sum(len(seeds) + others for seeds, others in there.values()) - right
+    return max(((*counts(step / 100), step / 100) for step in SURE_STEPS), key=lambda one: (one[0] - one[1], one[2]))
+
+
+def elsewhere(forests, limit, method="A"):
     """How many finds of the search are not at the person or the thing."""
-    return sum(find[0] > limit and find[1] > FOUND_WITHIN for forest in forests for find in forest["finds"]["A"])
+    return sum(find[0] > limit and find[1] > FOUND_WITHIN for forest in forests for find in forest["finds"].get(method, ()))
 
 
-def visits(forests, limit):
+def visits(forests, limit, method="A"):
     """How many such finds there would be on a flight, which is over more forest. Each of them is 40 to 50 seconds in the air."""
-    return elsewhere(forests, limit) / len(forests) * FIELD ** 2 / float(np.ptp(PRACTICE.north) * np.ptp(PRACTICE.east))
+    return elsewhere(forests, limit, method) / len(forests) * FIELD ** 2 / float(np.ptp(PRACTICE.north) * np.ptp(PRACTICE.east))
 
 
-def few_visits(forests, most=1):
+def few_visits(forests, most=1, method="A"):
     """The lowest limit in the search with no more of them on a flight than that."""
-    return next(step / 100 for step in STEPS if visits(forests, step / 100) <= most)
+    return next(step / 100 for step in STEPS if visits(forests, step / 100, method) <= most)
 
 
 def read(places, step, change, model):
@@ -90,8 +102,17 @@ def main(old, new, *places):
     if round(100 * limit) in (STEPS[0], STEPS[-1]) or round(100 * sure) in (SURE_STEPS[0], SURE_STEPS[-1]):
         print("One of the next two limits is at the end of what was tried.")
     show(new, limit, sure)
-    show(new, at := few_visits(others[new]), sure)
+    show(new, at := max(limit, few_visits(others[new])), sure)
     print(", ".join(f"{change} {len(told(lines[new][change], at, sure)[0])}" for change in PERSONS + THINGS))
+    if any("bag" in forest["finds"] for forest in others[new]):
+        bag_at = few_visits(others[new], method="bag")
+        for change in PERSONS + THINGS:
+            seeds = {line["seed"] for line in lines[new][change]}
+            if missing := not_looked_at([forest for forest in read(places, "soegning", change, new) if forest["seed"] in seeds], lines[new][change], at, bag_at):
+                sys.exit(f"{change} is not whole: {missing} bags were never looked at again")
+        right, wrong, bag_sure = best_for_bags(lines[new], at, sure, bag_at)
+        print(f"As a bag {bag_at} and {bag_sure}: {right} rucksacks and {wrong} others, and {visits(others[new], bag_at, 'bag'):.1f} places with nothing to fly back to on a flight")
+        print(", ".join(f"{change} {len(told_bags(lines[new][change], at, sure, bag_at, bag_sure)[0])}" for change in PERSONS + THINGS))
 
 
 if __name__ == "__main__":

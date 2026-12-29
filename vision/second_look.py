@@ -1,8 +1,10 @@
 """A second look at each find from lower down, before it is reported as a person.
 
-When the search is over the drone flies around every find in a square, just above the trees. The model looks
-at the find in each of those pictures, and the answer is how sure it was on average. Someone who walked is gone by then,
-so a find on the way of somebody who was seen to walk (walkers.py) stays a person.
+When the search is over the drone flies to every find. It goes around it in a square, first as high as the search to see how
+tall the trees are there (treetops.py), and then the same way back just above them. The model looks at the find in each of the
+pictures from the way back, and the answer is how sure it was on average. Someone who walked is gone by then,
+so a find on the way of somebody who was seen to walk (walkers.py) stays a person. What is not a person can still be a
+bag that somebody left. That is a clue: whoever carried it may be near.
 """
 
 import numpy as np
@@ -11,7 +13,12 @@ from geometry import Camera, pixel_to_place, place_to_pixel
 from walkers import Walkers
 from worlds import FOV_DEG, HEIGHT, WIDTH
 
-LOWER = 25  # metres. The tallest trees are 20 m, and the drone cannot see them.
+AGAIN = "again.txt"  # where the finder writes what "fly" must go back to
+FROM = "heights.txt"  # and from how high, a line for each when the drone has seen the trees there from right above
+LOWER = 25  # metres. Never lower, because it is what the limits below are for.
+ROOM = 6  # metres between the drone and the tallest tree there, which is measured a little too low (treetops.py)
+TOO_TALL = 30  # metres. So near to the camera a top moves too far in the picture to be followed, and one that is taller is measured too low.
+OVER = 12  # metres from the find to the trees that count. The drone comes 6 m from it, and a crown is up to 9 m across.
 AROUND = 6  # metres to each side of the find. From 25 m it is then seen 13 degrees from straight above, and 19 from a corner.
 CAMERA = Camera(WIDTH, HEIGHT, FOV_DEG)
 TILE = 640  # pixels both ways, the size of picture that the model knows
@@ -23,6 +30,21 @@ ENOUGH = 30  # pictures. Straight past on the way to another find gives about 21
 # On average, or it is not a person. The limit that kept most persons without reporting more of the things that somebody left
 # than the model before this one, in forests that no verdict rests on (limits.py). DECISIONS.md number 114 and 115.
 SURE = 0.28
+SURE_BAG = 0.5
+
+
+def how_low(tallest, search):
+    """Where to look again from. search is the height of the search, where nothing was in the way. If the drone does not know how tall
+    the trees are, or if they are very tall, it stays there."""
+    return float(search if tallest is None or tallest > TOO_TALL else min(max(LOWER, tallest + ROOM), search))
+
+
+def looked_from(folder, north, east):
+    """How high a drone was when it looked again at the find at this place. The first flights always did it from LOWER."""
+    if not (folder / FROM).exists():
+        return float(LOWER)
+    heights, places = (np.array([line.split() for line in (folder / name).read_text().splitlines()], float) for name in (FROM, AGAIN))
+    return float(heights[np.argmin(np.hypot(*(places[:len(heights)] - (north, east)).T)), 0])
 
 
 def tile_at(camera, pose, north, east):
@@ -40,7 +62,7 @@ def sees(pose, north, east):
 
 
 def surest(camera, pose, north, east, boxes, confidences):
-    """How sure the model is of a person at this place, and where exactly. 0 and None if it has no box there."""
+    """How sure the model is of what it looks for at this place, and where exactly. 0 and None if it has no box there."""
     best, where = 0.0, None
     for (left, top, right, bottom), confidence in zip(boxes, confidences):
         there = pixel_to_place(camera, pose, (left + right) / 2, (top + bottom) / 2)
@@ -56,27 +78,30 @@ def corners(north, east):
 
 class SecondLook:
     """places is the north and east of each find from the search and times is when its picture was taken. walkers is those
-    who walked during the search."""
+    who walked during the search, and lower is the height that the drone looks at each of them from, or None as long as nobody knows."""
 
-    def __init__(self, places, times=None, walkers=None):
-        self.times, self.walkers = times or [0.0] * len(places), walkers or Walkers()
-        self.places, self.seen, self.decided = places, [[] for _ in places], set()
+    def __init__(self, places, times=None, walkers=None, lower=None):
+        self.times, self.walkers, self.lower = times or [0.0] * len(places), walkers or Walkers(), lower or [LOWER] * len(places)
+        self.places, self.seen, self.bags, self.decided = places, [[] for _ in places], [[] for _ in places], set()
         self.corners_left = [corners(*place) for place in places]
 
-    def add(self, pose, file, persons):
-        """The answers that are ready after one more picture. persons(file, corner) gives the boxes in a tile of it."""
-        if abs(pose.altitude - LOWER) > 2:
-            return []
-        for i, place in enumerate(self.places):
+    def add(self, pose, file, closer):
+        """The answers that are ready after one more picture. closer(file, corner) gives the boxes in a tile of it, for each kind."""
+        known = [i for i, lower in enumerate(self.lower) if lower is not None]
+        for i in known:
+            place = self.places[i]
+            if abs(pose.altitude - self.lower[i]) > 2:
+                continue
             if i not in self.decided and sees(pose, *place):
                 corner = tile_at(CAMERA, pose, *place)
-                boxes, confidences = persons(file, corner)
-                boxes = [np.asarray(box) + np.tile(corner, 2) for box in boxes]
-                self.seen[i].append((*surest(CAMERA, pose, *place, boxes, confidences), file))
+                sure = {kind: surest(CAMERA, pose, *place, [np.asarray(box) + np.tile(corner, 2) for box in boxes], confidences)
+                        for kind, (boxes, confidences) in closer(file, corner).items()}
+                self.seen[i].append((*sure["person"], file))
+                self.bags[i].append((*sure["bag"], file))
             self.corners_left[i] -= {(north, east) for north, east in self.corners_left[i]
                                      if np.hypot(pose.north - north, pose.east - east) <= THERE}
         # Not as soon as it is out of the picture: the drone leans in the corners, and then it often is for a moment.
-        left = [i for i, (north, east) in enumerate(self.places) if np.hypot(pose.north - north, pose.east - east) > AWAY]
+        left = [i for i in known if np.hypot(pose.north - self.places[i][0], pose.east - self.places[i][1]) > AWAY]
         answers = self.decide(left)
         for i in left:
             if self.corners_left[i]:  # it only went past on the way to another find, and begins again when it comes back
@@ -91,12 +116,15 @@ class SecondLook:
             if i in self.decided or self.corners_left[i] or len(self.seen[i]) < ENOUGH:
                 continue
             self.decided.add(i)
-            sure = float(np.mean([one for one, _, _ in self.seen[i]]))
-            where = [place for _, place, _ in self.seen[i] if place]
-            north, east = np.median(where, axis=0) if where else self.places[i]
+            sure, as_bag = (float(np.mean([one for one, _, _ in some])) for some in (self.seen[i], self.bags[i]))
             walker = None if sure > SURE else self.walkers.who_passed(self.places[i], self.times[i])
-            answers.append({"find": i, "person": sure > SURE or walker is not None, "score": round(sure, 3), "pictures": len(self.seen[i]),
-                            "north": round(float(north), 2), "east": round(float(east), 2), "file": max(self.seen[i], key=lambda one: one[0])[2]}
+            person = sure > SURE or walker is not None
+            bag = not person and as_bag > SURE_BAG
+            it = self.bags[i] if bag else self.seen[i]
+            where = [place for _, place, _ in it if place]
+            north, east = np.median(where, axis=0) if where else self.places[i]
+            answers.append({"find": i, "person": person, "bag": bag, "score": round(sure, 3), "as_bag": round(as_bag, 3), "pictures": len(it),
+                            "north": round(float(north), 2), "east": round(float(east), 2), "file": max(it, key=lambda one: one[0])[2]}
                            | ({"walked": {"speed": round(walker.speed, 1), "heading": round(walker.heading), "last_seen": walker.last,
                                           "north": round(walker.way[-1][0], 2), "east": round(walker.way[-1][1], 2)}} if walker else {}))
         return answers

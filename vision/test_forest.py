@@ -45,7 +45,7 @@ class Forest(unittest.TestCase):
 
     def test_only_the_trees_change_with_the_density(self):
         """So that the same person can be found at one density and not at the next."""
-        self.assertEqual(forest(7, 0)[1], forest(7, 600)[1])
+        self.assertEqual(forest(7, 0)[1] | {"trees": None}, forest(7, 600)[1] | {"trees": None})
         bare, dense = (forest(7, density)[0] for density in (0, 600))
         self.assertTrue(dense.startswith(bare))
 
@@ -58,6 +58,15 @@ class Forest(unittest.TestCase):
             self.assertAlmostEqual(stone["north"], north, places=1)
             self.assertAlmostEqual(stone["east"], east, places=1)
         self.assertEqual({thing["kind"] for thing in truth["things"]}, {"stone", "log", "bush"})
+
+    def test_a_forest_with_taller_trees_is_the_same_forest(self):
+        """A tree that was in the middle between 12 and 20 m is then in the middle between 12 and 30 m."""
+        usual, tall = (plant(np.random.default_rng(1), 50, (-48, 48), (-30, 30), [], tallest) for tallest in (20, 30))
+        for one, other in zip(usual, tall):
+            self.assertEqual((one.kind, one.north, one.radius), (other.kind, other.north, other.radius))
+            self.assertAlmostEqual((one.height - 12) / 8, (other.height - 12) / 18)
+        self.assertEqual(forest(7, 0)[1]["trees"], [])
+        self.assertAlmostEqual(max(height for _, _, height, _ in forest(7, 300, tallest=30)[1]["trees"]), 30, delta=0.5)
 
     def test_no_trunk_on_top_of_the_person_and_no_clearing_around_it_either(self):
         nearest = []

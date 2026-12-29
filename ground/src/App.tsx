@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import { FindDialog } from './FindDialog'
-import { chance, inPicture, isPerson, lastBefore, personAt, phase, speed, type Run } from './flight'
+import { believed, chance, inPicture, isPerson, lastBefore, personAt, phase, speed, type Run } from './flight'
 import { Map } from './Map'
 import { useRun } from './useRun'
-import { clock, number, outcome, percent, secondLook, started, what } from './words'
+import { A_BAG, clock, number, outcome, percent, secondLook, started, what } from './words'
 
 const SPEEDS = [1, 5, 20]
 
@@ -109,7 +109,7 @@ function Flight({ name, answer, onAnswer }: Props) {
   const persons = answer ? recording.persons.map((person) => personAt(person, now)) : []
   const known = finds.filter((find) => find.time <= now)
   const answers = known.map((_, i) => recording.answers.find((one) => one.find === i && one.time <= now))
-  const second = answers.map((one) => one?.person)
+  const kinds = known.map((find, i) => believed(find, answers[i]))
   // While it flies the drone needs a moment for each picture. The newest one that it has looked at is shown, so that its boxes fit.
   const { seen } = recording
   const frame = frames[lastBefore(frames, flying && time === null && seen.length ? seen.at(-1)!.time : now)]
@@ -122,7 +122,7 @@ function Flight({ name, answer, onAnswer }: Props) {
   return (
     <main>
       <section className="where" aria-label="Kort">
-        <Map run={run} moments={moments} at={at} finds={known} second={second} persons={persons} onFind={setChosen} />
+        <Map run={run} moments={moments} at={at} finds={known} kinds={kinds} persons={persons} onFind={setChosen} />
       </section>
 
       <section className="what" aria-label="Kamera og fund">
@@ -166,15 +166,16 @@ function Flight({ name, answer, onAnswer }: Props) {
         ) : (
           <ol className="finds">
             {known.map((find, i) => {
-              const share = chance(run, find.score)
-              return <li key={i}>
+              const share = find.kind === 'bag' ? null : chance(run, find.score)
+              return <li key={i} className={kinds[i]}>
                 <button type="button" onClick={() => setChosen(i)}>
                   <b>{i + 1}</b>
                   <span>
                     {number(find.north)} m nord, {number(find.east)} m øst
                     {share !== null && !answers[i] && <small>Chance for et menneske: {percent(share)}</small>}
+                    {find.kind === 'bag' && !answers[i] && <small>{A_BAG}</small>}
                     {answers[i] && <small>{secondLook(answers[i]!)}</small>}
-                    {answer && <small>{isPerson(find, recording.persons.map((person) => personAt(person, takenAt(find.file)))) ? 'Person' : 'Falsk alarm'}</small>}
+                    {answer && kinds[i] !== 'bag' && <small>{isPerson(find, recording.persons.map((person) => personAt(person, takenAt(find.file)))) ? 'Person' : 'Falsk alarm'}</small>}
                   </span>
                   <span>{clock(find.time - start)}</span>
                 </button>

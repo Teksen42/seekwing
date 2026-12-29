@@ -21,7 +21,7 @@ from pathlib import Path
 
 import numpy as np
 
-from finder import AGAIN, MODEL, Lines
+from finder import AGAIN, FROM, MODEL, Lines
 from forest import SEARCH, forest
 from measure import PROGRAM_ENDED, SIMULATOR_STOPPED, measure, read_lines
 from missions import ALTITUDE, MISSIONS, PROBLEMS, SPEED
@@ -46,7 +46,7 @@ WORLDS = {
 WHO = {"lying": person, "standing": standing, "sitting": sitting, "walking": walking}
 LEFT = rucksack, sacks, chair, tent  # the model has been trained with other rucksacks, and never with the rest
 ROOM = 20e9  # bytes. A flight over the forest takes 2 GB, and a full disk stops every program on the computer.
-LONGEST_SECOND_LOOK = 2000  # metres, which is about 20 finds
+LONGEST_SECOND_LOOK = 4000  # metres, which is about 20 finds seen from above and then from lower down
 FASTER = 5  # times real time, when nobody is watching and the computer has nothing else to do
 
 DIM = 0.25  # of the light on a clear day
@@ -87,7 +87,7 @@ mission_result 0 0
 def with_somebody(config):
     who = config.get("who", "lying")
     models, truth = forest(config["seed"], config["density"], SEARCH, config["persons"], somebody=WHO[who], left=LEFT if config.get("left") else (),
-                           beside=config.get("beside", False))
+                           beside=config.get("beside", False), tallest=config.get("tallest_m", 20))
     if who == "walking":
         models, truth["persons"][0]["walks"] = walk_around(models, truth["persons"][0], (FIELD / 2, FIELD / 2))
     return models, truth
@@ -186,6 +186,10 @@ def fly(folder, config, window, number):
                                      # one is not, and then the drone believed it was 0.4 m ahead.
                                      "PX4_PARAM_SENS_GPS0_DELAY": "0",
                                      "PX4_PARAM_SENS_EN_MAGSIM": "1",
+                                     # The way home if something goes wrong is as high as the search, where nothing is in the way.
+                                     # PX4 has 30 m for a drone of this kind, and trees can be taller.
+                                     # https://docs.px4.io/main/en/flight_modes/return.html
+                                     "PX4_PARAM_RTL_RETURN_ALT": str(config["altitude_m"]),
                                      # PX4 then waits longer, in its own time, for our program.
                                      "PX4_SIM_SPEED_FACTOR": str(times_real_time)}
     if config["problem"] == "low battery":
@@ -194,7 +198,7 @@ def fly(folder, config, window, number):
              str(SPEED), str(folder / "flight.jsonl"), *map(str, route_words)]
     metres = path_length(route)
     if config["lower_m"]:
-        pilot += [str(folder / AGAIN), str(config["lower_m"]), str(2 * AROUND)]
+        pilot += [str(folder / AGAIN), str(folder / FROM), str(2 * AROUND)]
         metres += LONGEST_SECOND_LOOK
     # Twice the time it should take, and two minutes to start.
     patience = 120 + 2 * metres / SPEED / times_real_time
@@ -245,6 +249,7 @@ def main():
     parser.add_argument("--world", choices=list(ALTITUDE), default="empty")
     parser.add_argument("--seed", type=int, required=True)
     parser.add_argument("--density", type=int, default=0, help="trees per hectare in the forest")
+    parser.add_argument("--tallest", type=int, default=20, help="tree in the forest, in metres. The lowest is 12")
     parser.add_argument("--persons", type=int, default=1, help="in the forest")
     parser.add_argument("--who", choices=WHO, default="lying", help="what the person in the forest does")
     parser.add_argument("--left", action="store_true", help="a rucksack, rubbish bags, a chair and a tent lie in the forest too")
@@ -277,7 +282,7 @@ def main():
     folder = RUNS / f"{datetime.now():%Y-%m-%d_%H%M%S}-{arguments.world}-{arguments.mission}-{arguments.seed}"
     folder.mkdir(parents=True)
     config = {"mission": arguments.mission, "world": arguments.world, "seed": arguments.seed,
-              "density": arguments.density, "persons": arguments.persons, "who": arguments.who, "left": arguments.left, "beside": arguments.beside, "problem": arguments.problem, "detector": arguments.detector,
+              "density": arguments.density, "tallest_m": arguments.tallest, "persons": arguments.persons, "who": arguments.who, "left": arguments.left, "beside": arguments.beside, "problem": arguments.problem, "detector": arguments.detector,
               "model": MODEL.parent.name if arguments.detector == "trained" else None,
               "route": MISSIONS[arguments.mission][0], "altitude_m": ALTITUDE[arguments.world], "speed_m_s": SPEED,
               "lower_m": LOWER if arguments.look_again else None,

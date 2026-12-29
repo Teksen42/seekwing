@@ -24,9 +24,11 @@ export type Run = {
 export type Turn = [w: number, x: number, y: number, z: number] // from the drone's own axes to north, east and down
 export type Moment = { time: number; north: number; east: number; altitude: number; heading: number; q: Turn }
 export type Frame = { time: number; file: string }
-export type Find = { time: number; north: number; east: number; score: number; file: string }
-/** From the second look. find counts from 0, and walked is there if they had been seen to walk and were gone. */
-export type Answer = { time: number; find: number; person: boolean; walked?: { speed: number; heading: number; north: number; east: number } }
+/** kind is what the search took it for. The first flights only looked for people, and do not say. */
+export type Find = { time: number; north: number; east: number; score: number; file: string; kind?: 'person' | 'bag' }
+/** From the second look. find counts from 0, bag is a clue that somebody may be near, and walked is there if they had been seen to
+ *  walk and were gone. */
+export type Answer = { time: number; find: number; person: boolean; bag?: boolean; walked?: { speed: number; heading: number; north: number; east: number } }
 /** What the drone itself took for a person in a picture: left, top, width and height in shares of it, and how sure it was. */
 export type Seen = { time: number; file: string; boxes: [number, number, number, number, number][] }
 export type Person = { north: number; east: number; walks?: { speed: number; radius: number; heading: number; turn: number } }
@@ -79,7 +81,8 @@ export function addLines(flight: Flight, lines: Line[]): Flight {
       })
     }
     if (line.event === 'armed') armed = line.time
-    if (line.event === 'looking again') lookingAgain = line.time
+    // At each find it is first above the trees and then lower down. The oldest flights went straight down.
+    if (line.event === 'looking from above' || line.event === 'looking again') lookingAgain ??= line.time
     if (line.event === 'landed') landed = line.time
     if (line.event === 'failed') failed = { time: line.time, text: line.text ?? '' }
   }
@@ -172,6 +175,14 @@ const CURVES: Record<string, { slope: number; start: number; limit: number }> = 
 export function chance({ model }: Run, score: number): number | null {
   const curve = model ? CURVES[model] : undefined
   return curve && score >= curve.limit ? 1 / (1 + Math.exp(-(curve.slope * score + curve.start))) : null
+}
+
+export type Kind = 'person' | 'bag' | 'nothing'
+
+/** What the drone takes a find for now. */
+export function believed(find: Find, answer: Answer | undefined): Kind {
+  if (!answer) return find.kind ?? 'person'
+  return answer.person ? 'person' : answer.bag ? 'bag' : 'nothing'
 }
 
 const NEAR = 3 // metres. The same rule as in vision/measure.py.

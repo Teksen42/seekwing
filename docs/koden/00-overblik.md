@@ -13,7 +13,7 @@ På en tur kører fem programmer samtidig: Gazebo, PX4, piloten `fly`, `recorder
      v
   Gazebo  <-->  PX4  <-->  fly (C++)  -->  flight.jsonl  --+
      |                       ^                             |
-     | kamera                | again.txt,                  |
+     | kamera                | again.txt, heights.txt,     |
      |                       | kun med --look-again        v
      |                       +------------------------  finder.py  -->  finds.jsonl
      v                                                     ^            seen.jsonl
@@ -32,6 +32,7 @@ På en tur kører fem programmer samtidig: Gazebo, PX4, piloten `fly`, `recorder
 | `frames.jsonl`, `frames/` | `recorder.py` | billederne og deres tid |
 | `seen.jsonl` | `finder.py` | det, der lignede et menneske, billede for billede |
 | `finds.jsonl` | `finder.py` | de steder, dronen melder |
+| `again.txt`, `heights.txt` | `finder.py` | de steder, dronen skal se igen, og hvor højt over hvert af dem, når den har målt træerne |
 | `answers.jsonl` | `finder.py` | ja eller nej til hvert fund efter det ekstra kig |
 | `flight.ulg` | PX4 | PX4's egen log, også med den sande position |
 | `result.json` | `measure.py` | tallene for turen, og om den tæller |
@@ -43,7 +44,7 @@ Jordstationen (`ground/` og `vision/serve.py`) læser de samme filer, både mens
 1. **Billede til score.** `finder.look_for_people` (RX, som leder efter farver, der skiller sig ud) eller `finder.trained_eyes` (modellen) giver hver pixel et tal.
 2. **Pixel til jord.** `ground_map.GroundMap` lægger tallene på et kort ved hjælp af `geometry.py` og dronens position.
 3. **Sted til fund.** `finder.Search` melder de steder, der er over grænsen, når de er ude af billedet.
-4. **Det ekstra kig**, hvis det er slået til. `second_look.SecondLook` svarer ja eller nej, når dronen har været tilbage.
+4. **Det ekstra kig**, hvis det er slået til. `treetops.Treetops` måler træerne ved fundet, og `second_look.SecondLook` svarer ja eller nej, når dronen har været nede.
 
 ## Det samme overalt i koden
 
@@ -73,6 +74,7 @@ Jordstationen (`ground/` og `vision/serve.py`) læser de samme filer, både mens
 | det ekstra kig på hvert fund | [15](15-et-ekstra-kig.md) |
 | hvordan modellen lærte forskel på et menneske og en ting | [16](16-menneske-eller-ting.md) |
 | billedet uden blade | [17](17-se-gennem-bladene.md) |
+| hvor højt oppe dronen skal være for ikke at ramme træerne | [20](20-traeernes-hoejde.md) |
 | personer, der står, sidder eller går | [18](18-naar-personen-gaar.md) |
 | øvemennesker, hvor ikke to er ens, og modellen i dronen nu | [19](19-ikke-to-ens.md) |
 

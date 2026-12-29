@@ -33,8 +33,11 @@ const DIRECTIONS = ['nord', 'nordøst', 'øst', 'sydøst', 'syd', 'sydvest', 've
 /** From degrees clockwise from north to the nearest of eight directions. */
 export const towards = (degrees: number) => DIRECTIONS[Math.round(degrees / 45) % 8]!
 
-export function secondLook({ person, walked }: Answer): string {
+export const A_BAG = 'Ligner en taske, som nogen har lagt'
+
+export function secondLook({ person, bag, walked }: Answer): string {
   if (walked) return `Gik mod ${towards(walked.heading)} med ${number(walked.speed)} m/s og var væk, da dronen kom igen`
+  if (bag) return 'Set igen: en taske. Ejeren er måske i nærheden'
   return person ? 'Set igen: et menneske' : 'Set igen: ikke et menneske'
 }
 

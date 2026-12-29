@@ -22,7 +22,7 @@ import numpy as np
 from compare_simulator import in_half_size, what_is_there
 from finding import PERSON_WIDTH, average_nearby, search
 from forest import forest
-from model_pictures import TILE
+from model_pictures import KINDS, TILE
 from visibility import along_the_line, for_each_seed, pictures_of
 
 SMALL = 2  # full-size pixels on each pixel of a map, the same as for RX
@@ -67,25 +67,33 @@ class Detector:
         model = RFDETRNano(resolution=TILE) if path == "ordinary" else RFDETRNano.from_checkpoint(path)
         self.model = model.inference(compile=False, dtype=torch.float16)
 
-    def persons(self, pictures):
-        """For each picture the corners of every box with a person, and how sure the model is of each.
+    def found(self, pictures):
+        """For each picture and each of KINDS the corners of every box, and how sure the model is of each. A model that
+        was never told about bags finds none.
 
-        The tiles lie over each other, so the same person may come more than once.
+        The tiles lie over each other, so the same one may come more than once.
         """
         places = [(i, top, left) for i, picture in enumerate(pictures) for top, left in corners(*picture.shape[:2])]
         tiles = [np.ascontiguousarray(pictures[i][top:top + TILE, left:left + TILE]) for i, top, left in places]
         answers = self.model.predict(tiles, threshold=LEAST, batch=AT_ONCE, include_source_image=False)
-        found = [([], []) for _ in pictures]
+        found = [{kind: ([], []) for kind in KINDS} for _ in pictures]
         for (i, top, left), answer in zip(places, answers):
-            person = answer.data["class_name"] == "person"
-            found[i][0].extend(answer.xyxy[person] + (left, top, left, top))
-            found[i][1].extend(answer.confidence[person])
+            for kind, (boxes, confidences) in found[i].items():
+                those = answer.data["class_name"] == kind
+                boxes.extend(answer.xyxy[those] + (left, top, left, top))
+                confidences.extend(answer.confidence[those])
         return found
 
+    def persons(self, pictures):
+        return [found["person"] for found in self.found(pictures)]
+
     def look(self, pictures):
-        """A confidence map in half size for each full-size picture."""
-        return [confidence_map((picture.shape[0] // SMALL, picture.shape[1] // SMALL), *found)
-                for picture, found in zip(pictures, self.persons(pictures))]
+        """A confidence map for persons in half size for each full-size picture."""
+        return maps_of("person", pictures, self.found(pictures))
+
+
+def maps_of(kind, pictures, found):
+    return [confidence_map((picture.shape[0] // SMALL, picture.shape[1] // SMALL), *one[kind]) for picture, one in zip(pictures, found)]
 
 
 def name_of(model):
@@ -109,11 +117,17 @@ def one_ahead(work, jobs):
 
 
 def finds_of(detector, pictures, poses, person, looks=None):
-    """The same as compare.try_methods, but the detector looks and not RX. looks is what it gave for the pictures, if it is known."""
-    small = [in_half_size(picture) for picture in pictures]
-    scores, combined = search(CAMERA, small, looks or detector.look(pictures), poses, FIELD)
+    """The same as compare.try_methods, but the detector looks and not RX. looks is what it gave for the pictures, if it is known.
+    Under "bag" are the places that method A finds when it looks for bags, if there are any."""
+    small, bags = [in_half_size(picture) for picture in pictures], []
+    if looks is None:
+        found = detector.found(pictures)
+        looks, bags = (maps_of(kind, pictures, found) for kind in KINDS)
+    scores, combined = search(CAMERA, small, looks, poses, FIELD)
     enlarged = np.clip(combined, 0, 255).astype(np.uint8).repeat(SMALL, axis=0).repeat(SMALL, axis=1)
     scores["C"] = average_nearby(detector.look([enlarged])[0], round(PERSON_WIDTH / FIELD.cell))
+    if any(odd.any() for odd in bags):
+        scores["bag"] = search(CAMERA, small, bags, poses, FIELD)[0]["A"]
     return {method: strongest(score, person, digits=4) for method, score in scores.items()}
 
 

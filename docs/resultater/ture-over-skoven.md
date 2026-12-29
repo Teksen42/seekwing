@@ -27,7 +27,7 @@ Tyve ture er fløjet, lige før reglen for gående blev ændret (`DECISIONS.md` 
 
 `python3 vision/evaluate.py --read docs/resultater/ture/{ting-ny,ved-siden,staaende-ny,gaaende-ny,vind-model,svagt-lys-model,tre-personer-model,staaende,gaaende}.jsonl`, rækkerne "efter det ekstra kig". Hvilke skove der skulle flyves, og hvad der skulle tælle, var skrevet ned før (`DECISIONS.md` nr. 116, 117 og 119-121). Alle 110 ture er fløjet, før dronen begyndte at måle træerne ved hvert fund (nr. 129), så den så fundene igen fra 25 m hver gang.
 
-I skov 2501-2570 ligger der også en rygsæk, tre affaldssække, en klapstol og et telt. De skove var helt nye. Skov 2000-2009 er fløjet før med den første detektor (længere nede), så dér kan man se, hvad der er blevet bedre.
+I skov 2501-2570 ligger der også en rygsæk, to til fire affaldssække, en klapstol og et telt. De skove var helt nye. Skov 2000-2009 er fløjet før med den første detektor (længere nede), så dér kan man se, hvad der er blevet bedre.
 
 ### 30 skove, hvor nogen har glemt noget
 
@@ -70,7 +70,7 @@ Søgningen pegede også på 77 steder, hvor der ikke var nogen, og det ekstra ki
 
 **Den, der står,** blev fundet på alle 20 ture. Oppefra er det kun et hoved og to skuldre.
 
-**Den, der går,** er væk, når dronen kommer tilbage. Derfor skal dronen kende dem på, at rammerne i søgningen flytter sig i gangfart (`docs/koden/18-naar-personen-gaar.md`). Søgningen fandt alle 20. 18 af dem blev også kendt som gående og meldt. Meldingen siger, hvor de sidst var, hvilken vej de gik, og hvor hurtigt. Den kom, da dronen var tilbage ved stedet: 121-558 s, efter at de var set dér, med 320 og 384 s som medianer på de to slags ture. Den samme person blev meldt flere gange, for hver 2 m er et nyt sted: 4,1 og 5,2 gange i snit. De to andre var kun i billedet et øjeblik:
+**Den, der går,** er væk, når dronen kommer tilbage. Derfor skal dronen kende dem på, at rammerne i søgningen flytter sig i gangfart (`docs/koden/18-naar-personen-gaar.md`). Søgningen fandt alle 20. 18 af dem blev også kendt som gående og meldt. Meldingen siger, hvor de sidst var, hvilken vej de gik, og hvor hurtigt. Den første melding om hver af dem kom, da dronen var tilbage ved stedet: 121-558 s, efter at de var set dér, med 320 og 384 s som medianer i de to hold af ti ture. Den samme person blev meldt flere gange, for hver 2 m er et nyt sted: 4,1 og 5,2 gange i snit. De to andre var kun i billedet et øjeblik:
 
 - I skov 2505 havde ét billede en sikker ramme om personen, og der skal være fire på en linje. Efter den tur blev reglen ændret, så en gående også kan kendes på svagere rammer (`DECISIONS.md` nr. 120), og de ti nye skove er fløjet med den.
 - I skov 2552 gik personen langs kanten af billedet. Der var fire rammer, men de lå inden for ét sekund, og der skal være mindst halvandet. Kortere må det ikke være, for så kan to ting, der ligger stille, se ud som en, der går.

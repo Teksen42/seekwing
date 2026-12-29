@@ -10,6 +10,7 @@ from PIL import Image
 import finder
 from finder import CAMERA, GRID, TRAINED, WEAKER, Find, Lines, Poses, Search, main, marks, those_who_walked
 from geometry import Pose, pixel_to_place, place_to_pixel
+from second_look import OVER, how_low
 from walkers import Walkers
 from worlds import CAMERA_ABOVE_FEET
 
@@ -127,7 +128,26 @@ class ThoseWhoWalked(unittest.TestCase):
         self.assertEqual(those_who_walked(self.walkers, [Find(0.75, 3.0, 1.0, "3.jpg")], {"3.jpg": 70.75}, self.drawn), [])
 
 
+def only_persons(seen):
+    return {"person": seen, "bag": np.zeros_like(seen)}
+
+
 class WholeFlight(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        """Fifteen pictures of noisy grass along a line. The person is 1.7 m of red and blue on (60, 50)."""
+        cls.pictures = Path(cls.enterClassContext(tempfile.TemporaryDirectory()))
+        rng = np.random.default_rng(1)
+        u, v = np.meshgrid(np.arange(CAMERA.width) + 0.5, np.arange(CAMERA.height) + 0.5)
+        for i in range(15):
+            picture = rng.normal((80, 100, 50), 8, (CAMERA.height, CAMERA.width, 3))
+            on_the_ground = pixel_to_place(CAMERA, Pose(53 + i, 48, 40), u, v)
+            along, aside = on_the_ground[0] - 60, on_the_ground[1] - 50
+            picture[(np.abs(along - 0.4) < 0.45) & (np.abs(aside) < 0.3)] = (200, 30, 30)
+            picture[(np.abs(along + 0.45) < 0.4) & (np.abs(aside) < 0.2)] = (30, 40, 90)
+            picture[np.hypot(along, aside + 7) < 0.4] = (190, 190, 180)
+            Image.fromarray(np.clip(picture, 0, 255).astype(np.uint8).repeat(2, axis=0).repeat(2, axis=1)).save(cls.pictures / f"{i}.png")
+
     def test_a_person_is_found_and_a_stone_is_not(self):
         find, = self.finds("rx")
         self.assertEqual([line["file"] for line in self.seen], [f"frames/{i}.png" for i in range(15)])
@@ -142,7 +162,7 @@ class WholeFlight(unittest.TestCase):
                 seen = np.zeros((CAMERA.height, CAMERA.width))
                 if path.stem == "2":
                     seen[227:253, 307:333] = confidence
-                return seen
+                return only_persons(seen)
             return lambda: (look_at, None)
         for confidence, number in ((0.9, 1), (TRAINED[1] - 0.1, 0)):
             with mock.patch.object(finder, "trained_eyes", eyes(confidence)):
@@ -156,9 +176,9 @@ class WholeFlight(unittest.TestCase):
                 seen = np.zeros((CAMERA.height, CAMERA.width))
                 if path.stem == "7":
                     seen[227:253, 372:398] = 0.9
-                return seen
+                return only_persons(seen)
             def look_closer(path, corner):
-                return [np.array([310.0, 310.0, 330.0, 330.0])], [confidence]
+                return {"person": ([np.array([310.0, 310.0, 330.0, 330.0])], [confidence]), "bag": ([], [])}
             return lambda: (look_at, look_closer)
         for confidence, person in ((0.9, True), (0.1, False)):
             with mock.patch.object(finder, "trained_eyes", eyes(confidence)):
@@ -166,16 +186,73 @@ class WholeFlight(unittest.TestCase):
             self.assertEqual(places, f"{find['north']} {find['east']}\n")
             self.assertEqual((answer["find"], answer["person"], answer["pictures"]), (0, person, 50))
             self.assertGreater(answer["time"], find["time"])
-            self.assertEqual([len(line["boxes"]) for line in self.seen[15:]], [int(person)] * 50)
+            self.assertEqual([len(line["boxes"]) for line in self.seen[15:]], [0] * 4 + [int(person)] * 50 + [0])
             if person:  # the stand-in points at the middle of the tile, and that is where the find is
-                (left, top, wide, high, sure), = self.seen[15]["boxes"]
+                (left, top, wide, high, sure), = self.seen[23]["boxes"]  # after the eight from the corners
                 u, v = place_to_pixel(CAMERA, Pose(60, 50, 25), find["north"], find["east"])
                 np.testing.assert_allclose((left + wide / 2, top + high / 2), (u / CAMERA.width, v / CAMERA.height), atol=0.003)
                 self.assertEqual(sure, 0.9)
 
+    def test_the_drone_comes_down_to_a_height_that_fits_the_trees_at_each_find(self):
+        """There are two, and the last one that the search finds is the surest, so it comes first. Without any trees the drone stays
+        as high as the search."""
+        def eyes():
+            def look_at(path):
+                seen = np.zeros((CAMERA.height, CAMERA.width))
+                for i, (north, east), sure in ((3, (60, 36), 0.8), (12, (60, 50), 0.9)):
+                    if path.stem == str(i):
+                        u, v = place_to_pixel(CAMERA, Pose(53 + i, 48, 40), north, east)
+                        seen[round(float(v)) - 13:round(float(v)) + 13, round(float(u)) - 13:round(float(u)) + 13] = sure
+                return only_persons(seen)
+            return look_at, lambda path, corner: {"person": ([], []), "bag": ([], [])}
+        # The pictures that had been taken as high as the search when each height was chosen: from four corners and on the way there. In the
+        # second case the drone also stayed up there around the first find.
+        for tallest, heights, seen in (((17.0, 27.0), (25, 33), (4, 9)), ((None, 17.0), (40, 25), (4, 59))):
+            with mock.patch.object(finder, "trained_eyes", eyes):
+                finds, answers, places = self.finds("trained", lower=True, tallest=tallest, around=[(60, 50), (60, 36)])
+            np.testing.assert_allclose([find["east"] for find in finds], [36, 50], atol=1)
+            np.testing.assert_allclose([float(line.split()[1]) for line in places.splitlines()], [50, 36], atol=1)
+            self.assertEqual(self.heights, "".join(f"{metres:.1f}\n" for metres in heights))
+            self.assertEqual([answer["find"] for answer in answers], [1, 0])
+            self.assertTrue(all(round(pose.altitude) == 40 for pose in self.looked_at))
+            self.assertEqual(self.asked, [(pictures, OVER) for pictures in seen])
+
+    def test_a_drone_that_goes_home_before_it_has_seen_the_trees_never_goes_down(self):
+        def eyes():
+            def look_at(path):
+                seen = np.zeros((CAMERA.height, CAMERA.width))
+                if path.stem == "7":
+                    seen[227:253, 372:398] = 0.9
+                return only_persons(seen)
+            return look_at, None
+        with mock.patch.object(finder, "trained_eyes", eyes):
+            finds, answers, _ = self.finds("trained", lower=True, tallest=())
+        self.assertEqual((len(finds), answers, self.heights), (1, [], None))
+
+    def test_a_bag_is_a_find_of_its_own_unless_a_person_was_found_there(self):
+        """The stand-in sees a bag on (60, 50), and in the second case also a person there, with the bag on."""
+        def eyes(person_too):
+            def look_at(path):
+                person, bag = np.zeros((2, CAMERA.height, CAMERA.width))
+                if path.stem == "7":
+                    bag[227:253, 372:398] = 0.9
+                    person[227:253, 372:398] = 0.9 * person_too
+                return {"person": person, "bag": bag}
+            def look_closer(path, corner):
+                box = [np.array([310.0, 310.0, 330.0, 330.0])]
+                return {"person": (box, [0.9 * person_too]), "bag": (box, [0.9])}
+            return lambda: (look_at, look_closer)
+        for person_too, kind in ((False, "bag"), (True, "person")):
+            with mock.patch.object(finder, "trained_eyes", eyes(person_too)):
+                (find,), (answer,), _ = self.finds("trained", lower=True)
+            self.assertEqual((find["kind"], answer["person"], answer["bag"]), (kind, person_too, not person_too))
+            with mock.patch.object(finder, "trained_eyes", eyes(person_too)):
+                (find,) = self.finds("trained", lower=True, broken_off=True)
+            self.assertEqual(find["kind"], kind)
+
     def test_someone_who_walks_is_a_find_when_the_flight_is_broken_off(self):
         """The battery is low or the link is lost, so the route is never flown to the end and nobody looks again."""
-        blind = lambda: (lambda path: np.zeros((CAMERA.height, CAMERA.width)), None)
+        blind = lambda: (lambda path: only_persons(np.zeros((CAMERA.height, CAMERA.width))), None)
         walked = [Find(0.8, 61.0, 51.0, "frames/3.png")]
         with mock.patch.object(finder, "trained_eyes", blind), mock.patch.object(finder, "those_who_walked", lambda *_: walked):
             find, = self.finds("trained", lower=True, broken_off=True)
@@ -189,7 +266,7 @@ class WholeFlight(unittest.TestCase):
                 if 3 <= i <= 8:
                     u, v = place_to_pixel(CAMERA, Pose(53 + i, 48, 40), 62, 44 + 1.3 * i)
                     seen[round(float(v)) - 5:round(float(v)) + 5, round(float(u)) - 5:round(float(u)) + 5] = confidence
-                return seen
+                return only_persons(seen)
             return lambda: (look_at, None)
         for confidence, number in ((WEAKER + 0.05, 1), (WEAKER - 0.05, 0)):
             with mock.patch.object(finder, "trained_eyes", eyes(confidence)):
@@ -200,49 +277,65 @@ class WholeFlight(unittest.TestCase):
             for find in finds:
                 np.testing.assert_allclose((find["north"], find["east"]), (62, 44 + 1.3 * 8), atol=0.2)
 
+    def test_a_bag_beside_somebody_is_a_find_too(self):
+        bags = [Find(0.9, 10, 10, "1.png"), Find(0.9, 10, 13, "2.png")]
+        self.assertEqual(finder.bags_alone(bags, [Find(0.7, 10, 11)]), [Find(0.9, 10, 13, "2.png", "bag")])
+
     def test_the_surest_find_is_looked_at_first(self):
-        finds = [mock.Mock(north=10, east=20, score=0.6), mock.Mock(north=30.123, east=40, score=0.9)]
+        finds = [Find(0.6, 10, 20), Find(0.9, 30.123, 40), Find(0.95, 50, 60, kind="bag")]  # a person before every bag
         with tempfile.TemporaryDirectory() as folder:
             finder.ask_for_a_second_look(Path(folder) / "again.txt", finds)
-            self.assertEqual((Path(folder) / "again.txt").read_text(), "30.12 40\n10 20\n")
+            self.assertEqual((Path(folder) / "again.txt").read_text(), "30.12 40\n10 20\n50 60\n")
 
-    def finds(self, detector, lower=False, broken_off=False):
-        """Fifteen pictures of noisy grass along a line. The person is 1.7 m of red and blue on (60, 50)."""
-        rng = np.random.default_rng(1)
-        u, v = np.meshgrid(np.arange(CAMERA.width) + 0.5, np.arange(CAMERA.height) + 0.5)
+    def finds(self, detector, lower=False, broken_off=False, tallest=(17.0,), around=((60, 50),)):
+        """What the finder wrote on a flight past the person."""
         with tempfile.TemporaryDirectory() as folder:
             folder = Path(folder)
             (folder / "config.json").write_text(json.dumps({"altitude_m": 40, "world": "field", "detector": detector, "lower_m": 25 if lower else None}))
-            (folder / "frames").mkdir()
+            (folder / "frames").symlink_to(self.pictures)
             flight, frames = [], []
             for i in range(15):
                 north = 53 + i
                 flight.append({"time": float(i), "north": north, "east": 48, "altitude": 40 - CAMERA_ABOVE_FEET,
                                "q": [1, 0, 0, 0]})
-                picture = rng.normal((80, 100, 50), 8, (CAMERA.height, CAMERA.width, 3))
-                on_the_ground = pixel_to_place(CAMERA, Pose(north, 48, 40), u, v)
-                along, aside = on_the_ground[0] - 60, on_the_ground[1] - 50
-                picture[(np.abs(along - 0.4) < 0.45) & (np.abs(aside) < 0.3)] = (200, 30, 30)
-                picture[(np.abs(along + 0.45) < 0.4) & (np.abs(aside) < 0.2)] = (30, 40, 90)
-                picture[np.hypot(along, aside + 7) < 0.4] = (190, 190, 180)
-                Image.fromarray(np.clip(picture, 0, 255).astype(np.uint8).repeat(2, axis=0).repeat(2, axis=1)).save(
-                    folder / f"frames/{i}.png")
                 frames.append({"time": float(i), "wall": 0.0, "file": f"frames/{i}.png"})
-            if lower and not broken_off:  # over the find, to the four corners around it and back. The picture does not matter to the stand-in
-                flight.append({"time": 14.5, "event": "route flown"})
-                corners = {16: (54, 44), 17: (54, 56), 18: (66, 56), 19: (66, 44)}
-                for i in range(15, 65):
-                    north, east = corners.get(i, (60, 50))
-                    flight.append({"time": float(i), "north": north, "east": east, "altitude": 25 - CAMERA_ABOVE_FEET, "q": [1, 0, 0, 0]})
-                    frames.append({"time": float(i), "wall": 0.0, "file": "frames/14.png"})
-            flight.append({"time": 65.0, "event": "landed"})
+            def picture(north, east, metres):  # what it shows does not matter to the stand-in
+                flight.append({"time": float(len(frames)), "north": north, "east": east, "altitude": metres - CAMERA_ABOVE_FEET, "q": [1, 0, 0, 0]})
+                frames.append({"time": float(len(frames)), "wall": 0.0, "file": "frames/14.png"})
+
+            def event(name):
+                flight.append({"time": len(frames) - 0.5, "event": name})
+            if lower and not broken_off:
+                event("route flown")
+                for i, (north, east) in enumerate(around):  # to the four corners, first at 40 m and then lower down, over the find and away
+                    corners = [(north - 6, east - 6), (north - 6, east + 6), (north + 6, east + 6), (north + 6, east - 6)]
+                    for corner in corners:
+                        picture(*corner, 40)
+                    if not tallest:  # it goes home before the trees are measured
+                        break
+                    event("seen from above")
+                    for place in [*corners, *[(north, east)] * 46]:
+                        picture(*place, how_low(tallest[i], 40))
+                    picture(20, east, 40)
+            event("landed")
             (folder / "flight.jsonl").write_text("".join(json.dumps(line) + "\n" for line in flight))
             (folder / "frames.jsonl").write_text("".join(json.dumps(line) + "\n" for line in frames))
-            main(folder)
+            self.looked_at, self.asked = looked_at, asked = [], []
+
+            class Trees:  # the grass is new in each picture, so nothing can be followed
+                def look(self, camera, path, pose):
+                    looked_at.append(pose)
+
+                def tallest(self, place, within):
+                    asked.append((len(looked_at), within))
+                    return tallest[int(np.argmin([np.hypot(*np.subtract(place, one)) for one in around]))]
+            with mock.patch.object(finder, "Treetops", Trees):
+                main(folder)
             self.seen = [json.loads(line) for line in (folder / "seen.jsonl").read_text().splitlines()]
             finds = [json.loads(line) for line in (folder / "finds.jsonl").read_text().splitlines()]
             if not lower or broken_off:
                 return finds
+            self.heights = (folder / "heights.txt").read_text() if (folder / "heights.txt").exists() else None
             return finds, [json.loads(line) for line in (folder / "answers.jsonl").read_text().splitlines()], (folder / "again.txt").read_text()
 
 

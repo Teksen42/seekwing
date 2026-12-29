@@ -7,7 +7,7 @@ from types import SimpleNamespace
 from unittest import mock
 
 import evaluate
-from evaluate import before_second_look, counted, fly, forest_by_forest, left_behind, second_look, seeds_in, summary, walked_or_not
+from evaluate import bags_of, before_second_look, counted, fly, forest_by_forest, left_behind, second_look, seeds_in, summary, walked_or_not
 
 
 class SeedsIn(unittest.TestCase):
@@ -60,6 +60,12 @@ class SecondLook(unittest.TestCase):
         crashed = {key: value for key, value in flights[0].items() if key != "finds"}  # says nothing about what the second look would keep
         self.assertEqual(left_behind([*flights, crashed, {"config": {"left": True}}]), expected)
         self.assertEqual(left_behind(self.flights), {})
+
+    def test_the_bags_that_were_reported_as_bags(self):
+        flights = [one | {"second_look": one["second_look"] | {"bags": bags}} for one, bags in
+                   zip(self.flights, ({"lay": 1, "found": 1, "elsewhere": 2}, {"lay": 1, "found": 0, "elsewhere": 0}))]
+        self.assertEqual(bags_of(flights), {"lay": 2, "found": 1, "elsewhere": 2})
+        self.assertEqual(bags_of(self.flights), {"lay": 0, "found": 0, "elsewhere": 0})  # they were flown before a bag was a find
 
     def test_what_the_search_alone_had_found(self):
         self.assertEqual([one["finds"]["metres_wrong"] for one in before_second_look(self.flights)], [[0.3], [0.5]])

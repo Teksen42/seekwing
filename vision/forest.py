@@ -54,8 +54,8 @@ class Tree:
     light: float  # how bright its leaves are, so that not all trees have the same colour. At most 1.
 
 
-def plant(rng, number, north, east, keep_free):
-    """Trees at random, 1.5 m apart. keep_free is the places without a trunk, as in things.is_free."""
+def plant(rng, number, north, east, keep_free, tallest=20):
+    """Trees at random, 1.5 m apart and from 12 m to tallest. keep_free is the places without a trunk, as in things.is_free."""
     trees = []
     places = np.full((number, 2), np.inf)
     while len(trees) < number:
@@ -65,7 +65,7 @@ def plant(rng, number, north, east, keep_free):
             continue
         kind, radius = ("pine", rng.uniform(1.4, 2.4)) if rng.random() < 0.5 else ("oak", rng.uniform(2.5, 4.5))
         places[len(trees)] = place
-        trees.append(Tree(kind, *place, rng.uniform(12, 20), radius, rng.uniform(0, 2 * np.pi), rng.uniform(0.7, 1.0)))
+        trees.append(Tree(kind, *place, rng.uniform(12, tallest), radius, rng.uniform(0, 2 * np.pi), rng.uniform(0.7, 1.0)))
     return trees
 
 
@@ -92,7 +92,7 @@ def draw_tree(tree, number):
     return parts
 
 
-def forest(seed, density, site=LINE, persons=1, glow=False, somebody=person, left=(), beside=False):
+def forest(seed, density, site=LINE, persons=1, glow=False, somebody=person, left=(), beside=False, tallest=20):
     """What stands in the forest, and where the persons and the things on the ground are. density is trees per hectare.
 
     left is things that somebody has left behind, such as (tent, chair). Each of them lies in one place, at least 10 m from
@@ -129,7 +129,7 @@ def forest(seed, density, site=LINE, persons=1, glow=False, somebody=person, lef
     planted = plant(for_trees, round(density * hectares), north, east,
                     # 1 m, though a root may then touch a person. With 2 m there is a clearing around everyone,
                     # and 68 % of a person can be seen among 300 trees per hectare instead of 58 %.
-                    [(0, 0, site.clearing)] + [(*place, 1) for place in places])
+                    [(0, 0, site.clearing)] + [(*place, 1) for place in places], tallest)
     # All the trees are one link, because Gazebo needs minutes to start with a link for each of 1,728 trees.
     trees = "".join(draw_tree(tree, i) for i, tree in enumerate(planted))
     models = (ground_tiles("forest floor", seed, *site.ground) + model("things", things) + model("person", bodies)
@@ -140,7 +140,8 @@ def forest(seed, density, site=LINE, persons=1, glow=False, somebody=person, lef
       <link name="link">{trees}
       </link>
     </model>""" if trees else ""))
-    return models, {"persons": found, "things": right_answers} | ({"left": lies} if left else {})
+    return models, {"persons": found, "things": right_answers,
+                    "trees": [[round(number, 2) for number in (tree.north, tree.east, tree.height, tree.radius)] for tree in planted]} | ({"left": lies} if left else {})
 
 
 def main():

@@ -20,7 +20,7 @@ from finder import Poses
 from finding import Grid
 from geometry import place_to_pixel
 from measure import read_lines
-from second_look import CAMERA, LOWER
+from second_look import CAMERA, looked_from
 
 AROUND = 2.0  # metres to each side of the find
 CELL = 0.0125  # metres in a pixel. From 25 m the camera has 0.018, and in many pictures there is a little more to see.
@@ -76,7 +76,8 @@ def without_leaves(laid):
 def of_a_find(folder, poses, frames, north, east):
     """The pictures from the second look that show this place, laid out."""
     seen = [(frame["file"], poses.at(frame["time"])) for frame in frames]
-    return laid_out(folder, [(file, pose) for file, pose in seen if abs(pose.altitude - LOWER) <= 2 and (folder / file).exists()], north, east)
+    height = looked_from(folder, north, east)
+    return laid_out(folder, [(file, pose) for file, pose in seen if abs(pose.altitude - height) <= 2 and (folder / file).exists()], north, east)
 
 
 def lighter(picture, times=LIGHTER):

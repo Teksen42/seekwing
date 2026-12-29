@@ -45,6 +45,36 @@ std::vector<Place> around(Place start, const std::vector<Place>& finds, double s
     return route;
 }
 
+std::vector<Stop> level(const std::vector<Place>& route, double altitude)
+{
+    std::vector<Stop> stops;
+    for (const auto place : route) {
+        stops.push_back({place, altitude});
+    }
+    return stops;
+}
+
+std::vector<Stop> back_lower_down(const std::vector<Stop>& there, double altitude)
+{
+    if (there.empty()) {
+        return {};
+    }
+    std::vector<Stop> stops{there.back()};
+    for (auto stop = there.rbegin(); stop != there.rend(); ++stop) {
+        stops.push_back({stop->place, altitude});
+    }
+    stops.push_back(there.front());
+    return stops;
+}
+
+std::optional<double> height_for(const std::vector<double>& heights, std::size_t find, double lowest, double highest)
+{
+    if (find < heights.size() && heights[find] >= lowest && heights[find] <= highest) {
+        return heights[find];
+    }
+    return {};
+}
+
 static constexpr double degrees = 180 / std::numbers::pi;
 
 struct Radii {

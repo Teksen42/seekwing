@@ -94,7 +94,7 @@ class Film:
         self.folder, self.every = folder, every
         self.config = json.loads((folder / "config.json").read_text())
         self.persons = json.loads((folder / "truth.json").read_text())["persons"]
-        self.finds = read_lines(folder / "finds.jsonl")
+        self.finds = [find for find in read_lines(folder / "finds.jsonl") if find.get("kind") != "bag"]
         self.right = [any(np.hypot(find["north"] - person["north"], find["east"] - person["east"]) <= FOUND_WITHIN
                           for person in self.persons) for find in self.finds]
         self.poses = Poses()

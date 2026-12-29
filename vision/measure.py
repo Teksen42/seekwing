@@ -22,6 +22,7 @@ from markers import find_markers, time_shift
 from missions import ALTITUDE, CUT_SHORT, MISSIONS, SPEED
 from route import distance_to_route, slowest_pace, visits
 from scoring import FOUND_WITHIN
+from second_look import FROM, LOWER
 from things import walking_at
 from tracks import path_length, pictures_of_each_place
 from worlds import CAMERA_ABOVE_FEET, FIELD, FOV_DEG, HEIGHT, WIDTH, middle_of
@@ -37,11 +38,13 @@ KEPT_UP = 0.8
 # A busy computer can also give the drone its measurements late without falling behind. Then it believes
 # it is where it just was. In 18 of the first 20 flights this was under 0.05 s, and in the other two 0.10 s.
 LATE = 0.05
+# The first event when "fly" has sent the drone around its finds. The flights from before it looked at the trees first have only the last of them.
+LOOKING_AGAIN = "looking from above", "looking again"
 # Two events that run.py writes. The second has the clock on the wall as well.
-LOOKING_AGAIN = "looking again"  # the event when "fly" has sent the drone around its finds
 SIMULATOR_STOPPED = "the simulator stopped by itself"
 PROGRAM_ENDED = "the program that flies has ended"
 UP = 0.5  # metres from the right height. Then the climb is over.
+BESIDE = 1  # metres from the leaves of a tree to the middle of the drone. Nearer than this it has to be over it.
 
 
 def when_reached(track, route, altitude):
@@ -79,21 +82,36 @@ def measure_flight(log, route, altitude, left_route=None):
     }
 
 
-def measure_second_look(track, left_route, end):
-    """How low it came between the finds. Right over the place where it lands it may come all the way down."""
+def measure_second_look(track, left_route, end, trees=(), went_down=(), heights=()):
+    """How low it came between the finds, how far under the height that it had chosen for each of them, and how near to the top of a
+    tree that it was right above: (north, east, height, radius) of each. Right over the place where it lands it may come all the way down.
+    """
     after = track.between(left_route, np.inf)
     under_way = np.hypot(after.north - end[0], after.east - end[1]) > ALLOWED
-    return {"lowest_m": round(float(after.altitude[under_way].min()), 2)}
+    north, east, altitude = after.north[under_way], after.east[under_way], after.altitude[under_way]
+    over = [(altitude[near] - height).min() for tree_north, tree_east, height, radius in trees
+            if (near := np.hypot(north - tree_north, east - tree_east) <= radius + BESIDE).any()]
+    time = after.time[under_way]
+    under = [height - altitude[there].min() for begins, ends, height in zip(went_down, [*went_down[1:], np.inf], heights)
+             if (there := (time >= begins) & (time < ends)).any()]
+    return ({"lowest_m": round(float(altitude.min()), 2)} | ({"under_m": round(float(max(under)), 2)} if under else {})
+            | ({"over_the_trees_m": round(float(min(over)), 2)} if over else {}))
 
 
-def answers_after(finds, answers):
-    """The finds that are left after the second look. A find without an answer stays: only a clear no takes it away.
-    Someone who walked was gone, so of the answer only the time counts."""
+def kinds_after(finds, answers):
+    """What each find is after the second look: "person", "bag" or None. A find without an answer stays what the search took it
+    for: only a clear no takes it away. The first flights were before there were any bags."""
+    by_find = {answer["find"]: "person" if answer["person"] else "bag" if answer.get("bag") else None for answer in answers}
+    return [by_find.get(i, find.get("kind", "person")) for i, find in enumerate(finds)]
+
+
+def answers_after(finds, answers, kind="person"):
+    """The finds of this kind that are left after the second look. Someone who walked was gone, so of the answer only the time counts."""
     by_find = {answer["find"]: answer for answer in answers}
     def new(answer):
         return {key: answer[key] for key in ("time", "late_s", *(() if "walked" in answer else ("north", "east", "file", "score")))}
     return [find | new(by_find[i]) if i in by_find else find
-            for i, find in enumerate(finds) if by_find.get(i, {}).get("person", True)]
+            for i, (find, now) in enumerate(zip(finds, kinds_after(finds, answers))) if now == kind]
 
 
 def own_position(own, truth):
@@ -172,8 +190,10 @@ def what_is_wrong(result, times_real_time, altitude, cut_short=False):
             wrong.append(f"the search took {search['seconds']} s and should take {search['planned_seconds']} s")
     if "second_look" in result:
         look = result["second_look"]
-        if look.get("lowest_m", np.inf) < look["lower_m"] - ALLOWED:
-            wrong.append(f"it came down to {look['lowest_m']:.1f} m between the trees")
+        if look.get("under_m", 0) > ALLOWED:
+            wrong.append(f"it came {look['under_m']:.1f} m under the height it had chosen")
+        if look.get("over_the_trees_m", np.inf) < ALLOWED:
+            wrong.append(f"it came within {look['over_the_trees_m']:.1f} m of the top of a tree")
         if look["answers"] < look["asked"]:
             wrong.append(f"only {look['answers']} of {look['asked']} finds were seen again")
     return wrong
@@ -248,12 +268,19 @@ def measure_finds(folder, took_off, answers=()):
     times = {frame["file"]: frame["time"] for frame in read_lines(folder / "frames.jsonl")} if walks else {}
     result = judge_finds(finds, truth["persons"], times, truth.get("left", ()))
     if "left" in truth:  # from where the search found it, because the second look moves a find by up to 1.5 m
-        rejected = {answer["find"] for answer in answers if not answer["person"]}
-        result |= what_lies_there([find for i, find in enumerate(searched) if i not in rejected], truth, times)
+        result |= what_lies_there([find for find, now in zip(searched, kinds_after(searched, answers)) if now == "person"], truth, times)
     # The second look does not answer the finds in the order that they were made.
     result["found_after_s"] = [round(min(finds[i]["time"] for i in some) - took_off, 1) if some else None for some in result["finds_of_each"]]
     result["latest_report_s"] = max((find["late_s"] for find in finds if "late_s" in find), default=None)
     return result
+
+
+def measure_bags(finds, answers, left):
+    """How many rucksacks lay in the forest, how many of them were reported, and how many other places were reported as a bag."""
+    bags = answers_after(finds, answers, "bag")
+    lay = [one for one in left if one["kind"] == "rucksack"]
+    near = [[metres_from(one, bag, {}) <= FOUND_WITHIN for bag in bags] for one in lay]
+    return {"lay": len(lay), "found": sum(map(any, near)), "elsewhere": sum(not any(some) for some in zip(*near)) if lay else len(bags)}
 
 
 def before_and_after(folder, took_off):
@@ -261,7 +288,9 @@ def before_and_after(folder, took_off):
     answers if the drone never went back, and then all the finds are left."""
     path = folder / "answers.jsonl"
     answers = read_lines(path) if path.exists() else []
-    return ({"asked": len(read_lines(folder / "finds.jsonl")), "answers": len(answers), "walked": sum("walked" in answer for answer in answers), "finds_before": measure_finds(folder, took_off)},
+    finds, truth = read_lines(folder / "finds.jsonl"), json.loads((folder / "truth.json").read_text())
+    return ({"asked": len(finds), "answers": len(answers), "walked": sum("walked" in answer for answer in answers),
+             "bags": measure_bags(finds, answers, truth.get("left", ())), "finds_before": measure_finds(folder, took_off)},
             measure_finds(folder, took_off, answers))
 
 
@@ -310,7 +339,7 @@ def measure(folder):
     config = json.loads((folder / "config.json").read_text())
     route, log = MISSIONS[config["mission"]][1], read_log(folder / "flight.ulg")
     written = read_lines(folder / "flight.jsonl")
-    left_route = next((event["time"] for event in written if event.get("event") == LOOKING_AGAIN), None)
+    left_route = next((event["time"] for event in written if event.get("event") in LOOKING_AGAIN), None)
     result = measure_flight(log, route, config["altitude_m"], left_route)
     if result["flown"]:
         up, down = time_in_air(log)
@@ -324,8 +353,11 @@ def measure(folder):
             result["markers"] = measure_markers(folder)
         if config.get("lower_m"):  # also if it did not land, because the finds from the search were good until then
             look, after = before_and_after(folder, up)
-            lowest = measure_second_look(true_track(log), left_route, route[-1]) if left_route else {}
-            result["second_look"] = {"lower_m": config["lower_m"]} | lowest | look
+            trees = json.loads((folder / "truth.json").read_text()).get("trees", ())
+            heights = [float(line) for line in (folder / FROM).read_text().splitlines()] if (folder / FROM).exists() else [LOWER]
+            went_down = [event["time"] for event in written if event.get("event") == LOOKING_AGAIN[-1]]
+            lowest = measure_second_look(true_track(log), left_route, route[-1], trees, went_down, heights) if left_route else {}
+            result["second_look"] = {"lower_m": min(heights), "highest_m": max(heights)} | lowest | look
         if result["landed"] and config["mission"] == "search":
             result["search"] = measure_search(folder, route)
             result["finds"] = after if config.get("lower_m") else measure_finds(folder, up)

@@ -1,6 +1,6 @@
 import unittest
 
-from limits import best, common, few_visits, reported, visits
+from limits import best, best_for_bags, common, few_visits, reported, visits
 
 
 def find(seed, score, again, metres=0.5):
@@ -40,6 +40,20 @@ class Visits(unittest.TestCase):
 
     def test_the_lowest_limit_with_no_more_visits_than_that(self):
         self.assertEqual([few_visits(self.forests, most) for most in (2, 1, 0.5)], [0.30, 0.35, 0.55])
+
+
+class Bags(unittest.TestCase):
+    def test_a_wrong_bag_weighs_as_much_as_a_right_one(self):
+        """Three rucksacks at 0.9, 0.6 and 0.3, and two chairs at 0.5 and 0.4. Under 0.5 the third rucksack costs two chairs."""
+        def lines(*all_sure):
+            return [find(seed, 0.7, 0.1) | {"as_bag": {"25": [sure] * 9}} for seed, sure in enumerate(all_sure)]
+        self.assertEqual(best_for_bags({"rucksack": lines(0.9, 0.6, 0.3), "chair": lines(0.5, 0.4)}, 0.5, 0.3, 0.5), (3 - 1, 0, 0.59))
+        self.assertEqual(best_for_bags({"rucksack": lines(0.9, 0.6, 0.3), "chair": lines(0.2)}, 0.5, 0.3, 0.5), (3, 0, 0.29))
+
+    def test_the_finds_of_a_search_for_bags_have_their_own_visits(self):
+        forests = [{"finds": {"A": [], "bag": [[0.8, 9.0]]}}] + [{"finds": {"A": []}}] * 99
+        self.assertAlmostEqual(visits(forests, 0.5, "bag"), 40_000 / 740 / 100)
+        self.assertEqual(visits(forests, 0.5), 0)
 
 
 class Common(unittest.TestCase):

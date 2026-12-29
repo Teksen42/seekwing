@@ -17,7 +17,7 @@ from pathlib import Path
 
 os.environ.setdefault("RF_HOME", str(Path.home() / "drone-data/model/downloaded"))
 
-from model_pictures import TILE
+from model_pictures import TILE, as_coco
 
 
 def together(sources, out):
@@ -32,7 +32,7 @@ def together(sources, out):
                 (out / part / image["file_name"]).symlink_to((source / part / image["file_name"]).resolve())
             images += [image | {"id": image["id"] + first_image} for image in about["images"]]
             people += [one | {"id": one["id"] + first_person, "image_id": one["image_id"] + first_image} for one in about["annotations"]]
-        (out / part / "_annotations.coco.json").write_text(json.dumps({"categories": about["categories"], "images": images, "annotations": people}))
+        (out / part / "_annotations.coco.json").write_text(json.dumps(as_coco([]) | {"images": images, "annotations": people}))
 
 
 def train(pictures, out):

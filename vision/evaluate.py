@@ -120,6 +120,12 @@ def left_behind(flights):
         "nothing": (len(flights), *(sum(finds["at_nothing"] for finds in some) for some in versions))} if flights else {}
 
 
+def bags_of(flights):
+    """How many rucksacks lay in the forests, how many of them were reported as a bag, and how many other places were."""
+    each = [flight.get("second_look", {}).get("bags", {}) for flight in flights]
+    return {key: sum(one.get(key, 0) for one in each) for key in ("lay", "found", "elsewhere")}
+
+
 def forest_by_forest(rows):
     """rows is the flights by name. For each seed in more than one of them: the jacket, and found/persons in each."""
     by_seed = [{flight["seed"]: finds_of(flight) for flight in flights} for flights in rows.values()]
@@ -170,6 +176,13 @@ def table(files):
                 print(f"{name}: {before} andre falske alarmer i de {lay} skove efter søgningen og {after} efter det ekstra kig.")
             else:
                 print(f"{name}: {DANISH[kind]} lå i {lay} skove og blev taget for et menneske i {before} af søgningen og i {after} efter det ekstra kig.")
+    for name, flights in rows.items():
+        if any(bags := bags_of(flights).values()):
+            print("{}: {} rygsække lå i skovene, {} blev meldt som en taske, og {} andre steder blev også meldt som en taske.".format(name, *bags))
+        room = [flight["second_look"]["over_the_trees_m"] for flight in flights if "over_the_trees_m" in flight.get("second_look", {})]
+        if room:
+            heights = [flight["second_look"][end] for flight in flights if "over_the_trees_m" in flight.get("second_look", {}) for end in ("lower_m", "highest_m")]
+            print(f"{name}: dronen valgte at se igen fra {number(min(heights), 1)}-{number(max(heights), 1)} m og var mindst {number(min(room), 1)} m over hvert træ på vejen.")
     for name, seeds in disturbed.items():
         if seeds:
             print(f"{name}: {len(seeds)} forstyrrede ture er ikke talt med (seed {', '.join(seeds)}).")

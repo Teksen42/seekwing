@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { addLines, chance, corners, heading, inPicture, isPerson, personAt, lastBefore, parse, phase, speed, type Flight, type Run } from './flight'
+import { believed, addLines, chance, corners, heading, inPicture, isPerson, personAt, lastBefore, parse, phase, speed, type Find, type Flight, type Run } from './flight'
 
 const RUN: Run = {
   name: 'a', world: 'field', mission: 'search', seed: 1, density: 0, persons: 1, who: 'lying', problem: 'none', detector: 'rx', model: null, altitude: 40, started: '', route: [],
@@ -46,10 +46,10 @@ test('up, along the route and down', () => {
 
 test('back to the finds, lower down', () => {
   const flight = addLines(EMPTY, [
-    { time: 1, event: 'armed' }, { time: 9, altitude: 40, q: NORTH }, { time: 10, event: 'looking again' },
-    { time: 20, altitude: 25, q: NORTH }, { time: 90, altitude: 12, q: NORTH },
+    { time: 1, event: 'armed' }, { time: 9, altitude: 40, q: NORTH }, { time: 10, event: 'looking from above' }, { time: 15, altitude: 40, q: NORTH },
+    { time: 19, event: 'looking again' }, { time: 20, altitude: 25, q: NORTH }, { time: 90, altitude: 12, q: NORTH },
   ])
-  expect([0, 1, 2].map((at) => phase(RUN, flight, at))).toEqual(['Søger', 'Ser fundene igen', 'Lander'])
+  expect([0, 1, 2, 3].map((at) => phase(RUN, flight, at))).toEqual(['Søger', 'Ser fundene igen', 'Ser fundene igen', 'Lander'])
 })
 
 test('a flight that stopped says so, also when there is no place to show', () => {
@@ -125,4 +125,11 @@ test('someone who walks in a circle, in the same places as walking_at in things.
   expect(half.north).toBeCloseTo(50, 6)
   expect(half.east).toBeCloseTo(20, 6)
   expect(personAt({ north: 1, east: 2 }, 99)).toEqual({ north: 1, east: 2 })
+})
+
+test('what the drone takes a find for, before and after it has looked again', () => {
+  const [seen, bag] = [{ north: 1, east: 2 }, { north: 1, east: 2, kind: 'bag' }] as Find[]
+  const answer = { time: 9, find: 0, person: false }
+  expect([believed(seen!, undefined), believed(bag!, undefined)]).toEqual(['person', 'bag'])
+  expect([believed(seen!, answer), believed(seen!, { ...answer, bag: true }), believed(bag!, { ...answer, person: true })]).toEqual(['nothing', 'bag', 'person'])
 })

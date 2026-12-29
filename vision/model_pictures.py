@@ -11,8 +11,9 @@ Each forest is photographed twice from the same places: as it is, and with a per
 second set says which pixels are the person, also between the leaves. Every tenth seed is kept for
 checking the training. The files are laid out the way COCO does it, which is what RF-DETR reads.
 
-With "things" there is no person. A rucksack, a tarpaulin or an odd thing lies in the same kind of place, and its
-pictures have no box, so that the model learns that these are nobody. With "upright" the person stands, sits or walks.
+With "things" there is no person. A rucksack, a tarpaulin or an odd thing lies in the same kind of place. The rucksack
+has a box that says "bag", because its owner may be near, and the others have none, so that the model learns that these
+are nobody. With "upright" the person stands, sits or walks.
 With "anybody" and "bags" no two are the same. 40 m is the height of the search, and 25 m that of the second look.
 """
 
@@ -39,7 +40,9 @@ WHO = {  # who or what can lie or stand there, and the pixels of it that must sh
     # head and shoulders of someone who stands right under the drone
     "person": ((person,), 150), "things": (THINGS, 150), "upright": ((standing, sitting, walking), 60), "anybody": ((anybody,), 60),
     "bags": ((any_bag, rucksack, any_bag, odd_thing, any_bag, tarpaulin, odd_thing), 150), "known": ((person, standing, sitting, walking), 60)}
-NOBODY = "things", "bags"  # their pictures have no box
+NOBODY = "things", "bags"  # their pictures have no person
+BAGS = rucksack, any_bag  # and only these of them have a box
+KINDS = "person", "bag"  # of boxes, numbered from 1
 SEARCH = 40  # metres
 LOWER_PICTURES = 4  # of the 8 places that closer.py looks from. They all show the same person.
 WITHOUT = 3  # pictures from each forest where nobody can be seen
@@ -59,13 +62,13 @@ def tile_with(rng, box, size=(WIDTH, HEIGHT)):
 
 
 def as_coco(pictures):
-    """Each picture is its name and the boxes in it. https://cocodataset.org/#format-data"""
-    people = [(number, box) for number, (_, boxes) in enumerate(pictures, 1) for box in boxes]
+    """Each picture is its name, the kind of its boxes, and the boxes. https://cocodataset.org/#format-data"""
+    boxed = [(number, KINDS.index(kind) + 1, box) for number, (_, kind, boxes) in enumerate(pictures, 1) for box in boxes]
     return {
-        "categories": [{"id": 1, "name": "person"}],
-        "images": [{"id": number, "file_name": name, "width": TILE, "height": TILE} for number, (name, _) in enumerate(pictures, 1)],
-        "annotations": [{"id": i, "image_id": number, "category_id": 1, "bbox": list(box), "area": box[2] * box[3], "iscrowd": 0}
-                        for i, (number, box) in enumerate(people, 1)],
+        "categories": [{"id": number, "name": kind} for number, kind in enumerate(KINDS, 1)],
+        "images": [{"id": number, "file_name": name, "width": TILE, "height": TILE} for number, (name, *_) in enumerate(pictures, 1)],
+        "annotations": [{"id": i, "image_id": number, "category_id": kind, "bbox": list(box), "area": box[2] * box[3], "iscrowd": 0}
+                        for i, (number, kind, box) in enumerate(boxed, 1)],
     }
 
 
@@ -76,11 +79,12 @@ def around_somebody(rng, north, east):
 
 
 def one_seed(seed, folder, who="person", altitudes=(SEARCH,)):
-    """Saves the pictures of one forest. Returns the name of each and the boxes in it, which is one or none."""
+    """Saves the pictures of one forest. Returns the name of each, what is in it, and the boxes, which is one or none."""
     rng = np.random.default_rng([seed, 9])
     density = int(rng.choice(DENSITIES))
     kinds, least = WHO[who]
     somebody, saved = kinds[seed % len(kinds)], []
+    kind, boxed = ("bag", somebody in BAGS) if who in NOBODY else ("person", True)
     glows, truth = forest(seed, density, glow=True, somebody=somebody)
     place = truth["persons"][0]
     shots = [(altitude, i, pose) for altitude in altitudes for i, pose in enumerate(
@@ -97,7 +101,7 @@ def one_seed(seed, folder, who="person", altitudes=(SEARCH,)):
         left, top = tile_with(rng, box or (*rng.integers((WIDTH, HEIGHT)), 0, 0))
         name = f"{'' if who in ('person', 'things') else who + '-'}{seed}-{density}{'' if altitude == SEARCH else f'-{altitude}'}-{i}.jpg"
         Image.fromarray(picture[top:top + TILE, left:left + TILE]).save(folder / name, quality=95, subsampling=0)
-        saved.append((name, [(box[0] - left, box[1] - top, *box[2:])] if box and who not in NOBODY else []))
+        saved.append((name, kind, [(box[0] - left, box[1] - top, *box[2:])] if box and boxed else []))
     return saved
 
 
@@ -116,7 +120,7 @@ def main():
         folder.mkdir(parents=True)
         pictures = [picture for some in for_each_seed(partial(one_seed, folder=folder, who=arguments.who, altitudes=arguments.altitudes), seeds, arguments.processes) for picture in some]
         (folder / "_annotations.coco.json").write_text(json.dumps(as_coco(pictures)))
-        print(f"{name}: {len(pictures)} pictures, {sum(bool(boxes) for _, boxes in pictures)} with a person")
+        print(f"{name}: {len(pictures)} pictures, {sum(bool(boxes) for *_, boxes in pictures)} with a box")
 
 
 if __name__ == "__main__":

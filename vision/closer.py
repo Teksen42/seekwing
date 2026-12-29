@@ -10,6 +10,7 @@ places around it, without flying, and the model that has seen both real and simu
 picture. A line in the output is one find with how sure the model was in each of them, and where it saw it.
 --show draws the finds of a flight that looked at them again: above as the search saw them, and below as they
 were clearest from lower down.
+A model that knows bags also goes back to what it took for a bag, and "as_bag" is how sure it was of that.
 --change is for finds from unfamiliar.py, where something else lies in the forest than the usual person.
 """
 
@@ -28,8 +29,9 @@ from finder import MODEL, TRAINED, Poses
 from forest import forest
 from geometry import Pose, place_to_pixel
 from measure import read_lines
+from model_pictures import KINDS
 from scoring import FOUND_WITHIN
-from second_look import AROUND, CAMERA, LOWER, TILE, surest, tile_at
+from second_look import AROUND, CAMERA, TILE, looked_from, surest, tile_at
 from see_through import lighter
 from things import person
 from unfamiliar import CHANGES
@@ -48,14 +50,15 @@ def photograph(job):
 
 
 def look_again(detector, pictures, poses, finds):
-    """For each find how sure the model is in each of its pictures. The pictures lie find after find."""
+    """For each find how sure the model is of each of KINDS in each of its pictures. The pictures lie find after find."""
     each = len(poses) // len(finds)
     places = [find[2:4] for find in finds for _ in range(each)]
     corners = [tile_at(CAMERA, pose, *place) for pose, place in zip(poses, places)]
     tiles = [picture[top:top + TILE, left:left + TILE] for picture, (left, top) in zip(pictures, corners)]
-    sure = [surest(CAMERA, pose, *place, np.asarray(boxes).reshape(-1, 4) + (left, top, left, top), confidences)
-            for pose, place, (left, top), (boxes, confidences) in zip(poses, places, corners, detector.persons(tiles))]
-    return [sure[i * each:(i + 1) * each] for i in range(len(finds))]
+    found = detector.found(tiles)
+    sure = {kind: [surest(CAMERA, pose, *place, np.asarray(one[kind][0]).reshape(-1, 4) + (left, top, left, top), one[kind][1])
+                   for pose, place, (left, top), one in zip(poses, places, corners, found)] for kind in KINDS}
+    return [{kind: some[i * each:(i + 1) * each] for kind, some in sure.items()} for i in range(len(finds))]
 
 
 def table(lines, threshold):
@@ -81,7 +84,7 @@ def show(folder, path):
     pen = ImageDraw.Draw(sheet)
     for column, answer in enumerate(answers):
         find = finds[answer["find"]]
-        for row, (seen, words) in enumerate(((find, f"40 m: {find['score']:.2f}"), (answer, f"{LOWER} m: {answer['score']:.2f}, {'person' if answer['person'] else 'no'}"))):
+        for row, (seen, words) in enumerate(((find, f"40 m: {find['score']:.2f}"), (answer, f"{looked_from(folder, find['north'], find['east']):.0f} m: {answer['score']:.2f}, {'person' if answer['person'] else 'bag' if answer.get('bag') else 'no'}"))):
             pose = poses.at(taken[seen["file"]])
             u, v = map(float, place_to_pixel(CAMERA, pose, find["north"], find["east"]))
             across = 4.4 * CAMERA.focal / pose.altitude  # metres. At the edge of the picture the find is not in the middle
@@ -116,15 +119,16 @@ def main():
     lines = [line for line in map(json.loads, arguments.like.read_text().splitlines()) if line["density"] == arguments.density]
     detector, jobs = Detector(arguments.model), []
     for line in lines:
-        finds = [find for find in line["finds"]["A"] if find[0] > arguments.weakest]
+        finds = [(find, kind) for kind, method in zip(KINDS, ("A", "bag")) for find in line["finds"].get(method, ()) if find[0] > arguments.weakest]
         if finds:
-            jobs.append((line["seed"], finds, [pose for find in finds for altitude in altitudes for pose in around(*find[2:4], altitude)]))
+            jobs.append((line["seed"], finds, [pose for find, _ in finds for altitude in altitudes for pose in around(*find[2:4], altitude)]))
     shots = one_ahead(lambda job: next(for_each_seed(photograph, [job], 1)), [(seed, arguments.density, poses, arguments.change) for seed, _, poses in jobs])
     with open(arguments.out, "w") as out:
         for (seed, finds, poses), pictures in zip(jobs, shots):
-            for find, sure in zip(finds, look_again(detector, pictures, poses, finds)):
-                again = {altitude: [(round(one, 3), where) for one, where in sure[i * 9:(i + 1) * 9]] for i, altitude in enumerate(altitudes)}
-                out.write(json.dumps({"seed": seed, "density": arguments.density, "find": find, "again": again}) + "\n")
+            for (find, kind), sure in zip(finds, look_again(detector, pictures, poses, [find for find, _ in finds])):
+                again = {altitude: [(round(one, 3), where) for one, where in sure["person"][i * 9:(i + 1) * 9]] for i, altitude in enumerate(altitudes)}
+                as_bag = {altitude: [round(one, 3) for one, _ in sure["bag"][i * 9:(i + 1) * 9]] for i, altitude in enumerate(altitudes)}
+                out.write(json.dumps({"seed": seed, "density": arguments.density, "kind": kind, "find": find, "again": again, "as_bag": as_bag}) + "\n")
             out.flush()
 
 

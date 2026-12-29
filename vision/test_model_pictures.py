@@ -30,32 +30,39 @@ class TileWith(unittest.TestCase):
 class OneSeed(unittest.TestCase):
     """Three pictures of a forest: the thing in the middle of the first, a glimpse of it in the second, and none in the third."""
 
-    shown = 20
+    shown, seed = 20, 701
 
     def take(self, who, *altitudes):
         shown = [np.zeros((960, 1280, 3), np.uint8) for _ in range(3)]
         shown[0][400:400 + self.shown, 600:620], shown[1][400:402, 600:602] = 255, 255
         with (mock.patch.object(model_pictures, "pictures_of", lambda *_: iter(shown)), mock.patch.object(model_pictures, "glowing", lambda picture: picture[..., 0] > 0),
               mock.patch.object(model_pictures, "along_the_line", lambda *_: [None] * 3), mock.patch.object(model_pictures.Image.Image, "save")):
-            return one_seed(700, Path("nowhere"), who, *altitudes)
+            return one_seed(self.seed, Path("nowhere"), who, *altitudes)
 
     def test_a_person_gets_a_box(self):
         saved = self.take("person")
-        self.assertEqual([[box[2:] for box in boxes] for _, boxes in saved], [[(20, 20)], []])
+        self.assertEqual([(kind, [box[2:] for box in boxes]) for _, kind, boxes in saved], [("person", [(20, 20)]), ("person", [])])
 
     def test_a_thing_is_shown_without_a_box(self):
         """So that the model learns that it is nobody. The picture with nothing in it is left out: there are enough of those."""
-        ((name, boxes),) = self.take("things")
+        ((name, _, boxes),) = self.take("things")  # a tarpaulin in forest 700 + 1
         self.assertEqual(boxes, [])
         self.assertTrue(name.endswith("-0.jpg"))
+
+    def test_a_rucksack_gets_a_box_of_its_own_kind(self):
+        """Because its owner may be near."""
+        self.seed = 700
+        for who in ("things", "bags"):  # the first kind of both is a bag
+            ((_, kind, ((*_, width, height),)),) = self.take(who)
+            self.assertEqual((kind, width, height), ("bag", 20, 20))
 
     def test_someone_on_their_feet_may_show_less_because_only_the_head_and_shoulders_are_seen_from_above(self):
         """20 x 5 pixels are too few of somebody who lies down. The name is another, because the same forest has a picture with somebody who does."""
         self.shown = 5
-        self.assertEqual([boxes for _, boxes in self.take("person")], [[]])  # only the picture of nobody
-        ((name, ((*_, width, height),)),) = self.take("upright")
+        self.assertEqual([boxes for *_, boxes in self.take("person")], [[]])  # only the picture of nobody
+        ((name, _, ((*_, width, height),)),) = self.take("upright")
         self.assertEqual((width, height), (20, 5))
-        self.assertTrue(name.startswith("upright-700-"))
+        self.assertTrue(name.startswith("upright-701-"))
 
 
     def test_from_lower_down_the_person_is_seen_from_the_square_that_the_drone_flies(self):
@@ -63,9 +70,9 @@ class OneSeed(unittest.TestCase):
         places = []
         self.shown = 10
         with mock.patch.object(model_pictures, "around_somebody", lambda rng, north, east: places.append((north, east)) or [None] * 3):
-            self.assertEqual([boxes for _, boxes in self.take("person", (25,))], [[]])  # 200 pixels are too few of the 384 it takes
+            self.assertEqual([boxes for *_, boxes in self.take("person", (25,))], [[]])  # 200 pixels are too few of the 384 it takes
             self.shown = 20
-            (first, _), _ = self.take("person", (25,))
+            (first, *_), _ = self.take("person", (25,))
         self.assertEqual(len(set(places)), 1)
         self.assertIn("-25-", first)
 
@@ -78,11 +85,16 @@ class OneSeed(unittest.TestCase):
 
 class AsCoco(unittest.TestCase):
     def test_one_picture_with_a_person_and_one_without(self):
-        got = as_coco([("a.jpg", [(10, 5, 40, 20)]), ("b.jpg", [])])
+        got = as_coco([("a.jpg", "person", [(10, 5, 40, 20)]), ("b.jpg", "person", [])])
         self.assertEqual([picture["file_name"] for picture in got["images"]], ["a.jpg", "b.jpg"])
         (person,) = got["annotations"]
         self.assertEqual((person["image_id"], person["bbox"], person["area"]), (got["images"][0]["id"], [10, 5, 40, 20], 800))
         self.assertEqual(person["category_id"], got["categories"][0]["id"])
+
+    def test_a_bag_is_another_kind(self):
+        got = as_coco([("a.jpg", "bag", [(10, 5, 40, 20)]), ("b.jpg", "person", [(10, 5, 40, 20)])])
+        names = {kind["id"]: kind["name"] for kind in got["categories"]}
+        self.assertEqual([names[one["category_id"]] for one in got["annotations"]], ["bag", "person"])
 
 
 if __name__ == "__main__":

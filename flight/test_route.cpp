@@ -57,6 +57,39 @@ static void finds_are_looked_at_again_in_the_order_given()
     check_route("around nothing", around({0, 198}, {}, 12), {});
 }
 
+static void check_stops(const std::string& name, const std::vector<Stop>& got, const std::vector<Stop>& expected)
+{
+    check(name + ": number of stops", got.size(), expected.size(), 0);
+    for (std::size_t i = 0; i < std::min(got.size(), expected.size()); ++i) {
+        const auto stop = name + ": stop " + std::to_string(i);
+        check(stop + ", north", got[i].place.north, expected[i].place.north, 0);
+        check(stop + ", east", got[i].place.east, expected[i].place.east, 0);
+        check(stop + ", altitude", got[i].altitude, expected[i].altitude, 0);
+    }
+}
+
+// Straight down where it is, the same way back, and straight up again, so it is never low over a place that it has not just seen.
+static void the_way_back_is_the_same_but_lower()
+{
+    const auto there = level({{94, 56}, {106, 56}, {106, 44}}, 40);
+    check_stops("there", there, {{{94, 56}, 40}, {{106, 56}, 40}, {{106, 44}, 40}});
+    check_stops("back", back_lower_down(there, 25),
+                {{{106, 44}, 40}, {{106, 44}, 25}, {{106, 56}, 25}, {{94, 56}, 25}, {{94, 56}, 40}});
+    check_stops("back from nowhere", back_lower_down({}, 25), {});
+}
+
+// The finds get their heights one at a time, in the order they are flown to. In any doubt there is no height, and the drone stays up.
+static void each_find_has_its_own_height()
+{
+    const struct { std::string name; std::vector<double> heights; std::size_t find; double expected; } table[] = {
+        {"the first", {31, 27}, 0, 31},   {"the second", {31, 27}, 1, 27}, {"not measured yet", {31, 27}, 2, 0},
+        {"nobody measures", {}, 0, 0},    {"the lowest", {25}, 0, 25},     {"too low", {31, 24.9}, 1, 0},
+        {"the highest", {40}, 0, 40},     {"too high", {40.1}, 0, 0},      {"not a number", {std::nan("")}, 0, 0}};
+    for (const auto& row : table) {
+        check("height for a find, " + row.name, height_for(row.heights, row.find, 25, 40).value_or(0), row.expected, 0);
+    }
+}
+
 // Length of a degree of latitude and of longitude in metres:
 // https://en.wikipedia.org/wiki/Geographic_coordinate_system#Length_of_a_degree
 static void a_degree_has_the_known_length()
@@ -87,6 +120,8 @@ int main()
     square_goes_north_east_south_west();
     search_covers_the_field_and_goes_home();
     finds_are_looked_at_again_in_the_order_given();
+    the_way_back_is_the_same_but_lower();
+    each_find_has_its_own_height();
     a_degree_has_the_known_length();
     px4_counts_its_metres_on_a_sphere();
     if (failures == 0) {

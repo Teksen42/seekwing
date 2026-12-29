@@ -6,7 +6,8 @@ SEARCH is a folder from unfamiliar.py and AGAIN one with the finds of the same f
 called CHANGE-MODEL.jsonl. After each model stand its limit in the search and its limit in the second look. Someone
 who walks is gone when the drone comes back, so for them only the search counts, and walkers.py does the rest. The
 rules for whether the second model may take over were written before the new forests were opened: DECISIONS.md number 105,
-and number 110, where the three who come with their own yes or no in 105 count together. With "laid" it is number 113.
+and number 110, where the three who come with their own yes or no in 105 count together. With "laid" it is number 113. If the
+second model knows bags, it has two more limits after its name, for a bag in the search and in the second look, and it is number 125.
 """
 
 import json
@@ -15,6 +16,7 @@ from pathlib import Path
 
 import numpy as np
 
+from finder import APART
 from scoring import FOUND_WITHIN, count, difference
 from old_or_new import FEWER, PEOPLE, THINGS
 from unfamiliar import CHANGES
@@ -25,21 +27,50 @@ FEWER_TOGETHER = 5  # times in 300 forests
 COMES_BACK = "standing", "sitting"  # those who do not lie down and are still there at the second look
 KNOWN = "usual", "standing", "sitting", "fetched", "laid"  # those who must not be found less often when the stranger is found more often
 FEWER_KNOWN = 8  # times in 500 forests
+STAY = (*KNOWN, "person")
+MORE_THINGS = 5  # times in 400 forests that the new one may report the four things that are no rucksack
+BAGS = 80  # times in 100 forests that it must report the rucksack as a bag
+PARTS_BAGS = "everybody who stays", "the things", "the rucksack as a bag", "those who walk, in the search"
 PARTS_VARIED = "the stranger", "everybody else together", "the things", "those who walk, in the search"
 PARTS = "those who stand and sit", "the usual person", "the stranger", "persons made by others", "the things", "those who walk, in the search"
 
 
-def told(lines, limit, sure):
-    """The seeds where the person, or the thing in their place, was reported after both looks, and how many other finds were."""
-    left = [line for line in lines if line["find"][0] > limit
-            and np.mean([one[0] for i, one in enumerate(line["again"]["25"]) if i != 4]) > sure]  # the drone flies around it and not over it
-    return {line["seed"] for line in left if line["find"][1] <= FOUND_WITHIN}, sum(line["find"][1] > FOUND_WITHIN for line in left)
+def all_around(looks):
+    """How sure the model was on average. The drone flies around a find and not over it, so the middle one does not count."""
+    return np.mean([one[0] if isinstance(one, list) else one for i, one in enumerate(looks["25"]) if i != 4])
 
 
-def not_looked_at(forests, lines, limit):
+def flown_to(line, limit, bag_limit):
+    """If the drone goes back to this find. The finds of a search for bags have a limit of their own."""
+    return line["find"][0] > (bag_limit if line.get("kind") == "bag" else limit)
+
+
+def where_it_should_be(lines):
+    """The seeds of the finds at the person, or at the thing in their place, and how many finds were elsewhere."""
+    return {line["seed"] for line in lines if line["find"][1] <= FOUND_WITHIN}, sum(line["find"][1] > FOUND_WITHIN for line in lines)
+
+
+def told(lines, limit, sure, bag_limit=np.inf):
+    """Where a person was reported after both looks."""
+    return where_it_should_be([line for line in lines if flown_to(line, limit, bag_limit) and all_around(line["again"]) > sure])
+
+
+def told_bags(lines, limit, sure, bag_limit, bag_sure):
+    """The same for a bag. What the model takes for a person is never one, and a bag right beside a find that may be a person is no
+    find of its own (bags_alone in finder.py)."""
+    persons = [(line["seed"], *line["find"][2:4]) for line in lines if line.get("kind") != "bag" and flown_to(line, limit, bag_limit)]
+    def alone(line):
+        return line.get("kind") != "bag" or all(seed != line["seed"] or np.hypot(north - line["find"][2], east - line["find"][3]) >= APART
+                                                for seed, north, east in persons)
+    return where_it_should_be([line for line in lines if flown_to(line, limit, bag_limit) and alone(line) and all_around(line["again"]) <= sure
+                               and all_around(line["as_bag"]) > bag_sure])
+
+
+def not_looked_at(forests, lines, limit, bag_limit=np.inf):
     """How many finds of the search over the limit have no line from the second look."""
     looked_at = {(line["seed"], *line["find"][:4]) for line in lines}
-    return sum(find[0] > limit and (forest["seed"], *find[:4]) not in looked_at for forest in forests for find in forest["finds"]["A"])
+    return sum(find[0] > over and (forest["seed"], *find[:4]) not in looked_at for forest in forests for method, over in (("A", limit), ("bag", bag_limit))
+               for find in forest["finds"].get(method, ()))
 
 
 def verdict(old, new, low):
@@ -59,15 +90,23 @@ def verdict_varied(old, new, low):
             sum(new[thing] for thing in THINGS) <= sum(old[thing] for thing in THINGS) + MORE, new["walking"] >= old["walking"] - FEWER]
 
 
+def verdict_bags(old, new, bags):
+    """Number 125, for a model that has a name for a bag. bags is in how many of 100 forests it reported each as a bag."""
+    others = [thing for thing in THINGS if thing != "rucksack"]
+    return [sum(new[somebody] for somebody in STAY) >= sum(old[somebody] for somebody in STAY) - FEWER_KNOWN,
+            new["rucksack"] <= old["rucksack"] and sum(new[thing] for thing in others) <= sum(old[thing] for thing in others) + MORE_THINGS,
+            bags["rucksack"] >= BAGS, new["walking"] >= old["walking"] - FEWER]
+
+
 def read(path):
     return [json.loads(line) for line in path.read_text().splitlines()]
 
 
 def main(search, again, *models):
-    models = [(name, float(limit), float(sure)) for name, limit, sure in (model.split(":") for model in models)]
+    models = [(name, *map(float, limits)) for name, *limits in (model.split(":") for model in models)]
     print("Out of how many forests it was reported in: after the search, and after the second look too (other finds that were left).\n")
     print("| In the forest | Forests | " + " | ".join(f"{name}, search | both" for name, *_ in models) + " | Difference, both |\n|" + "---|" * (3 + 2 * len(models)))
-    reported = {}
+    reported, as_bag = {}, {}
     for change in CHANGES:
         paths = [(Path(search) / f"{change}-{name}.jsonl", Path(again) / f"{change}-{name}.jsonl") for name, *_ in models]
         needed = [path for pair in paths for path in (pair[:1] if change == "walking" else pair)]
@@ -76,7 +115,7 @@ def main(search, again, *models):
         if missing := [str(path) for path in needed if not path.exists()]:
             sys.exit(f"{change} is not whole: {', '.join(missing)} is missing")
         cells, found = [], []
-        for (path, second), (_, limit, sure) in zip(paths, models):
+        for (path, second), (_, limit, sure, *bag) in zip(paths, models):
             forests = read(path)
             by_search, _ = count([forest["finds"]["A"] for forest in forests], limit)
             if change == "walking":
@@ -84,16 +123,25 @@ def main(search, again, *models):
                 cells += [str(by_search.sum()), "-"]
                 continue
             lines = read(second)
-            if missing := not_looked_at(forests, lines, limit):
+            if missing := not_looked_at(forests, lines, limit, *bag[:1]):
                 sys.exit(f"{second} is not whole: {missing} finds were never looked at again")
-            seeds, others = told(lines, limit, sure)
+            seeds, others = told(lines, limit, sure, *bag[:1])
+            if bag:
+                as_bag[change] = told_bags(lines, limit, sure, *bag)
             found.append(np.array([forest["seed"] in seeds for forest in forests]))
             cells += [str(by_search.sum()), f"{len(seeds)} ({others})"]
         reported[change] = found
         apart = "{:+.0f} ({:+.0f} to {:+.0f}) %".format(*(100 * x for x in difference(*reversed(found)))) if len(found) == 2 else ""
         print(f"| {change} | {len(forests)} | " + " | ".join(cells) + f" | {apart} |")
     old, new = ({change: int(found[which].sum()) for change, found in reported.items()} for which in (0, -1))
-    if len(models) == 2 and len(forests) == 100 and "laid" in reported:
+    if as_bag:
+        print("\nAs a bag: " + ", ".join(f"{change} {len(seeds)} ({others})" for change, (seeds, others) in as_bag.items()))
+    if len(models) == 2 and len(forests) == 100 and "rucksack" in as_bag:
+        print()
+        for part, good in zip(PARTS_BAGS, verdict_bags(old, new, {change: len(seeds) for change, (seeds, _) in as_bag.items()})):
+            print(f"{'yes' if good else 'NO'}: {part}")
+        print("The fifth part, real photos, is not in these files: vision/model_on_real.py")
+    elif len(models) == 2 and len(forests) == 100 and "laid" in reported:
         low = difference(*reversed(reported["person"]))[1]
         print()
         for part, good in zip(PARTS_VARIED, verdict_varied(old, new, low)):

@@ -16,7 +16,7 @@ from pathlib import Path
 import numpy as np
 
 from evaluate import seeds_in
-from measure import metres_from, read_lines
+from measure import LOOKING_AGAIN, metres_from, read_lines
 from scoring import FOUND_WITHIN
 
 
@@ -46,9 +46,11 @@ def finds_of(folder):
     """One line for each find: its scores from the search and from the second look, when the second came, and what lies there."""
     truth, config = json.loads((folder / "truth.json").read_text()), json.loads((folder / "config.json").read_text())
     answers = {answer["find"]: answer for answer in read_lines(folder / "answers.jsonl")}
-    begun = next(line["time"] for line in read_lines(folder / "flight.jsonl") if line.get("event") == "looking again")
+    begun = next(line["time"] for line in read_lines(folder / "flight.jsonl") if line.get("event") in LOOKING_AGAIN)
     times = {frame["file"]: frame["time"] for frame in read_lines(folder / "frames.jsonl")}
     for i, find in enumerate(read_lines(folder / "finds.jsonl")):
+        if find.get("kind") == "bag":
+            continue  # its scores say how sure the model is of a bag
         metres = min(metres_from(person, find, times) for person in truth["persons"])
         thing = next((f"{left['colour']} {left['kind']}" for left in truth.get("left", []) if metres_from(left, find, times) <= FOUND_WITHIN), None)
         yield {"seed": config["seed"], "find": i, "north": find["north"], "east": find["east"], "score": find["score"],

@@ -7,7 +7,7 @@ Dronen vender tilbage til hvert fund, før det bliver meldt (`scripts/run ... --
 | [`things.py`](../../vision/things.py) `rucksack` `tarpaulin` `heap` | ting, der ikke er mennesker |
 | [`unfamiliar.py`](../../vision/unfamiliar.py) `main` | lægger dem i skoven i stedet for personen og ser, om modellen melder dem |
 | [`finder.py`](../../vision/finder.py) `ask_for_a_second_look` | skriver fundene i `again.txt`, når søgningen er slut |
-| [`route.cpp`](../../flight/route.cpp) `around` | ruten rundt om hvert fund i den rækkefølge, `ask_for_a_second_look` giver dem: det mest sikre først |
+| [`route.cpp`](../../flight/route.cpp) `around` | ruten rundt om hvert fund i den rækkefølge, `ask_for_a_second_look` giver dem: det mest sikre først. Rundt om hvert fund bliver fløjet to gange, først højt og så lavt |
 | [`second_look.py`](../../vision/second_look.py) `SecondLook` | samler scoren ved hvert fund og svarer ja eller nej |
 | [`measure.py`](../../vision/measure.py) `before_and_after` | fundene før og efter det ekstra kig |
 
@@ -63,6 +63,8 @@ Dronen fløj før til det nærmeste fund og så til det næste. Det giver den ko
 
 Regnet på 30 nye ture er personen det første sted på 28 i stedet for 7, og svaret kommer efter 65 s i stedet for 107. Til gengæld flyver dronen mere på kryds og tværs, og hele det ekstra kig tager 55 s mere (`python3 vision/order.py docs/resultater/ekstra-kig/fund.jsonl docs/resultater/ekstra-kig/fund-ting.jsonl`, tabellen står i `docs/resultater/ekstra-kig.md`).
 
+De tal er fra, før dronen målte træerne ved hvert fund. På de to seneste prøveture (øveskov 5 og 7) gik der i snit 96 s fra det ene fund til det næste, mod 47 s på de 30 ture i `fund-varieret.jsonl`. Det første svar kom efter 109 s på dem begge, og det var personen.
+
 ## Fejlen, vi nær havde fløjet med
 
 Den første udgave gav svaret, så snart fundet var ude af billedet. Det lyder rigtigt, men dronen bremser og hælder i hvert hjørne, og så peger kameraet et øjeblik ved siden af. På prøveturen kom alle seks svar derfor efter én side af firkanten. Testen opdagede det ikke, for dér fløj dronen altid lige. En uafhængig læser regnede prøveturen efter og fandt det, før de 30 ture blev fløjet. Bagefter har vi regnet efter, hvad fejlen ville have kostet: 2 af de 30 personer, også den i skov 2039. Nu kommer svaret, når dronen er mere end 12 m væk, og testen hælder i hjørnerne.
@@ -89,4 +91,4 @@ Med `APART` på 2 m får personen sit eget fund og sin egen runde. `forest` kan 
 
 Dronen må aldrig hænge i luften uden at vide, hvad den skal. Derfor slutter hver rute med en landing, og den nye rute bliver først sendt, når søgningen er forbi og dronen er på vej hjem. PX4 bliver ved den gamle, til den har hele den nye. Kommer der ingen ny, flyver den bare hjem.
 
-25 m er valgt, fordi de højeste træer i vores skov er 20 m, og dronen kan ikke se dem. I en rigtig skov skal man kende træernes højde først.
+Den går ned til 25 m, når det højeste træ ved fundet er 19 m eller lavere. Er træerne højere, bliver den højere oppe. Den måler dem selv, fra 40 m, lige før den går ned. Hvordan står i [kapitel 20](20-traeernes-hoejde.md).

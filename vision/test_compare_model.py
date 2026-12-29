@@ -1,8 +1,10 @@
 import unittest
 
+from types import SimpleNamespace
+
 import numpy as np
 
-from compare_model import SMALL, TILE, confidence_map, corners, name_of, one_ahead
+from compare_model import SMALL, TILE, Detector, confidence_map, corners, name_of, one_ahead
 
 
 class Corners(unittest.TestCase):
@@ -27,6 +29,23 @@ class ConfidenceMap(unittest.TestCase):
         self.assertEqual(got[210 // SMALL, 130 // SMALL], np.float32(0.8))
         self.assertEqual(got[0, 0], 0)
         self.assertEqual((got > 0).sum(), 30 * 10)
+
+
+class TwoKinds(unittest.TestCase):
+    def test_persons_and_bags_are_kept_apart_and_each_box_comes_to_its_place_in_the_picture(self):
+        """One picture is six tiles. A stand-in for the model sees a person in the first of them and a bag in the last."""
+        def predict(tiles, **_):
+            seen = [[("person", 0.9)], [], [], [], [], [("bag", 0.7)]]
+            return [SimpleNamespace(data={"class_name": np.array([name for name, _ in some])}, confidence=np.array([sure for _, sure in some]),
+                                    xyxy=np.array([[10, 20, 30, 40]] * len(some), float).reshape(-1, 4)) for some in seen]
+        detector = Detector.__new__(Detector)
+        detector.model = SimpleNamespace(predict=predict)
+        found, = detector.found([np.zeros((960, 1280, 3), np.uint8)])
+        np.testing.assert_array_equal(found["person"][0], [[10, 20, 30, 40]])
+        np.testing.assert_array_equal(found["bag"][0], [[650, 340, 670, 360]])
+        self.assertEqual((found["person"][1], found["bag"][1]), ([0.9], [0.7]))
+        (boxes, _), = detector.persons([np.zeros((960, 1280, 3), np.uint8)])
+        self.assertEqual(len(boxes), 1)
 
 
 class OneAhead(unittest.TestCase):

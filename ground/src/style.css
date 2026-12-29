@@ -7,6 +7,7 @@
   --route: #1f6fd0;
   --seen: #cfe0f8;
   --find: #f47230;
+  --bag: #e3b92e;
   font: 15px/1.45 'Geist Variable', system-ui, sans-serif;
   font-variant-numeric: tabular-nums;
   color: var(--ink);
@@ -52,7 +53,8 @@ main { flex: 1; min-height: 0; display: grid; grid-template: minmax(0, 1fr) auto
 .map .person text { fill: var(--ink); }
 .map .find { cursor: pointer; outline: none; }
 .map .find circle { fill: var(--find); stroke: var(--paper); }
-.map .find.not { opacity: 0.35; }
+.map .find.nothing { opacity: 0.35; }
+.map .find.bag circle, .finds .bag b { fill: var(--bag); background: var(--bag); }
 .map .find text { font-weight: 600; fill: var(--ink); }
 .map .find:focus-visible circle, .map .find:hover circle { stroke: var(--ink); }
 

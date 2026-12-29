@@ -1,6 +1,6 @@
 import unittest
 
-from both_looks import not_looked_at, together, told, verdict, verdict_varied
+from both_looks import not_looked_at, together, told, verdict, verdict_varied, told_bags, verdict_bags
 
 
 def find(seed, score, metres, again):
@@ -28,9 +28,49 @@ class Told(unittest.TestCase):
         self.assertEqual(told([find(1, 0.6, 0.5, 0.3), find(1, 0.7, 1.5, 0.3)], 0.5, 0.2), ({1}, 0))
 
 
+class Bags(unittest.TestCase):
+    """The search found the rucksack of forest 1 when it looked for people and that of forest 2 when it looked for bags."""
+    lines = [find(1, 0.7, 0.5, 0.1) | {"as_bag": {"25": [0.8] * 9}}, find(2, 0.6, 0.5, 0.1) | {"kind": "bag", "as_bag": {"25": [0.8] * 9}}]
+
+    def test_the_drone_goes_back_to_what_it_took_for_a_bag_too(self):
+        self.assertEqual(told_bags(self.lines, 0.5, 0.3, 0.5, 0.7), ({1, 2}, 0))
+        self.assertEqual(told_bags(self.lines, 0.5, 0.3, 0.65, 0.7), ({1}, 0))  # less sure of the second than the search has to be
+        self.assertEqual(told_bags(self.lines, 0.5, 0.3, 0.5, 0.9), (set(), 0))
+
+    def test_a_person_is_never_a_bag(self):
+        self.assertEqual(told_bags(self.lines, 0.5, 0.05, 0.5, 0.7), (set(), 0))
+        self.assertEqual(told(self.lines, 0.5, 0.05, 0.5), ({1, 2}, 0))
+        self.assertEqual(told(self.lines, 0.5, 0.05), ({1}, 0))  # a model that knows no bags only goes back to people
+
+    def test_a_bag_right_beside_a_person_is_no_find_of_its_own(self):
+        bag = {"kind": "bag", "as_bag": {"25": [0.8] * 9}}
+        def lines(north):
+            return [find(1, 0.7, 9.0, 0.6) | {"find": [0.7, 9.0, 10, 20, ""], "as_bag": {"25": [0.0] * 9}}, find(1, 0.6, 0.5, 0.1) | bag | {"find": [0.6, 0.5, north, 20, ""]}]
+        self.assertEqual([told_bags(lines(north), 0.5, 0.3, 0.5, 0.7) for north in (11.9, 12.1)], [(set(), 0), ({1}, 0)])
+        self.assertEqual(told_bags(lines(11.9), 0.75, 0.3, 0.5, 0.7), ({1}, 0))  # the search was not sure enough of the person
+
+    def test_the_rule_of_number_125(self):
+        """Out of 100 forests each. The bags are what the new model reports as a bag."""
+        old = {"usual": 98, "person": 97, "standing": 88, "sitting": 91, "fetched": 95, "laid": 96, "walking": 98,
+               "rucksack": 8, "tarpaulin": 0, "sacks": 1, "chair": 0, "tent": 0}
+        def yes(bag=80, **changes):
+            return verdict_bags(old, old | changes, {"rucksack": bag})
+        self.assertEqual(yes(), [True] * 4)
+        self.assertEqual([yes(usual=90)[0], yes(usual=89)[0]], [True, False])
+        self.assertEqual([yes(rucksack=9)[1], yes(tent=5)[1], yes(tent=6)[1]], [False, True, False])
+        self.assertEqual([yes(bag=79)[2], yes(walking=95)[3], yes(walking=94)[3]], [False, True, False])
+
+    def test_a_bag_where_there_is_none(self):
+        self.assertEqual(told_bags([find(1, 0.7, 9.0, 0.1) | {"as_bag": {"25": [0.8] * 9}}], 0.5, 0.3, 0.5, 0.7), (set(), 1))
+
+
 class NotLookedAt(unittest.TestCase):
     """If closer.py stops halfway, its file is short, and the finds it never came to must not count as turned down."""
     forests = [{"seed": 1, "finds": {"A": [[0.6, 0.5, 0, 0, ""], [0.4, 9, 0, 0, ""]]}}, {"seed": 2, "finds": {"A": [[0.7, 0.5, 0, 0, ""]]}}]
+
+    def test_also_the_finds_of_a_search_for_bags(self):
+        forests = [{"seed": 1, "finds": {"A": [], "bag": [[0.7, 0.5, 0, 0, ""]]}}]
+        self.assertEqual([not_looked_at(forests, [], 0.5), not_looked_at(forests, [], 0.5, 0.6), not_looked_at(forests, [], 0.5, 0.8)], [0, 1, 0])
 
     def test_all_of_them(self):
         self.assertEqual(not_looked_at(self.forests, [find(1, 0.6, 0.5, 0.3), find(2, 0.7, 0.5, 0.3)], 0.5), 0)

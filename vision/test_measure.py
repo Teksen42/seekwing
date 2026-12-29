@@ -244,7 +244,18 @@ class SecondLook(unittest.TestCase):
         self.assertEqual((result["height_wrong_m"], result["largest_distance_m"]), (0, 0))
 
     def test_never_lower_than_agreed_before_it_is_home(self):
-        self.assertEqual(measure_second_look(true_track(self.log(lower=6)), self.LEFT, end=(0, 0))["lowest_m"], 6)
+        self.assertEqual(measure_second_look(true_track(self.log(lower=6)), self.LEFT, end=(0, 0)), {"lowest_m": 6})
+
+    def test_each_find_is_held_up_to_its_own_height(self):
+        """It goes down twice, and both times to 6 m. The heights were 6 and 8, so the second time it was 2 m too low."""
+        track, middle = true_track(self.log(lower=6)), self.LEFT + 9
+        for heights, under in (((6, 6), 0), ((6, 8), 2), ((8, 6), 2)):
+            self.assertEqual(measure_second_look(track, self.LEFT, (0, 0), went_down=(self.LEFT + 6, middle), heights=heights)["under_m"], under)
+
+    def test_the_room_over_the_trees_is_measured_to_those_that_it_flew_over(self):
+        """At 6 m past (10, 20). The first tree is right there, the taller one is 5 m from it, and the last one is where it was still at 10 m."""
+        trees = [(10, 20, 3.5, 2), (17, 20, 5.5, 2), (40, 20, 7, 2)]
+        self.assertEqual(measure_second_look(true_track(self.log(lower=6)), self.LEFT, (0, 0), trees)["over_the_trees_m"], 2.5)
 
     FINDS = [{"time": 1, "north": n, "east": 0, "score": 0.7, "file": "a", "late_s": 0.1} for n in (10, 20, 30)]
     ANSWERS = [{"find": 1, "person": False, "north": 20, "east": 0, "time": 9, "file": "b", "score": 0.1, "late_s": 0},
@@ -292,6 +303,28 @@ class SecondLook(unittest.TestCase):
         self.assertEqual(measure_finds(folder, 0, moved)["taken"], ["tent"])
         self.assertEqual(measure_finds(folder, 0, [moved[0] | {"person": False}])["taken"], [])
 
+    def with_a_rucksack(self, answers):
+        folder = self.folder(answers)
+        truth = json.loads((folder / "truth.json").read_text())
+        (folder / "truth.json").write_text(json.dumps(truth | {"left": [{"kind": "rucksack", "north": 40, "east": 1}, {"kind": "tent", "north": 50, "east": 0}]}))
+        (folder / "finds.jsonl").write_text("".join(json.dumps(find) + "\n" for find in [self.FINDS[1], *(self.FINDS[0] | {"north": n, "kind": "bag"} for n in (40, 50, 60))]))
+        return folder
+
+    def test_a_bag_is_no_false_alarm(self):
+        """The search found the person, the rucksack, and two places where it took something else for a bag. The last was never answered."""
+        def answer(find, person, bag, north):
+            return {"find": find, "person": person, "bag": bag, "north": north, "east": 0, "time": 9, "file": "b", "score": 0.1, "late_s": 0}
+        folder = self.with_a_rucksack([answer(0, True, False, 20), answer(1, False, True, 40.5), answer(2, False, False, 50)])
+        look, after = before_and_after(folder, took_off=0)
+        self.assertEqual((look["finds_before"]["false_alarms"], after["found"], after["false_alarms"], after["taken"]), (0, 1, 0, []))
+        self.assertEqual(look["bags"], {"lay": 1, "found": 1, "elsewhere": 1})
+
+    def test_what_the_search_took_for_a_person_can_be_a_bag(self):
+        folder = self.with_a_rucksack([{"find": 0, "person": False, "bag": True, "north": 38, "east": 1, "time": 9, "file": "b", "score": 0.1, "late_s": 0}])
+        (folder / "finds.jsonl").write_text(json.dumps(self.FINDS[1] | {"north": 38}) + "\n")
+        look, after = before_and_after(folder, took_off=0)
+        self.assertEqual((look["finds_before"]["taken"], after["taken"], look["bags"]), (["rucksack"], [], {"lay": 1, "found": 1, "elsewhere": 0}))
+
     def test_a_find_of_someone_who_walks_is_not_at_nothing(self):
         walks = {"north": 50, "east": 50, "walks": {"speed": 1.3, "radius": 15, "heading": np.pi / 2, "turn": 1}}
         find = {"north": 50, "east": 20, "file": "late"}
@@ -313,8 +346,10 @@ class SecondLook(unittest.TestCase):
         def wrong(**changes):
             return what_is_wrong(good | {"second_look": look | {"lower_m": 6} | changes}, times_real_time=5, altitude=10)
         self.assertEqual(wrong(), ["only 0 of 3 finds were seen again"])
-        self.assertEqual(wrong(answers=3, lowest_m=5.9), [])
-        self.assertEqual(wrong(answers=3, lowest_m=3.9), ["it came down to 3.9 m between the trees"])
+        self.assertEqual(wrong(answers=3, lowest_m=5.9, under_m=0.1), [])
+        self.assertEqual(wrong(answers=3, lowest_m=5.9, under_m=2.1), ["it came 2.1 m under the height it had chosen"])
+        self.assertEqual(wrong(answers=3, lowest_m=5.9, over_the_trees_m=2.1), [])
+        self.assertEqual(wrong(answers=3, lowest_m=5.9, over_the_trees_m=1.8), ["it came within 1.8 m of the top of a tree"])
 
 
 class TheSearch(unittest.TestCase):

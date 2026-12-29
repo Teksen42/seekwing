@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { chance, type Answer, type Find, type Run } from './flight'
-import { clock, number, percent, secondLook } from './words'
+import { A_BAG, clock, number, percent, secondLook } from './words'
 
 type Props = { run: Run; start: number; finds: Find[]; chosen: number | null; answer: Answer | undefined; onChoose: (number: number | null) => void }
 
@@ -8,7 +8,7 @@ type Props = { run: Run; start: number; finds: Find[]; chosen: number | null; an
 export function FindDialog({ run, start, finds, chosen, answer, onChoose }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   const find = chosen === null ? undefined : finds[chosen]
-  const share = find ? chance(run, find.score) : null
+  const share = find && find.kind !== 'bag' ? chance(run, find.score) : null
   const sure = share !== null ? `${percent(share)} chance for, at det er et menneske` : `styrken ${number(find?.score ?? 0, run.detector === 'trained' ? 2 : 0)}`
 
   useEffect(() => {
@@ -42,7 +42,7 @@ export function FindDialog({ run, start, finds, chosen, answer, onChoose }: Prop
             </figure>
           )}
           <p>
-            {number(find.north)} m nord og {number(find.east)} m øst for start. Fundet efter {clock(find.time - start)}{answer ? `. ${secondLook(answer)}` : ` med ${sure}`}.
+            {number(find.north)} m nord og {number(find.east)} m øst for start. Fundet efter {clock(find.time - start)}{answer ? `. ${secondLook(answer)}` : find.kind === 'bag' ? `. ${A_BAG}` : ` med ${sure}`}.
             De to øverste billeder er 8 × 8 m, og nord er op.
           </p>
           <footer>

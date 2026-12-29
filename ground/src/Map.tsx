@@ -1,12 +1,12 @@
 import { useMemo } from 'react'
-import { corners, type Find, type Moment, type Person, type Run } from './flight'
+import { corners, type Find, type Kind, type Moment, type Person, type Run } from './flight'
 
 type Props = {
   run: Run
   moments: Moment[]
   at: number // the moment that is shown
   finds: Find[]
-  second: (boolean | undefined)[] // for each find, if it still looked like a person when it was looked at again
+  kinds: Kind[] // what the drone takes each find for
   persons: Person[]
   onFind: (number: number) => void
 }
@@ -15,7 +15,7 @@ const AROUND = 24 // metres outside the route
 const HIGH_ENOUGH = 5 // metres. Below this the camera sees almost nothing.
 
 /** Seen from above. One unit in the drawing is a metre, and north is up. */
-export function Map({ run, moments, at, finds, second, persons, onFind }: Props) {
+export function Map({ run, moments, at, finds, kinds, persons, onFind }: Props) {
   const norths = run.route.map(([north]) => north)
   const easts = run.route.map(([, east]) => east)
   const [south, west] = [Math.min(...norths) - AROUND, Math.min(...easts) - AROUND]
@@ -69,7 +69,7 @@ export function Map({ run, moments, at, finds, second, persons, onFind }: Props)
         <path className="drone" strokeWidth={0.35} transform={`translate(${drone.east} ${-drone.north}) rotate(${drone.heading}) scale(${size})`} d="M0 -2.2L1.7 1.8L0 0.9L-1.7 1.8Z" />
       )}
       {finds.map((find, i) => (
-        <g key={i} className={second[i] === false ? 'find not' : 'find'} tabIndex={0} role="button" aria-label={`Vis fund ${i + 1}`}
+        <g key={i} className={`find ${kinds[i]}`} tabIndex={0} role="button" aria-label={`Vis fund ${i + 1}`}
           onClick={() => onFind(i)}
           onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); event.stopPropagation(); onFind(i) } }}>
           <circle cx={find.east} cy={-find.north} r={size * 1.7} strokeWidth={size * 0.3} />

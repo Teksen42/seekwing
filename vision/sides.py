@@ -18,7 +18,7 @@ import numpy as np
 
 from measure import read_lines
 from scoring import FOUND_WITHIN
-from second_look import LOWER, SURE, SecondLook, sees
+from second_look import SURE, SecondLook, looked_from, sees
 
 ONE_SIDE = 25  # pictures. The first rule was content with that many.
 
@@ -38,11 +38,12 @@ def judge_again(folder, look_closer):
     start = next(line["time"] for line in lines if line.get("event") == ROUTE_FLOWN)
     finds = read_lines(folder / "finds.jsonl")
     person = json.loads((folder / "truth.json").read_text())["persons"][0]
-    look, one_side = SecondLook([(find["north"], find["east"]) for find in finds]), {}
+    places = [(find["north"], find["east"]) for find in finds]
+    look, one_side = SecondLook(places, lower=[looked_from(folder, *place) for place in places]), {}
     again = []
     for frame in read_lines(folder / "frames.jsonl"):
         pose = poses.at(frame["time"])
-        if frame["time"] <= start or abs(pose.altitude - LOWER) > 2:
+        if frame["time"] <= start:
             continue
         if (folder / frame["file"]).exists():
             again += look.add(pose, frame["file"], lambda file, corner: look_closer(folder / file, corner))

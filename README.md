@@ -143,10 +143,11 @@ scripts/reproduce                                              # the tables, fro
 - The forest has flat ground, two tree models and one sun, and the detector was trained in other forests from the same
   program.
 - The detector was trained on single pictures and not on combined ones, which is to the disadvantage of C.
-- The drone's own position is 0.04 m wrong (median, at most 0.2 m). With 1.7 m each way, as from an ordinary satellite receiver, the finds lay
+- The drone's own position is 0.03 m wrong (median, at most 0.3 m). With 1.7 m each way, as from an ordinary satellite receiver, the finds lay
   1.25 m from the right place instead of 0.26 m (median), and some more than 3 m (tried with an earlier detector).
 - The drone measures the treetops at each find from 40 m before it goes down, and stays 6 m over the tallest one it measured. The
-  flights in the first table were flown just before that, always from 25 m, over trees of up to 20 m.
+  flights in the first table were flown just before that, always from 25 m, over trees of up to 20 m. It now takes about 50 s more
+  for each find (two test flights).
 - Flights that were disturbed by the computer were flown again and do not count (`docs/forsoeg.md`).
 
 ## Made with work by others

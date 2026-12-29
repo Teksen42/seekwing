@@ -71,9 +71,9 @@ def main(path, out):
                 for i, (left, top) in enumerate(tiles_from(picture, boxes, rng, empty=number % 4 == 0)):
                     name = f"sard-{number}-{i}.jpg"
                     picture.crop((left, top, left + TILE, top + TILE)).save(folder / name, quality=95, subsampling=0)
-                    pictures.append((name, boxes_in(left, top, boxes)))
+                    pictures.append((name, "person", boxes_in(left, top, boxes)))
             (folder / "_annotations.coco.json").write_text(json.dumps(as_coco(pictures)))
-            print(f"{part}: {len(pictures)} pictures, {sum(bool(boxes) for _, boxes in pictures)} with a person")
+            print(f"{part}: {len(pictures)} pictures, {sum(bool(boxes) for *_, boxes in pictures)} with a person")
 
 
 if __name__ == "__main__":
