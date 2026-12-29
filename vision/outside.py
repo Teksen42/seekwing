@@ -8,6 +8,7 @@ the track that was flown, and another camera follows it. So nothing here can cha
 
 import argparse
 import json
+import sys
 import tempfile
 import xml.etree.ElementTree as ET
 from pathlib import Path

@@ -31,8 +31,6 @@ Metode C tager gennemsnittet. Så bliver bladene til en grøn tåge, som stadig 
 
 Jakken vinder, selv om knap halvdelen så den, for de 32 er enige, og de 33 er uenige med hinanden. Et blad kan tilfældigvis ligne et andet. Derfor skal to billeder være enige om et helt lille felt, 9 × 9 punkter i halv størrelse, og ikke kun om ét punkt.
 
-På den tur var mere end halvdelen af kroppen skjult i 50 af de 65 billeder. Talt sådan: et punkt på kroppen er skjult, når farven er mere end 12 fra den i billedet uden blade.
-
 ## Hvornår det ikke virker
 
 Dækker det samme træ stedet fra alle sider, er der ingen jord at blive enige om, og billedet viser grene. Et menneske, der går, må forsvinde sammen med bladene, for det er heller ikke det samme sted to gange. Vi har kun prøvet det på billederne fra det ekstra kig og ikke på dem fra søgningen.

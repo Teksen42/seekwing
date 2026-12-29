@@ -49,7 +49,7 @@ the tree. The ground station shows this for each find:
 
 ![Three of 65 pictures, the mean of them all, and what most of them agree on](docs/billeder/uden-blade.jpg)
 
-*Seed 2063. More than half of the person is hidden in 50 of these 65 pictures. All five are made equally much lighter.
+*Seed 2063. Three of the 65 pictures from the second look, their mean, and what most of them agree on, all made equally much lighter.
 `python3 vision/see_through.py FLIGHT-FOLDER --beside docs/billeder/uden-blade.jpg`*
 
 ## A person or a thing
@@ -119,7 +119,7 @@ scripts/run --world forest --density 300 --mission search --seed 1 --detector tr
                                                                # one search as in the tables. The trained model is not
                                                                # in here: docs/resultater/traenet-model.md makes it
 scripts/ground                                                 # http://localhost:8130
-scripts/make-film FLIGHT-FOLDER film.mp4                       # the film, from the folders of the flights in it
+scripts/make-film FLIGHT-FOLDER WALKING-FLIGHT-FOLDER film.mp4 # the film, from the folders of the flights in it
 scripts/reproduce                                              # the tables, from the raw results
 ```
 
