@@ -1,6 +1,6 @@
 # Når personen står, sidder eller går
 
-I de første målinger lå den savnede altid ned. Modellen i dronen er trænet på dem, der står, sidder og går, og melder 94 af 100 stående og 97 af 100 siddende i nye skove (`docs/resultater/traenet-model.md`). Set oppefra er en, der står, meget mindre: et hoved og to skuldre, cirka 30 × 50 cm i stedet for 1,7 m. En, der går, er til gengæld væk, når dronen kommer igen for at se efter.
+I de første målinger lå den savnede altid ned. Modellen i dronen er trænet på dem, der står, sidder og går, og melder 95 af 100 stående og 99 af 100 siddende i nye skove (`docs/resultater/traenet-model.md`). Set oppefra er en, der står, meget mindre: et hoved og to skuldre, cirka 30 × 50 cm i stedet for 1,7 m. En, der går, er til gengæld væk, når dronen kommer igen for at se efter.
 
 | Funktion | Gør |
 |---|---|
@@ -12,6 +12,7 @@ I de første målinger lå den savnede altid ned. Modellen i dronen er trænet p
 | [`finder.py`](../../vision/finder.py) `those_who_walked` | et fund til hver gående, der ikke har et |
 | [`second_look.py`](../../vision/second_look.py) `SecondLook` | spørger `who_passed`, før et fund bliver afvist |
 | [`try_walkers.py`](../../vision/try_walkers.py) `judge` | hvor tit en, der går, bliver kendt, og hvor tit andre bliver taget for en |
+| [`try_walkers.py`](../../vision/try_walkers.py) `again` | modellens kasser, også de svage, på billederne fra ture, hvor ingen går |
 | [`measure.py`](../../vision/measure.py) `judge_finds` | sammenligner et fund med, hvor personen var, da billedet blev taget |
 
 ## Kasserne på jorden
@@ -26,6 +27,8 @@ Dronen ser et sted i cirka syv sekunder, mens den flyver over det, og tager fire
 | 4 s | 3,0 og 3,2 |
 
 1,3 m for hvert sekund, og altid samme vej. Det er en, der går mod øst. Når en er kendt, leder programmet igen i de kasser, der er tilbage, så to kan gå på samme tid. Der skal mindst fire kasser til, over mindst halvandet sekund, og farten skal være mellem 0,6 og 2,2 m/s.
+
+Kasserne må gerne være svage. Et sted bliver kun et fund, når modellen er mindst 0,61 sikker, men til en, der går, er 0,4 nok (`WEAKER` i `finder.py`). Fire svage kasser på en linje siger nemlig mere end én. I 30 øveskove med en, der går, bliver 28 kendt på den måde mod 25 med 0,61, og i 30 med en, der står, bliver ingen taget for gående.
 
 ## To ting, der ligger stille
 
@@ -42,9 +45,9 @@ Dronen regner med, at alt i billedet ligger på jorden. En gren 10 m oppe gør i
 
 `4 · 10 / (40 - 10) = 1,33 m` hvert sekund.
 
-Det er præcis gangfart. En ting 10 m oppe, der hele vejen lignede et menneske, ville altså blive meldt som en, der går lige imod dronen. Den første udgave af programmet afviste alle kasser, en gren kunne forklare, men så forsvandt også dem, der virkelig gik den vej. På 38 ture uden nogen, der gik, dannede ingen af modellens kasser sådan en linje. Derfor er den kontrol væk igen.
+Det er præcis gangfart. En ting 10 m oppe, der hele vejen lignede et menneske, ville altså blive meldt som en, der går lige imod dronen, og det ekstra kig kan ikke tage det tilbage. Programmet kunne afvise alle kasser, en gren kan forklare, men så forsvandt også dem, der virkelig gik den vej.
 
-Helt sikkert er det ikke. Kun 196 af kasserne på de ture lå ved ingenting, og nul af 38 kan stadig være op til 8 af 100. Sker det, bliver grenen meldt som et menneske, og det ekstra kig kan ikke tage det tilbage.
+I stedet er det prøvet. På alle søgebillederne fra 10 ture, hvor ingen gik, tegnede modellen 706 kasser på mindst 0,4 et andet sted end på personen. Ingen af dem dannede sådan en linje (skov 2010-2019, `python3 vision/try_walkers.py read docs/resultater/model/gaaende/*varied.jsonl --threshold 0.4`, som også giver tallene fra øveskovene). Heller ikke på 57 andre ture med kasserne på 0,61 og op.
 
 ## Da dronen kom igen
 
@@ -56,4 +59,4 @@ Dronen flyver ikke efter dem. Efter fem minutter i skridttempo kan de være 400 
 
 ## Hvad den ikke kan
 
-En, der kun er set i ét til tre billeder, bliver ikke kendt, og så afviser det ekstra kig fundet. Det gjaldt 3 af de 29 personer, modellen så i 30 øveskove (seed 100-129, `python3 vision/try_walkers.py read docs/resultater/model/gaaende/*.jsonl`). Den samme person bliver også meldt flere gange, for efter hver 2 m er det et nyt sted (3 m på de ture, der er talt her): fire gange på begge de første øveture. Tallene tæller det som én fundet person og ingen falske alarmer.
+En, der kun er set i ét til tre billeder, bliver ikke kendt, og så afviser det ekstra kig fundet. Den samme person bliver også meldt flere gange, for efter hver 2 m er det et nyt sted. Tallene tæller det som én fundet person og ingen falske alarmer.

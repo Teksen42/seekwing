@@ -3,7 +3,7 @@
     ~/drone-build/venv-model/bin/python vision/try_walkers.py take walking standing --seeds 100-129 --out ~/drone-data/walkers
     python3 vision/try_walkers.py read docs/resultater/gaaende/*.jsonl
     python3 vision/try_walkers.py flights ~/drone-data/runs/*
-    ~/drone-build/venv-model/bin/python vision/try_walkers.py again ~/drone-data/runs/*-forest-search-201? --out ~/drone-data/walkers-flights
+    ~/drone-build/venv-model/bin/python vision/try_walkers.py again FLIGHT-FOLDER ... --out ~/drone-data/walkers-flights
 
 "take" writes the boxes of the trained model on the ground, picture by picture, while the camera is moved once over a person.
 "again" writes the same from the pictures of flights, so that the weak boxes come along too. "read" judges both.
@@ -42,7 +42,7 @@ def on_the_ground(pose, boxes, confidences):
 
 
 def again(folders, out):
-    """Every picture of the search on these flights. Nobody walks on them, and there is one person on each."""
+    """Every picture of the search on these flights that has a box. Nobody walks on them, and there is one person on each."""
     detector = Detector(MODEL)
     out.mkdir(parents=True)
     with open(out / "flights.jsonl", "a") as file:
@@ -56,8 +56,9 @@ def again(folders, out):
             for some in batched([(frame, pose) for frame, pose in frames if is_searching(pose, config["altitude_m"])], IN_MEMORY):
                 pictures = [np.asarray(Image.open(folder / frame["file"]).convert("RGB")) for frame, _ in some]
                 for (frame, pose), found in zip(some, detector.persons(pictures)):
-                    file.write(json.dumps({"seed": config["seed"], "time": frame["time"], "person": [person["north"], person["east"]],
-                                           "boxes": on_the_ground(pose, *found)}) + "\n")
+                    if boxes := on_the_ground(pose, *found):
+                        file.write(json.dumps({"seed": config["seed"], "time": frame["time"], "person": [person["north"], person["east"]],
+                                               "boxes": boxes}) + "\n")
             print(folder.name, flush=True)
 
 

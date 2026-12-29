@@ -81,6 +81,9 @@ echo
 echo "trained-upright against trained-varied, the model in the drone, in 100 new forests"
 "$python" vision/both_looks.py "$project/docs/resultater/model/begge-trin/"{fjerde-soegning,fjerde-igen} trained-upright:0.6:0.16 trained-varied:0.61:0.28
 echo
+echo "How often someone who walks is known as one in the practice forests, and how often on ten flights where nobody walks"
+"$python" vision/try_walkers.py read "$project/docs/resultater/model/gaaende/"*-trained-varied.jsonl --threshold 0.4
+echo
 echo "The second look: the practice forests that the rule was chosen in"
 "$python" vision/closer.py --threshold 0.6543 --read "$project/docs/resultater/ekstra-kig/oeveskove.jsonl"
 echo
