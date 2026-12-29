@@ -72,13 +72,11 @@ echo
 echo "The same two after the second look too, with the limits of DECISIONS.md number 105"
 "$python" vision/both_looks.py "$project/docs/resultater/model/begge-trin/"{nye-soegning,nye-igen} trained-things:0.5229:0.1 trained-upright:0.4661:0.14
 echo
-echo "The same in 100 other forests, with the limits of DECISIONS.md number 110, which the drone has now"
+echo "The same in 100 other forests, with the limits of DECISIONS.md number 110"
 "$python" vision/both_looks.py "$project/docs/resultater/model/begge-trin/"{tredje-soegning,tredje-igen} trained-things:0.5229:0.1 trained-upright:0.6:0.16
-
 echo
 echo "The two limits for trained-varied, from forests that no verdict rests on"
 "$python" vision/limits.py trained-upright:0.6:0.16 trained-varied "$project/docs/resultater/model/begge-trin/"{nye,tredje,varieret-oeve}
-
 echo
 echo "trained-upright against trained-varied, the model in the drone, in 100 new forests"
 "$python" vision/both_looks.py "$project/docs/resultater/model/begge-trin/"{fjerde-soegning,fjerde-igen} trained-upright:0.6:0.16 trained-varied:0.41:0.28

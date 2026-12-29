@@ -74,6 +74,7 @@ Jordstationen (`ground/` og `vision/serve.py`) læser de samme filer, både mens
 | hvordan modellen lærte forskel på et menneske og en ting | [16](16-menneske-eller-ting.md) |
 | billedet uden blade | [17](17-se-gennem-bladene.md) |
 | personer, der står, sidder eller går | [18](18-naar-personen-gaar.md) |
+| øvemennesker, hvor ikke to er ens, og modellen i dronen nu | [19](19-ikke-to-ens.md) |
 
 ## Testene
 

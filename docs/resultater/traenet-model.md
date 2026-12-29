@@ -20,8 +20,9 @@ Målt 2026-12-27. Den samme sammenligning som i `skoven-i-simulatoren.md`, men i
 | `trained-both` | også begge dele | 4.208 | 9 runder, bedst efter 5 |
 | `trained-things` | også begge dele og 300 nye skove med ting i stedet for en person, seed 600-899 | 5.693 | 9 runder, bedst efter 5 |
 | `trained-upright` | også det hele og personer, der står, sidder eller går, i skov 300-599 | 7.207 | 7 runder, bedst efter 3 |
+| `trained-varied` | også det hele og mennesker og tasker, hvor ikke to er ens, set fra 40 og 25 m | 12.460 | 8 runder, bedst efter 4 |
 
-Hver træning tog 12-30 minutter på et RTX 3070. `trained-upright` sidder i dronen nu. Efter hver runde bliver modellen prøvet på billeder, den ikke har set, og den bedste bliver gemt. Træningen stopper, når fire runder i træk ikke er bedre.
+Hver træning tog 12-30 minutter på et RTX 3070, og den sidste 58. `trained-varied` sidder i dronen nu. Efter hver runde bliver modellen prøvet på billeder, den ikke har set, og den bedste bliver gemt. Træningen stopper, når fire runder i træk ikke er bedre.
 
 ## I de simulerede skove
 
@@ -182,7 +183,7 @@ Det så vi først bagefter, og hvorfor det er sådan, er ikke undersøgt. Før t
 
 ## Når personen står, sidder eller går
 
-Målt 2026-12-28. `trained-upright` er trænet på det samme som `trained-things` og på 1.514 billeder mere, hvor personen er på benene eller sidder. Den har afløst `trained-things` i dronen. Begge er prøvet i 100 nye skove (seed 2300-2399, 300 træer pr. hektar), og tallene er det, dronen melder til sidst: fundet i søgningen fra 40 m og stadig godkendt efter det ekstra kig fra 25 m.
+Målt 2026-12-28. `trained-upright` er trænet på det samme som `trained-things` og på 1.514 billeder mere, hvor personen er på benene eller sidder. Den afløste `trained-things` i dronen og er siden selv afløst (se næste afsnit). Begge er prøvet i 100 nye skove (seed 2300-2399, 300 træer pr. hektar), og tallene er det, dronen melder til sidst: fundet i søgningen fra 40 m og stadig godkendt efter det ekstra kig fra 25 m.
 
 | I skoven | `trained-things` | `trained-upright` | Forskel |
 |---|---|---|---|
@@ -202,7 +203,7 @@ Målt 2026-12-28. `trained-upright` er trænet på det samme som `trained-things
 
 **Ved tingene er lavt godt.** De fem ting blev meldt 16 gange af 500 mod 15 før. De mange flere mennesker er altså ikke købt med flere falske alarmer.
 
-**Den fremmede figur er prisen.** Søgningen finder den 97 gange af 100 med begge modeller, men det ekstra kig godkender den sjældnere: 73 gange mod 80. I skov 2200-2299 var det 76 mod 85. Figuren har andre mål, en anden stilling og andet tøj end øvebillederne, og det sværeste tøj er olivengrønt og beige (19 af 36 i de to farver her mod 54 af 64 i de andre). Næste gang modellen bliver trænet, skal den have flere forskellige mennesker at øve sig på.
+**Den fremmede figur er prisen.** Søgningen finder den 97 gange af 100 med begge modeller, men det ekstra kig godkender den sjældnere: 73 gange mod 80. I skov 2200-2299 var det 76 mod 85. Figuren har andre mål, en anden stilling og andet tøj end øvebillederne, og det sværeste tøj er olivengrønt og beige (19 af 36 i de to farver her mod 54 af 64 i de andre). Derfor fik den næste model flere forskellige mennesker at øve sig på.
 
 **De figurer, der står, sidder og går, er de samme former som i træningen.** De tre fra andre er en kvinde og en mand, der står, og en øvedukke, der sidder, med ansigt, hår og tøj, og dem har modellen aldrig øvet sig på. De siger derfor mest om, hvorvidt den kender et menneske på benene.
 
@@ -215,6 +216,35 @@ Målt 2026-12-28. `trained-upright` er trænet på det samme som `trained-things
 | 2300-2399, begge trin | 0,60 og 0,16 | 191 mod 149 af 200 | 16 mod 15 | ja, nr. 111 |
 
 Modellen er den samme i alle tre. Det er grænserne, der er flyttet: den første var sat i skove uden ting, den næste på 50 skove med ting og den sidste på 150. De 100 skove i hver prøve var nye, da reglen blev skrevet.
+
+## Når ikke to mennesker er ens
+
+Målt 2026-12-29. `trained-varied` er modellen i dronen. Den er trænet på det samme som `trained-upright` og på 5.253 billeder mere: mennesker, hvor højde, stilling og tøj er nyt hver gang, tasker, hvor det samme gælder, og de kendte figurer set fra det ekstra kigs højde (`docs/koden/19-ikke-to-ens.md`). Begge er prøvet i 100 nye skove (seed 2400-2499, 300 træer pr. hektar). Tallene er det, dronen melder til sidst: fundet fra 40 m og stadig godkendt fra 25 m.
+
+| I skoven | `trained-upright` | `trained-varied` | Forskel |
+|---|---|---|---|
+| den sædvanlige person, der ligger | 99 % | 100 % | +1 (0 til +3) |
+| en, der står | 96 % | 98 % | +2 (−2 til +6) |
+| en, der sidder | 98 % | 99 % | +1 (0 til +3) |
+| en, der går (kun søgningen) | 100 % | 100 % | 0 |
+| den fremmede figur, der ligger | 82 % | **99 %** | +17 (+9 til +25) |
+| en kvinde og en mand, andre har lavet, lagt ned | 100 % | 100 % | 0 |
+| tre figurer, andre har lavet, stående og siddende | 99 % | 100 % | +1 (0 til +3) |
+| rygsæk | 16 % | 8 % | −8 (−14 til −2) |
+| presenning | 0 % | 0 % | 0 |
+| affaldssække | 2 % | 0 % | −2 (−5 til 0) |
+| klapstol | 2 % | 1 % | −1 (−5 til +2) |
+| telt | 0 % | 0 % | 0 |
+
+`python3 vision/both_looks.py docs/resultater/model/begge-trin/fjerde-soegning docs/resultater/model/begge-trin/fjerde-igen trained-upright:0.6:0.16 trained-varied:0.41:0.28`. 100 skove i hver række, ét forsøg, og reglen stod i `DECISIONS.md` nr. 113, før træningen gik i gang. Ved tingene er lavt godt.
+
+**Den finder flere og tager mindre fejl.** Af seks slags mennesker, der ikke går, bliver 596 af 600 meldt mod 574. Af de fem slags ting bliver 9 af 500 taget for et menneske mod 20.
+
+**Det ekstra kig afgør det.** I søgningen er grænsen sat lavt, 0,41, så næsten intet bliver overset. Så melder søgningen også rygsækken 73 gange af 100, og fra 25 m bliver 65 af dem afvist igen. Prisen er flyvetid: dronen skal tilbage til hvert fund.
+
+**På rigtige fotos er den lige så god som før.** I stenbruddet finder den 91,1 % af de 548 personer ved én falsk alarm for hver ti billeder mod 91,6 % for `trained-upright`, og 97,3 mod 96,4 % ved én for hvert billede (`vision/model_on_real.py`).
+
+**Den fremmede er en lettere prøve end før.** Den er ikke med i træningen, men nogle af øvemenneskene ligner den mere, end de otte ens gjorde. De figurer, andre har lavet, er den rene prøve: med ansigt, hår og foldet tøj, og ingen model har øvet sig på dem. Dem finder begge.
 
 ## Hvad tallene ikke siger
 
@@ -238,12 +268,16 @@ python3 vision/sard.py ~/drone-data/model/hentet/sard/SARD-fixed.zip ~/drone-dat
 python3 vision/model_pictures.py --seeds 300-599 --out ~/drone-data/model/simulated
 python3 vision/model_pictures.py --seeds 600-899 --who things --out ~/drone-data/model/things
 python3 vision/model_pictures.py --seeds 300-599 --who upright --out ~/drone-data/model/upright
+python3 vision/model_pictures.py --seeds 300-599 --who anybody --altitudes 40 25 --out ~/drone-data/model/anybody
+python3 vision/model_pictures.py --seeds 600-899 --who bags --altitudes 40 25 --out ~/drone-data/model/bags
+python3 vision/model_pictures.py --seeds 300-599 --who known --altitudes 25 --out ~/drone-data/model/known
 cd ~/drone-data/model
 ~/drone-build/venv-model/bin/python ~/drone/vision/train_model.py trained-real real
 ~/drone-build/venv-model/bin/python ~/drone/vision/train_model.py trained-simulated simulated
 ~/drone-build/venv-model/bin/python ~/drone/vision/train_model.py trained-both real simulated
 ~/drone-build/venv-model/bin/python ~/drone/vision/train_model.py trained-things real simulated things
 ~/drone-build/venv-model/bin/python ~/drone/vision/train_model.py trained-upright simulated real things upright
+~/drone-build/venv-model/bin/python ~/drone/vision/train_model.py trained-varied simulated real things upright anybody bags known
 cd ~/drone
 ~/drone-build/venv-model/bin/python vision/compare_model.py --models ordinary ~/drone-data/model/trained-*/checkpoint_best_total.pth --like docs/resultater/skov-maaling.jsonl --densities 300,400 --out ~/drone-data/model/maalt/final
 ~/drone-build/venv-model/bin/python vision/model_on_real.py ~/drone-data/model/hentet/sard/SARD-fixed.zip ordinary ~/drone-data/model/trained-*/checkpoint_best_total.pth
