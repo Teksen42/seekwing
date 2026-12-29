@@ -92,10 +92,11 @@ def draw_tree(tree, number):
     return parts
 
 
-def forest(seed, density, site=LINE, persons=1, glow=False, somebody=person, left=()):
+def forest(seed, density, site=LINE, persons=1, glow=False, somebody=person, left=(), beside=False):
     """What stands in the forest, and where the persons and the things on the ground are. density is trees per hectare.
 
-    left is things that somebody has left behind, such as (tent, chair). Each of them lies in one place."""
+    left is things that somebody has left behind, such as (tent, chair). Each of them lies in one place, at least 10 m from
+    everybody. With beside the first of them lies 1.5 to 2.5 m from the first person."""
     # A stream for each part, so that the ground and the person are the same at every density.
     for_person, for_things, for_trees = (np.random.default_rng([seed, i]) for i in range(3))
     north, east, hectares = site.north, site.east, np.ptp(site.north) * np.ptp(site.east) / 10_000
@@ -108,8 +109,13 @@ def forest(seed, density, site=LINE, persons=1, glow=False, somebody=person, lef
             found.append({"north": place[0], "east": place[1], "jacket": jacket})
     litter, lies, for_left = "", [], np.random.default_rng([seed, 3])
     while len(lies) < len(left):
-        place = tuple(round(float(for_left.uniform(*side)), 2) for side in (site.person_north, site.person_east))
-        if is_free(place, [(other["north"], other["east"], 10) for other in found + lies]):
+        near = beside and not lies
+        if near:
+            way, metres = for_left.uniform(0, 2 * np.pi), for_left.uniform(1.5, 2.5)
+            place = round(float(found[0]["north"] + metres * np.cos(way)), 2), round(float(found[0]["east"] + metres * np.sin(way)), 2)
+        else:
+            place = tuple(round(float(for_left.uniform(*side)), 2) for side in (site.person_north, site.person_east))
+        if near or is_free(place, [(other["north"], other["east"], 10) for other in found + lies]):
             thing = left[len(lies)]
             text, colour = thing(for_left, *place)
             litter += text.replace('"person_', f'"left{len(lies)}_')

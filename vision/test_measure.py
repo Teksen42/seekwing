@@ -196,6 +196,15 @@ class Finds(unittest.TestCase):
             "persons": 2, "found": 1, "metres_wrong": [2.0, None], "first_find": [1, None], "finds_of_each": [[1, 2], []], "false_alarms": 1,
             "jackets": ["red", "green"]})
 
+    def test_a_find_is_of_the_nearest_when_a_thing_lies_beside_the_person(self):
+        """A rucksack 2 m from the person. A find on it is within 3 m of both, and it is still a false alarm."""
+        person, bag = {"north": 50, "east": 50, "jacket": "red"}, {"kind": "rucksack", "north": 52, "east": 50, "colour": "blue"}
+        truth = {"persons": [person], "left": [bag]}
+        for north, found, wrong, taken in ((50.4, 1, 0, []), (51.9, 0, 1, ["rucksack"])):
+            finds = [{"north": north, "east": 50}]
+            result = judge_finds(finds, [person], left=[bag]) | what_lies_there(finds, truth)
+            self.assertEqual((result["found"], result["false_alarms"], result["taken"], result["at_nothing"]), (found, wrong, taken, 0))
+
     def test_just_too_far_away(self):
         result = judge_finds([{"north": 53.01, "east": 50}], self.PERSONS)
         self.assertEqual((result["found"], result["false_alarms"]), (0, 1))

@@ -129,6 +129,14 @@ class ForestToSearch(unittest.TestCase):
         east, north = map(float, root.find("world/model[@name='left']/link/visual[@name='left2_room']/pose").text.split()[:2])
         self.assertEqual((north, east), places[2])
 
+    def test_the_first_of_them_can_lie_beside_the_person(self):
+        """Close enough to be theirs, and not on top of them. The others are as far away as before."""
+        for seed in range(20):
+            truth = forest(seed, 0, SEARCH, left=(sacks, chair, tent), beside=True)[1]
+            person, away = truth["persons"][0], [np.hypot(one["north"] - truth["persons"][0]["north"], one["east"] - truth["persons"][0]["east"]) for one in truth["left"]]
+            self.assertEqual(person, forest(seed, 0, SEARCH)[1]["persons"][0])
+            self.assertTrue(1.49 <= away[0] <= 2.51 and min(away[1:]) >= 10, away)
+
     def test_without_them_nothing_is_different(self):
         self.assertNotIn("left", forest(7, 0, SEARCH)[1])
 

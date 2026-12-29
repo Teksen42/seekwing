@@ -214,11 +214,12 @@ def metres_from(one, find, times):
     return float(np.hypot(find["north"] - place[0], find["east"] - place[1]))
 
 
-def judge_finds(finds, persons, times={}):
+def judge_finds(finds, persons, times={}, left=()):
     """The only place where the finds meet the right answers. finds_of_each has the numbers of the finds of each person, first_find
-    is the first of them, and times has the time of each picture."""
+    is the first of them, and times has the time of each picture. A find that is nearer to a thing in left is not of a person."""
     away = [[metres_from(person, find, times) for find in finds] for person in persons]
-    hits = [[i for i, metres in enumerate(row) if metres <= FOUND_WITHIN] for row in away]
+    to_thing = [min((metres_from(one, find, times) for one in left), default=np.inf) for find in finds]
+    hits = [[i for i, metres in enumerate(row) if metres <= FOUND_WITHIN and metres <= to_thing[i]] for row in away]
     return {
         "persons": len(persons),
         "found": sum(bool(hit) for hit in hits),
@@ -233,7 +234,8 @@ def judge_finds(finds, persons, times={}):
 def what_lies_there(finds, truth, times={}):
     """The things that were reported as persons, and how many finds are at neither a person nor a thing."""
     def at(find, one):
-        return metres_from(one, find, times) <= FOUND_WITHIN
+        away = metres_from(one, find, times)
+        return away <= FOUND_WITHIN and away == min(metres_from(other, find, times) for other in truth["persons"] + truth["left"])
     return {"taken": [one["kind"] for one in truth["left"] if any(at(find, one) for find in finds)],
             "at_nothing": sum(not any(at(find, one) for one in truth["persons"] + truth["left"]) for find in finds)}
 
@@ -244,7 +246,7 @@ def measure_finds(folder, took_off, answers=()):
     truth = json.loads((folder / "truth.json").read_text())
     walks = any("walks" in person for person in truth["persons"])
     times = {frame["file"]: frame["time"] for frame in read_lines(folder / "frames.jsonl")} if walks else {}
-    result = judge_finds(finds, truth["persons"], times)
+    result = judge_finds(finds, truth["persons"], times, truth.get("left", ()))
     if "left" in truth:  # from where the search found it, because the second look moves a find by up to 1.5 m
         rejected = {answer["find"] for answer in answers if not answer["person"]}
         result |= what_lies_there([find for i, find in enumerate(searched) if i not in rejected], truth, times)
