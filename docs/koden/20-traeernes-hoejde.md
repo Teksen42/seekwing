@@ -70,7 +70,7 @@ Træerne på ti gamle ture og på prøveturen med træer op til 30 m er målt ig
 | 99 ud af 100 | under 2,8 m |
 | det værste | 3,4 m |
 
-De højeste træer bliver målt mest for lavt: 81 træer på 27-30 m i øveskov 5 blev i midten målt 2,0 m for lavt, og det værste 3,5 m. Derfor er der 6 m luft. På to prøveture med de færdige regler var dronen 3,2 m over det nærmeste træ i skoven med træer på op til 30 m og 5,6 m i den sædvanlige.
+De højeste træer bliver målt mest for lavt: 49 af træerne er 27-30 m høje, alle i øveskov 5, og de blev i midten målt 2,1 m for lavt. Derfor er der 6 m luft. På to prøveture med de færdige regler var dronen 3,2 m over det nærmeste træ i skoven med træer på op til 30 m og 5,6 m i den sædvanlige.
 
 Det højeste træ i hver af de ti skove er 20,0 m, og det blev målt til mellem 19,7 og 21,3 m.
 
