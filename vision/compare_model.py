@@ -1,9 +1,9 @@
 """Methods A, B and C with a trained detector instead of RX, in the same forests.
 
     ~/drone-build/venv-model/bin/python vision/compare_model.py --models ordinary ~/drone-data/model/trained-real/checkpoint_best_total.pth \\
-        --like docs/results/forest-final.jsonl --densities 300,400 --out ~/drone-data/model/maaling
+        --like docs/results/forest-final.jsonl --densities 300,400 --out ~/drone-data/model/final
 
-"ordinary" is the model as it comes, before any training of ours. A trained one has the name of its folder.
+"ordinary" is the model as it comes, before any more training. A trained one has the name of its folder.
 --like is the output of compare_simulator.py. Every line with these densities is done again with the
 same pictures and the same rules. Only the finds are new. There is one file for each model in the folder
 --out, and table.py turns the lines into results.
@@ -32,9 +32,11 @@ AT_ONCE = 24  # tiles for the graphics card
 
 def corners(height, width):
     """The top and left of tiles that cover a picture. Each lies about half over the next one."""
+
     def along(length):
         steps = int(np.ceil((length - TILE) / (TILE // 2)))
         return [round(i * (length - TILE) / max(steps, 1)) for i in range(steps + 1)]
+
     return [(top, left) for top in along(height) for left in along(width)]
 
 
@@ -42,7 +44,10 @@ def confidence_map(shape, boxes, confidences):
     """How sure the model is of a person at each pixel of the small picture. The boxes are in the full one."""
     result = np.zeros(shape, np.float32)
     for (left, top, right, bottom), confidence in zip(boxes, confidences):
-        rows, columns = slice(int(top) // SMALL, int(np.ceil(bottom / SMALL))), slice(int(left) // SMALL, int(np.ceil(right / SMALL)))
+        rows, columns = (
+            slice(int(top) // SMALL, int(np.ceil(bottom / SMALL))),
+            slice(int(left) // SMALL, int(np.ceil(right / SMALL))),
+        )
         result[rows, columns] = np.maximum(result[rows, columns], confidence)
     return result
 
@@ -54,7 +59,10 @@ def with_middles(boxes, confidences):
         return boxes, confidences
     boxes = np.asarray(boxes, float)
     middle, quarter = (boxes[:, :2] + boxes[:, 2:]) / 2, (boxes[:, 2:] - boxes[:, :2]) / 8
-    return np.vstack([boxes, np.hstack([middle - quarter, middle + quarter])]), [*confidences, *(c + 0.001 for c in confidences)]
+    return np.vstack([boxes, np.hstack([middle - quarter, middle + quarter])]), [
+        *confidences,
+        *(c + 0.001 for c in confidences),
+    ]
 
 
 class Detector:
@@ -74,7 +82,7 @@ class Detector:
         The tiles lie over each other, so the same one may come more than once.
         """
         places = [(i, top, left) for i, picture in enumerate(pictures) for top, left in corners(*picture.shape[:2])]
-        tiles = [np.ascontiguousarray(pictures[i][top:top + TILE, left:left + TILE]) for i, top, left in places]
+        tiles = [np.ascontiguousarray(pictures[i][top : top + TILE, left : left + TILE]) for i, top, left in places]
         answers = self.model.predict(tiles, threshold=LEAST, batch=AT_ONCE, include_source_image=False)
         found = [{kind: ([], []) for kind in KINDS} for _ in pictures]
         for (i, top, left), answer in zip(places, answers):
@@ -93,7 +101,10 @@ class Detector:
 
 
 def maps_of(kind, pictures, found):
-    return [confidence_map((picture.shape[0] // SMALL, picture.shape[1] // SMALL), *one[kind]) for picture, one in zip(pictures, found)]
+    return [
+        confidence_map((picture.shape[0] // SMALL, picture.shape[1] // SMALL), *one[kind])
+        for picture, one in zip(pictures, found)
+    ]
 
 
 def name_of(model):
@@ -149,7 +160,10 @@ def main():
         person = truth["persons"][0]
         for name, detector in detectors.items():
             finds = finds_of(detector, pictures, along_the_line(seed, 1.0), (person["north"], person["east"]))
-            finds = {method: [(*find, what_is_there(truth["things"], *find[2:])) for find in some] for method, some in finds.items()}
+            finds = {
+                method: [(*find, what_is_there(truth["things"], *find[2:])) for find in some]
+                for method, some in finds.items()
+            }
             with open(arguments.out / f"{name}.jsonl", "a") as out:
                 out.write(json.dumps(line | {"finds": finds}) + "\n")
 

@@ -32,9 +32,9 @@ class PersonLike(unittest.TestCase):
     def left(self, rows, columns, colours):
         """An odd spot on grass. Half of it has the first colour and half the last."""
         odd, picture = np.ones((100, 100)), np.full((100, 100, 3), (70.0, 90, 40))
-        odd[20:20 + rows, 20:20 + columns] = 100
-        picture[20:20 + rows, 20:20 + columns // 2] = colours[0]
-        picture[20:20 + rows, 20 + columns // 2:20 + columns] = colours[-1]
+        odd[20 : 20 + rows, 20 : 20 + columns] = 100
+        picture[20 : 20 + rows, 20 : 20 + columns // 2] = colours[0]
+        picture[20 : 20 + rows, 20 + columns // 2 : 20 + columns] = colours[-1]
         return person_like(odd, picture, CELL)[20 + rows // 2, 20 + columns // 2]
 
     def test_a_person_a_stone_a_trunk_and_a_bush(self):

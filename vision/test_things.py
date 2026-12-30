@@ -4,8 +4,32 @@ import xml.etree.ElementTree as ElementTree
 
 import numpy as np
 
-from things import (JACKETS, any_bag, anybody, SKIN, as_light, bench, bush, chair, heap, log, odd_thing, person, rucksack, sacks, scatter, sitting, standing,
-                    stone, stranger, tarpaulin, tent, walk_around, walking, walking_at)
+from things import (
+    JACKETS,
+    any_bag,
+    anybody,
+    SKIN,
+    as_light,
+    bench,
+    bush,
+    chair,
+    heap,
+    log,
+    odd_thing,
+    person,
+    rucksack,
+    sacks,
+    scatter,
+    sitting,
+    standing,
+    stone,
+    stranger,
+    tarpaulin,
+    tent,
+    walk_around,
+    walking,
+    walking_at,
+)
 from worlds import model
 
 
@@ -56,7 +80,9 @@ class Stranger(unittest.TestCase):
             self.assertEqual(len(names), len(set(names)))
             self.assertTrue(all(name.startswith("person_") for name in names))
             lengths.append(max(np.hypot(*(a - b)[:2]) for a in middles for b in middles))
-            usual = {part.findtext("material/diffuse") for part in visuals(person(np.random.default_rng(seed), 0, 0)[0])}
+            usual = {
+                part.findtext("material/diffuse") for part in visuals(person(np.random.default_rng(seed), 0, 0)[0])
+            }
             self.assertFalse(usual & {part.findtext("material/diffuse") for part in parts})
         self.assertGreater(max(lengths) / min(lengths), 1.4)
 
@@ -78,6 +104,7 @@ class NotLyingDown(unittest.TestCase):
         def stride(make, seed):
             parts, _ = self.parts(make, seed)
             return np.hypot(*(parts["person_left_shoe"] - parts["person_right_shoe"])[:2])
+
         for seed in range(20):
             self.assertLess(stride(standing, seed), 0.3)
             self.assertGreater(stride(walking, seed), 0.5)
@@ -120,7 +147,11 @@ class Anybody(unittest.TestCase):
             parts = self.parts(anybody, seed)
             for side in ("left", "right"):
                 thigh, shin = parts[f"person_{side}_thigh"], parts[f"person_{side}_shin"]
-                reach = sum(float(part.findtext("geometry/capsule/length")) / 2 + float(part.findtext("geometry/capsule/radius")) for part in (thigh, shin))
+                reach = sum(
+                    float(part.findtext("geometry/capsule/length")) / 2
+                    + float(part.findtext("geometry/capsule/radius"))
+                    for part in (thigh, shin)
+                )
                 self.assertLess(np.linalg.norm(np.subtract(middle(thigh), middle(shin))), reach + 0.01)
 
     def test_no_two_have_the_same_clothes(self):
@@ -150,7 +181,15 @@ class NotPeople(unittest.TestCase):
         return parts, name
 
     def test_each_is_on_the_ground_at_its_place(self):
-        for make, reach in ((rucksack, 0.5), (tarpaulin, 1.3), (heap, 0.6), (sacks, 0.7), (chair, 0.6), (tent, 1.1), (odd_thing, 0.7)):
+        for make, reach in (
+            (rucksack, 0.5),
+            (tarpaulin, 1.3),
+            (heap, 0.6),
+            (sacks, 0.7),
+            (chair, 0.6),
+            (tent, 1.1),
+            (odd_thing, 0.7),
+        ):
             for seed in range(30):
                 places = np.array([middle(part) for part in self.parts(make, seed)[0]])
                 self.assertLess(np.hypot(*(places[:, :2] - (20, 10)).T).max(), reach)
@@ -160,14 +199,21 @@ class NotPeople(unittest.TestCase):
         """A model must not get by with learning a few things by heart, or learn that a face is not a person."""
         made = [self.parts(odd_thing, seed)[0] for seed in range(100)]
         self.assertEqual({len(parts) for parts in made}, {2, 3, 4, 5, 6})
-        self.assertEqual({part.find("geometry")[0].tag for parts in made for part in parts}, {"box", "capsule", "ellipsoid", "cylinder"})
+        self.assertEqual(
+            {part.find("geometry")[0].tag for parts in made for part in parts},
+            {"box", "capsule", "ellipsoid", "cylinder"},
+        )
         skin = " ".join(f"{value:.4f}" for value in as_light(SKIN))
         self.assertFalse(any(part.findtext("material/diffuse").startswith(skin) for parts in made for part in parts))
 
     def test_a_heap_is_the_parts_of_a_person(self):
         """The same shapes in the same colours, so only how they lie is different."""
+
         def shapes(parts):
-            return sorted((ElementTree.tostring(part.find("geometry")), part.findtext("material/diffuse")) for part in parts)
+            return sorted(
+                (ElementTree.tostring(part.find("geometry")), part.findtext("material/diffuse")) for part in parts
+            )
+
         for seed in range(20):
             somebody, jacket = person(np.random.default_rng(seed), 10, 20)
             parts, name = self.parts(heap, seed)
@@ -231,7 +277,9 @@ class WalkAround(unittest.TestCase):
         start = 20, 30
         np.testing.assert_allclose(walking_at(start, self.walks, 0), start, atol=1e-9)
         a_second = np.subtract(walking_at(start, self.walks, 1), start)
-        np.testing.assert_allclose(a_second, 1.3 * np.array([np.sin(self.walks["heading"]), np.cos(self.walks["heading"])]), atol=0.07)
+        np.testing.assert_allclose(
+            a_second, 1.3 * np.array([np.sin(self.walks["heading"]), np.cos(self.walks["heading"])]), atol=0.07
+        )
         half = walking_at(start, self.walks, np.pi * 15 / 1.3)
         self.assertAlmostEqual(np.hypot(*np.subtract(half, start)), 30)
         self.assertGreater(half[0], 20)

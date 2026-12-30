@@ -26,9 +26,16 @@ HEIGHTS = np.arange(4.0, 20.0, 2.0)  # one sheet of leaves at each height
 PERSON_NORTH, PERSON_EAST = (-9.0, 9.0), (-17.5, 17.5)  # the person lies in here
 SHADE = 0.45  # light in the shade compared with light in the sun
 
-JACKETS = {"red": (190, 30, 35), "yellow": (225, 195, 40), "blue": (40, 70, 150),
-           "white": (215, 215, 210), "black": (28, 28, 32), "grey": (120, 120, 122),
-           "brown": (96, 68, 44), "green": (62, 84, 48)}
+JACKETS = {
+    "red": (190, 30, 35),
+    "yellow": (225, 195, 40),
+    "blue": (40, 70, 150),
+    "white": (215, 215, 210),
+    "black": (28, 28, 32),
+    "grey": (120, 120, 122),
+    "brown": (96, 68, 44),
+    "green": (62, 84, 48),
+}
 TROUSERS = ((45, 55, 85), (30, 30, 32), (85, 65, 48), (100, 100, 100))
 SKIN, SHOES = (190, 145, 120), (40, 35, 32)
 
@@ -43,17 +50,17 @@ class Tree:
     north: float
     east: float
     kind: str
-    top: float     # height of the highest leaf
-    base: float    # height of the lowest leaf
+    top: float  # height of the highest leaf
+    base: float  # height of the lowest leaf
     radius: float  # of the crown where it is widest
     tint: int
 
 
 @dataclass
 class Forest:
-    ground: np.ndarray   # colours with sun and shade, rows go north and columns go east
-    person: np.ndarray   # True where the person is
-    sheets: list         # (height, leaves): 0 is a hole, other numbers are palette colours
+    ground: np.ndarray  # colours with sun and shade, rows go north and columns go east
+    person: np.ndarray  # True where the person is
+    sheets: list  # (height, leaves): 0 is a hole, other numbers are palette colours
     palette: np.ndarray
     trees: list
     person_place: tuple  # the answer. Only the program that gives points may read it.
@@ -63,7 +70,7 @@ class Forest:
 @dataclass
 class Shot:
     picture: np.ndarray
-    person_pixels: int   # that the person would fill if there were no trees
+    person_pixels: int  # that the person would fill if there were no trees
     person_visible: int  # that show the person
     ground_visible: float  # share of the picture that shows the ground
 
@@ -86,8 +93,10 @@ def blotches(rng, shape, size):
 def around(north, east, reach):
     """The cells within reach of a place, and how far north and east of it each one lies."""
     (row, column), far = to_cell(north, east), int(reach / CELL) + 1
-    part = (slice(max(row - far, 0), min(row + far + 1, SHAPE[0])),
-            slice(max(column - far, 0), min(column + far + 1, SHAPE[1])))
+    part = (
+        slice(max(row - far, 0), min(row + far + 1, SHAPE[0])),
+        slice(max(column - far, 0), min(column + far + 1, SHAPE[1])),
+    )
     rows, columns = np.ogrid[part]
     return (part, NORTH[0] + (rows + 0.5) * CELL - north, EAST[0] + (columns + 0.5) * CELL - east)
 
@@ -105,8 +114,9 @@ def paint(ground, north, east, reach, colour, inside):
 def make_ground(rng):
     kind, wet = blotches(rng, SHAPE, 90), blotches(rng, SHAPE, 50)
     litter = rng.random(SHAPE, dtype=np.float32)
-    ground = np.where((kind + 0.5 * litter < 0.55)[..., None], MOSS,
-                      np.where((wet + 0.6 * litter < 0.8)[..., None], SOIL, DRY_LEAVES))
+    ground = np.where(
+        (kind + 0.5 * litter < 0.55)[..., None], MOSS, np.where((wet + 0.6 * litter < 0.8)[..., None], SOIL, DRY_LEAVES)
+    )
     light = 0.65 + 0.4 * blotches(rng, SHAPE, 6) + 0.3 * rng.random(SHAPE, dtype=np.float32)
     ground = (ground * light[..., None]).astype(np.float32)
 
@@ -119,9 +129,10 @@ def make_ground(rng):
         return lambda n, e: (np.abs(c * n + s * e) < long) & (np.abs(c * e - s * n) < wide)
 
     for per_hectare, shape, long, wide, dull, bright in (
-            (LOGS, bar, (1.0, 2.5), (0.10, 0.18), (84, 72, 56), (138, 124, 100)),
-            (FERNS, ellipse, (0.3, 0.7), (0.3, 0.7), (92, 104, 40), (160, 112, 52)),
-            (STONES, ellipse, (0.2, 0.6), (0.15, 0.4), (92, 88, 76), (150, 144, 128))):
+        (LOGS, bar, (1.0, 2.5), (0.10, 0.18), (84, 72, 56), (138, 124, 100)),
+        (FERNS, ellipse, (0.3, 0.7), (0.3, 0.7), (92, 104, 40), (160, 112, 52)),
+        (STONES, ellipse, (0.2, 0.6), (0.15, 0.4), (92, 88, 76), (150, 144, 128)),
+    ):
         for _ in range(rng.poisson(per_hectare * HECTARES)):
             north, east, angle = rng.uniform(*NORTH), rng.uniform(*EAST), rng.uniform(0, np.pi)
             # Most are mossy and dull. Few are as pale as the brightest.
@@ -142,14 +153,17 @@ def lay_person(rng, ground, place):
         def inside(north, east):
             along, across = c * north + s * east, c * east - s * north
             return (along > start) & (along < end) & (np.abs(across - sideways) < half_width)
+
         return inside
 
     covered = np.zeros(SHAPE, dtype=bool)
-    for colour, inside in ((trousers, part_of_body(-0.78, 0.05, 0.09, -0.12)),
-                           (trousers, part_of_body(-0.78, 0.05, 0.09, 0.12)),
-                           (SHOES, part_of_body(-0.85, -0.72, 0.20)),
-                           (JACKETS[clothes], part_of_body(0.0, 0.60, 0.26)),
-                           (SKIN, part_of_body(0.62, 0.85, 0.10))):
+    for colour, inside in (
+        (trousers, part_of_body(-0.78, 0.05, 0.09, -0.12)),
+        (trousers, part_of_body(-0.78, 0.05, 0.09, 0.12)),
+        (SHOES, part_of_body(-0.85, -0.72, 0.20)),
+        (JACKETS[clothes], part_of_body(0.0, 0.60, 0.26)),
+        (SKIN, part_of_body(0.62, 0.85, 0.10)),
+    ):
         part, mask = paint(ground, *place, 1.0, colour, inside)
         covered[part] |= mask
     return clothes, covered
@@ -164,8 +178,9 @@ def plant(rng, number, person_place):
         if near or np.hypot(north - person_place[0], east - person_place[1]) < 1:
             continue
         top = rng.uniform(12, 20)
-        kind, radius, base = (("pine", rng.uniform(1.4, 2.4), 0.3) if rng.random() < 0.5
-                              else ("oak", rng.uniform(2.5, 4.5), 0.4))
+        kind, radius, base = (
+            ("pine", rng.uniform(1.4, 2.4), 0.3) if rng.random() < 0.5 else ("oak", rng.uniform(2.5, 4.5), 0.4)
+        )
         trees.append(Tree(north, east, kind, top, base * top, radius, int(rng.integers(5))))
     return trees
 
@@ -176,8 +191,7 @@ def make_palette():
     for i, colour in enumerate((PINE, OAK, YELLOWING)):
         for tint in range(5):
             for step in range(16):
-                palette[1 + 80 * i + 16 * tint + step] = (
-                    np.array(colour) * (0.85 + 0.075 * tint) * (0.5 + 0.05 * step))
+                palette[1 + 80 * i + 16 * tint + step] = np.array(colour) * (0.85 + 0.075 * tint) * (0.5 + 0.05 * step)
     palette[PALE] = (190, 195, 185)
     return palette
 
@@ -198,8 +212,10 @@ def grow_leaves(rng, trees, leaf_share, pale_share):
         for level in np.nonzero((HEIGHTS >= tree.base) & (HEIGHTS <= tree.top))[0]:
             up = (HEIGHTS[level] - tree.base) / (tree.top - tree.base)
             radius = tree.radius * (1 - up if tree.kind == "pine" else np.sqrt(1 - (2 * up - 1) ** 2))
-            clumps, ragged, pale = (pattern[r:r + from_trunk.shape[0], c:c + from_trunk.shape[1]]
-                                    for r, c in rng.integers(600 - max(from_trunk.shape), size=(3, 2)))
+            clumps, ragged, pale = (
+                pattern[r : r + from_trunk.shape[0], c : c + from_trunk.shape[1]]
+                for r, c in rng.integers(600 - max(from_trunk.shape), size=(3, 2))
+            )
             leaf = (clumps < leaf_share) & (from_trunk < radius * (0.75 + 0.5 * ragged))
             step = 7 * up + 4 * clumps / leaf_share + 4 * rng.random(leaf.shape, dtype=np.float32)
             sheet = leaves[level][part]
@@ -217,15 +233,16 @@ def sunlight(rng, sheets):
         shift = (round(away * np.cos(direction)), round(away * np.sin(direction)))
         sun &= np.roll(sheet, shift, axis=(0, 1)) == 0
     # The sun is not a point, so a shadow from 15 m up has an edge about 15 cm wide.
-    soft = np.asarray(Image.fromarray((sun * 255).astype(np.uint8)).reduce(3).resize(
-        (SHAPE[1], SHAPE[0]), Image.BILINEAR)) / 255
+    soft = (
+        np.asarray(Image.fromarray((sun * 255).astype(np.uint8)).reduce(3).resize((SHAPE[1], SHAPE[0]), Image.BILINEAR))
+        / 255
+    )
     return SHADE + (1 - SHADE) * soft.astype(np.float32)
 
 
 def make_forest(seed, trees_per_hectare, leaf_share=0.4, pale_share=0.0, person=True):
     # Separate streams, so the ground and the person are the same at every density.
-    for_ground, for_person, for_trees, for_leaves, for_sun = (
-        np.random.default_rng([seed, i]) for i in range(5))
+    for_ground, for_person, for_trees, for_leaves, for_sun = (np.random.default_rng([seed, i]) for i in range(5))
     ground = make_ground(for_ground)
     place = for_person.uniform(*PERSON_NORTH), for_person.uniform(*PERSON_EAST)
     clothes, covered = "none", np.zeros(SHAPE, dtype=bool)
@@ -243,8 +260,7 @@ def draw(forest, camera, pose, rng, noise=3.0):
     """The picture the camera takes. noise is in steps of 255."""
     u, v = np.meshgrid(np.arange(camera.width) + 0.5, np.arange(camera.height) + 0.5)
     north, east = pixel_to_place(camera, pose, u.ravel(), v.ravel())
-    if (north.min() < NORTH[0] or north.max() >= NORTH[1]
-            or east.min() < EAST[0] or east.max() >= EAST[1]):
+    if north.min() < NORTH[0] or north.max() >= NORTH[1] or east.min() < EAST[0] or east.max() >= EAST[1]:
         raise ValueError("the picture reaches outside the drawn forest")
     # From here on in cells and 32-bit numbers, because this is the slow part.
     below_row, below_column = (pose.north - NORTH[0]) / CELL, (pose.east - EAST[0]) / CELL
@@ -265,8 +281,9 @@ def draw(forest, camera, pose, rng, noise=3.0):
         np.copyto(leaf, here, where=here > 0)
 
     is_open = leaf == 0
-    colour = np.where(is_open[:, None], forest.ground.reshape(-1, 3).take(on_ground, axis=0),
-                      forest.palette.take(leaf, axis=0))
+    colour = np.where(
+        is_open[:, None], forest.ground.reshape(-1, 3).take(on_ground, axis=0), forest.palette.take(leaf, axis=0)
+    )
     picture = colour.reshape(camera.height, camera.width, 3)
     if noise:
         grain = rng.standard_normal(picture.shape, dtype=np.float32) * noise

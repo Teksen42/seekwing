@@ -94,8 +94,11 @@ def score_maps(pictures, matrices, scale):
         times += inside
         colours += seen_from_the_middle(picture, matrix, size) * inside[..., None]
     combined = colours / np.maximum(times, 1)[..., None]
-    maps = {"A": strongest, "B": total / np.maximum(times, 1),
-            "C": average_nearby(oddness(combined, 1 / scale), window)}
+    maps = {
+        "A": strongest,
+        "B": total / np.maximum(times, 1),
+        "C": average_nearby(oddness(combined, 1 / scale), window),
+    }
     return {method: np.where(times >= LEAST, score, -np.inf) for method, score in maps.items()}, times, combined
 
 
@@ -106,8 +109,10 @@ def judge(score, people, leave_out, scale):
     """
     left, finds, seen = score.copy(), [], set()
     down, right = np.indices(score.shape)
+
     def near(place, metres):
         return np.hypot(right - place[0], down - place[1]) < metres * scale
+
     for place in leave_out:
         left[near(place, APART)] = -np.inf
     for _ in range(MOST):
@@ -143,8 +148,12 @@ def prepare(name):
     pictures = [read(folder / f"C{i}.png") for i in range(10)]
     half = np.diag([1 / SMALLER, 1 / SMALLER, 1])
     matrices = [fit(picture, combined, turned) for picture, turned in zip(pictures, TURNED)]
-    return ([smaller(picture) for picture in pictures], [half @ matrix @ np.linalg.inv(half) for matrix in matrices],
-            smaller(combined), pixels_per_metre(matrices) / SMALLER)
+    return (
+        [smaller(picture) for picture in pictures],
+        [half @ matrix @ np.linalg.inv(half) for matrix in matrices],
+        smaller(combined),
+        pixels_per_metre(matrices) / SMALLER,
+    )
 
 
 def lamp_moves(pictures, matrices, lamp, scale):
@@ -152,7 +161,9 @@ def lamp_moves(pictures, matrices, lamp, scale):
     places, half = [], round(scale)
     x, y = (max(round(float(value)), half) for value in lamp)
     for picture, matrix in zip(pictures, matrices):
-        light = seen_from_the_middle(picture, matrix, len(picture)).min(axis=2)[y - half:y + half, x - half:x + half]
+        light = seen_from_the_middle(picture, matrix, len(picture)).min(axis=2)[
+            y - half : y + half, x - half : x + half
+        ]
         if light.max() > 150:  # white. Nothing else in the forest is
             down, right = np.nonzero(light > 0.8 * light.max())
             places.append((right.mean(), down.mean()))
@@ -171,10 +182,16 @@ def one_set(name, marked):
     lamp = np.array(marked["lamp"]) / SMALLER
     leave_out = [lamp] + [person for person, inside in zip(people, within) if not inside]
     people = [person for person, inside in zip(people, within) if inside]
-    return {"set": name, "dark": bool(pictures[4].mean() < DARK), "pixels_per_metre": round(scale * SMALLER, 1),
-            "people": len(people), "outside": within.count(False), "fits_theirs": round(float(agree), 3),
-            "lamp_moves_m": [round(float(metres), 2) for metres in lamp_moves(pictures, matrices, lamp, scale)],
-            "finds": {method: judge(score, people, leave_out, scale) for method, score in maps.items()}}
+    return {
+        "set": name,
+        "dark": bool(pictures[4].mean() < DARK),
+        "pixels_per_metre": round(scale * SMALLER, 1),
+        "people": len(people),
+        "outside": within.count(False),
+        "fits_theirs": round(float(agree), 3),
+        "lamp_moves_m": [round(float(metres), 2) for metres in lamp_moves(pictures, matrices, lamp, scale)],
+        "finds": {method: judge(score, people, leave_out, scale) for method, score in maps.items()},
+    }
 
 
 def found_at(lines, method, false_alarms):
@@ -191,14 +208,25 @@ def found_at(lines, method, false_alarms):
 
 def table(lines):
     moves = [metres for line in lines for metres in line["lamp_moves_m"]]
-    print(f"Pixels per metre: {min(line['pixels_per_metre'] for line in lines)} to {max(line['pixels_per_metre'] for line in lines)}")
-    print(f"The lamp moves {np.median(moves):.2f} m in the middle and {np.percentile(moves, 90):.2f} m at 90 % ({len(moves)} pictures)")
-    for name, some in (("all", lines), ("dark", [line for line in lines if line["dark"]]),
-                       ("bright", [line for line in lines if not line["dark"]])):
-        print(f"\n{name}: {len(some)} sets, {sum(line['people'] for line in some)} people in at least {LEAST} pictures\n")
+    print(
+        f"Pixels per metre: {min(line['pixels_per_metre'] for line in lines)} to {max(line['pixels_per_metre'] for line in lines)}"
+    )
+    print(
+        f"The lamp moves {np.median(moves):.2f} m in the middle and {np.percentile(moves, 90):.2f} m at 90 % ({len(moves)} pictures)"
+    )
+    for name, some in (
+        ("all", lines),
+        ("dark", [line for line in lines if line["dark"]]),
+        ("bright", [line for line in lines if not line["dark"]]),
+    ):
+        print(
+            f"\n{name}: {len(some)} sets, {sum(line['people'] for line in some)} people in at least {LEAST} pictures\n"
+        )
         print("| False alarms in all | A | B | C |\n|---|---|---|---|")
         for allowed in (0, 1, 2, 5, 10, 20):
-            print(f"| at most {allowed} | " + " | ".join(str(found_at(some, method, allowed)) for method in "ABC") + " |")
+            print(
+                f"| at most {allowed} | " + " | ".join(str(found_at(some, method, allowed)) for method in "ABC") + " |"
+            )
 
 
 def show(name, marked, path):

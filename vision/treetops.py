@@ -35,9 +35,12 @@ UNDER, TALL = 3, 16  # metres. The trees to judge it by: right under the drone, 
 
 def height_of(camera, pose, pixels, later, later_pixels):
     """How high the two rays come nearest to each other, and how far apart they are there."""
-    (north, east), (north_up, east_up) = (np.subtract(pixel_to_place(camera, pose, *pixels, height), pixel_to_place(camera, later, *later_pixels, height)) for height in (0.0, 1.0))
+    (north, east), (north_up, east_up) = (
+        np.subtract(pixel_to_place(camera, pose, *pixels, height), pixel_to_place(camera, later, *later_pixels, height))
+        for height in (0.0, 1.0)
+    )
     by_north, by_east = north_up - north, east_up - east  # what the distance between them changes by for each metre up
-    height = -(north * by_north + east * by_east) / (by_north ** 2 + by_east ** 2)
+    height = -(north * by_north + east * by_east) / (by_north**2 + by_east**2)
     return height, np.hypot(north + height * by_north, east + height * by_east)
 
 
@@ -47,10 +50,19 @@ def follow(camera, picture, later_picture, pose, later):
     if corners is None:
         return (np.empty(0),) * 2, (np.empty(0),) * 2
     # OpenCV calls the middle of the first pixel 0, and geometry.py calls it 0.5.
-    start = np.stack(place_to_pixel(camera, later, *pixel_to_place(camera, pose, *(corners[:, 0].T + 0.5), GUESS), GUESS), axis=1).astype(np.float32)[:, None] - 0.5
+    start = (
+        np.stack(
+            place_to_pixel(camera, later, *pixel_to_place(camera, pose, *(corners[:, 0].T + 0.5), GUESS), GUESS), axis=1
+        ).astype(np.float32)[:, None]
+        - 0.5
+    )
     size, use_start = (15, 15), cv2.OPTFLOW_USE_INITIAL_FLOW
-    there, found, _ = cv2.calcOpticalFlowPyrLK(picture, later_picture, corners, start.copy(), winSize=size, maxLevel=3, flags=use_start)
-    back, found_back, _ = cv2.calcOpticalFlowPyrLK(later_picture, picture, there, corners.copy(), winSize=size, maxLevel=3, flags=use_start)
+    there, found, _ = cv2.calcOpticalFlowPyrLK(
+        picture, later_picture, corners, start.copy(), winSize=size, maxLevel=3, flags=use_start
+    )
+    back, found_back, _ = cv2.calcOpticalFlowPyrLK(
+        later_picture, picture, there, corners.copy(), winSize=size, maxLevel=3, flags=use_start
+    )
     good = (found[:, 0] == 1) & (found_back[:, 0] == 1) & (np.abs(back - corners).max(axis=(1, 2)) < 0.5)
     return tuple(corners[good, 0].T + 0.5), tuple(there[good, 0].T + 0.5)
 
@@ -86,18 +98,24 @@ class Treetops:
         self.way.add((int(pose.north // CELL), int(pose.east // CELL)))
 
     def keep(self, north, east, height):
-        for cell, up in zip(zip((north // CELL).astype(int).tolist(), (east // CELL).astype(int).tolist()), height.tolist()):
+        for cell, up in zip(
+            zip((north // CELL).astype(int).tolist(), (east // CELL).astype(int).tolist()), height.tolist()
+        ):
             self.heights.setdefault(cell, []).append(up)
 
     def tops(self):
         """The height that AGREE points reach, in each cell with that many."""
-        return {cell: float(np.partition(some, -AGREE)[-AGREE]) for cell, some in self.heights.items() if len(some) >= AGREE}
+        return {
+            cell: float(np.partition(some, -AGREE)[-AGREE]) for cell, some in self.heights.items() if len(some) >= AGREE
+        }
 
     def tallest(self, place=(0.0, 0.0), within=np.inf):
         """Of all, or in the cells that begin at most this far north, south, east and west of a place. None if the drone was over one of
         them without measuring anything there, because then it does not know."""
+
         def near(cell):
             return np.abs((np.array(cell) + 0.5) * CELL - place).max() <= within + CELL / 2
+
         tops = self.tops()
         if any(near(cell) for cell in self.way - tops.keys()):
             return None
@@ -108,6 +126,7 @@ def pictures_from_above(folder):
     """The path and the pose of each picture that was taken at the height of the search."""
     from finder import Poses, is_searching  # here, because the finder needs this file
     from measure import read_lines
+
     poses, altitude = Poses(), json.loads((folder / "config.json").read_text())["altitude_m"]
     for line in read_lines(folder / "flight.jsonl"):
         if "q" in line:
@@ -121,6 +140,7 @@ def measured_again(folder):
     and what was measured there."""
     from finder import CAMERA as camera
     from run import WORLDS
+
     cv2.setNumThreads(1)
     pictures, treetops = pictures_from_above(folder), Treetops()
     for path, pose in pictures:
@@ -138,14 +158,23 @@ def measured_again(folder):
 
 def show(folder, out):
     from finder import CAMERA as camera
+
     pictures = pictures_from_above(folder)
     path, pose = pictures[len(pictures) // 2]
-    later_path, later = next(one for one in pictures[len(pictures) // 2:] if np.hypot(one[1].north - pose.north, one[1].east - pose.east) >= BASE)
+    later_path, later = next(
+        one
+        for one in pictures[len(pictures) // 2 :]
+        if np.hypot(one[1].north - pose.north, one[1].east - pose.east) >= BASE
+    )
     grey, later_grey = (cv2.imread(str(one), cv2.IMREAD_REDUCED_GRAYSCALE_2) for one in (path, later_path))
     pixels, later_pixels = follow(camera, grey, later_grey, pose, later)
     height, apart = height_of(camera, pose, pixels, later, later_pixels)
     drawing, good = cv2.imread(str(path)), apart < MEET
-    colours = cv2.applyColorMap(np.clip(height[good] / 20 * 255, 0, 255).astype(np.uint8), cv2.COLORMAP_TURBO).reshape(-1, 3).tolist()
+    colours = (
+        cv2.applyColorMap(np.clip(height[good] / 20 * 255, 0, 255).astype(np.uint8), cv2.COLORMAP_TURBO)
+        .reshape(-1, 3)
+        .tolist()
+    )
     for u, v, colour in zip(2 * pixels[0][good], 2 * pixels[1][good], colours):
         cv2.circle(drawing, (int(u), int(v)), 6, colour, -1, cv2.LINE_AA)
     cv2.imwrite(str(out), drawing, [cv2.IMWRITE_JPEG_QUALITY, 88])
@@ -168,8 +197,10 @@ def main():
     if not len(tall):
         return
     middle, *low = np.percentile(tall[:, 1] - tall[:, 0], (50, 5, 1, 0))
-    print(f"\n{len(tall)} trees over {TALL} m stood at most {UNDER} m from the way of the drone. They were measured {-middle:.1f} m too low (median), one in 20 "
-          f"more than {-low[0]:.1f} m, one in 100 more than {-low[1]:.1f} m, and the worst {-low[2]:.1f} m.")
+    print(
+        f"\n{len(tall)} trees over {TALL} m stood at most {UNDER} m from the way of the drone. They were measured {-middle:.1f} m too low (median), one in 20 "
+        f"more than {-low[0]:.1f} m, one in 100 more than {-low[1]:.1f} m, and the worst {-low[2]:.1f} m."
+    )
 
 
 if __name__ == "__main__":

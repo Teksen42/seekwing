@@ -30,11 +30,17 @@ class Told(unittest.TestCase):
 
 class Bags(unittest.TestCase):
     """The search found the rucksack of forest 1 when it looked for people and that of forest 2 when it looked for bags."""
-    lines = [find(1, 0.7, 0.5, 0.1) | {"as_bag": {"25": [0.8] * 9}}, find(2, 0.6, 0.5, 0.1) | {"kind": "bag", "as_bag": {"25": [0.8] * 9}}]
+
+    lines = [
+        find(1, 0.7, 0.5, 0.1) | {"as_bag": {"25": [0.8] * 9}},
+        find(2, 0.6, 0.5, 0.1) | {"kind": "bag", "as_bag": {"25": [0.8] * 9}},
+    ]
 
     def test_the_drone_goes_back_to_what_it_took_for_a_bag_too(self):
         self.assertEqual(told_bags(self.lines, 0.5, 0.3, 0.5, 0.7), ({1, 2}, 0))
-        self.assertEqual(told_bags(self.lines, 0.5, 0.3, 0.65, 0.7), ({1}, 0))  # less sure of the second than the search has to be
+        self.assertEqual(
+            told_bags(self.lines, 0.5, 0.3, 0.65, 0.7), ({1}, 0)
+        )  # less sure of the second than the search has to be
         self.assertEqual(told_bags(self.lines, 0.5, 0.3, 0.5, 0.9), (set(), 0))
 
     def test_the_two_clearest_of_the_eight_count_for_a_bag(self):
@@ -50,39 +56,80 @@ class Bags(unittest.TestCase):
 
     def test_a_bag_right_beside_a_person_is_no_find_of_its_own(self):
         bag = {"kind": "bag", "as_bag": {"25": [0.8] * 9}}
+
         def lines(north):
-            return [find(1, 0.7, 9.0, 0.6) | {"find": [0.7, 9.0, 10, 20, ""], "as_bag": {"25": [0.0] * 9}}, find(1, 0.6, 0.5, 0.1) | bag | {"find": [0.6, 0.5, north, 20, ""]}]
-        self.assertEqual([told_bags(lines(north), 0.5, 0.3, 0.5, 0.7) for north in (11.9, 12.1)], [(set(), 0), ({1}, 0)])
-        self.assertEqual(told_bags(lines(11.9), 0.75, 0.3, 0.5, 0.7), ({1}, 0))  # the search was not sure enough of the person
+            return [
+                find(1, 0.7, 9.0, 0.6) | {"find": [0.7, 9.0, 10, 20, ""], "as_bag": {"25": [0.0] * 9}},
+                find(1, 0.6, 0.5, 0.1) | bag | {"find": [0.6, 0.5, north, 20, ""]},
+            ]
+
+        self.assertEqual(
+            [told_bags(lines(north), 0.5, 0.3, 0.5, 0.7) for north in (11.9, 12.1)], [(set(), 0), ({1}, 0)]
+        )
+        self.assertEqual(
+            told_bags(lines(11.9), 0.75, 0.3, 0.5, 0.7), ({1}, 0)
+        )  # the search was not sure enough of the person
 
     def test_and_cannot_be_reported_as_a_person_either(self):
         """The model has 0.2 for a person at the rucksack when it goes back to the first find, and 0.4 when it goes back to the second."""
+
         def lines(north):
-            return [find(1, 0.7, 0.5, 0.2) | {"find": [0.7, 0.5, 10, 20, ""]}, find(1, 0.6, 0.5, 0.4) | {"kind": "bag", "find": [0.6, 0.5, north, 20, ""]}]
+            return [
+                find(1, 0.7, 0.5, 0.2) | {"find": [0.7, 0.5, 10, 20, ""]},
+                find(1, 0.6, 0.5, 0.4) | {"kind": "bag", "find": [0.6, 0.5, north, 20, ""]},
+            ]
+
         self.assertEqual([told(lines(north), 0.5, 0.3, 0.5) for north in (10.1, 12.1)], [(set(), 0), ({1}, 0)])
 
     def test_the_rule_of_number_125(self):
         """Out of 100 forests each. The bags are what the new model reports as a bag."""
-        old = {"usual": 98, "person": 97, "standing": 88, "sitting": 91, "fetched": 95, "laid": 96, "walking": 98,
-               "rucksack": 8, "tarpaulin": 0, "sacks": 1, "chair": 0, "tent": 0}
+        old = {
+            "usual": 98,
+            "person": 97,
+            "standing": 88,
+            "sitting": 91,
+            "fetched": 95,
+            "laid": 96,
+            "walking": 98,
+            "rucksack": 8,
+            "tarpaulin": 0,
+            "sacks": 1,
+            "chair": 0,
+            "tent": 0,
+        }
+
         def yes(bag=80, **changes):
             return verdict_bags(old, old | changes, {"rucksack": bag})
+
         self.assertEqual(yes(), [True] * 4)
         self.assertEqual([yes(usual=90)[0], yes(usual=89)[0]], [True, False])
         self.assertEqual([yes(rucksack=9)[1], yes(tent=5)[1], yes(tent=6)[1]], [False, True, False])
         self.assertEqual([yes(bag=79)[2], yes(walking=95)[3], yes(walking=94)[3]], [False, True, False])
 
     def test_a_bag_where_there_is_none(self):
-        self.assertEqual(told_bags([find(1, 0.7, 9.0, 0.1) | {"as_bag": {"25": [0.8] * 9}}], 0.5, 0.3, 0.5, 0.7), (set(), 1))
+        self.assertEqual(
+            told_bags([find(1, 0.7, 9.0, 0.1) | {"as_bag": {"25": [0.8] * 9}}], 0.5, 0.3, 0.5, 0.7), (set(), 1)
+        )
 
 
 class NotLookedAt(unittest.TestCase):
     """If closer.py stops halfway, its file is short, and the finds it never came to must not count as turned down."""
-    forests = [{"seed": 1, "finds": {"A": [[0.6, 0.5, 0, 0, ""], [0.4, 9, 0, 0, ""]]}}, {"seed": 2, "finds": {"A": [[0.7, 0.5, 0, 0, ""]]}}]
+
+    forests = [
+        {"seed": 1, "finds": {"A": [[0.6, 0.5, 0, 0, ""], [0.4, 9, 0, 0, ""]]}},
+        {"seed": 2, "finds": {"A": [[0.7, 0.5, 0, 0, ""]]}},
+    ]
 
     def test_also_the_finds_of_a_search_for_bags(self):
         forests = [{"seed": 1, "finds": {"A": [], "bag": [[0.7, 0.5, 0, 0, ""]]}}]
-        self.assertEqual([not_looked_at(forests, [], 0.5), not_looked_at(forests, [], 0.5, 0.6), not_looked_at(forests, [], 0.5, 0.8)], [0, 1, 0])
+        self.assertEqual(
+            [
+                not_looked_at(forests, [], 0.5),
+                not_looked_at(forests, [], 0.5, 0.6),
+                not_looked_at(forests, [], 0.5, 0.8),
+            ],
+            [0, 1, 0],
+        )
 
     def test_all_of_them(self):
         self.assertEqual(not_looked_at(self.forests, [find(1, 0.6, 0.5, 0.3), find(2, 0.7, 0.5, 0.3)], 0.5), 0)
@@ -94,31 +141,80 @@ class NotLookedAt(unittest.TestCase):
 
 class Verdict(unittest.TestCase):
     """The rule of DECISIONS.md number 105, in forests out of 100. low is the lower end of the interval for those who stand and sit."""
-    old = {"usual": 98, "person": 72, "fetched": 80, "walking": 89, "rucksack": 14, "tarpaulin": 4, "sacks": 6, "chair": 4, "tent": 6}
+
+    old = {
+        "usual": 98,
+        "person": 72,
+        "fetched": 80,
+        "walking": 89,
+        "rucksack": 14,
+        "tarpaulin": 4,
+        "sacks": 6,
+        "chair": 4,
+        "tent": 6,
+    }
 
     def test_as_good_as_it_may_just_be(self):
-        self.assertEqual(verdict(self.old, {"usual": 95, "person": 69, "fetched": 77, "walking": 86, "rucksack": 24, "tarpaulin": 4, "sacks": 6, "chair": 4, "tent": 6}, low=0.1),
-                         [True] * 6)
+        self.assertEqual(
+            verdict(
+                self.old,
+                {
+                    "usual": 95,
+                    "person": 69,
+                    "fetched": 77,
+                    "walking": 86,
+                    "rucksack": 24,
+                    "tarpaulin": 4,
+                    "sacks": 6,
+                    "chair": 4,
+                    "tent": 6,
+                },
+                low=0.1,
+            ),
+            [True] * 6,
+        )
 
     def test_each_part_on_its_own(self):
         self.assertEqual(verdict(self.old, self.old, low=0), [False, True, True, True, True, True])
-        for i, change in enumerate(({"usual": 94}, {"person": 68}, {"fetched": 76}, {"tent": 10, "chair": 11}, {"walking": 85}), 1):
+        for i, change in enumerate(
+            ({"usual": 94}, {"person": 68}, {"fetched": 76}, {"tent": 10, "chair": 11}, {"walking": 85}), 1
+        ):
             self.assertEqual(verdict(self.old, self.old | change, low=1), [part != i for part in range(6)])
-
 
     def test_those_who_lie_may_count_together(self):
         # 3 + 2 + 0 fewer is the most, and it does not matter who they are.
-        self.assertTrue(together(self.old, self.old | {"usual": self.old["usual"] - 3, "person": self.old["person"] - 2}))
-        self.assertTrue(together(self.old, self.old | {"usual": self.old["usual"] - 9, "fetched": self.old["fetched"] + 4}))
+        self.assertTrue(
+            together(self.old, self.old | {"usual": self.old["usual"] - 3, "person": self.old["person"] - 2})
+        )
+        self.assertTrue(
+            together(self.old, self.old | {"usual": self.old["usual"] - 9, "fetched": self.old["fetched"] + 4})
+        )
         self.assertFalse(together(self.old, self.old | {"person": self.old["person"] - 6}))
 
 
 class Varied(unittest.TestCase):
     """The rule of DECISIONS.md number 113, in forests out of 100. low is the lower end of the interval for the stranger."""
-    old = {"usual": 100, "person": 73, "standing": 94, "sitting": 97, "fetched": 97, "laid": 80, "walking": 97, "rucksack": 13, "tarpaulin": 0, "sacks": 1, "chair": 2, "tent": 0}
+
+    old = {
+        "usual": 100,
+        "person": 73,
+        "standing": 94,
+        "sitting": 97,
+        "fetched": 97,
+        "laid": 80,
+        "walking": 97,
+        "rucksack": 13,
+        "tarpaulin": 0,
+        "sacks": 1,
+        "chair": 2,
+        "tent": 0,
+    }
 
     def test_as_good_as_it_may_just_be(self):
-        self.assertEqual(verdict_varied(self.old, self.old | {"standing": 90, "laid": 76, "walking": 94, "tent": 10}, low=0.1), [True] * 4)
+        self.assertEqual(
+            verdict_varied(self.old, self.old | {"standing": 90, "laid": 76, "walking": 94, "tent": 10}, low=0.1),
+            [True] * 4,
+        )
 
     def test_each_part_on_its_own(self):
         self.assertEqual(verdict_varied(self.old, self.old, low=0), [False, True, True, True])

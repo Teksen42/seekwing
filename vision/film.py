@@ -31,7 +31,12 @@ HALF = 40  # pixels in the camera picture, half of a close-up
 ROWS = 5  # the newest finds that have a line of text. A forest can give twice as many.
 LIST = TOP + MAP + 24
 BLUE, ORANGE = "#257de0", "#f47230"
-PROBLEMS = {"wind": "Wind, 8 m/s", "dim light": "Dim light", "low battery": "Low battery", "lost connection": "Lost connection"}
+PROBLEMS = {
+    "wind": "Wind, 8 m/s",
+    "dim light": "Dim light",
+    "low battery": "Low battery",
+    "lost connection": "Lost connection",
+}
 
 
 def pixels(*layout):
@@ -95,8 +100,13 @@ class Film:
         self.config = json.loads((folder / "config.json").read_text())
         self.persons = json.loads((folder / "truth.json").read_text())["persons"]
         self.finds = [find for find in read_lines(folder / "finds.jsonl") if find.get("kind") != "bag"]
-        self.right = [any(np.hypot(find["north"] - person["north"], find["east"] - person["east"]) <= FOUND_WITHIN
-                          for person in self.persons) for find in self.finds]
+        self.right = [
+            any(
+                np.hypot(find["north"] - person["north"], find["east"] - person["east"]) <= FOUND_WITHIN
+                for person in self.persons
+            )
+            for find in self.finds
+        ]
         self.poses = Poses()
         for line in read_lines(folder / "flight.jsonl"):
             if "q" in line:
@@ -112,13 +122,20 @@ class Film:
 
     def nearest_to(self, k):
         """The picture that was taken nearest to find k. The one the find points at can have it in the very edge."""
+
         def metres(frame):
             pose = self.poses.at(frame["time"])
             return np.hypot(pose.north - self.finds[k]["north"], pose.east - self.finds[k]["east"])
-        return min((frame for frame in self.frames if self.poses.at(frame["time"]).altitude > self.config["altitude_m"] - 3), key=metres)
+
+        return min(
+            (frame for frame in self.frames if self.poses.at(frame["time"]).altitude > self.config["altitude_m"] - 3),
+            key=metres,
+        )
 
     def title(self):
-        world = f"Forest, {self.config['density']} trees per hectare" if self.config["world"] == "forest" else "Open field"
+        world = (
+            f"Forest, {self.config['density']} trees per hectare" if self.config["world"] == "forest" else "Open field"
+        )
         return world, PROBLEMS.get(self.config["problem"], ""), f"Seed {self.config['seed']}"
 
     def picture(self, frame, found, zoom=None):
@@ -177,8 +194,12 @@ class Film:
             pen.text((x, y), str(k + 1), PAPER, 14, anchor="mm")
         pen.circle(*on_map(pose.north, pose.east), 6, INK, PAPER, 2)
         for row, k in enumerate(found[-ROWS:]):
-            pen.text((LEFT, LIST + 26 * row),
-                     f"Find {k + 1}:  {self.finds[k]['north']:.0f} m north, {self.finds[k]['east']:.0f} m east", INK, 17)
+            pen.text(
+                (LEFT, LIST + 26 * row),
+                f"Find {k + 1}:  {self.finds[k]['north']:.0f} m north, {self.finds[k]['east']:.0f} m east",
+                INK,
+                17,
+            )
         pen.text((LEFT, HEIGHT - 62), "The ring on the map is the person", MUTED, 15)
         pen.text((LEFT, HEIGHT - 40), f"Played {round(self.every * RATE / 4)} times faster", MUTED, 15)
 
@@ -188,7 +209,11 @@ class Film:
         result = judge_finds(self.finds, self.persons)
         right = [k for k in result["first_find"] if k is not None]
         if right:
-            sheet.paste(self.picture(self.nearest_to(right[0]), right[:1], zoom=right[0]).crop((0, 0, *pixels(VIEW.width, HEIGHT))))
+            sheet.paste(
+                self.picture(self.nearest_to(right[0]), right[:1], zoom=right[0]).crop(
+                    (0, 0, *pixels(VIEW.width, HEIGHT))
+                )
+            )
         pen = Pen(sheet)
         y = LIST + 26 * ROWS + 8
         pen.box((VIEW.width, y, WIDTH, HEIGHT), PAPER)
@@ -218,9 +243,38 @@ class Film:
 def film_file(out, pictures):
     # https://trac.ffmpeg.org/wiki/Encode/H.264. A lower crf is a better picture and a larger file.
     width, height = pixels(WIDTH, HEIGHT)
-    ffmpeg = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{width}x{height}",
-                               "-r", str(RATE), "-i", "-", "-c:v", "libx264", "-threads", "2", "-preset", "slow", "-crf", "21", "-pix_fmt", "yuv420p",
-                               "-movflags", "+faststart", str(out)], stdin=subprocess.PIPE)
+    ffmpeg = subprocess.Popen(
+        [
+            "ffmpeg",
+            "-y",
+            "-loglevel",
+            "error",
+            "-f",
+            "rawvideo",
+            "-pix_fmt",
+            "rgb24",
+            "-s",
+            f"{width}x{height}",
+            "-r",
+            str(RATE),
+            "-i",
+            "-",
+            "-c:v",
+            "libx264",
+            "-threads",
+            "2",
+            "-preset",
+            "slow",
+            "-crf",
+            "21",
+            "-pix_fmt",
+            "yuv420p",
+            "-movflags",
+            "+faststart",
+            str(out),
+        ],
+        stdin=subprocess.PIPE,
+    )
     number = 0
     for picture in pictures:
         ffmpeg.stdin.write(picture.tobytes())
@@ -237,7 +291,9 @@ def main():
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--every", type=int, default=3, help="show every third picture from the flight")
     arguments = parser.parse_args()
-    film_file(arguments.out, (picture for folder in arguments.folders for picture in Film(folder, arguments.every).pictures()))
+    film_file(
+        arguments.out, (picture for folder in arguments.folders for picture in Film(folder, arguments.every).pictures())
+    )
 
 
 if __name__ == "__main__":

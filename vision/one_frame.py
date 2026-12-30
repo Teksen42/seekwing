@@ -2,6 +2,7 @@
 
 python3 vision/one_frame.py out.png
 """
+
 import sys
 import time
 
@@ -37,7 +38,9 @@ def main(path):
     picture.save(path)
     simulated = frames[-1][0] - frames[0][0]
     real = frames[-1][1] - frames[0][1]
-    print(f"{path}: {message.width} x {message.height}, darkest and brightest value {picture.convert('L').getextrema()}")
+    print(
+        f"{path}: {message.width} x {message.height}, darkest and brightest value {picture.convert('L').getextrema()}"
+    )
     print(f"{len(frames)} pictures. The simulator runs at {simulated / real:.2f} times real time.")
 
 

@@ -1,6 +1,6 @@
 """Pictures of real people seen from a drone, cut in the same way as those from model_pictures.py.
 
-    python3 vision/sard.py ~/drone-data/model/hentet/sard/SARD-fixed.zip ~/drone-data/model/real
+    python3 vision/sard.py ~/drone-data/model/downloaded/sard/SARD-fixed.zip ~/drone-data/model/real
 
 SARD by Sasa Sambolek and Marina Ivasic-Kos, CC BY 4.0: https://zenodo.org/records/24034563
 Actors lie, sit, stand and walk on roads, in grass and in the shade of trees. The pictures come from
@@ -26,8 +26,10 @@ SHOWS = 1 / 3  # of a person who is cut by the edge of the tile, for the person 
 
 def persons_in(xml):
     """Left, top, width and height of each person."""
-    sides = [[int(float(box.findtext(side))) for side in ("xmin", "ymin", "xmax", "ymax")]
-             for box in ElementTree.fromstring(xml).iter("bndbox")]
+    sides = [
+        [int(float(box.findtext(side))) for side in ("xmin", "ymin", "xmax", "ymax")]
+        for box in ElementTree.fromstring(xml).iter("bndbox")
+    ]
     return [(left, top, right - left, bottom - top) for left, top, right, bottom in sides]
 
 
@@ -47,8 +49,10 @@ def tiles_from(picture, boxes, rng, empty):
     if empty:
         for _ in range(20):
             corner = tile_with(rng, (*rng.integers(picture.size), 0, 0), picture.size)
-            if not any(x < corner[0] + TILE and corner[0] < x + width and y < corner[1] + TILE and corner[1] < y + height
-                       for x, y, width, height in boxes):
+            if not any(
+                x < corner[0] + TILE and corner[0] < x + width and y < corner[1] + TILE and corner[1] < y + height
+                for x, y, width, height in boxes
+            ):
                 tiles.append(corner)
                 break
     return tiles
@@ -57,7 +61,11 @@ def tiles_from(picture, boxes, rng, empty):
 def main(path, out):
     rng = np.random.default_rng(1)
     with zipfile.ZipFile(path) as package:
-        numbers = sorted(int(Path(name).stem[3:]) for name in package.namelist() if name.startswith("SARD/") and name.endswith(".xml"))
+        numbers = sorted(
+            int(Path(name).stem[3:])
+            for name in package.namelist()
+            if name.startswith("SARD/") and name.endswith(".xml")
+        )
         for part in ("train", "valid"):
             folder = Path(out) / part
             folder.mkdir(parents=True)

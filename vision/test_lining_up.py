@@ -15,8 +15,7 @@ class LineUp(unittest.TestCase):
         forest = make_forest(3, 100)
         true = [Pose(north, 0, 40) for north in range(-12, 13, 3)]
         pictures = [draw(forest, camera, pose, rng).picture for pose in true]
-        wrong = [replace(p, north=p.north + rng.normal(0, 0.5), east=p.east + rng.normal(0, 0.5))
-                 for p in true]
+        wrong = [replace(p, north=p.north + rng.normal(0, 0.5), east=p.east + rng.normal(0, 0.5)) for p in true]
 
         def apart(poses):
             """Metres between where a picture is laid and where it belongs, seen from the group."""

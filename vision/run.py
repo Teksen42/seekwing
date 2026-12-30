@@ -63,8 +63,12 @@ GUSTS = """\
 """
 # Full to empty in ten minutes, and home when 30 % is left. That is after seven minutes of a search
 # that takes nine. PX4's own limits are so low that a drone far away would not reach home.
-SMALL_BATTERY = {"PX4_PARAM_SIM_BAT_DRAIN": "600", "PX4_PARAM_SIM_BAT_MIN_PCT": "0",
-                 "PX4_PARAM_BAT_LOW_THR": "0.4", "PX4_PARAM_BAT_CRIT_THR": "0.3"}
+SMALL_BATTERY = {
+    "PX4_PARAM_SIM_BAT_DRAIN": "600",
+    "PX4_PARAM_SIM_BAT_MIN_PCT": "0",
+    "PX4_PARAM_BAT_LOW_THR": "0.4",
+    "PX4_PARAM_BAT_CRIT_THR": "0.3",
+}
 LOST_AFTER = 250  # seconds in the air
 
 # What PX4 writes in its log: the name, the shortest time between two lines in milliseconds, and
@@ -86,8 +90,16 @@ mission_result 0 0
 
 def with_somebody(config):
     who = config.get("who", "lying")
-    models, truth = forest(config["seed"], config["density"], SEARCH, config["persons"], somebody=WHO[who], left=LEFT if config.get("left") else (),
-                           beside=config.get("beside", False), tallest=config.get("tallest_m", 20))
+    models, truth = forest(
+        config["seed"],
+        config["density"],
+        SEARCH,
+        config["persons"],
+        somebody=WHO[who],
+        left=LEFT if config.get("left") else (),
+        beside=config.get("beside", False),
+        tallest=config.get("tallest_m", 20),
+    )
     if who == "walking":
         models, truth["persons"][0]["walks"] = walk_around(models, truth["persons"][0], (FIELD / 2, FIELD / 2))
     return models, truth
@@ -101,8 +113,9 @@ FOLLOW = "track_mode: FOLLOW, follow_target: {name: 'search_drone'}, follow_offs
 def running(command, output, **options):
     """A program with a process group of its own, so that what it starts is stopped with it."""
     with open(output, "w") as file:
-        process = subprocess.Popen(command, stdout=file, stderr=subprocess.STDOUT,
-                                   stdin=subprocess.DEVNULL, start_new_session=True, **options)
+        process = subprocess.Popen(
+            command, stdout=file, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, start_new_session=True, **options
+        )
         try:
             yield process
         finally:
@@ -115,8 +128,9 @@ def running(command, output, **options):
 
 def gazebo_environment():
     """PX4 writes the paths to its worlds and models in a shell file when it is built."""
-    text = subprocess.run(["bash", "-c", f'. "{PX4}/rootfs/gz_env.sh" && env -0'],
-                          check=True, capture_output=True, text=True).stdout
+    text = subprocess.run(
+        ["bash", "-c", f'. "{PX4}/rootfs/gz_env.sh" && env -0'], check=True, capture_output=True, text=True
+    ).stdout
     environment = dict(line.split("=", 1) for line in text.split("\0") if "=" in line)
     # Gazebo's programs find each other by calling out on the network, and a firewall stops
     # that. This keeps it inside the computer, and apart from the programs of other flights.
@@ -125,7 +139,10 @@ def gazebo_environment():
 
 def wait_for_topic(name, environment, patience=120):
     give_up = time.monotonic() + patience
-    while name not in subprocess.run(["gz", "topic", "-l"], env=environment, capture_output=True, text=True).stdout.split():
+    while (
+        name
+        not in subprocess.run(["gz", "topic", "-l"], env=environment, capture_output=True, text=True).stdout.split()
+    ):
         if time.monotonic() > give_up:
             sys.exit(f"Gazebo was not ready with {name} in {patience} seconds")
         time.sleep(0.2)
@@ -144,7 +161,9 @@ def fly_and_vanish(pilot, folder, patience):
                     took_off = last["time"]
         process.kill()
     with open(folder / "flight.jsonl", "a") as file:
-        file.write(json.dumps({"time": last["time"], "event": "failed", "text": "lost the connection to the drone"}) + "\n")
+        file.write(
+            json.dumps({"time": last["time"], "event": "failed", "text": "lost the connection to the drone"}) + "\n"
+        )
     while time.monotonic() < give_up:
         if "Disarmed by landing" in (folder / "px4.txt").read_text(errors="replace"):
             return True
@@ -175,27 +194,44 @@ def fly(folder, config, window, number):
     for part in (PX4 / "etc").iterdir():
         (px4_folder / "etc" / part.name).symlink_to(part)
     server = ["gz", "sim", "--seed", str(config["seed"]), "-r", "-s", str(world_file)]
-    recorder = [sys.executable, str(Path(__file__).with_name("recorder.py")), str(folder),
-                CAMERA_TOPIC.format(world_name), str(config["seed"])]
+    recorder = [
+        sys.executable,
+        str(Path(__file__).with_name("recorder.py")),
+        str(folder),
+        CAMERA_TOPIC.format(world_name),
+        str(config["seed"]),
+    ]
     px4 = [str(PX4 / "bin/px4"), "-i", str(number), "-d", str(px4_folder / "etc")]
     # 4014 is PX4's setup for the x500 with a camera. The drone is already in the world.
-    px4_environment = environment | {"PX4_SYS_AUTOSTART": "4014", "PX4_GZ_MODEL_NAME": "search_drone",
-                                     "PX4_GZ_WORLD": world_name, "HEADLESS": "1",
-                                     "PX4_PARAM_SDLOG_PROFILE": "0",  # nothing but our own list
-                                     # A real GPS is 110 ms late, and PX4 allows for it. The simulated
-                                     # one is not, and then the drone believed it was 0.4 m ahead.
-                                     "PX4_PARAM_SENS_GPS0_DELAY": "0",
-                                     "PX4_PARAM_SENS_EN_MAGSIM": "1",
-                                     # The way home if something goes wrong is as high as the search, where nothing is in the way.
-                                     # PX4 has 30 m for a drone of this kind, and trees can be taller.
-                                     # https://docs.px4.io/main/en/flight_modes/return.html
-                                     "PX4_PARAM_RTL_RETURN_ALT": str(config["altitude_m"]),
-                                     # PX4 then waits longer, in its own time, for our program.
-                                     "PX4_SIM_SPEED_FACTOR": str(times_real_time)}
+    px4_environment = environment | {
+        "PX4_SYS_AUTOSTART": "4014",
+        "PX4_GZ_MODEL_NAME": "search_drone",
+        "PX4_GZ_WORLD": world_name,
+        "HEADLESS": "1",
+        "PX4_PARAM_SDLOG_PROFILE": "0",  # nothing but our own list
+        # A real GPS is 110 ms late, and PX4 allows for it. The simulated
+        # one is not, and then the drone believed it was 0.4 m ahead.
+        "PX4_PARAM_SENS_GPS0_DELAY": "0",
+        "PX4_PARAM_SENS_EN_MAGSIM": "1",
+        # The way home if something goes wrong is as high as the search, where nothing is in the way.
+        # PX4 has 30 m for a drone of this kind, and trees can be taller.
+        # https://docs.px4.io/main/en/flight_modes/return.html
+        "PX4_PARAM_RTL_RETURN_ALT": str(config["altitude_m"]),
+        # PX4 then waits longer, in its own time, for our program.
+        "PX4_SIM_SPEED_FACTOR": str(times_real_time),
+    }
     if config["problem"] == "low battery":
         px4_environment |= SMALL_BATTERY
-    pilot = [str(FLY), str(14540 + number), repr(latitude), repr(longitude), str(config["altitude_m"]),
-             str(SPEED), str(folder / "flight.jsonl"), *map(str, route_words)]
+    pilot = [
+        str(FLY),
+        str(14540 + number),
+        repr(latitude),
+        repr(longitude),
+        str(config["altitude_m"]),
+        str(SPEED),
+        str(folder / "flight.jsonl"),
+        *map(str, route_words),
+    ]
     metres = path_length(route)
     if config["lower_m"]:
         pilot += [str(folder / AGAIN), str(folder / FROM), str(2 * AROUND)]
@@ -217,7 +253,11 @@ def fly(folder, config, window, number):
         wait_for_topic(f"/world/{world_name}/clock", environment)
         if window:
             wait_for_topic("/gui/track", environment)
-            subprocess.run(["gz", "topic", "-t", "/gui/track", "-m", "gz.msgs.CameraTrack", "-p", FOLLOW], env=environment, check=True)
+            subprocess.run(
+                ["gz", "topic", "-t", "/gui/track", "-m", "gz.msgs.CameraTrack", "-p", FOLLOW],
+                env=environment,
+                check=True,
+            )
         everything.enter_context(running(px4, folder / "px4.txt", cwd=px4_folder, env=px4_environment))
         try:
             if config["problem"] == "lost connection":
@@ -252,12 +292,16 @@ def main():
     parser.add_argument("--tallest", type=int, default=20, help="tree in the forest, in metres. The lowest is 12")
     parser.add_argument("--persons", type=int, default=1, help="in the forest")
     parser.add_argument("--who", choices=WHO, default="lying", help="what the person in the forest does")
-    parser.add_argument("--left", action="store_true", help="a rucksack, rubbish bags, a chair and a tent lie in the forest too")
+    parser.add_argument(
+        "--left", action="store_true", help="a rucksack, rubbish bags, a chair and a tent lie in the forest too"
+    )
     parser.add_argument("--beside", action="store_true", help="the rucksack of --left lies beside the person")
     parser.add_argument("--problem", choices=PROBLEMS, default="none")
     parser.add_argument("--detector", choices=("rx", "trained"), default="rx", help="what looks for people")
-    parser.add_argument("--look-again", action="store_true", help="look at each find once more from lower down, with the trained model")
-    parser.add_argument("--window", "--vindue", action="store_true", help="show the flight")
+    parser.add_argument(
+        "--look-again", action="store_true", help="look at each find once more from lower down, with the trained model"
+    )
+    parser.add_argument("--window", action="store_true", help="show the flight")
     parser.add_argument("--faster", type=int, default=FASTER, help="times real time")
     parser.add_argument("--number", type=int, default=0, help="of the drone, when several fly at the same time")
     arguments = parser.parse_args()
@@ -281,20 +325,49 @@ def main():
 
     folder = RUNS / f"{datetime.now():%Y-%m-%d_%H%M%S}-{arguments.world}-{arguments.mission}-{arguments.seed}"
     folder.mkdir(parents=True)
-    config = {"mission": arguments.mission, "world": arguments.world, "seed": arguments.seed,
-              "density": arguments.density, "tallest_m": arguments.tallest, "persons": arguments.persons, "who": arguments.who, "left": arguments.left, "beside": arguments.beside, "problem": arguments.problem, "detector": arguments.detector,
-              "model": MODEL.parent.name if arguments.detector == "trained" else None,
-              "limits": {"search": TRAINED[1], "search_walking": WEAKER, "search_bag": BAG[1], "again": SURE, "again_bag": SURE_BAG, "high_m": HIGH,
-                         "again_high": SURE_HIGH, "again_high_bag": SURE_BAG_HIGH} if arguments.detector == "trained" else None,
-              "route": MISSIONS[arguments.mission][0], "altitude_m": ALTITUDE[arguments.world], "speed_m_s": SPEED,
-              "lower_m": LOWER if arguments.look_again else None,
-              "times_real_time": 1 if arguments.window else arguments.faster}
+    config = {
+        "mission": arguments.mission,
+        "world": arguments.world,
+        "seed": arguments.seed,
+        "density": arguments.density,
+        "tallest_m": arguments.tallest,
+        "persons": arguments.persons,
+        "who": arguments.who,
+        "left": arguments.left,
+        "beside": arguments.beside,
+        "problem": arguments.problem,
+        "detector": arguments.detector,
+        "model": MODEL.parent.name if arguments.detector == "trained" else None,
+        "limits": {
+            "search": TRAINED[1],
+            "search_walking": WEAKER,
+            "search_bag": BAG[1],
+            "again": SURE,
+            "again_bag": SURE_BAG,
+            "high_m": HIGH,
+            "again_high": SURE_HIGH,
+            "again_high_bag": SURE_BAG_HIGH,
+        }
+        if arguments.detector == "trained"
+        else None,
+        "route": MISSIONS[arguments.mission][0],
+        "altitude_m": ALTITUDE[arguments.world],
+        "speed_m_s": SPEED,
+        "lower_m": LOWER if arguments.look_again else None,
+        "times_real_time": 1 if arguments.window else arguments.faster,
+    }
     (folder / "config.json").write_text(json.dumps(config, indent=2) + "\n")
     models, truth = WORLDS[arguments.world](config)
     draw_textures(arguments.seed)
-    (folder / "world.sdf").write_text(world(
-        arguments.world, models, config["times_real_time"], light=DIM if arguments.problem == "dim light" else 1,
-        wind=WIND if arguments.problem == "wind" else (0, 0)))
+    (folder / "world.sdf").write_text(
+        world(
+            arguments.world,
+            models,
+            config["times_real_time"],
+            light=DIM if arguments.problem == "dim light" else 1,
+            wind=WIND if arguments.problem == "wind" else (0, 0),
+        )
+    )
     (folder / "truth.json").write_text(json.dumps(truth, indent=2) + "\n")
 
     fly(folder, config, arguments.window, arguments.number)

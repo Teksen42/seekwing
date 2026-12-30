@@ -2,7 +2,11 @@ import unittest
 
 from compare_simulator import what_is_there
 
-THINGS = [{"kind": "bush", "north": 0, "east": 0}, {"kind": "stone", "north": 2, "east": 0}, {"kind": "log", "north": -5, "east": 0}]
+THINGS = [
+    {"kind": "bush", "north": 0, "east": 0},
+    {"kind": "stone", "north": 2, "east": 0},
+    {"kind": "log", "north": -5, "east": 0},
+]
 
 
 class WhatIsThere(unittest.TestCase):

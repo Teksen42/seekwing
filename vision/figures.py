@@ -1,9 +1,9 @@
 """The pictures in docs/.
 
-    python3 vision/figures.py idea --seed 31 --density 300 docs/pictures/the-idea.png
-    python3 vision/figures.py density tuning.jsonl final.jsonl out.png
-    python3 vision/figures.py errors tuning.jsonl final.jsonl out.png
-    python3 vision/figures.py visible visible.jsonl out.png
+python3 vision/figures.py idea --seed 31 --density 300 docs/pictures/the-idea.png
+python3 vision/figures.py density tuning.jsonl final.jsonl out.png
+python3 vision/figures.py errors tuning.jsonl final.jsonl out.png
+python3 vision/figures.py visible visible.jsonl out.png
 """
 
 import argparse
@@ -39,8 +39,10 @@ def shares_by(title, below, x_title, positions, names):
     picture = Image.new("RGB", (width, height), PAPER)
     pen = ImageDraw.Draw(picture)
     span = max(positions) - min(positions)
+
     def x_of(position):
         return left + 40 + (position - min(positions)) / span * (width - left - right - 80)
+
     def y_of(share):
         return height - bottom - share * (height - top - bottom)
 
@@ -88,9 +90,13 @@ def visible(path, lines):
         forests.setdefault(line["density"], []).append(line["mean"])
     densities = sorted(forests)
     picture, pen, x_of, y_of = shares_by(
-        "How much of the person the camera sees", "Each dot is a forest: the mean of all pictures of the person. "
+        "How much of the person the camera sees",
+        "Each dot is a forest: the mean of all pictures of the person. "
         f"{len(forests[densities[0]])} forests at each density. Simulated.",
-        "Trees per hectare", densities, [str(density) for density in densities])
+        "Trees per hectare",
+        densities,
+        [str(density) for density in densities],
+    )
     for density in densities:
         for i, share in enumerate(forests[density]):
             x, y = x_of(density) + (i % 5 - 2) * 9, y_of(share)  # a little apart, so that they can be counted
@@ -120,7 +126,7 @@ def beside_each_other(path, place, panels):
     sheet = Image.new("RGB", (3 * wide + 2 * gap, tall + head), PAPER)
     pen = ImageDraw.Draw(sheet)
     for i, (text, picture) in enumerate(panels):
-        cut = np.clip(picture[row:row + 150, column:column + 183], 0, 255).astype(np.uint8)
+        cut = np.clip(picture[row : row + 150, column : column + 183], 0, 255).astype(np.uint8)
         # Rows go north, and north is up on the page.
         shown = Image.fromarray(cut[::-1]).resize((wide, tall), Image.LANCZOS)
         x = i * (wide + gap)
@@ -141,18 +147,29 @@ def idea(path, seed, density):
     _, combined = search(CAMERA, pictures, look(CAMERA, pictures, ALTITUDE), poses, FIELD)
 
     whole = max(shot.person_pixels for shot in shots)
-    seen = {i: shot.person_visible / shot.person_pixels for i, shot in enumerate(shots)
-            if shot.person_pixels > whole / 2}
+    seen = {
+        i: shot.person_visible / shot.person_pixels for i, shot in enumerate(shots) if shot.person_pixels > whole / 2
+    }
     typical = sorted(seen, key=seen.get)[len(seen) // 2]
     bare = draw(make_forest(seed, 0), CAMERA, poses[typical], np.random.default_rng(0)).picture
 
-    beside_each_other(path, forest.person_place, (
-        (f"One picture. {100 * seen[typical]:.0f} % of the person is visible", on_the_field(shots[typical].picture, poses[typical])),
-        (f"{len(seen)} pictures of the place combined", combined),
-        ("The same place without trees", on_the_field(bare, poses[typical]))))
-    print(f"seed {seed}, {density} trees per hectare, {forest.clothes} jacket, "
-          f"visible in the {len(seen)} pictures: {min(seen.values()):.0%} to {max(seen.values()):.0%}, "
-          f"typical {seen[typical]:.0%}")
+    beside_each_other(
+        path,
+        forest.person_place,
+        (
+            (
+                f"One picture, person {100 * seen[typical]:.0f} % visible",
+                on_the_field(shots[typical].picture, poses[typical]),
+            ),
+            (f"{len(seen)} pictures of the place combined", combined),
+            ("The same place without trees", on_the_field(bare, poses[typical])),
+        ),
+    )
+    print(
+        f"seed {seed}, {density} trees per hectare, {forest.clothes} jacket, "
+        f"visible in the {len(seen)} pictures: {min(seen.values()):.0%} to {max(seen.values()):.0%}, "
+        f"typical {seen[typical]:.0%}"
+    )
 
 
 def draw_route(path, flight, corners):
@@ -164,9 +181,9 @@ def draw_route(path, flight, corners):
     scale = (size - 2 * margin) / (high - low).max()
     picture = Image.new("RGB", (size, size + top - margin), PAPER)
     pen = ImageDraw.Draw(picture)
+
     def on_page(north, east):
-        return [(margin + (e - low[1]) * scale, top + (high[0] - n) * scale)
-                for n, e in zip(north, east)]
+        return [(margin + (e - low[1]) * scale, top + (high[0] - n) * scale) for n, e in zip(north, east)]
 
     pen.text((60, 28), "The route from above", INK, font(36))
     pen.line((60, 104, 104, 104), MUTED, 3)
@@ -180,8 +197,13 @@ def draw_route(path, flight, corners):
         if len(corners) > 6:  # there is no room for the words
             continue
         above = north > wanted[:, 0].mean()
-        pen.text((x, y + (-22 if above else 22)), f"{north:.0f} m north, {east:.0f} m east", MUTED,
-                 font(24), anchor="mb" if above else "ma")
+        pen.text(
+            (x, y + (-22 if above else 22)),
+            f"{north:.0f} m north, {east:.0f} m east",
+            MUTED,
+            font(24),
+            anchor="mb" if above else "ma",
+        )
     picture.resize((picture.width // 2, picture.height // 2), Image.LANCZOS).save(path)
 
 
@@ -194,7 +216,8 @@ def draw_coverage(path, pictures, track):
     low, high = np.array([222, 235, 250]), np.array([37, 90, 165])
     colours = np.where(pictures[::-1, :, None] > 0, low + share * (high - low), [244, 114, 48])
     field = Image.fromarray(colours.astype(np.uint8)).resize(
-        (round(pictures.shape[1] * scale), round(pictures.shape[0] * scale)), Image.NEAREST)
+        (round(pictures.shape[1] * scale), round(pictures.shape[0] * scale)), Image.NEAREST
+    )
     picture = Image.new("RGB", (size, size + top - margin), PAPER)
     picture.paste(field, (margin, top))
     pen = ImageDraw.Draw(picture)
@@ -206,10 +229,20 @@ def draw_coverage(path, pictures, track):
         x += 84 + pen.textlength(text, font(26))
     pen.line((x, 104, x + 44, 104), INK, 3)
     pen.text((x + 58, 88), "true way of the drone", INK, font(26))
-    pen.line([(margin + east * scale, top + (pictures.shape[0] - north) * scale)
-              for north, east in zip(track.north, track.east)], INK, 3)
-    pen.text((margin, top + field.height + 14), f"The field is {pictures.shape[1]} m wide and {pictures.shape[0]} m long. North is up.",
-             MUTED, font(24))
+    pen.line(
+        [
+            (margin + east * scale, top + (pictures.shape[0] - north) * scale)
+            for north, east in zip(track.north, track.east)
+        ],
+        INK,
+        3,
+    )
+    pen.text(
+        (margin, top + field.height + 14),
+        f"The field is {pictures.shape[1]} m wide and {pictures.shape[0]} m long. North is up.",
+        MUTED,
+        font(24),
+    )
     picture.resize((picture.width // 2, picture.height // 2), Image.LANCZOS).save(path)
 
 
@@ -241,19 +274,33 @@ def main():
     forests = len(next(iter(results.values()))["A"][0])
     # Only the drawn forests know how much of the ground is seen.
     drawn = "ground_visible" in next(iter(final.values()))[0]
-    below = (f"{forests} {'drawn' if drawn else 'simulated'} forests at each point. The upright lines are 95 % intervals. "
-             "The limit was set in other forests.")
+    below = (
+        f"{forests} {'drawn' if drawn else 'simulated'} forests at each point. The upright lines are 95 % intervals. "
+        "The limit was set in other forests."
+    )
     if arguments.kind == "density":
         keys = [key for key in results if key[1] == "none"]
-        chart(arguments.out, "Share of persons found as the forest gets denser", below,
-              "Trees per hectare", [key[0] for key in keys], [str(key[0]) for key in keys],
-              [results[key] for key in keys])
+        chart(
+            arguments.out,
+            "Share of persons found as the forest gets denser",
+            below,
+            "Trees per hectare",
+            [key[0] for key in keys],
+            [str(key[0]) for key in keys],
+            [results[key] for key in keys],
+        )
     else:
         keys = [key for key in results if key[1] == "none" or key[1].startswith("position")]
         names = ["0" if key[1] == "none" else key[1].split()[1] for key in keys]
-        chart(arguments.out, f"When the drone is wrong about its position ({keys[0][0]} trees per hectare)",
-              below, "Error in metres, new for each picture (standard deviation). The steps are not equal.",
-              list(range(len(keys))), names, [results[key] for key in keys])
+        chart(
+            arguments.out,
+            f"When the drone is wrong about its position ({keys[0][0]} trees per hectare)",
+            below,
+            "Error in metres, new for each picture (standard deviation). The steps are not equal.",
+            list(range(len(keys))),
+            names,
+            [results[key] for key in keys],
+        )
 
 
 if __name__ == "__main__":

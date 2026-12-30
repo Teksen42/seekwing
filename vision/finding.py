@@ -21,19 +21,22 @@ SURROUNDINGS = 3.0  # metres; a colour is compared with the mean of a square of 
 @dataclass(frozen=True)
 class Grid:
     """Squares on the ground. north and east are (from, to) in metres."""
+
     north: tuple
     east: tuple
     cell: float
 
     @property
     def shape(self):
-        return (round((self.north[1] - self.north[0]) / self.cell),
-                round((self.east[1] - self.east[0]) / self.cell))
+        return (round((self.north[1] - self.north[0]) / self.cell), round((self.east[1] - self.east[0]) / self.cell))
 
     def places(self):
         rows, columns = self.shape
-        return np.meshgrid(self.north[0] + (np.arange(rows) + 0.5) * self.cell,
-                           self.east[0] + (np.arange(columns) + 0.5) * self.cell, indexing="ij")
+        return np.meshgrid(
+            self.north[0] + (np.arange(rows) + 0.5) * self.cell,
+            self.east[0] + (np.arange(columns) + 0.5) * self.cell,
+            indexing="ij",
+        )
 
 
 def rx(picture):
@@ -93,9 +96,7 @@ def search(camera, pictures, looks, poses, grid):
         total += score
     times = np.maximum(times, 1)
     combined = colours / times[..., None]
-    return {"A": strongest,
-            "B": total / times,
-            "C": average_nearby(oddness(combined, grid.cell), size)}, combined
+    return {"A": strongest, "B": total / times, "C": average_nearby(oddness(combined, grid.cell), size)}, combined
 
 
 def peaks(score, grid, apart, most):

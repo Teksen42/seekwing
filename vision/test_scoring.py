@@ -102,7 +102,10 @@ class DifferenceWithNewThresholds(unittest.TestCase):
     def test_the_mean_of_two_densities(self):
         """The first method finds everybody at one density and nobody at the other. The second finds nobody."""
         far, near = [[(1.0, 20.0)]] * 50, [[(9.0, 0.5)]] * 50
-        self.assertEqual(difference_with_new_thresholds([[far, far], [far, far]], [[near, far], [far, far]], allowed=1), (0.5, 0.5, 0.5))
+        self.assertEqual(
+            difference_with_new_thresholds([[far, far], [far, far]], [[near, far], [far, far]], allowed=1),
+            (0.5, 0.5, 0.5),
+        )
 
 
 if __name__ == "__main__":

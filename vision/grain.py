@@ -22,4 +22,4 @@ class Grain:
     def on(self, picture):
         down, right = self.rng.integers(LARGER, size=2)
         height, width, _ = picture.shape
-        return np.clip(picture + self.sheet[down:down + height, right:right + width], 0, 255).astype(np.uint8)
+        return np.clip(picture + self.sheet[down : down + height, right : right + width], 0, 255).astype(np.uint8)

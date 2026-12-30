@@ -22,8 +22,8 @@ class MarkerWorld(unittest.TestCase):
         for seed in range(50):
             places = list(markers(seed)[1]["markers"].values())
             for i, (n1, e1) in enumerate(places):
-                for n2, e2 in places[i + 1:]:
-                    self.assertGreater((n1 - n2) ** 2 + (e1 - e2) ** 2, 5 ** 2)
+                for n2, e2 in places[i + 1 :]:
+                    self.assertGreater((n1 - n2) ** 2 + (e1 - e2) ** 2, 5**2)
 
     def test_the_middle_of_the_world(self):
         latitude, longitude = middle_of(ElementTree.fromstring(world("empty")))
@@ -35,8 +35,10 @@ class FieldWorld(unittest.TestCase):
     def test_the_grass_reaches_as_far_as_the_camera_sees(self):
         """From 40 m the camera sees 18.7 m to each side of the drone."""
         root = ElementTree.fromstring(world("field", field(1)[0]))
-        middles = [[float(value) for value in visual.findtext("pose").split()[:2]]
-                   for visual in root.findall("world/model[@name='grass']/link/visual")]
+        middles = [
+            [float(value) for value in visual.findtext("pose").split()[:2]]
+            for visual in root.findall("world/model[@name='grass']/link/visual")
+        ]
         self.assertEqual(len(middles), 36)
         self.assertEqual(min(min(place) for place in middles) - 20, -20)
         self.assertEqual(max(max(place) for place in middles) + 20, FIELD + 20)
@@ -47,7 +49,9 @@ class FieldWorld(unittest.TestCase):
     def test_the_person_lies_where_the_answer_says(self):
         for seed in range(10):
             models, truth = field(seed)
-            body = ElementTree.fromstring(world("field", models)).find("world/model[@name='person']/link/visual[@name='person_body']")
+            body = ElementTree.fromstring(world("field", models)).find(
+                "world/model[@name='person']/link/visual[@name='person_body']"
+            )
             east, north = map(float, body.findtext("pose").split()[:2])
             answer = truth["persons"][0]
             self.assertLess(((north - answer["north"]) ** 2 + (east - answer["east"]) ** 2) ** 0.5, 0.5)

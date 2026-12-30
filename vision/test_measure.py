@@ -10,7 +10,22 @@ from unittest.mock import patch
 import numpy as np
 
 from flight_log import Track, lost_seconds, own_poses, true_poses, true_track
-from measure import PROGRAM_ENDED, answers_after, before_and_after, judge_finds, measure_finds, measure_second_look, measure_flight, measure_search, own_position, pace_of, was_disturbed, what_is_wrong, what_lies_there, when_reached
+from measure import (
+    PROGRAM_ENDED,
+    answers_after,
+    before_and_after,
+    judge_finds,
+    measure_finds,
+    measure_second_look,
+    measure_flight,
+    measure_search,
+    own_position,
+    pace_of,
+    was_disturbed,
+    what_is_wrong,
+    what_lies_there,
+    when_reached,
+)
 from run import MISSIONS
 
 SQUARE = [(0, 0), (40, 0), (40, 40), (0, 40), (0, 0)]
@@ -43,10 +58,19 @@ class FakeLog:
             "vehicle_local_position_groundtruth": {"timestamp": stamp, "x": north, "y": east, "z": -altitude},
             "vehicle_attitude_groundtruth": {"timestamp": stamp} | q,
             "vehicle_land_detected": {"timestamp": stamp, "landed": landed},
-            "vehicle_global_position": {"timestamp": stamp, "lat": ORIGIN[0] + (north + 1) / 111178.6,
-                                        "lon": ORIGIN[1] + (east + 2) / 75489.4, "alt": altitude + 300},
-            "vehicle_attitude": {"timestamp": stamp, "q[0]": np.ones(len(time)), "q[1]": np.zeros(len(time)),
-                                 "q[2]": np.zeros(len(time)), "q[3]": np.zeros(len(time))},
+            "vehicle_global_position": {
+                "timestamp": stamp,
+                "lat": ORIGIN[0] + (north + 1) / 111178.6,
+                "lon": ORIGIN[1] + (east + 2) / 75489.4,
+                "alt": altitude + 300,
+            },
+            "vehicle_attitude": {
+                "timestamp": stamp,
+                "q[0]": np.ones(len(time)),
+                "q[1]": np.zeros(len(time)),
+                "q[2]": np.zeros(len(time)),
+                "q[3]": np.zeros(len(time)),
+            },
         }
 
     def get_dataset(self, name):
@@ -86,8 +110,12 @@ class ReadingTheLog(unittest.TestCase):
 class WhenReached(unittest.TestCase):
     def test_a_first_place_beside_the_start(self):
         """Up for 10 s, 1 m sideways to (0, 1), 100 m north, back past the first place and home."""
-        track = Track(np.array([0, 10, 12.5, 37.5, 63.0, 80.0]), north=np.array([0, 0, 0, 100, 0, 0.0]),
-                      east=np.array([0, 0, 1, 1, 0, 0.0]), altitude=np.array([0, 40, 40, 40, 40, 0.0]))
+        track = Track(
+            np.array([0, 10, 12.5, 37.5, 63.0, 80.0]),
+            north=np.array([0, 0, 0, 100, 0, 0.0]),
+            east=np.array([0, 0, 1, 1, 0, 0.0]),
+            altitude=np.array([0, 40, 40, 40, 40, 0.0]),
+        )
         self.assertEqual(when_reached(track, [(0, 0), (0, 1), (100, 1), (0, 0)], 40), [10, 37.5, 63])
 
     def test_never_up(self):
@@ -111,7 +139,9 @@ class WhatIsWrong(unittest.TestCase):
         self.assertIn("place 4 of the route was never reached", self.wrong(FakeLog(SQUARE[:4])))
 
     def test_the_corners_in_the_wrong_order(self):
-        self.assertIn("place 2 of the route was never reached", self.wrong(FakeLog([(0, 0), (0, 40), (40, 40), (40, 0), (0, 0)])))
+        self.assertIn(
+            "place 2 of the route was never reached", self.wrong(FakeLog([(0, 0), (0, 40), (40, 40), (40, 0), (0, 0)]))
+        )
 
     def test_landing_beside_the_place(self):
         self.assertIn("it landed 3.0 m from the end of the route", self.wrong(FakeLog([*SQUARE, (0, -3)])))
@@ -127,14 +157,22 @@ class WhatIsWrong(unittest.TestCase):
 
     def test_a_hole_in_the_log_and_a_busy_computer(self):
         self.assertIn("2.0 s are missing from the log", self.wrong(FakeLog(SQUARE, holes=(2000,))))
-        self.assertIn("the simulator fell behind: 3.2 instead of 5 times real time", self.wrong(FakeLog(SQUARE), pace=3.2))
+        self.assertIn(
+            "the simulator fell behind: 3.2 instead of 5 times real time", self.wrong(FakeLog(SQUARE), pace=3.2)
+        )
         self.assertIn("the drone was told where it was 0.12 s late", self.wrong(FakeLog(SQUARE), late=0.12))
 
     def test_only_a_disturbed_flight_may_be_flown_again(self):
         for log, pace, late, answer in (
-                (FakeLog(SQUARE), 5.0, 0.01, False), (FakeLog(SQUARE), 3.2, 0.01, True), (FakeLog(SQUARE), 5.0, 0.12, True),
-                (FakeLog(SQUARE, holes=(2000,)), 5.0, 0.01, True), (FakeLog(SQUARE[:4]), 5.0, 0.01, False)):
-            self.assertEqual(was_disturbed(measure_flight(log, SQUARE, 10) | {"slowest_pace": pace, "own_late_s": late}, 5), answer)
+            (FakeLog(SQUARE), 5.0, 0.01, False),
+            (FakeLog(SQUARE), 3.2, 0.01, True),
+            (FakeLog(SQUARE), 5.0, 0.12, True),
+            (FakeLog(SQUARE, holes=(2000,)), 5.0, 0.01, True),
+            (FakeLog(SQUARE[:4]), 5.0, 0.01, False),
+        ):
+            self.assertEqual(
+                was_disturbed(measure_flight(log, SQUARE, 10) | {"slowest_pace": pace, "own_late_s": late}, 5), answer
+            )
 
     def test_a_drone_that_never_took_off(self):
         """PX4 said no because a sensor was late, or our own program crashed first. Only the last is a failure."""
@@ -153,7 +191,10 @@ class WhatIsWrong(unittest.TestCase):
     def test_a_lost_connection_counts_against_the_drone_unless_the_simulator_stopped(self):
         """PX4 or our own program may have crashed, and then the flight has failed."""
         good = {"flown": True, "lost_from_log_s": 0, "slowest_pace": 5.0, "own_late_s": 0.01}
-        lost = [{"time": 1, "event": "in the air"}, {"time": 9, "event": "failed", "text": "lost the connection to the drone"}]
+        lost = [
+            {"time": 1, "event": "in the air"},
+            {"time": 9, "event": "failed", "text": "lost the connection to the drone"},
+        ]
         self.assertFalse(was_disturbed(good, 5, lost))
         self.assertTrue(was_disturbed(good, 5, [*lost, {"time": 9, "event": "the simulator stopped by itself"}]))
         self.assertTrue(was_disturbed(good | {"slowest_pace": 2.0}, 5, lost))
@@ -169,7 +210,9 @@ class WhatIsWrong(unittest.TestCase):
         self.assertEqual(what_is_wrong(early, 5, 10, cut_short=True), [])
         self.assertIn("place 3 of the route was never reached", what_is_wrong(early, 5, 10))
         whole = measure_flight(FakeLog(SQUARE), SQUARE, 10) | {"slowest_pace": 5.0, "own_late_s": 0.01}
-        self.assertEqual(what_is_wrong(whole, 5, 10, cut_short=True), ["it flew the whole route, so nothing cut it short"])
+        self.assertEqual(
+            what_is_wrong(whole, 5, 10, cut_short=True), ["it flew the whole route, so nothing cut it short"]
+        )
         away = measure_flight(FakeLog(SQUARE[:3]), SQUARE, 10) | {"slowest_pace": 5.0, "own_late_s": 0.01}
         self.assertIn("it landed 56.6 m from the end of the route", what_is_wrong(away, 5, 10, cut_short=True))
 
@@ -177,7 +220,10 @@ class WhatIsWrong(unittest.TestCase):
         good = {"pictures": 50, "median_m": 0.01, "largest_m": 0.1}
         own = {"pictures": 50, "median_m": 0.5, "largest_m": 1.5}
         result = measure_flight(FakeLog(SQUARE), SQUARE, 10) | {"slowest_pace": 5.0, "own_late_s": 0.01}
-        result["markers"] = {"true": {"red": good | changes.get("true", {})}, "own": {"red": own | changes.get("own", {})}}
+        result["markers"] = {
+            "true": {"red": good | changes.get("true", {})},
+            "own": {"red": own | changes.get("own", {})},
+        }
         return what_is_wrong(result, times_real_time=5, altitude=10)
 
     def test_markers(self):
@@ -192,18 +238,33 @@ class Finds(unittest.TestCase):
 
     def test_one_of_two_found_twice_and_one_false_alarm(self):
         finds = [{"north": 10, "east": 10}, {"north": 50, "east": 52}, {"north": 49, "east": 50}]
-        self.assertEqual(judge_finds(finds, self.PERSONS), {
-            "persons": 2, "found": 1, "metres_wrong": [2.0, None], "first_find": [1, None], "finds_of_each": [[1, 2], []], "false_alarms": 1,
-            "jackets": ["red", "green"]})
+        self.assertEqual(
+            judge_finds(finds, self.PERSONS),
+            {
+                "persons": 2,
+                "found": 1,
+                "metres_wrong": [2.0, None],
+                "first_find": [1, None],
+                "finds_of_each": [[1, 2], []],
+                "false_alarms": 1,
+                "jackets": ["red", "green"],
+            },
+        )
 
     def test_a_find_is_of_the_nearest_when_a_thing_lies_beside_the_person(self):
         """A rucksack 2 m from the person. A find on it is within 3 m of both, and it is still a false alarm."""
-        person, bag = {"north": 50, "east": 50, "jacket": "red"}, {"kind": "rucksack", "north": 52, "east": 50, "colour": "blue"}
+        person, bag = (
+            {"north": 50, "east": 50, "jacket": "red"},
+            {"kind": "rucksack", "north": 52, "east": 50, "colour": "blue"},
+        )
         truth = {"persons": [person], "left": [bag]}
         for north, found, wrong, taken in ((50.4, 1, 0, []), (51.9, 0, 1, ["rucksack"])):
             finds = [{"north": north, "east": 50}]
             result = judge_finds(finds, [person], left=[bag]) | what_lies_there(finds, truth)
-            self.assertEqual((result["found"], result["false_alarms"], result["taken"], result["at_nothing"]), (found, wrong, taken, 0))
+            self.assertEqual(
+                (result["found"], result["false_alarms"], result["taken"], result["at_nothing"]),
+                (found, wrong, taken, 0),
+            )
 
     def test_just_too_far_away(self):
         result = judge_finds([{"north": 53.01, "east": 50}], self.PERSONS)
@@ -211,23 +272,37 @@ class Finds(unittest.TestCase):
 
     def test_someone_who_walks_has_to_be_there_when_the_picture_is_taken(self):
         """They walk towards north at 1.3 m/s in a circle with a radius of 15 m, and are half way around after 36 s, 30 m to the west."""
-        walks = [{"north": 50, "east": 50, "jacket": "red", "walks": {"speed": 1.3, "radius": 15, "heading": np.pi / 2, "turn": 1}}]
+        walks = [
+            {
+                "north": 50,
+                "east": 50,
+                "jacket": "red",
+                "walks": {"speed": 1.3, "radius": 15, "heading": np.pi / 2, "turn": 1},
+            }
+        ]
         finds = [{"north": 50, "east": 20, "file": "late"}, {"north": 50, "east": 20, "file": "early"}]
         result = judge_finds(finds, walks, {"late": np.pi * 15 / 1.3, "early": 0})
-        self.assertEqual((result["found"], result["first_find"], result["metres_wrong"], result["false_alarms"]), (1, [0], [0], 1))
+        self.assertEqual(
+            (result["found"], result["first_find"], result["metres_wrong"], result["false_alarms"]), (1, [0], [0], 1)
+        )
 
     def test_the_time_is_from_when_it_took_off(self):
         with tempfile.TemporaryDirectory() as folder:
             folder = Path(folder)
             (folder / "truth.json").write_text(json.dumps({"persons": self.PERSONS}))
-            (folder / "finds.jsonl").write_text("".join(
-                json.dumps({"north": 20, "east": east, "time": 130.0, "late_s": late}) + "\n" for east, late in ((91, 0.4), (10, 7.5))))
+            (folder / "finds.jsonl").write_text(
+                "".join(
+                    json.dumps({"north": 20, "east": east, "time": 130.0, "late_s": late}) + "\n"
+                    for east, late in ((91, 0.4), (10, 7.5))
+                )
+            )
             finds = measure_finds(folder, took_off=30.0)
         self.assertEqual((finds["found_after_s"], finds["latest_report_s"]), ([None, 100.0], 7.5))
 
 
 class SecondLook(unittest.TestCase):
     """Round the square at 10 m, and then lower past two finds on the way home."""
+
     ROUTE = [*SQUARE[:4], (10, 40), (10, 0), (0, 0)]
     LEFT = 5 + 40 * 3 * 0.25  # seconds, when it left the third corner
 
@@ -250,25 +325,39 @@ class SecondLook(unittest.TestCase):
         """It goes down twice, and both times to 6 m. The heights were 6 and 8, so the second time it was 2 m too low."""
         track, middle = true_track(self.log(lower=6)), self.LEFT + 9
         for heights, under in (((6, 6), 0), ((6, 8), 2), ((8, 6), 2)):
-            self.assertEqual(measure_second_look(track, self.LEFT, (0, 0), went_down=(self.LEFT + 6, middle), heights=heights)["under_m"], under)
+            self.assertEqual(
+                measure_second_look(track, self.LEFT, (0, 0), went_down=(self.LEFT + 6, middle), heights=heights)[
+                    "under_m"
+                ],
+                under,
+            )
 
     def test_the_room_over_the_trees_is_measured_to_those_that_it_flew_over(self):
         """At 6 m past (10, 20). The first tree is right there, the taller one is 5 m from it, and the last one is where it was still at 10 m."""
         trees = [(10, 20, 3.5, 2), (17, 20, 5.5, 2), (40, 20, 7, 2)]
-        self.assertEqual(measure_second_look(true_track(self.log(lower=6)), self.LEFT, (0, 0), trees)["over_the_trees_m"], 2.5)
+        self.assertEqual(
+            measure_second_look(true_track(self.log(lower=6)), self.LEFT, (0, 0), trees)["over_the_trees_m"], 2.5
+        )
 
     FINDS = [{"time": 1, "north": n, "east": 0, "score": 0.7, "file": "a", "late_s": 0.1} for n in (10, 20, 30)]
-    ANSWERS = [{"find": 1, "person": False, "north": 20, "east": 0, "time": 9, "file": "b", "score": 0.1, "late_s": 0},
-               {"find": 0, "person": True, "north": 10.5, "east": 0.5, "time": 8, "file": "c", "score": 0.8, "late_s": 0}]
+    ANSWERS = [
+        {"find": 1, "person": False, "north": 20, "east": 0, "time": 9, "file": "b", "score": 0.1, "late_s": 0},
+        {"find": 0, "person": True, "north": 10.5, "east": 0.5, "time": 8, "file": "c", "score": 0.8, "late_s": 0},
+    ]
 
     def test_only_a_clear_no_takes_a_find_away(self):
         finds, answers = self.FINDS, self.ANSWERS
-        self.assertEqual([(find["north"], find["time"], find["file"]) for find in answers_after(finds, answers)],
-                         [(10.5, 8, "c"), (30, 1, "a")])
+        self.assertEqual(
+            [(find["north"], find["time"], find["file"]) for find in answers_after(finds, answers)],
+            [(10.5, 8, "c"), (30, 1, "a")],
+        )
 
     def test_someone_who_walked_stays_where_the_search_saw_them_but_is_reported_later(self):
         answers = [answer | {"person": True, "walked": {"speed": 1.3}} for answer in self.ANSWERS]
-        self.assertEqual(answers_after(self.FINDS, answers), [self.FINDS[0] | {"time": 8, "late_s": 0}, self.FINDS[1] | {"time": 9, "late_s": 0}, self.FINDS[2]])
+        self.assertEqual(
+            answers_after(self.FINDS, answers),
+            [self.FINDS[0] | {"time": 8, "late_s": 0}, self.FINDS[1] | {"time": 9, "late_s": 0}, self.FINDS[2]],
+        )
 
     def folder(self, answers):
         folder = Path(self.enterContext(tempfile.TemporaryDirectory()))
@@ -280,14 +369,33 @@ class SecondLook(unittest.TestCase):
 
     def test_a_person_is_found_when_the_first_of_their_finds_is_confirmed(self):
         """Two finds of the same person. The second look answers the second of them first."""
-        folder = self.folder([{"find": i, "person": True, "north": 20, "east": 1, "time": time, "file": "c", "score": 0.8, "late_s": 0} for i, time in ((1, 60), (0, 95))])
-        (folder / "finds.jsonl").write_text("".join(json.dumps(find | {"north": 20, "east": 1}) + "\n" for find in self.FINDS[:2]))
+        folder = self.folder(
+            [
+                {
+                    "find": i,
+                    "person": True,
+                    "north": 20,
+                    "east": 1,
+                    "time": time,
+                    "file": "c",
+                    "score": 0.8,
+                    "late_s": 0,
+                }
+                for i, time in ((1, 60), (0, 95))
+            ]
+        )
+        (folder / "finds.jsonl").write_text(
+            "".join(json.dumps(find | {"north": 20, "east": 1}) + "\n" for find in self.FINDS[:2])
+        )
         found = before_and_after(folder, took_off=10)[1]
         self.assertEqual((found["found_after_s"], found["finds_of_each"]), ([50], [[0, 1]]))
 
     def test_a_person_who_is_taken_for_nobody_is_lost(self):
         look, after = before_and_after(self.folder(self.ANSWERS), took_off=0)
-        self.assertEqual((look["asked"], look["answers"], look["walked"], look["finds_before"]["found"], after["found"]), (3, 2, 0, 1, 0))
+        self.assertEqual(
+            (look["asked"], look["answers"], look["walked"], look["finds_before"]["found"], after["found"]),
+            (3, 2, 0, 1, 0),
+        )
         self.assertEqual((look["finds_before"]["false_alarms"], after["false_alarms"]), (2, 2))
 
     def test_a_tent_that_is_taken_for_a_person(self):
@@ -295,40 +403,93 @@ class SecondLook(unittest.TestCase):
         truth = json.loads((folder / "truth.json").read_text())
         self.assertNotIn("taken", measure_finds(folder, took_off=0))
         # The find at 10 m is 2 m from the tent, and the one at 30 m is at nothing.
-        (folder / "truth.json").write_text(json.dumps(truth | {"left": [{"kind": "tent", "north": 10, "east": 2}, {"kind": "chair", "north": 60, "east": 0}]}))
+        (folder / "truth.json").write_text(
+            json.dumps(
+                truth | {"left": [{"kind": "tent", "north": 10, "east": 2}, {"kind": "chair", "north": 60, "east": 0}]}
+            )
+        )
         found = measure_finds(folder, took_off=0)
-        self.assertEqual((found["taken"], found["at_nothing"], found["found"], found["false_alarms"]), (["tent"], 1, 1, 2))
+        self.assertEqual(
+            (found["taken"], found["at_nothing"], found["found"], found["false_alarms"]), (["tent"], 1, 1, 2)
+        )
         # The second look moves a find a little. That must not look as if the tent was not taken any more.
-        moved = [{"find": 0, "person": True, "north": 8.8, "east": -1, "time": 8, "file": "c", "score": 0.8, "late_s": 0}]
+        moved = [
+            {"find": 0, "person": True, "north": 8.8, "east": -1, "time": 8, "file": "c", "score": 0.8, "late_s": 0}
+        ]
         self.assertEqual(measure_finds(folder, 0, moved)["taken"], ["tent"])
         self.assertEqual(measure_finds(folder, 0, [moved[0] | {"person": False}])["taken"], [])
 
     def with_a_rucksack(self, answers):
         folder = self.folder(answers)
         truth = json.loads((folder / "truth.json").read_text())
-        (folder / "truth.json").write_text(json.dumps(truth | {"left": [{"kind": "rucksack", "north": 40, "east": 1}, {"kind": "tent", "north": 50, "east": 0}]}))
-        (folder / "finds.jsonl").write_text("".join(json.dumps(find) + "\n" for find in [self.FINDS[1], *(self.FINDS[0] | {"north": n, "kind": "bag"} for n in (40, 50, 60))]))
+        (folder / "truth.json").write_text(
+            json.dumps(
+                truth
+                | {"left": [{"kind": "rucksack", "north": 40, "east": 1}, {"kind": "tent", "north": 50, "east": 0}]}
+            )
+        )
+        (folder / "finds.jsonl").write_text(
+            "".join(
+                json.dumps(find) + "\n"
+                for find in [self.FINDS[1], *(self.FINDS[0] | {"north": n, "kind": "bag"} for n in (40, 50, 60))]
+            )
+        )
         return folder
 
     def test_a_bag_is_no_false_alarm(self):
         """The search found the person, the rucksack, and two places where it took something else for a bag. The last was never answered."""
+
         def answer(find, person, bag, north):
-            return {"find": find, "person": person, "bag": bag, "north": north, "east": 0, "time": 9, "file": "b", "score": 0.1, "late_s": 0}
-        folder = self.with_a_rucksack([answer(0, True, False, 20), answer(1, False, True, 40.5), answer(2, False, False, 50)])
+            return {
+                "find": find,
+                "person": person,
+                "bag": bag,
+                "north": north,
+                "east": 0,
+                "time": 9,
+                "file": "b",
+                "score": 0.1,
+                "late_s": 0,
+            }
+
+        folder = self.with_a_rucksack(
+            [answer(0, True, False, 20), answer(1, False, True, 40.5), answer(2, False, False, 50)]
+        )
         look, after = before_and_after(folder, took_off=0)
-        self.assertEqual((look["finds_before"]["false_alarms"], after["found"], after["false_alarms"], after["taken"]), (0, 1, 0, []))
+        self.assertEqual(
+            (look["finds_before"]["false_alarms"], after["found"], after["false_alarms"], after["taken"]), (0, 1, 0, [])
+        )
         self.assertEqual(look["bags"], {"lay": 1, "found": 1, "elsewhere": 1})
 
     def test_what_the_search_took_for_a_person_can_be_a_bag(self):
-        folder = self.with_a_rucksack([{"find": 0, "person": False, "bag": True, "north": 38, "east": 1, "time": 9, "file": "b", "score": 0.1, "late_s": 0}])
+        folder = self.with_a_rucksack(
+            [
+                {
+                    "find": 0,
+                    "person": False,
+                    "bag": True,
+                    "north": 38,
+                    "east": 1,
+                    "time": 9,
+                    "file": "b",
+                    "score": 0.1,
+                    "late_s": 0,
+                }
+            ]
+        )
         (folder / "finds.jsonl").write_text(json.dumps(self.FINDS[1] | {"north": 38}) + "\n")
         look, after = before_and_after(folder, took_off=0)
-        self.assertEqual((look["finds_before"]["taken"], after["taken"], look["bags"]), (["rucksack"], [], {"lay": 1, "found": 1, "elsewhere": 0}))
+        self.assertEqual(
+            (look["finds_before"]["taken"], after["taken"], look["bags"]),
+            (["rucksack"], [], {"lay": 1, "found": 1, "elsewhere": 0}),
+        )
 
     def test_a_find_of_someone_who_walks_is_not_at_nothing(self):
         walks = {"north": 50, "east": 50, "walks": {"speed": 1.3, "radius": 15, "heading": np.pi / 2, "turn": 1}}
         find = {"north": 50, "east": 20, "file": "late"}
-        self.assertEqual(what_lies_there([find], {"persons": [walks], "left": []}, {"late": np.pi * 15 / 1.3})["at_nothing"], 0)
+        self.assertEqual(
+            what_lies_there([find], {"persons": [walks], "left": []}, {"late": np.pi * 15 / 1.3})["at_nothing"], 0
+        )
 
     def test_two_finds_at_one_tent(self):
         folder = self.folder(None)
@@ -343,17 +504,24 @@ class SecondLook(unittest.TestCase):
         look, after = before_and_after(self.folder(None), took_off=0)
         self.assertEqual((look["asked"], look["answers"], after["found"]), (3, 0, 1))
         good = measure_flight(FakeLog(SQUARE), SQUARE, 10) | {"slowest_pace": 5.0, "own_late_s": 0.01}
+
         def wrong(**changes):
-            return what_is_wrong(good | {"second_look": look | {"lower_m": 6} | changes}, times_real_time=5, altitude=10)
+            return what_is_wrong(
+                good | {"second_look": look | {"lower_m": 6} | changes}, times_real_time=5, altitude=10
+            )
+
         self.assertEqual(wrong(), ["only 0 of 3 finds were seen again"])
         self.assertEqual(wrong(answers=3, lowest_m=5.9, under_m=0.1), [])
         self.assertEqual(wrong(answers=3, lowest_m=5.9, under_m=2.1), ["it came 2.1 m under the height it had chosen"])
         self.assertEqual(wrong(answers=3, lowest_m=5.9, over_the_trees_m=2.1), [])
-        self.assertEqual(wrong(answers=3, lowest_m=5.9, over_the_trees_m=1.8), ["it came within 1.8 m of the top of a tree"])
+        self.assertEqual(
+            wrong(answers=3, lowest_m=5.9, over_the_trees_m=1.8), ["it came within 1.8 m of the top of a tree"]
+        )
 
 
 class TheSearch(unittest.TestCase):
     """The route over the field, flown at 4 m/s in 40 m height with a picture four times a second."""
+
     ROUTE = MISSIONS["search"][1]
 
     def search(self, route, height=40.0):
@@ -371,7 +539,7 @@ class TheSearch(unittest.TestCase):
         self.assertAlmostEqual(result["seconds"], result["planned_seconds"], delta=0.02 * result["planned_seconds"])
 
     def test_cut_short_half_way(self):
-        half = self.ROUTE[:len(self.ROUTE) // 2]
+        half = self.ROUTE[: len(self.ROUTE) // 2]
         result = self.search(half)
         self.assertTrue(0.3 < result["seen_share"] < 0.7, result["seen_share"])
         self.assertTrue(0 < result["seconds"] < result["planned_seconds"])

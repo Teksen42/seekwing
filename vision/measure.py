@@ -28,7 +28,7 @@ from tracks import path_length, pictures_of_each_place
 from worlds import CAMERA_ABOVE_FEET, FIELD, FOV_DEG, HEIGHT, WIDTH, middle_of
 
 ALLOWED = 2.0  # metres: from the lines, from the places on the route, from the right height, and
-               # from a marker with the pose that the drone itself believes
+# from a marker with the pose that the drone itself believes
 ALLOWED_TRUE = 0.3  # metres from a marker with the true pose
 FEWEST = 20  # pictures of each marker
 ALLOWED_DELAY = 1.25  # times the planned time, for slowing down and turning
@@ -89,29 +89,48 @@ def measure_second_look(track, left_route, end, trees=(), went_down=(), heights=
     after = track.between(left_route, np.inf)
     under_way = np.hypot(after.north - end[0], after.east - end[1]) > ALLOWED
     north, east, altitude = after.north[under_way], after.east[under_way], after.altitude[under_way]
-    over = [(altitude[near] - height).min() for tree_north, tree_east, height, radius in trees
-            if (near := np.hypot(north - tree_north, east - tree_east) <= radius + BESIDE).any()]
+    over = [
+        (altitude[near] - height).min()
+        for tree_north, tree_east, height, radius in trees
+        if (near := np.hypot(north - tree_north, east - tree_east) <= radius + BESIDE).any()
+    ]
     time = after.time[under_way]
-    under = [height - altitude[there].min() for begins, ends, height in zip(went_down, [*went_down[1:], np.inf], heights)
-             if (there := (time >= begins) & (time < ends)).any()]
-    return ({"lowest_m": round(float(altitude.min()), 2)} | ({"under_m": round(float(max(under)), 2)} if under else {})
-            | ({"over_the_trees_m": round(float(min(over)), 2)} if over else {}))
+    under = [
+        height - altitude[there].min()
+        for begins, ends, height in zip(went_down, [*went_down[1:], np.inf], heights)
+        if (there := (time >= begins) & (time < ends)).any()
+    ]
+    return (
+        {"lowest_m": round(float(altitude.min()), 2)}
+        | ({"under_m": round(float(max(under)), 2)} if under else {})
+        | ({"over_the_trees_m": round(float(min(over)), 2)} if over else {})
+    )
 
 
 def kinds_after(finds, answers):
     """What each find is after the second look: "person", "bag" or None. A find without an answer stays what the search took it
     for: only a clear no takes it away. The first flights were before there were any bags."""
-    by_find = {answer["find"]: "person" if answer["person"] else "bag" if answer.get("bag") else None for answer in answers}
+    by_find = {
+        answer["find"]: "person" if answer["person"] else "bag" if answer.get("bag") else None for answer in answers
+    }
     return [by_find.get(i, find.get("kind", "person")) for i, find in enumerate(finds)]
 
 
 def answers_after(finds, answers, kind="person"):
     """The finds of this kind that are left after the second look. Someone who walked was gone, so of the answer only the time counts."""
     by_find = {answer["find"]: answer for answer in answers}
+
     def new(answer):
-        return {key: answer[key] for key in ("time", "late_s", *(() if "walked" in answer else ("north", "east", "file", "score")))}
-    return [find | new(by_find[i]) if i in by_find else find
-            for i, (find, now) in enumerate(zip(finds, kinds_after(finds, answers))) if now == kind]
+        return {
+            key: answer[key]
+            for key in ("time", "late_s", *(() if "walked" in answer else ("north", "east", "file", "score")))
+        }
+
+    return [
+        find | new(by_find[i]) if i in by_find else find
+        for i, (find, now) in enumerate(zip(finds, kinds_after(finds, answers)))
+        if now == kind
+    ]
 
 
 def own_position(own, truth):
@@ -120,8 +139,10 @@ def own_position(own, truth):
     error = np.column_stack([own.north - north, own.east - east])
     velocity = np.column_stack([np.gradient(north, own.time), np.gradient(east, own.time)])
     metres = np.hypot(*error.T)
-    return {"own_wrong_m": {"median": round(float(np.median(metres)), 2), "largest": round(float(metres.max()), 2)},
-            "own_late_s": round(-time_shift(error, velocity), 3)}
+    return {
+        "own_wrong_m": {"median": round(float(np.median(metres)), 2), "largest": round(float(metres.max()), 2)},
+        "own_late_s": round(-time_shift(error, velocity), 3),
+    }
 
 
 def was_disturbed(result, times_real_time, events=()):
@@ -134,8 +155,12 @@ def was_disturbed(result, times_real_time, events=()):
     happened = {event.get("event") for event in events}
     if not result["flown"]:
         return "failed" in happened
-    return (SIMULATOR_STOPPED in happened or result["lost_from_log_s"] > 0 or result["own_late_s"] > LATE
-            or result["slowest_pace"] < KEPT_UP * times_real_time)
+    return (
+        SIMULATOR_STOPPED in happened
+        or result["lost_from_log_s"] > 0
+        or result["own_late_s"] > LATE
+        or result["slowest_pace"] < KEPT_UP * times_real_time
+    )
 
 
 def pace_of(frames, events, landed):
@@ -160,7 +185,9 @@ def what_is_wrong(result, times_real_time, altitude, cut_short=False):
     if result["lost_from_log_s"]:
         wrong.append(f"{result['lost_from_log_s']:.1f} s are missing from the log")
     if result["slowest_pace"] < KEPT_UP * times_real_time:
-        wrong.append(f"the simulator fell behind: {result['slowest_pace']} instead of {times_real_time} times real time")
+        wrong.append(
+            f"the simulator fell behind: {result['slowest_pace']} instead of {times_real_time} times real time"
+        )
     if result["own_late_s"] > LATE:
         wrong.append(f"the drone was told where it was {result['own_late_s']:.2f} s late")
     if result["landed_m_from_end"] > ALLOWED:
@@ -217,7 +244,8 @@ def measure_search(folder, route):
     pictures = pictures_of_each_place(
         Camera(WIDTH, HEIGHT, FOV_DEG),
         [poses.at(frame["time"]) for frame in read_lines(folder / "frames.jsonl") if start <= frame["time"] <= end],
-        *field_places(FIELD, FIELD))
+        *field_places(FIELD, FIELD),
+    )
     draw_coverage(folder / "coverage.png", pictures, track.between(start, end))
     return {
         "seen_share": seen_share(pictures),
@@ -253,11 +281,17 @@ def judge_finds(finds, persons, times={}, left=()):
 
 def what_lies_there(finds, truth, times={}):
     """The things that were reported as persons, and how many finds are at neither a person nor a thing."""
+
     def at(find, one):
         away = metres_from(one, find, times)
-        return away <= FOUND_WITHIN and away == min(metres_from(other, find, times) for other in truth["persons"] + truth["left"])
-    return {"taken": [one["kind"] for one in truth["left"] if any(at(find, one) for find in finds)],
-            "at_nothing": sum(not any(at(find, one) for one in truth["persons"] + truth["left"]) for find in finds)}
+        return away <= FOUND_WITHIN and away == min(
+            metres_from(other, find, times) for other in truth["persons"] + truth["left"]
+        )
+
+    return {
+        "taken": [one["kind"] for one in truth["left"] if any(at(find, one) for find in finds)],
+        "at_nothing": sum(not any(at(find, one) for one in truth["persons"] + truth["left"]) for find in finds),
+    }
 
 
 def measure_finds(folder, took_off, answers=()):
@@ -268,9 +302,13 @@ def measure_finds(folder, took_off, answers=()):
     times = {frame["file"]: frame["time"] for frame in read_lines(folder / "frames.jsonl")} if walks else {}
     result = judge_finds(finds, truth["persons"], times, truth.get("left", ()))
     if "left" in truth:  # from where the search found it, because the second look moves a find by up to 1.5 m
-        result |= what_lies_there([find for find, now in zip(searched, kinds_after(searched, answers)) if now == "person"], truth, times)
+        result |= what_lies_there(
+            [find for find, now in zip(searched, kinds_after(searched, answers)) if now == "person"], truth, times
+        )
     # The second look does not answer the finds in the order that they were made.
-    result["found_after_s"] = [round(min(finds[i]["time"] for i in some) - took_off, 1) if some else None for some in result["finds_of_each"]]
+    result["found_after_s"] = [
+        round(min(finds[i]["time"] for i in some) - took_off, 1) if some else None for some in result["finds_of_each"]
+    ]
     result["latest_report_s"] = max((find["late_s"] for find in finds if "late_s" in find), default=None)
     return result
 
@@ -280,7 +318,11 @@ def measure_bags(finds, answers, left):
     bags = answers_after(finds, answers, "bag")
     lay = [one for one in left if one["kind"] == "rucksack"]
     near = [[metres_from(one, bag, {}) <= FOUND_WITHIN for bag in bags] for one in lay]
-    return {"lay": len(lay), "found": sum(map(any, near)), "elsewhere": sum(not any(some) for some in zip(*near)) if lay else len(bags)}
+    return {
+        "lay": len(lay),
+        "found": sum(map(any, near)),
+        "elsewhere": sum(not any(some) for some in zip(*near)) if lay else len(bags),
+    }
 
 
 def before_and_after(folder, took_off):
@@ -289,9 +331,16 @@ def before_and_after(folder, took_off):
     path = folder / "answers.jsonl"
     answers = read_lines(path) if path.exists() else []
     finds, truth = read_lines(folder / "finds.jsonl"), json.loads((folder / "truth.json").read_text())
-    return ({"asked": len(finds), "answers": len(answers), "walked": sum("walked" in answer for answer in answers),
-             "bags": measure_bags(finds, answers, truth.get("left", ())), "finds_before": measure_finds(folder, took_off)},
-            measure_finds(folder, took_off, answers))
+    return (
+        {
+            "asked": len(finds),
+            "answers": len(answers),
+            "walked": sum("walked" in answer for answer in answers),
+            "bags": measure_bags(finds, answers, truth.get("left", ())),
+            "finds_before": measure_finds(folder, took_off),
+        },
+        measure_finds(folder, took_off, answers),
+    )
 
 
 def markers_in(path):
@@ -307,8 +356,11 @@ def measure_markers(folder):
     track = true_track(log)
     sources = {"true": true_poses(log, CAMERA_ABOVE_FEET), "own": own_poses(log, origin, CAMERA_ABOVE_FEET)}
     speed_north, speed_east = (np.gradient(values, track.time) for values in (track.north, track.east))
-    frames = [frame for frame in read_lines(folder / "frames.jsonl")
-              if frame["time"] <= track.time[-1] and np.interp(frame["time"], track.time, track.altitude) >= 20]
+    frames = [
+        frame
+        for frame in read_lines(folder / "frames.jsonl")
+        if frame["time"] <= track.time[-1] and np.interp(frame["time"], track.time, track.altitude) >= 20
+    ]
     with ProcessPoolExecutor(6) as pool:
         found = list(pool.map(markers_in, [folder / frame["file"] for frame in frames], chunksize=8))
     seen = []
@@ -317,8 +369,10 @@ def measure_markers(folder):
         poses = {source: at.at(moment) for source, at in sources.items()}
         velocity = [np.interp(moment, track.time, speed) for speed in (speed_north, speed_east)]
         for name, pixel in pixels.items():
-            errors = {source: np.subtract(pixel_to_place(camera, pose, *pixel), truth[name]).tolist()
-                      for source, pose in poses.items()}
+            errors = {
+                source: np.subtract(pixel_to_place(camera, pose, *pixel), truth[name]).tolist()
+                for source, pose in poses.items()
+            }
             seen.append({"time": moment, "marker": name, "pixel": pixel, "velocity": velocity} | errors)
     (folder / "markers.jsonl").write_text("".join(json.dumps(line) + "\n" for line in seen))
 
@@ -327,10 +381,14 @@ def measure_markers(folder):
         result[source] = {}
         for name in truth:
             errors = [np.hypot(*line[source]) for line in seen if line["marker"] == name]
-            result[source][name] = {"pictures": len(errors)} | ({} if not errors else {
-                "median_m": round(float(np.median(errors)), 3), "largest_m": round(float(np.max(errors)), 3)})
-    result["clock_shift_s"] = round(time_shift(np.array([line["true"] for line in seen]),
-                                               np.array([line["velocity"] for line in seen])), 4)
+            result[source][name] = {"pictures": len(errors)} | (
+                {}
+                if not errors
+                else {"median_m": round(float(np.median(errors)), 3), "largest_m": round(float(np.max(errors)), 3)}
+            )
+    result["clock_shift_s"] = round(
+        time_shift(np.array([line["true"] for line in seen]), np.array([line["velocity"] for line in seen])), 4
+    )
     return result
 
 
@@ -354,16 +412,25 @@ def measure(folder):
         if config.get("lower_m"):  # also if it did not land, because the finds from the search were good until then
             look, after = before_and_after(folder, up)
             trees = json.loads((folder / "truth.json").read_text()).get("trees", ())
-            heights = [float(line) for line in (folder / FROM).read_text().splitlines()] if (folder / FROM).exists() else [LOWER]
+            heights = (
+                [float(line) for line in (folder / FROM).read_text().splitlines()]
+                if (folder / FROM).exists()
+                else [LOWER]
+            )
             went_down = [event["time"] for event in written if event.get("event") == LOOKING_AGAIN[-1]]
-            lowest = measure_second_look(true_track(log), left_route, route[-1], trees, went_down, heights) if left_route else {}
+            lowest = (
+                measure_second_look(true_track(log), left_route, route[-1], trees, went_down, heights)
+                if left_route
+                else {}
+            )
             result["second_look"] = {"lower_m": min(heights), "highest_m": max(heights)} | lowest | look
         if result["landed"] and config["mission"] == "search":
             result["search"] = measure_search(folder, route)
             result["finds"] = after if config.get("lower_m") else measure_finds(folder, up)
     result["disturbed"] = was_disturbed(result, config["times_real_time"], written)
-    result["wrong"] = what_is_wrong(result, config["times_real_time"], config["altitude_m"],
-                                    config.get("problem") in CUT_SHORT)
+    result["wrong"] = what_is_wrong(
+        result, config["times_real_time"], config["altitude_m"], config.get("problem") in CUT_SHORT
+    )
     result["passed"] = not result["wrong"]
     (folder / "result.json").write_text(json.dumps(result, indent=2) + "\n")
     return result

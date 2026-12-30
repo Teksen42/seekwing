@@ -73,10 +73,19 @@ def one_seed(seed, densities, step):
     alone = person_in(seed, 0, poses)
     lines = []
     for density in densities:
-        seen = [share for share in shares(alone, person_in(seed, density, poses) if density else alone)
-                if share is not None]
-        lines.append({"seed": seed, "density": density, "pictures": len(seen), "mean": round(float(np.mean(seen)), 3),
-                      "best": round(max(seen), 3), "shares": [round(share, 3) for share in seen]})
+        seen = [
+            share for share in shares(alone, person_in(seed, density, poses) if density else alone) if share is not None
+        ]
+        lines.append(
+            {
+                "seed": seed,
+                "density": density,
+                "pictures": len(seen),
+                "mean": round(float(np.mean(seen)), 3),
+                "best": round(max(seen), 3),
+                "shares": [round(share, 3) for share in seen],
+            }
+        )
     return lines
 
 
@@ -92,8 +101,9 @@ def main():
     densities = list(map(int, arguments.densities.split(",")))
 
     with open(arguments.out, "w") as out:
-        for lines in for_each_seed(partial(one_seed, densities=densities, step=arguments.step),
-                                   range(first, last + 1), arguments.processes):
+        for lines in for_each_seed(
+            partial(one_seed, densities=densities, step=arguments.step), range(first, last + 1), arguments.processes
+        ):
             out.write("".join(json.dumps(line) + "\n" for line in lines))
             out.flush()
 

@@ -11,7 +11,9 @@ from worlds import world
 def trunks(root):
     """The east and north of every tree in a world. A tree is its trunk and its branches."""
     parts = root.findall("world/model[@name='trees']/link/visual")
-    return np.array([[float(x) for x in part.findtext("pose").split()[:2]] for part in parts if part.get("name").startswith("Bark")])
+    return np.array(
+        [[float(x) for x in part.findtext("pose").split()[:2]] for part in parts if part.get("name").startswith("Bark")]
+    )
 
 
 class Plant(unittest.TestCase):
@@ -51,7 +53,10 @@ class Forest(unittest.TestCase):
 
     def test_the_right_answers_say_where_the_things_are(self):
         models, truth = forest(7, 0)
-        poses = {visual.get("name"): visual.findtext("pose", "").split() for visual in ElementTree.fromstring(world("forest", models)).iter("visual")}
+        poses = {
+            visual.get("name"): visual.findtext("pose", "").split()
+            for visual in ElementTree.fromstring(world("forest", models)).iter("visual")
+        }
         stones = [thing for thing in truth["things"] if thing["kind"] == "stone"]
         for i, stone in enumerate(stones):
             east, north, *_ = map(float, poses[f"stone_{i}"])
@@ -81,8 +86,12 @@ class Forest(unittest.TestCase):
 
     def test_somebody_else_lies_in_the_same_place_among_the_same_trees(self):
         usual, other = forest(3, 200), forest(3, 200, somebody=stranger)
-        self.assertEqual((other[1]["persons"][0]["north"], other[1]["things"]), (usual[1]["persons"][0]["north"], usual[1]["things"]))
-        np.testing.assert_array_equal(*(trunks(ElementTree.fromstring(world("forest", models))) for models, _ in (usual, other)))
+        self.assertEqual(
+            (other[1]["persons"][0]["north"], other[1]["things"]), (usual[1]["persons"][0]["north"], usual[1]["things"])
+        )
+        np.testing.assert_array_equal(
+            *(trunks(ElementTree.fromstring(world("forest", models))) for models, _ in (usual, other))
+        )
         self.assertNotEqual(other[0], usual[0])
 
     def test_nobody_there(self):
@@ -130,19 +139,29 @@ class ForestToSearch(unittest.TestCase):
         self.assertEqual(truth["persons"], forest(7, 100, SEARCH)[1]["persons"])
         self.assertEqual([one["kind"] for one in truth["left"]], ["sacks", "chair", "tent"])
         places = [(one["north"], one["east"]) for one in truth["left"] + truth["persons"]]
-        self.assertGreater(min(np.hypot(a[0] - b[0], a[1] - b[1]) for i, a in enumerate(places) for b in places[:i]), 10)
+        self.assertGreater(
+            min(np.hypot(a[0] - b[0], a[1] - b[1]) for i, a in enumerate(places) for b in places[:i]), 10
+        )
         root = ElementTree.fromstring(world("forest", models))
         names = [visual.get("name") for visual in root.findall("world/model[@name='left']/link/visual")]
         self.assertEqual({name.split("_")[0] for name in names}, {"left0", "left1", "left2"})
         self.assertEqual(len(names), len(set(names)))
-        east, north = map(float, root.find("world/model[@name='left']/link/visual[@name='left2_room']/pose").text.split()[:2])
+        east, north = map(
+            float, root.find("world/model[@name='left']/link/visual[@name='left2_room']/pose").text.split()[:2]
+        )
         self.assertEqual((north, east), places[2])
 
     def test_the_first_of_them_can_lie_beside_the_person(self):
         """Close enough to be theirs, and not on top of them. The others are as far away as before."""
         for seed in range(20):
             truth = forest(seed, 0, SEARCH, left=(sacks, chair, tent), beside=True)[1]
-            person, away = truth["persons"][0], [np.hypot(one["north"] - truth["persons"][0]["north"], one["east"] - truth["persons"][0]["east"]) for one in truth["left"]]
+            person, away = (
+                truth["persons"][0],
+                [
+                    np.hypot(one["north"] - truth["persons"][0]["north"], one["east"] - truth["persons"][0]["east"])
+                    for one in truth["left"]
+                ],
+            )
             self.assertEqual(person, forest(seed, 0, SEARCH)[1]["persons"][0])
             self.assertTrue(1.49 <= away[0] <= 2.51 and min(away[1:]) >= 10, away)
 

@@ -8,7 +8,23 @@ from PIL import Image
 from film import HEIGHT, RATE, WIDTH, pixels
 from geometry import Pose
 from second_look import CAMERA
-from story import BAND, BREATH, FADE, VOICE, WAIT, WORDS, Eye, built_up, caption, dots, hidden_first, joined, on_the_way, one_by_one, told
+from story import (
+    BAND,
+    BREATH,
+    FADE,
+    VOICE,
+    WAIT,
+    WORDS,
+    Eye,
+    built_up,
+    caption,
+    dots,
+    hidden_first,
+    joined,
+    on_the_way,
+    one_by_one,
+    told,
+)
 
 
 def one_colour(value):
@@ -21,9 +37,9 @@ class Joined(unittest.TestCase):
         values = [picture.getpixel((0, 0))[0] for picture in joined([dark, light])]
         self.assertEqual(len(values), 40)
         self.assertEqual(values[:20], [0] * 20)
-        self.assertEqual(values[20:20 + FADE], sorted(values[20:20 + FADE]))
+        self.assertEqual(values[20 : 20 + FADE], sorted(values[20 : 20 + FADE]))
         self.assertTrue(0 < values[20] < 200)
-        self.assertEqual(values[20 + FADE:], [200] * (20 - FADE))
+        self.assertEqual(values[20 + FADE :], [200] * (20 - FADE))
 
 
 class Voice(unittest.TestCase):
@@ -38,7 +54,10 @@ class Voice(unittest.TestCase):
     @patch("story.caption", lambda picture, *words: picture)
     def test_the_picture_waits_until_the_line_is_over(self):
         starts, scene = {}, [one_colour(value) for value in range(15)]
-        values = [picture.getpixel((0, 0))[0] for picture in told([9, *scene, 10, *scene, WAIT, *scene], {9: 1, 10: 2}, starts)]
+        values = [
+            picture.getpixel((0, 0))[0]
+            for picture in told([9, *scene, 10, *scene, WAIT, *scene], {9: 1, 10: 2}, starts)
+        ]
         first, second = round((1 + BREATH) * RATE), round((2 + BREATH) * RATE)
         self.assertEqual(starts, {9: 0, 10: first / RATE})
         self.assertEqual(values, [*range(15), *[14] * (first - 15), *range(15), *[14] * (second - 15), *range(15)])
@@ -74,7 +93,9 @@ class Leaves(unittest.TestCase):
         ground = np.full((40, 40, 3), 100, np.uint8)
         half, none, whole = ground.copy(), ground.copy(), ground.copy()
         half[10:30, 10:20], whole[10:30, 10:30], none[:13] = 0, 0, 0
-        np.testing.assert_array_equal(hidden_first(np.array([half, none, whole]), ground), np.array([whole, half, none]))
+        np.testing.assert_array_equal(
+            hidden_first(np.array([half, none, whole]), ground), np.array([whole, half, none])
+        )
 
     def test_each_picture_stays_long_enough_to_be_seen(self):
         """The first 33 pictures of a row, in 4 seconds with 3 a second: 12 of them, 10 pictures of the film each, from the first to the last."""
@@ -88,15 +109,17 @@ class Leaves(unittest.TestCase):
         numbers = built_up(65, 3 * RATE, 2 * RATE)
         self.assertEqual((numbers[0], numbers[3 * RATE], numbers[-1], len(numbers)), (1, 33, 65, 5 * RATE + 1))
         self.assertTrue(all(0 <= b - a <= 1 for a, b in zip(numbers, numbers[1:])))
-        self.assertGreaterEqual(min(len(set(numbers[i:i + 5])) for i in range(len(numbers) - 5)), 2)
+        self.assertGreaterEqual(min(len(set(numbers[i : i + 5])) for i in range(len(numbers) - 5)), 2)
 
 
 class Dots(unittest.TestCase):
     def test_a_place_is_crossed_out_when_the_drone_has_said_no_to_it(self):
         """Three places, asked in the order 2, 0, 1. Only number 2 is a person."""
         answers = [{"find": 2, "person": True}, {"find": 0, "person": False}, {"find": 1, "person": False}]
-        self.assertEqual([dots(3, answers, given) for given in range(4)],
-                         [["marked"] * 3, ["marked", "marked", "person"], ["no", "marked", "person"], ["no", "no", "person"]])
+        self.assertEqual(
+            [dots(3, answers, given) for given in range(4)],
+            [["marked"] * 3, ["marked", "marked", "person"], ["no", "marked", "person"], ["no", "no", "person"]],
+        )
 
 
 class OnTheWay(unittest.TestCase):
@@ -116,7 +139,12 @@ class TheEye(unittest.TestCase):
         poses = SimpleNamespace(at=lambda time: Pose(4 * time, 0, 40))
         eye = Eye.__new__(Eye)
         eye.film = SimpleNamespace(frames=[{"time": 0.0, "file": "a"}, {"time": 10.0, "file": "b"}], poses=poses)
-        eye.times, eye.boxes, eye.name, eye.photo = np.array([0.0, 10.0]), {"a": [[620 / 1280, 470 / 960, 40 / 1280, 20 / 960, 0.9]]}, "a", photo
+        eye.times, eye.boxes, eye.name, eye.photo = (
+            np.array([0.0, 10.0]),
+            {"a": [[620 / 1280, 470 / 960, 40 / 1280, 20 / 960, 0.9]]},
+            "a",
+            photo,
+        )
         return eye
 
     def white(self, picture):

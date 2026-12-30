@@ -27,7 +27,12 @@ def metres_between(a, b):
 def corners(at, find):
     """The four corners around a find as flight/route.cpp flies them: from the nearest one."""
     north, east = find["north"], find["east"]
-    square = [(north - HALF, east - HALF), (north - HALF, east + HALF), (north + HALF, east + HALF), (north + HALF, east - HALF)]
+    square = [
+        (north - HALF, east - HALF),
+        (north - HALF, east + HALF),
+        (north + HALF, east + HALF),
+        (north + HALF, east - HALF),
+    ]
     first = min(range(4), key=lambda i: metres_between(at, square[i]))
     return square[first:] + square[:first]
 
@@ -70,16 +75,27 @@ def main():
         seconds += np.diff(answered).tolist()
     per_metre, a_find = np.polyfit(metres, seconds, 1)
     off = np.std(np.polyval((per_metre, a_find), metres) - seconds)
-    print(f"One more find takes {a_find:.1f} s and {per_metre:.3f} s for each metre to it, give or take {off:.1f} s ({len(metres)} finds).")
+    print(
+        f"One more find takes {a_find:.1f} s and {per_metre:.3f} s for each metre to it, give or take {off:.1f} s ({len(metres)} finds)."
+    )
 
     for file, flights in files.items():
-        same = [sum(legs(finds, choose)[0] == sorted(range(len(finds)), key=lambda i: finds[i]["answered_s"]) for finds in flights)
-                for choose in (nearest, surest)]
+        same = [
+            sum(
+                legs(finds, choose)[0] == sorted(range(len(finds)), key=lambda i: finds[i]["answered_s"])
+                for finds in flights
+            )
+            for choose in (nearest, surest)
+        ]
         flown = np.mean([find["answered_s"] for finds in flights for find in finds if find["person"]])
-        print(f"\n{file.name}: {len(flights)} flights, {sum(map(len, flights))} finds. {same[0]} of them flew to the nearest first, all the way, "
-              f"and {same[1]} to the surest. They answered at the person after {flown:.0f} s on average.\n")
-        print("| First to | The person is looked at first | Seconds until the answer at the person: mean, median, longest "
-              "| The whole second look and home: mean, longest |\n|---|---|---|---|")
+        print(
+            f"\n{file.name}: {len(flights)} flights, {sum(map(len, flights))} finds. {same[0]} of them flew to the nearest first, all the way, "
+            f"and {same[1]} to the surest. They answered at the person after {flown:.0f} s on average.\n"
+        )
+        print(
+            "| First to | The person is looked at first | Seconds until the answer at the person: mean, median, longest "
+            "| The whole second look and home: mean, longest |\n|---|---|---|---|"
+        )
         for name, choose in (("the nearest", nearest), ("the surest", surest)):
             place, wait, whole = [], [], []
             for finds in flights:
@@ -88,8 +104,10 @@ def main():
                 place += [i for i, find in enumerate(order) if finds[find]["person"]]
                 wait += [after[i] for i, find in enumerate(order) if finds[find]["person"]]
                 whole.append(after[-1] + per_metre * home)
-            print(f"| {name} | {place.count(0)} of {len(place)} | {np.mean(wait):.0f}, {np.median(wait):.0f}, {max(wait):.0f} "
-                  f"| {np.mean(whole):.0f}, {max(whole):.0f} |")
+            print(
+                f"| {name} | {place.count(0)} of {len(place)} | {np.mean(wait):.0f}, {np.median(wait):.0f}, {max(wait):.0f} "
+                f"| {np.mean(whole):.0f}, {max(whole):.0f} |"
+            )
 
 
 if __name__ == "__main__":

@@ -32,7 +32,9 @@ class TilesFrom(unittest.TestCase):
 
     def test_no_room_for_an_empty_one(self):
         """The person is in the middle of a picture that is little more than one tile."""
-        self.assertEqual(len(tiles_from(Image.new("RGB", (800, 700)), [(380, 330, 40, 40)], np.random.default_rng(1), empty=True)), 1)
+        self.assertEqual(
+            len(tiles_from(Image.new("RGB", (800, 700)), [(380, 330, 40, 40)], np.random.default_rng(1), empty=True)), 1
+        )
 
 
 if __name__ == "__main__":

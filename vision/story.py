@@ -48,10 +48,17 @@ BREATH = 0.45  # seconds between two lines of the voice
 BAND = 136  # how high the dark band with a caption is
 FADE = 10  # pictures from one scene to the next
 SKY = "#7cc4ff"  # the route on the dark map
-DOTS = {"marked": (11, ORANGE), "person": (17, ORANGE), "no": (7, "#c8c8c8")}  # how big a place is on the map, and its colour
+DOTS = {
+    "marked": (11, ORANGE),
+    "person": (17, ORANGE),
+    "no": (7, "#c8c8c8"),
+}  # how big a place is on the map, and its colour
 LEAVES = 2.3  # how much lighter the pictures of the place under the trees are made. That is more than the others, because the shade is deep
 FASTER = 3  # how much faster than the flight the search is shown, and half of that when the person comes into view
-WIDE = CAMERA.width, CAMERA.width * HEIGHT / WIDTH  # the part of the camera's picture that fills the film, in its own pixels
+WIDE = (
+    CAMERA.width,
+    CAMERA.width * HEIGHT / WIDTH,
+)  # the part of the camera's picture that fills the film, in its own pixels
 
 
 def joined(scenes):
@@ -93,16 +100,43 @@ def told(pictures, lengths, starts):
 
 
 def seconds(file):
-    return float(subprocess.check_output(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", file]))
+    return float(
+        subprocess.check_output(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", file])
+    )
 
 
 def add_voice(silent, out, starts, lengths):
     files = [VOICE / f"{line:02d}.mp3" for line in starts]
     late = "".join(f"[{i}]adelay={round(1000 * start)}:all=1[v{i}];" for i, start in enumerate(starts.values(), 1))
     together = "".join(f"[v{i}]" for i in range(1, len(files) + 1))
-    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", silent, *(word for file in files for word in ("-i", file)),
-                    "-filter_complex", f"{late}{together}amix={len(files)}:normalize=0,volume=-1dB,apad[voice]", "-map", "0:v", "-map", "[voice]",
-                    "-c:v", "copy", "-c:a", "aac", "-b:a", "128k", "-shortest", "-movflags", "+faststart", out], check=True)
+    subprocess.run(
+        [
+            "ffmpeg",
+            "-y",
+            "-loglevel",
+            "error",
+            "-i",
+            silent,
+            *(word for file in files for word in ("-i", file)),
+            "-filter_complex",
+            f"{late}{together}amix={len(files)}:normalize=0,volume=-1dB,apad[voice]",
+            "-map",
+            "0:v",
+            "-map",
+            "[voice]",
+            "-c:v",
+            "copy",
+            "-c:a",
+            "aac",
+            "-b:a",
+            "128k",
+            "-shortest",
+            "-movflags",
+            "+faststart",
+            out,
+        ],
+        check=True,
+    )
     for line, start in starts.items():
         print(f"{start:5.1f} to {start + lengths[line]:5.1f} s: {said(line)}")
 
@@ -129,7 +163,10 @@ def from_outside(folder, times=((0, 1.0),), first=0, power=1.0):
     sky is in the picture, it has to stay as it is, and then a power under 1 makes only the dark parts lighter. first is the
     picture to begin with."""
     for i, path in enumerate(sorted(folder.glob("*.jpg"))[first:], first):
-        picture, now = Image.open(path).convert("RGB").resize(pixels(WIDTH, HEIGHT), Image.LANCZOS), float(np.interp(i, *zip(*times)))
+        picture, now = (
+            Image.open(path).convert("RGB").resize(pixels(WIDTH, HEIGHT), Image.LANCZOS),
+            float(np.interp(i, *zip(*times))),
+        )
         if power != 1:
             picture = picture.point(lambda value: 255 * (value / 255) ** power)
         yield picture if now == 1 else lighter(picture, now)
@@ -153,7 +190,9 @@ class Eye:
                 continue
             u, v = place_to_pixel(CAMERA, pose, person["north"], person["east"])
             for left, top, width, height, sure in self.boxes.get(frame["file"], []):
-                near = abs(left + width / 2 - u / CAMERA.width) < 0.05 and abs(top + height / 2 - v / CAMERA.height) < 0.05
+                near = (
+                    abs(left + width / 2 - u / CAMERA.width) < 0.05 and abs(top + height / 2 - v / CAMERA.height) < 0.05
+                )
                 if near and sure > best[0] and 0.12 < left + width / 2 < 0.88 and 0.3 < top + height / 2 < 0.7:
                     best = sure, frame, (left, top, width, height)
         return best[1:]
@@ -165,20 +204,36 @@ class Eye:
         if frame["file"] != self.name:
             self.name, self.photo = frame["file"], lighter(Image.open(self.film.folder / frame["file"]).convert("RGB"))
         there, now = self.film.poses.at(frame["time"]), self.film.poses.at(time)
-        slid = np.subtract(place_to_pixel(CAMERA, there, now.north, now.east), place_to_pixel(CAMERA, there, there.north, there.east))
+        slid = np.subtract(
+            place_to_pixel(CAMERA, there, now.north, now.east), place_to_pixel(CAMERA, there, there.north, there.east)
+        )
         middle, size = np.array([CAMERA.width / 2, CAMERA.height / 2]) + slid, 1.0
         if box:
             target = np.array([(box[0] + box[2] / 2) * CAMERA.width, (box[1] + box[3] / 2) * CAMERA.height])
             size = 1 / (1 + 3 * closer)
-            middle = middle + (1 - (1 - closer) * size) * (target - middle)  # so the box goes straight to the middle of the film
+            middle = middle + (1 - (1 - closer) * size) * (
+                target - middle
+            )  # so the box goes straight to the middle of the film
         width, height = size * WIDE[0], size * WIDE[1]
-        left, top = np.clip(middle[0] - width / 2, 0, CAMERA.width - width), np.clip(middle[1] - height / 2, 0, CAMERA.height - height)
+        left, top = (
+            np.clip(middle[0] - width / 2, 0, CAMERA.width - width),
+            np.clip(middle[1] - height / 2, 0, CAMERA.height - height),
+        )
         across, down = pixels(WIDTH, HEIGHT)
-        view = self.photo.transform((across, down), Image.AFFINE, (width / across, 0, left, 0, height / down, top), Image.BICUBIC)
+        view = self.photo.transform(
+            (across, down), Image.AFFINE, (width / across, 0, left, 0, height / down, top), Image.BICUBIC
+        )
         pen, self.shown = Pen(view), False  # whether there is a box that the words do not cover
         for x, y, wide, high, _ in self.boxes.get(frame["file"], []):
-            x, y, wide, high = ((one * whole - start) * WIDTH / width for one, whole, start in (
-                (x, CAMERA.width, left), (y, CAMERA.height, top), (wide, CAMERA.width, 0), (high, CAMERA.height, 0)))
+            x, y, wide, high = (
+                (one * whole - start) * WIDTH / width
+                for one, whole, start in (
+                    (x, CAMERA.width, left),
+                    (y, CAMERA.height, top),
+                    (wide, CAMERA.width, 0),
+                    (high, CAMERA.height, 0),
+                )
+            )
             pen.box((x - 6, y - 6, x + wide + 6, y + high + 6), None, ORANGE, 3)
             self.shown = self.shown or bool(0 < x < WIDTH - wide and 0 < y < HEIGHT - BAND - high - 6)
         return view
@@ -236,6 +291,7 @@ class Above:
 
     def search(self, number=round(1.9 * RATE)):
         """The route, and then on to the first place that the drone looks at again."""
+
         def with_the_drone(gone, place):
             picture = self.picture(gone, ["marked"] * len(self.film.finds))
             Pen(picture).circle(*self.on(*place[:2]), 8, PAPER, INK, 2)
@@ -254,16 +310,21 @@ class Above:
         answers = read_lines(self.film.folder / "answers.jsonl")
         sure = [self.film.finds[answer["find"]]["score"] for answer in answers]
         assert sure == sorted(sure, reverse=True), "the voice says that it goes to the place it is most sure of"
-        assert [answer["person"] for answer in answers] == [True] + [False] * (len(self.film.finds) - 1), "and that only the first one was a person"
+        assert [answer["person"] for answer in answers] == [True] + [False] * (len(self.film.finds) - 1), (
+            "and that only the first one was a person"
+        )
         number = round(seconds * RATE)
         for i in range(number):
-            yield self.picture(len(self.flown), dots(len(self.film.finds), answers, min(len(answers), i * (len(answers) + 1) * 4 // (3 * number))))
+            yield self.picture(
+                len(self.flown),
+                dots(len(self.film.finds), answers, min(len(answers), i * (len(answers) + 1) * 4 // (3 * number))),
+            )
 
 
 def on_the_way(places, to):
     """The part of a track until the drone is at the square that it flies around this place."""
     near = np.hypot(places[:, 0] - to[0], places[:, 1] - to[1]) <= np.hypot(AROUND, AROUND) + 0.5
-    return places[:int(np.argmax(near)) + 1]
+    return places[: int(np.argmax(near)) + 1]
 
 
 def dots(finds, answers, given):
@@ -276,14 +337,20 @@ def dots(finds, answers, given):
 
 def trees_of(config):
     models = with_somebody(config)[0]
-    places = {tuple(map(float, part.split("<pose>")[1].split()[:2]))[::-1] for part in models.split('<model name="trees">')[1].split("<visual")[1:]}
+    places = {
+        tuple(map(float, part.split("<pose>")[1].split()[:2]))[::-1]
+        for part in models.split('<model name="trees">')[1].split("<visual")[1:]
+    }
     return sorted(places)
 
 
 def hidden_first(laid, clear):
     """The same pictures, with those first where the middle is least like the clear one. In the order they were taken, the person can
     be plain to see in the first of them, and then there is nothing to find out."""
-    a, b = round(0.36 * laid.shape[1]), round(0.36 * laid.shape[2])  # what is left is 1.1 m wide, and most of that is the person
+    a, b = (
+        round(0.36 * laid.shape[1]),
+        round(0.36 * laid.shape[2]),
+    )  # what is left is 1.1 m wide, and most of that is the person
     unlike = [np.abs(picture[a:-a, b:-b].astype(int) - clear[a:-a, b:-b]).mean() for picture in laid]
     return laid[np.argsort(unlike, kind="stable")[::-1]]
 
@@ -297,7 +364,9 @@ def one_by_one(number, lasts, a_second):
 
 def built_up(number, first, second):
     """How many pictures are put together at each picture of the film: a little more than half of them after first, and all after second more."""
-    return [round(n) for n in np.interp(range(first + second + 1), (0, first, first + second), (1, number // 2 + 1, number))]
+    return [
+        round(n) for n in np.interp(range(first + second + 1), (0, first, first + second), (1, number // 2 + 1, number))
+    ]
 
 
 def through_the_leaves(film, lasts):
@@ -327,11 +396,22 @@ def through_the_leaves(film, lasts):
     for i in range(aside):  # it makes room
         yield sheet_with((laid[half - 1], "One picture", middle + float(soft(i / aside)) * (left - middle), 66, side))
     for n in built_up(len(laid), first, lasts[7] - first):
-        yield sheet_with((laid[half - 1], "One picture", left, 66, side), (together[n - 1], f"{n} pictures put together" if n > 1 else "", right, 66, side))
+        yield sheet_with(
+            (laid[half - 1], "One picture", left, 66, side),
+            (together[n - 1], f"{n} pictures put together" if n > 1 else "", right, 66, side),
+        )
     yield 8
     for i in range(round(2.6 * RATE)):
         share, size = float(soft(min(1, i / RATE))), 564
-        yield sheet_with((together[-1], "", right + share * ((WIDTH - size) / 2 - right), 66 + share * (10 - 66), side + share * (size - side)))
+        yield sheet_with(
+            (
+                together[-1],
+                "",
+                right + share * ((WIDTH - size) / 2 - right),
+                66 + share * (10 - 66),
+                side + share * (size - side),
+            )
+        )
 
 
 def everybody(runs, lasts, across=8):
@@ -345,28 +425,39 @@ def everybody(runs, lasts, across=8):
     side = (HEIGHT - BAND - 20 + 8) / down - 8
     picture = Image.new("RGB", pixels(WIDTH, HEIGHT), INK)
     for k, view in enumerate(views):
-        picture, row = picture.copy(), min(across, len(views) - k // across * across)  # how many there are beside each other here
-        picture.paste(view.resize(pixels(side, side), Image.LANCZOS),
-                      pixels((WIDTH + 8 - row * (side + 8)) / 2 + k % across * (side + 8), 10 + k // across * (side + 8)))
+        picture, row = (
+            picture.copy(),
+            min(across, len(views) - k // across * across),
+        )  # how many there are beside each other here
+        picture.paste(
+            view.resize(pixels(side, side), Image.LANCZOS),
+            pixels((WIDTH + 8 - row * (side + 8)) / 2 + k % across * (side + 8), 10 + k // across * (side + 8)),
+        )
         yield from [picture] * (lasts * 9 // 10 // len(views))
 
 
 def portrait(folder):
     """The person in the picture that the answer from the second look points at, with the box that the drone drew there."""
     film = Film(folder, 1)
-    person, = film.persons
-    answer = min((answer for answer in read_lines(folder / "answers.jsonl") if answer["person"]),
-                 key=lambda answer: np.hypot(answer["north"] - person["north"], answer["east"] - person["east"]))
+    (person,) = film.persons
+    answer = min(
+        (answer for answer in read_lines(folder / "answers.jsonl") if answer["person"]),
+        key=lambda answer: np.hypot(answer["north"] - person["north"], answer["east"] - person["east"]),
+    )
     pose = film.poses.at(next(frame["time"] for frame in film.frames if frame["file"] == answer["file"]))
     u, v = place_to_pixel(CAMERA, pose, person["north"], person["east"])
     picture = Image.open(folder / answer["file"]).convert("RGB")
     left, top = (round(np.clip(at - 70, 0, length - 140)) for at, length in zip((float(u), float(v)), picture.size))
     seen = next(line for line in read_lines(folder / "seen.jsonl") if line["file"] == answer["file"])
     square = picture.crop((left, top, left + 140, top + 140))
-    square = lighter(square, float(np.clip(80 / np.asarray(square).mean(), LIGHTER, 4))).resize((560, 560), Image.LANCZOS)  # some lie in deep shade
+    square = lighter(square, float(np.clip(80 / np.asarray(square).mean(), LIGHTER, 4))).resize(
+        (560, 560), Image.LANCZOS
+    )  # some lie in deep shade
     for x, y, wide, high, _ in seen["boxes"]:
         x, y = 4 * (x * CAMERA.width - left), 4 * (y * CAMERA.height - top)
-        ImageDraw.Draw(square).rectangle((x - 12, y - 12, x + 4 * wide * CAMERA.width + 12, y + 4 * high * CAMERA.height + 12), None, ORANGE, 9)
+        ImageDraw.Draw(square).rectangle(
+            (x - 12, y - 12, x + 4 * wide * CAMERA.width + 12, y + 4 * high * CAMERA.height + 12), None, ORANGE, 9
+        )
     return square
 
 
@@ -400,17 +491,39 @@ def main():
         return from_outside(scenes / "follow", power=0.7)
 
     dive = list(from_outside(scenes / "dive", ((0, LIGHTER),), first=20))
-    film_file(silent, told(joined([
-        [1], from_outside(scenes / "take_off", ((15, LIGHTER), (45, 1))),
-        [2], follow(),
-        the_search(film, lasts[3]),
-        [4], above.search(), from_outside(scenes / "descend", ((0, LIGHTER),), first=70),
-        [5], through_the_leaves(film, lasts),
-        [9], above.answers(lengths[9] + 0.6),
-        [*dive[:50], 10, *dive[50:], *dive[-1:] * RATE],  # the voice comes when the person is about to be seen
-        [11], from_outside(scenes / "land", ((105, 1), (135, LIGHTER))),
-        [12], everybody(arguments.flight.parent, lasts[12]),
-    ]), {**lengths, 12: lengths[12] + 0.6}, starts))  # the last words stay a little
+    film_file(
+        silent,
+        told(
+            joined(
+                [
+                    [1],
+                    from_outside(scenes / "take_off", ((15, LIGHTER), (45, 1))),
+                    [2],
+                    follow(),
+                    the_search(film, lasts[3]),
+                    [4],
+                    above.search(),
+                    from_outside(scenes / "descend", ((0, LIGHTER),), first=70),
+                    [5],
+                    through_the_leaves(film, lasts),
+                    [9],
+                    above.answers(lengths[9] + 0.6),
+                    [
+                        *dive[:50],
+                        10,
+                        *dive[50:],
+                        *dive[-1:] * RATE,
+                    ],  # the voice comes when the person is about to be seen
+                    [11],
+                    from_outside(scenes / "land", ((105, 1), (135, LIGHTER))),
+                    [12],
+                    everybody(arguments.flight.parent, lasts[12]),
+                ]
+            ),
+            {**lengths, 12: lengths[12] + 0.6},
+            starts,
+        ),
+    )  # the last words stay a little
     add_voice(silent, arguments.out, starts, lengths)
     silent.unlink()
     pictures = list(follow())

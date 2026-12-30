@@ -20,7 +20,7 @@ from finder import MODEL, Poses
 from measure import read_lines
 from scoring import FOUND_WITHIN
 from second_look import CAMERA, LOWER, TILE, surest, tile_at
-from see_through import AROUND, CELL, of_a_find, without_leaves
+from see_through import AROUND, of_a_find, without_leaves
 
 
 def chosen(folder):
@@ -28,9 +28,13 @@ def chosen(folder):
     persons = json.loads((folder / "truth.json").read_text())["persons"]
     right, others = [], []
     for answer in read_lines(folder / "answers.jsonl"):
-        near = any(np.hypot(answer["north"] - one["north"], answer["east"] - one["east"]) <= FOUND_WITHIN for one in persons)
+        near = any(
+            np.hypot(answer["north"] - one["north"], answer["east"] - one["east"]) <= FOUND_WITHIN for one in persons
+        )
         (right if near else others).append(answer)
-    return [(answer, True) for answer in right[:1]] + [(max(others, key=lambda one: one["score"]), False)] * bool(others)
+    return [(answer, True) for answer in right[:1]] + [(max(others, key=lambda one: one["score"]), False)] * bool(
+        others
+    )
 
 
 def poses_of(folder):
@@ -50,8 +54,12 @@ def lay(out, folders):
             name = f"{folder.name}-{answer['find']}"
             for kind, picture in (("mean", laid.mean(axis=0)), ("clear", without_leaves(laid))):
                 Image.fromarray(np.clip(picture, 0, 255).astype(np.uint8)).save(out / f"{name}-{kind}.png")
-            (out / f"{name}.json").write_text(json.dumps({"folder": str(folder), "person": person, "pictures": len(laid)} | {
-                key: answer[key] for key in ("find", "north", "east", "score")}))
+            (out / f"{name}.json").write_text(
+                json.dumps(
+                    {"folder": str(folder), "person": person, "pictures": len(laid)}
+                    | {key: answer[key] for key in ("find", "north", "east", "score")}
+                )
+            )
             print(name, person, len(laid), flush=True)
 
 
@@ -66,12 +74,19 @@ def as_from_the_drone(picture):
 def in_the_middle(boxes, confidences):
     """The surest box within 1.5 m of the middle."""
     near = 1.5 * CAMERA.focal / LOWER
-    return max((float(confidence) for (left, top, right, bottom), confidence in zip(boxes, confidences)
-                if np.hypot((left + right - TILE) / 2, (top + bottom - TILE) / 2) <= near), default=0.0)
+    return max(
+        (
+            float(confidence)
+            for (left, top, right, bottom), confidence in zip(boxes, confidences)
+            if np.hypot((left + right - TILE) / 2, (top + bottom - TILE) / 2) <= near
+        ),
+        default=0.0,
+    )
 
 
 def look(folder, out):
     from compare_model import Detector
+
     detector = Detector(MODEL)
     with open(out, "w") as file:
         for path in sorted(folder.glob("*.json")):
@@ -80,26 +95,63 @@ def look(folder, out):
             poses, singles = poses_of(run), []
             for frame in read_lines(run / "frames.jsonl"):
                 pose = poses.at(frame["time"])
-                if abs(pose.altitude - LOWER) > 2 or np.hypot(pose.north - place[0], pose.east - place[1]) > 9 or not (run / frame["file"]).exists():
+                if (
+                    abs(pose.altitude - LOWER) > 2
+                    or np.hypot(pose.north - place[0], pose.east - place[1]) > 9
+                    or not (run / frame["file"]).exists()
+                ):
                     continue
                 left, top = tile_at(CAMERA, pose, *place)
-                boxes, confidences = detector.persons([np.asarray(Image.open(run / frame["file"]).convert("RGB").crop((left, top, left + TILE, top + TILE)))])[0]
-                singles.append(surest(CAMERA, pose, *place, [np.asarray(box) + np.tile((left, top), 2) for box in boxes], confidences)[0])
-            combined = {kind: in_the_middle(*detector.persons([as_from_the_drone(np.asarray(Image.open(path.with_name(f"{path.stem}-{kind}.png"))))])[0])
-                        for kind in ("mean", "clear")}
-            file.write(json.dumps({"flight": run.name, "find": about["find"], "person": about["person"], "pictures": [round(one, 3) for one in singles]}
-                                  | {kind: round(one, 3) for kind, one in combined.items()}) + "\n")
+                boxes, confidences = detector.persons(
+                    [
+                        np.asarray(
+                            Image.open(run / frame["file"]).convert("RGB").crop((left, top, left + TILE, top + TILE))
+                        )
+                    ]
+                )[0]
+                singles.append(
+                    surest(
+                        CAMERA, pose, *place, [np.asarray(box) + np.tile((left, top), 2) for box in boxes], confidences
+                    )[0]
+                )
+            combined = {
+                kind: in_the_middle(
+                    *detector.persons(
+                        [as_from_the_drone(np.asarray(Image.open(path.with_name(f"{path.stem}-{kind}.png"))))]
+                    )[0]
+                )
+                for kind in ("mean", "clear")
+            }
+            file.write(
+                json.dumps(
+                    {
+                        "flight": run.name,
+                        "find": about["find"],
+                        "person": about["person"],
+                        "pictures": [round(one, 3) for one in singles],
+                    }
+                    | {kind: round(one, 3) for kind, one in combined.items()}
+                )
+                + "\n"
+            )
             file.flush()
 
 
 def table(lines):
     """How sure the model is of the persons and of the other finds, and how many persons come out above every other find."""
-    ways = (("each picture, and the mean of the answers", lambda line: float(np.mean(line["pictures"]))),
-            ("the mean of the pictures", lambda line: line["mean"]), ("without leaves", lambda line: line["clear"]))
-    print("| Looked at | Lowest person | Median person | Highest other find | Persons above every other find |\n|---|---|---|---|---|")
+    ways = (
+        ("each picture, and the mean of the answers", lambda line: float(np.mean(line["pictures"]))),
+        ("the mean of the pictures", lambda line: line["mean"]),
+        ("without leaves", lambda line: line["clear"]),
+    )
+    print(
+        "| Looked at | Lowest person | Median person | Highest other find | Persons above every other find |\n|---|---|---|---|---|"
+    )
     for name, sure in ways:
         persons, others = (sorted(sure(line) for line in lines if line["person"] == which) for which in (True, False))
-        print(f"| {name} | {persons[0]:.2f} | {np.median(persons):.2f} | {others[-1]:.2f} | {sum(one > others[-1] for one in persons)} of {len(persons)} |")
+        print(
+            f"| {name} | {persons[0]:.2f} | {np.median(persons):.2f} | {others[-1]:.2f} | {sum(one > others[-1] for one in persons)} of {len(persons)} |"
+        )
 
 
 def main():

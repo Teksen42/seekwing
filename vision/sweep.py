@@ -37,9 +37,11 @@ THRESHOLDS = (10, 15, 25, 35, 50, 70, 100, 140, 200, 280, 400)
 def along_the_tracks(rng, step):
     """A picture for every step metres. A drone never hangs quite still, so neither does this."""
     turns = parallel_tracks(FIELD, FIELD, SPACING)
-    return [Pose(north, east + rng.normal(0, 0.2), ALTITUDE + rng.normal(0, 0.2), *rng.normal(0, 1, 3))
-            for (start, east), (end, _) in zip(turns[::2], turns[1::2])
-            for north in np.arange(start, end + np.sign(end - start) / 2, np.sign(end - start) * step)]
+    return [
+        Pose(north, east + rng.normal(0, 0.2), ALTITUDE + rng.normal(0, 0.2), *rng.normal(0, 1, 3))
+        for (start, east), (end, _) in zip(turns[::2], turns[1::2])
+        for north in np.arange(start, end + np.sign(end - start) / 2, np.sign(end - start) * step)
+    ]
 
 
 def look_at(picture, whole_person):
@@ -61,7 +63,11 @@ def one_field(seed, density, step, jacket, pool):
     with tempfile.TemporaryDirectory() as folder:
         path = Path(folder) / "field.sdf"
         path.write_text(world("field", models, 0, STEP, RIG))
-        looks = (odd for some in batched(take_pictures(path, poses, seed=seed), 40) for odd in pool.map(partial(look_at, whole_person=whole_person), some))
+        looks = (
+            odd
+            for some in batched(take_pictures(path, poses, seed=seed), 40)
+            for odd in pool.map(partial(look_at, whole_person=whole_person), some)
+        )
         for odd, pose in zip(looks, poses):
             ground.add(CAMERA, odd, pose)
             for search in searches:
@@ -70,9 +76,17 @@ def one_field(seed, density, step, jacket, pool):
     for search in searches:
         search.decide(search.candidates)
         method, threshold, *_ = search.rules
-        yield {"seed": seed, "density": density, "jacket": person["jacket"], "method": method, "threshold": threshold,
-               "metres": [round(float(np.hypot(find.north - person["north"], find.east - person["east"])), 2)
-                          for find in search.finds]}
+        yield {
+            "seed": seed,
+            "density": density,
+            "jacket": person["jacket"],
+            "method": method,
+            "threshold": threshold,
+            "metres": [
+                round(float(np.hypot(find.north - person["north"], find.east - person["east"])), 2)
+                for find in search.finds
+            ],
+        }
 
 
 def table(lines):
@@ -83,8 +97,10 @@ def table(lines):
     for (method, threshold), fields in sorted(groups.items()):
         missed = [line["jacket"] for line in fields if not any(m <= FOUND_WITHIN for m in line["metres"])]
         wrong = [sum(m > FOUND_WITHIN for m in line["metres"]) for line in fields]
-        print(f"{method:6} {threshold:10} {len(fields) - len(missed):3} of {len(fields)} {np.mean(wrong):20.2f}"
-              f"   {', '.join(sorted(missed))}")
+        print(
+            f"{method:6} {threshold:10} {len(fields) - len(missed):3} of {len(fields)} {np.mean(wrong):20.2f}"
+            f"   {', '.join(sorted(missed))}"
+        )
 
 
 def main():

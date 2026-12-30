@@ -12,8 +12,11 @@ from see_through import AROUND
 
 class Chosen(unittest.TestCase):
     def test_the_person_and_the_surest_of_the_others(self):
-        answers = [{"find": 0, "north": 90, "east": 90, "score": 0.02}, {"find": 1, "north": 50, "east": 51, "score": 0.4},
-                   {"find": 2, "north": 10, "east": 10, "score": 0.08}]
+        answers = [
+            {"find": 0, "north": 90, "east": 90, "score": 0.02},
+            {"find": 1, "north": 50, "east": 51, "score": 0.4},
+            {"find": 2, "north": 10, "east": 10, "score": 0.08},
+        ]
         with tempfile.TemporaryDirectory() as folder:
             folder = Path(folder)
             (folder / "truth.json").write_text(json.dumps({"persons": [{"north": 50, "east": 50}]}))
@@ -28,7 +31,9 @@ class AsFromTheDrone(unittest.TestCase):
         laid[:, :100] = 255
         tile = as_from_the_drone(laid)
         self.assertEqual(tile.shape, (TILE, TILE, 3))
-        self.assertAlmostEqual((tile[TILE // 2, : TILE // 2, 0] > 128).sum(), min(TILE / 2, 2 * AROUND * CAMERA.focal / LOWER), delta=2)
+        self.assertAlmostEqual(
+            (tile[TILE // 2, : TILE // 2, 0] > 128).sum(), min(TILE / 2, 2 * AROUND * CAMERA.focal / LOWER), delta=2
+        )
 
 
 class InTheMiddle(unittest.TestCase):

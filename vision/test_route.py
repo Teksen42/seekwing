@@ -12,14 +12,17 @@ SQUARE = [(0, 0), (40, 0), (40, 40), (0, 40), (0, 0)]
 
 class DistanceToRoute(unittest.TestCase):
     def test_worked_by_hand(self):
-        places = np.array([
-            (20, 0),      # on the first line
-            (20, -1.5),   # beside it
-            (20, 20),     # the middle, equally far from all four
-            (-3, -4),     # outside a corner: 3-4-5
-            (43, 44),     # outside the opposite corner
-            (39, 20),     # one metre inside the second line
-        ], dtype=float)
+        places = np.array(
+            [
+                (20, 0),  # on the first line
+                (20, -1.5),  # beside it
+                (20, 20),  # the middle, equally far from all four
+                (-3, -4),  # outside a corner: 3-4-5
+                (43, 44),  # outside the opposite corner
+                (39, 20),  # one metre inside the second line
+            ],
+            dtype=float,
+        )
         got = distance_to_route(places[:, 0], places[:, 1], SQUARE)
         np.testing.assert_allclose(got, [0, 1.5, 20, 5, 5, 1])
 
@@ -34,7 +37,9 @@ class Visits(unittest.TestCase):
         return Track(np.arange(len(places), dtype=float), north, east, np.full(len(places), 40.0))
 
     def test_in_order(self):
-        self.assertEqual(visits(self.track([(0, 0), (20, 0), (39, 1), (40, 39)]), [(40, 0), (40, 40)], within=2), [2, 3])
+        self.assertEqual(
+            visits(self.track([(0, 0), (20, 0), (39, 1), (40, 39)]), [(40, 0), (40, 40)], within=2), [2, 3]
+        )
 
     def test_a_drone_that_only_goes_up_and_down(self):
         """Its distance to the lines is 0, so that number alone does not prove a flight."""

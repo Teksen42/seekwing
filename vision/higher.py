@@ -19,12 +19,20 @@ from both_looks import THINGS, told, told_bags
 from limits import SURE_STEPS, best_for_bags
 
 PERSONS = "usual", "standing", "sitting"
-FEWER, MORE, FEWER_BAGS = 5, 2, 5  # persons of 150, rucksacks of 50 that are taken for a person, and rucksacks of 50 reported as a bag
+FEWER, MORE, FEWER_BAGS = (
+    5,
+    2,
+    5,
+)  # persons of 150, rucksacks of 50 that are taken for a person, and rucksacks of 50 reported as a bag
 
 
 def as_from(lines, height):
     """The same lines, as if the drone always looked again from this height."""
-    return [line | {"again": {"25": line["again"][height]}, "as_bag": {"25": line["as_bag"][height]} if "as_bag" in line else {}} for line in lines]
+    return [
+        line
+        | {"again": {"25": line["again"][height]}, "as_bag": {"25": line["as_bag"][height]} if "as_bag" in line else {}}
+        for line in lines
+    ]
 
 
 def reported(lines, limits):
@@ -41,7 +49,12 @@ def own_bag_limit(high, limits, sure):
     """Rucksacks reported as a bag, what else was, and the limit for a bag in the second look from the heights in high together.
     sure is the limit for a person there."""
     limit, _, bag_limit, _ = limits
-    return best_for_bags([{change: as_from(lines, height) for change, lines in high.items()} for height in heights_in(high)], limit, sure, bag_limit)
+    return best_for_bags(
+        [{change: as_from(lines, height) for change, lines in high.items()} for height in heights_in(high)],
+        limit,
+        sure,
+        bag_limit,
+    )
 
 
 def own_limit(low, high, limits):
@@ -55,7 +68,10 @@ def own_limit(low, high, limits):
         return np.array([persons, sum(len(seeds) + others for seeds, others in there.values()) - persons])
 
     allowed = len(heights) * persons_and_wrong(low, "25", sure)[1]
-    counts = [(*map(int, sum(persons_and_wrong(high, height, step / 100) for height in heights)), step / 100) for step in SURE_STEPS]
+    counts = [
+        (*map(int, sum(persons_and_wrong(high, height, step / 100) for height in heights)), step / 100)
+        for step in SURE_STEPS
+    ]
     return max((one for one in counts if one[1] <= allowed), key=lambda one: (one[0], one[2]))
 
 
@@ -67,23 +83,40 @@ def main(low, high, model):
     name, *limits = model.split(":")
     limits, seen, finds = list(map(float, limits)), {}, ({}, {})
     for change in (*PERSONS, *THINGS):
-        below, above = ([json.loads(line) for line in (Path(folder) / f"{change}-{name}.jsonl").read_text().splitlines()] for folder in (low, high))
+        below, above = (
+            [json.loads(line) for line in (Path(folder) / f"{change}-{name}.jsonl").read_text().splitlines()]
+            for folder in (low, high)
+        )
         both = {line["seed"] for line in below} & {line["seed"] for line in above}
         for lines, kept in zip((below, above), finds):
             kept[change] = [line for line in lines if line["seed"] in both]
             for height in lines[0]["again"]:
                 seen.setdefault(height, {})[change] = reported(as_from(kept[change], height), limits)
         print(f"{change}: {len(both)} forests with a find")
-    print("\n| From | " + " | ".join(PERSONS) + " | Persons together | Rucksack as a person | Rucksack as a bag | The other things as a person | Good enough |\n|" + "---|" * (len(PERSONS) + 6))
-    counts = {height: (sum(there[person][0] for person in PERSONS), *there["rucksack"]) for height, there in seen.items()}
+    print(
+        "\n| From | "
+        + " | ".join(PERSONS)
+        + " | Persons together | Rucksack as a person | Rucksack as a bag | The other things as a person | Good enough |\n|"
+        + "---|" * (len(PERSONS) + 6)
+    )
+    counts = {
+        height: (sum(there[person][0] for person in PERSONS), *there["rucksack"]) for height, there in seen.items()
+    }
     good = {height: good_enough(counts["25"], count) for height, count in counts.items()}
     for height, there in seen.items():
         others = sum(there[thing][0] for thing in THINGS if thing != "rucksack")
-        print(f"| {height} m | " + " | ".join(str(there[person][0]) for person in PERSONS) + " | " + " | ".join(map(str, counts[height]))
-              + f" | {others} | {'' if height == '25' else 'yes' if good[height] else 'no'} |")
+        print(
+            f"| {height} m | "
+            + " | ".join(str(there[person][0]) for person in PERSONS)
+            + " | "
+            + " | ".join(map(str, counts[height]))
+            + f" | {others} | {'' if height == '25' else 'yes' if good[height] else 'no'} |"
+        )
     if not all(good.values()):
         persons, wrong, sure = own_limit(*finds, limits)
-        print(f"\nFrom higher than 25 m the limit for a person is {sure}: {persons} persons and {wrong} wrong from all these heights together")
+        print(
+            f"\nFrom higher than 25 m the limit for a person is {sure}: {persons} persons and {wrong} wrong from all these heights together"
+        )
         if len(limits) > 2:
             rucksacks, wrong, bag_sure = own_bag_limit(finds[1], limits, sure)
             print(f"and for a bag {bag_sure}: {rucksacks} rucksacks and {wrong} others")

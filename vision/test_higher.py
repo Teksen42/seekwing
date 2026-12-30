@@ -5,8 +5,12 @@ from higher import as_from, good_enough, own_bag_limit, own_limit, reported
 
 def find(seed, metres, again, as_bag=0.0):
     """again and as_bag are how sure the model was from each height."""
-    return {"seed": seed, "find": [0.7, metres, 0, 0, ""], "again": {height: [[sure, None]] * 9 for height, sure in again.items()},
-            "as_bag": {height: [as_bag] * 9 for height in again}}
+    return {
+        "seed": seed,
+        "find": [0.7, metres, 0, 0, ""],
+        "again": {height: [[sure, None]] * 9 for height, sure in again.items()},
+        "as_bag": {height: [as_bag] * 9 for height in again},
+    }
 
 
 class Higher(unittest.TestCase):
@@ -31,15 +35,20 @@ class Higher(unittest.TestCase):
         """From 25 m one chair is taken for a person, so from 33 and 40 m together two may be. The third chair is at 0.12, and one
         person is only over 0.1."""
         low = {"usual": [find(1, 0.5, {"25": 0.6})], "chair": [find(1, 0.5, {"25": 0.4}), find(2, 0.5, {"25": 0.2})]}
-        high = {"usual": [find(1, 0.5, {"33": 0.25, "40": 0.1})], "chair": [find(1, 0.5, {"33": 0.2, "40": 0.17}), find(2, 0.5, {"33": 0.12, "40": 0.0})]}
+        high = {
+            "usual": [find(1, 0.5, {"33": 0.25, "40": 0.1})],
+            "chair": [find(1, 0.5, {"33": 0.2, "40": 0.17}), find(2, 0.5, {"33": 0.12, "40": 0.0})],
+        }
         self.assertEqual(own_limit(low, high, self.limits), (1, 0, 0.24))
         high["usual"][0]["again"]["40"] = [[0.13, None]] * 9
         self.assertEqual(own_limit(low, high, self.limits), (2, 2, 0.12))
 
     def test_a_bag_gets_a_limit_of_its_own_too(self):
         """The rucksack is at 0.8 from 33 m and 0.6 from 40 m, and the chair at 0.5. What is over the new limit for a person is no bag."""
+
         def seen(bag, person=0.1):
             return find(1, 0.5, {"33": person, "40": person}) | {"as_bag": {"33": [bag[0]] * 9, "40": [bag[1]] * 9}}
+
         high = {"rucksack": [seen((0.8, 0.6))], "chair": [seen((0.5, 0.5))]}
         self.assertEqual(own_bag_limit(high, self.limits, 0.2), (2, 0, 0.59))
         high["rucksack"].append(seen((0.9, 0.9), person=0.25) | {"seed": 2})

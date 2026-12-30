@@ -26,7 +26,7 @@ ONE_SIDE = 25  # pictures. The first rule was content with that many.
 def quarters(scores):
     """The mean of each quarter of the pictures, in the order they were taken."""
     size = len(scores) // 4
-    return [round(float(np.mean(scores[i * size:(i + 1) * size if i < 3 else None])), 2) for i in range(4)]
+    return [round(float(np.mean(scores[i * size : (i + 1) * size if i < 3 else None])), 2) for i in range(4)]
 
 
 def judge_again(folder, look_closer):
@@ -54,20 +54,34 @@ def judge_again(folder, look_closer):
     rows = []
     for answer in read_lines(folder / "answers.jsonl"):
         i = answer["find"]
-        rows.append({"seed": json.loads((folder / "config.json").read_text())["seed"], "find": i,
-                     "is_person": bool(np.hypot(finds[i]["north"] - person["north"], finds[i]["east"] - person["east"]) <= FOUND_WITHIN),
-                     "in_the_air": answer["score"], "again": again[i]["score"], "pictures": [answer["pictures"], again[i]["pictures"]],
-                     "one_side": one_side.get(i, again[i]["score"]), "quarters": quarters([score for score, _, _ in look.seen[i]])})
+        rows.append(
+            {
+                "seed": json.loads((folder / "config.json").read_text())["seed"],
+                "find": i,
+                "is_person": bool(
+                    np.hypot(finds[i]["north"] - person["north"], finds[i]["east"] - person["east"]) <= FOUND_WITHIN
+                ),
+                "in_the_air": answer["score"],
+                "again": again[i]["score"],
+                "pictures": [answer["pictures"], again[i]["pictures"]],
+                "one_side": one_side.get(i, again[i]["score"]),
+                "quarters": quarters([score for score, _, _ in look.seen[i]]),
+            }
+        )
     return rows
 
 
 def summary(rows, limit):
     def seeds(chosen):
         return [row["seed"] for row in rows if chosen(row)]
-    return {"finds": len(rows), "other_answers": seeds(lambda row: (row["in_the_air"] > limit) != (row["again"] > limit)),
-            "largest_change": round(max(abs(row["in_the_air"] - row["again"]) for row in rows), 3),
-            "persons_lost_from_one_side": seeds(lambda row: row["is_person"] and row["one_side"] <= limit),
-            "others_kept_from_one_side": seeds(lambda row: not row["is_person"] and row["one_side"] > limit)}
+
+    return {
+        "finds": len(rows),
+        "other_answers": seeds(lambda row: (row["in_the_air"] > limit) != (row["again"] > limit)),
+        "largest_change": round(max(abs(row["in_the_air"] - row["again"]) for row in rows), 3),
+        "persons_lost_from_one_side": seeds(lambda row: row["is_person"] and row["one_side"] <= limit),
+        "others_kept_from_one_side": seeds(lambda row: not row["is_person"] and row["one_side"] > limit),
+    }
 
 
 def main():
@@ -87,7 +101,9 @@ def main():
     rows = read_lines(arguments.out or arguments.read)
     print(json.dumps(summary(rows, arguments.limit), indent=1))
     for row in sorted((row for row in rows if row["is_person"]), key=lambda row: row["in_the_air"])[:5]:
-        print(f"seed {row['seed']}: {row['in_the_air']:.2f} in the air, {row['one_side']:.2f} from one side, quarters {row['quarters']}")
+        print(
+            f"seed {row['seed']}: {row['in_the_air']:.2f} in the air, {row['one_side']:.2f} from one side, quarters {row['quarters']}"
+        )
 
 
 if __name__ == "__main__":

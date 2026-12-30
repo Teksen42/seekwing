@@ -10,7 +10,7 @@ EQUATOR, ECCENTRICITY_2 = 6378137.0, 0.00669437999014  # WGS84: metres, and ecce
 def to_metres(origin, latitude, longitude):
     """North and east of the origin. The other way is to_global in flight/route.cpp."""
     w = 1 - ECCENTRICITY_2 * np.sin(np.radians(origin[0])) ** 2
-    north = np.radians(latitude - origin[0]) * EQUATOR * (1 - ECCENTRICITY_2) / w ** 1.5
+    north = np.radians(latitude - origin[0]) * EQUATOR * (1 - ECCENTRICITY_2) / w**1.5
     east = np.radians(longitude - origin[1]) * EQUATOR / np.sqrt(w) * np.cos(np.radians(origin[0]))
     return north, east
 

@@ -15,7 +15,14 @@ from dataclasses import replace
 from functools import partial
 from pathlib import Path
 
-from finder import AT_ONCE, SETTINGS, Poses, Search, is_searching, look_at_file  # before NumPy, because it sets the number of threads
+from finder import (
+    AT_ONCE,
+    SETTINGS,
+    Poses,
+    Search,
+    is_searching,
+    look_at_file,
+)  # before NumPy, because it sets the number of threads
 
 import numpy as np
 
@@ -35,7 +42,7 @@ BELIEFS = ("true", "own", "gps", "compass", "gps and compass")
 def drift(rng, time, spread, memory):
     """An error that wanders slowly around 0, as that of a GPS does. One number for each time."""
     kept = np.exp(-np.diff(time) / memory)
-    fresh = spread * np.sqrt(1 - kept ** 2)
+    fresh = spread * np.sqrt(1 - kept**2)
     error = [rng.normal(0, spread)]
     for keep, new in zip(kept, fresh):
         error.append(keep * error[-1] + rng.normal(0, new))
@@ -78,12 +85,14 @@ def one_flight(folder, pool):
 
 
 def table(lines):
-    print("| Dronen tror | Fundet | Median forkert | Falske alarmer pr. tur |\n|---|---|---|---|")
+    print("| The drone believes | Found | Median error | False alarms per flight |\n|---|---|---|---|")
     for name in BELIEFS:
         some = [line for line in lines if line["belief"] == name]
         metres = [m for line in some for m in line["metres_wrong"] if m is not None]
-        print(f"| {name} | {sum(line['found'] for line in some)} of {sum(line['persons'] for line in some)} | "
-              f"{np.median(metres) if metres else float('nan'):.2f} m | {np.mean([line['false_alarms'] for line in some]):.2f} |")
+        print(
+            f"| {name} | {sum(line['found'] for line in some)} of {sum(line['persons'] for line in some)} | "
+            f"{np.median(metres) if metres else float('nan'):.2f} m | {np.mean([line['false_alarms'] for line in some]):.2f} |"
+        )
 
 
 def main():

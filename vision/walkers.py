@@ -51,8 +51,10 @@ def on_the_line(times, places, start, pace, time):
 
 def two_that_stay(places):
     """How far the boxes, in the order of time, are from two places: the first of them at one, and the rest at the other."""
+
     def off(some):
         return ((some - some.mean(axis=0)) ** 2).sum()
+
     return np.sqrt(min(off(places[:i]) + off(places[i:]) for i in range(1, len(places))) / len(places))
 
 
@@ -76,8 +78,11 @@ def walker_among(pictures):
             pace = (places[last] - places[i]) / (times[last] - times[i])
             if PACE[0] <= np.hypot(*pace) <= PACE[1]:
                 line = moved_on(times, places, on_the_line(times, places, places[i], pace, times[i]), np.hypot(*pace))
-                if (len(line) > max(len(best), PICTURES - 1) and np.ptp(times[line]) >= LASTS
-                        and two_that_stay(places[line]) > STAYS):
+                if (
+                    len(line) > max(len(best), PICTURES - 1)
+                    and np.ptp(times[line]) >= LASTS
+                    and two_that_stay(places[line]) > STAYS
+                ):
                     best = line
     if len(best) < PICTURES:
         return None
@@ -86,7 +91,15 @@ def walker_among(pictures):
     if not PACE[0] <= np.hypot(*pace) <= PACE[1]:
         return None
     way = [tuple(map(float, place + pace * (time - middle))) for time in (first, end)]
-    return Walker(way, [float(first), float(end)], float(np.hypot(*pace)), float(np.degrees(np.arctan2(pace[1], pace[0])) % 360), len(best), float(first), float(end))
+    return Walker(
+        way,
+        [float(first), float(end)],
+        float(np.hypot(*pace)),
+        float(np.degrees(np.arctan2(pace[1], pace[0])) % 360),
+        len(best),
+        float(first),
+        float(end),
+    )
 
 
 class Walkers:
@@ -105,13 +118,21 @@ class Walkers:
             walker = walker_among(pictures)
             if walker is None:
                 return
-            pictures = [(when, [box for box in some if off(box, walker.position(when)) > 2 * WITHIN]) for when, some in pictures]
+            pictures = [
+                (when, [box for box in some if off(box, walker.position(when)) > 2 * WITHIN]) for when, some in pictures
+            ]
             self.remember(walker)
 
     def remember(self, walker):
         for i, known in enumerate(self.found):
-            if walker.first <= known.last and off(walker.way[-1], known.way[-1]) <= PASSED + PACE[1] * (walker.last - known.last):
-                walker.way, walker.times, walker.first = known.way + walker.way[-1:], known.times + walker.times[-1:], known.first
+            if walker.first <= known.last and off(walker.way[-1], known.way[-1]) <= PASSED + PACE[1] * (
+                walker.last - known.last
+            ):
+                walker.way, walker.times, walker.first = (
+                    known.way + walker.way[-1:],
+                    known.times + walker.times[-1:],
+                    known.first,
+                )
                 walker.pictures = max(walker.pictures, known.pictures)
                 self.found[i] = walker
                 return
@@ -127,7 +148,9 @@ class Walkers:
 
 
 def went_past(walker, place, time):
-    return walker.first - AROUND_THEN <= time <= walker.last + AROUND_THEN and off(place, walker.position(time)) <= PASSED
+    return (
+        walker.first - AROUND_THEN <= time <= walker.last + AROUND_THEN and off(place, walker.position(time)) <= PASSED
+    )
 
 
 def off(place, other):

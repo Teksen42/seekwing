@@ -44,13 +44,16 @@ def line_up(camera, pictures, poses, altitude, area=AREA):
         for ground, inside in zip(laid, seen):
             others = (total - ground) / np.maximum(times - inside, 1)[..., None]
             # The product of the two spectra gives the fit for every move at once.
-            fit = np.fft.irfft2((np.conj(np.fft.rfft2(ground, axes=(0, 1)))
-                                 * np.fft.rfft2(others, axes=(0, 1))).sum(axis=2), s=area.shape)
+            fit = np.fft.irfft2(
+                (np.conj(np.fft.rfft2(ground, axes=(0, 1))) * np.fft.rfft2(others, axes=(0, 1))).sum(axis=2),
+                s=area.shape,
+            )
             best = np.unravel_index(np.argmax(fit[window]), (len(steps), len(steps)))
             moves.append(steps[list(best)] * area.cell)
         moves = np.array(moves) - np.mean(moves, axis=0)  # the group as a whole stays where it was
-        poses = [replace(pose, north=pose.north + north, east=pose.east + east)
-                 for pose, (north, east) in zip(poses, moves)]
+        poses = [
+            replace(pose, north=pose.north + north, east=pose.east + east) for pose, (north, east) in zip(poses, moves)
+        ]
         if np.abs(moves).max() < area.cell:
             break
     return poses

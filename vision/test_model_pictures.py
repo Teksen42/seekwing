@@ -34,14 +34,20 @@ class OneSeed(unittest.TestCase):
 
     def take(self, who, *altitudes):
         shown = [np.zeros((960, 1280, 3), np.uint8) for _ in range(3)]
-        shown[0][400:400 + self.shown, 600:620], shown[1][400:402, 600:602] = 255, 255
-        with (mock.patch.object(model_pictures, "pictures_of", lambda *_: iter(shown)), mock.patch.object(model_pictures, "glowing", lambda picture: picture[..., 0] > 0),
-              mock.patch.object(model_pictures, "along_the_line", lambda *_: [None] * 3), mock.patch.object(model_pictures.Image.Image, "save")):
+        shown[0][400 : 400 + self.shown, 600:620], shown[1][400:402, 600:602] = 255, 255
+        with (
+            mock.patch.object(model_pictures, "pictures_of", lambda *_: iter(shown)),
+            mock.patch.object(model_pictures, "glowing", lambda picture: picture[..., 0] > 0),
+            mock.patch.object(model_pictures, "along_the_line", lambda *_: [None] * 3),
+            mock.patch.object(model_pictures.Image.Image, "save"),
+        ):
             return one_seed(self.seed, Path("nowhere"), who, *altitudes)
 
     def test_a_person_gets_a_box(self):
         saved = self.take("person")
-        self.assertEqual([(kind, [box[2:] for box in boxes]) for _, kind, boxes in saved], [("person", [(20, 20)]), ("person", [])])
+        self.assertEqual(
+            [(kind, [box[2:] for box in boxes]) for _, kind, boxes in saved], [("person", [(20, 20)]), ("person", [])]
+        )
 
     def test_a_thing_is_shown_without_a_box(self):
         """So that the model learns that it is nobody. The picture with nothing in it is left out: there are enough of those."""
@@ -64,13 +70,16 @@ class OneSeed(unittest.TestCase):
         self.assertEqual((width, height), (20, 5))
         self.assertTrue(name.startswith("upright-701-"))
 
-
     def test_from_lower_down_the_person_is_seen_from_the_square_that_the_drone_flies(self):
         """At 25 m a person is 40 / 25 times as long in the picture, and shows 2.56 times as many pixels."""
         places = []
         self.shown = 10
-        with mock.patch.object(model_pictures, "around_somebody", lambda rng, north, east: places.append((north, east)) or [None] * 3):
-            self.assertEqual([boxes for *_, boxes in self.take("person", (25,))], [[]])  # 200 pixels are too few of the 384 it takes
+        with mock.patch.object(
+            model_pictures, "around_somebody", lambda rng, north, east: places.append((north, east)) or [None] * 3
+        ):
+            self.assertEqual(
+                [boxes for *_, boxes in self.take("person", (25,))], [[]]
+            )  # 200 pixels are too few of the 384 it takes
             self.shown = 20
             (first, *_), _ = self.take("person", (25,))
         self.assertEqual(len(set(places)), 1)
@@ -88,7 +97,9 @@ class AsCoco(unittest.TestCase):
         got = as_coco([("a.jpg", "person", [(10, 5, 40, 20)]), ("b.jpg", "person", [])])
         self.assertEqual([picture["file_name"] for picture in got["images"]], ["a.jpg", "b.jpg"])
         (person,) = got["annotations"]
-        self.assertEqual((person["image_id"], person["bbox"], person["area"]), (got["images"][0]["id"], [10, 5, 40, 20], 800))
+        self.assertEqual(
+            (person["image_id"], person["bbox"], person["area"]), (got["images"][0]["id"], [10, 5, 40, 20], 800)
+        )
         self.assertEqual(person["category_id"], got["categories"][0]["id"])
 
     def test_a_bag_is_another_kind(self):

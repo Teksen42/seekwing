@@ -26,7 +26,7 @@ class AwayFromWalker(unittest.TestCase):
         for clearest, metres in ((1, 0), (0, 5)):
             looks = [np.zeros((CAMERA.height, CAMERA.width)) for _ in poses]
             u, v = place_to_pixel(CAMERA, poses[clearest], 1, 7)
-            looks[clearest][int(v) - 5:int(v) + 5, int(u) - 5:int(u) + 5] = 0.8
+            looks[clearest][int(v) - 5 : int(v) + 5, int(u) - 5 : int(u) + 5] = 0.8
             self.assertEqual(away_from_walker(looks, poses, (1, 2), steps, 1, 7), metres)
 
 
@@ -57,7 +57,8 @@ class Laid(unittest.TestCase):
             text, who = laid(np.random.default_rng(seed), 10, 20)
             east, north, up, roll, pitch, yaw = map(float, re.search("<pose>(.*?)</pose>", text)[1].split())
             turned = np.array([[np.cos(yaw), -np.sin(yaw), 0], [np.sin(yaw), np.cos(yaw), 0], [0, 0, 1]]) @ np.array(
-                [[1, 0, 0], [0, np.cos(roll), -np.sin(roll)], [0, np.sin(roll), np.cos(roll)]])
+                [[1, 0, 0], [0, np.cos(roll), -np.sin(roll)], [0, np.sin(roll), np.cos(roll)]]
+            )
             np.testing.assert_allclose((east, north) + (turned @ (0, 0, 0.85))[:2], (20, 10), atol=0.01)
             face = (turned @ (0, -1, 0))[2]
             self.assertAlmostEqual(face, 1 if who.endswith("on the back") else -1, places=2)

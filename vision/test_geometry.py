@@ -87,8 +87,7 @@ class WhereErrorsComeFrom(unittest.TestCase):
         self.assertAlmostEqual(self.error(1280, 480, level, Pose(0, 0, 40, roll=-1)), 0.86, delta=0.005)
 
     def test_two_degrees_of_compass(self):
-        self.assertAlmostEqual(
-            self.error(1280, 480, Pose(0, 0, 40), Pose(0, 0, 40, yaw=2)), 0.65, delta=0.005)
+        self.assertAlmostEqual(self.error(1280, 480, Pose(0, 0, 40), Pose(0, 0, 40, yaw=2)), 0.65, delta=0.005)
 
     def test_one_metre_of_altitude(self):
         self.assertAlmostEqual(self.error(1280, 480, Pose(0, 0, 40), Pose(0, 0, 41)), 0.47, delta=0.005)

@@ -47,7 +47,14 @@ class Sees(unittest.TestCase):
 
 class HowLow(unittest.TestCase):
     def test_a_little_over_the_tallest_tree_but_never_under_25_metres_or_over_the_search(self):
-        for tallest, metres in ((19.0, 25.0), (12.0, 25.0), (27.3, 33.3), (30.0, 36.0), (30.1, 40.0), (None, 40.0)):  # None: it never saw how tall they are
+        for tallest, metres in (
+            (19.0, 25.0),
+            (12.0, 25.0),
+            (27.3, 33.3),
+            (30.0, 36.0),
+            (30.1, 40.0),
+            (None, 40.0),
+        ):  # None: it never saw how tall they are
             self.assertEqual(how_low(tallest, 40.0), metres)
 
     def test_the_flights_from_before_always_looked_from_25_metres(self):
@@ -61,23 +68,40 @@ class HowLow(unittest.TestCase):
 
 class TheSecondLook(unittest.TestCase):
     """A picture for each metre around a find on (0, 0), on a square with 12 m to each side, and then away."""
+
     ROUND = [(-6, -20), (-6, 6), (6, 6), (6, -20)]
     PAST = [(-7, -20), (-7, 20)]  # straight past, 7 m to the side
     BESIDE = [(-6, -20), (-6, -1), (6, -1), (6, -20)]  # around another find 7 m to the west
 
-    def fly(self, sure, route=ROUND, altitude=LOWER, box_at=(0.0, 0.0), leaning=0, walkers=None, when=0.0, bag=lambda i: 0.0, lower=LOWER):
+    def fly(
+        self,
+        sure,
+        route=ROUND,
+        altitude=LOWER,
+        box_at=(0.0, 0.0),
+        leaning=0,
+        walkers=None,
+        when=0.0,
+        bag=lambda i: 0.0,
+        lower=LOWER,
+    ):
         """leaning is how many degrees the camera is turned away from the find just after each corner."""
         look, answers, number = SecondLook([(0.0, 0.0)], [when], walkers, [lower]), [], 0
         for (north, east), (to_north, to_east) in zip(route, route[1:]):
             steps = abs(to_north - north) + abs(to_east - east)
             for i in range(steps):
-                pose = Pose(north + (to_north - north) * i / steps, east + (to_east - east) * i / steps, altitude,
-                            pitch=leaning * np.sign(north) if number and i < 3 else 0)
+                pose = Pose(
+                    north + (to_north - north) * i / steps,
+                    east + (to_east - east) * i / steps,
+                    altitude,
+                    pitch=leaning * np.sign(north) if number and i < 3 else 0,
+                )
 
                 def closer(file, corner):
                     middle = np.array(place_to_pixel(CAMERA, pose, *box_at)) - corner
                     boxes = [[*(middle - 30), *(middle + 30)]]
                     return {"person": (boxes, [sure(number)]), "bag": (boxes, [bag(number)])}
+
                 answers += [(pose.east, one) for one in look.add(pose, f"{number}.jpg", closer)]
                 number += 1
         return look, answers
@@ -100,9 +124,13 @@ class TheSecondLook(unittest.TestCase):
     def test_the_way_around_it_as_high_as_the_search_does_not_count(self):
         """First at 40 m, before the height is known, then at 33, and away again at 40."""
         look, answers = SecondLook([(0.0, 0.0)], lower=[None]), []
+
         def fly(route, altitude):
             for north, east in route:
-                answers.extend(look.add(Pose(north, east, altitude), "", lambda *_: {"person": ([], []), "bag": ([], [])}))
+                answers.extend(
+                    look.add(Pose(north, east, altitude), "", lambda *_: {"person": ([], []), "bag": ([], [])})
+                )
+
         square = [(-6, -6), (-6, 6), (6, 6), (6, -6)]
         fly(square * 10, 40)
         look.lower[0] = 33
@@ -153,8 +181,10 @@ class TheSecondLook(unittest.TestCase):
 
     def test_a_bag_that_is_seen_clearly_from_a_quarter_of_the_way_around_is_a_bag(self):
         """Leaves hide it from everywhere else. A person has to be seen well on average."""
+
         def clear(pictures):  # number 10 is the first where the find is seen
             return lambda number: 0.9 if number < 10 + pictures else 0.0
+
         _, ((_, answer),) = self.fly(clear(11), bag=clear(11))
         self.assertEqual((answer["person"], answer["bag"], answer["as_bag"]), (False, True, 0.9))
         _, ((_, answer),) = self.fly(clear(0), bag=clear(4))
@@ -170,12 +200,20 @@ class TheSecondLook(unittest.TestCase):
 
     def test_from_higher_up_less_is_enough_for_a_person(self):
         """A person is smaller in the picture there, and the model is less sure of everything."""
-        persons = [answer["person"] for height in (25, 33) for _, answer in self.fly(lambda i: 0.25, altitude=height, lower=height)[1]]
+        persons = [
+            answer["person"]
+            for height in (25, 33)
+            for _, answer in self.fly(lambda i: 0.25, altitude=height, lower=height)[1]
+        ]
         self.assertEqual(persons, [False, True])
 
     def test_from_higher_up_a_bag_has_a_limit_of_its_own_too(self):
         with patch.multiple("second_look", SURE_BAG=0.7, SURE_BAG_HIGH=0.5):
-            bags = [answer["bag"] for height in (25, 33) for _, answer in self.fly(lambda i: 0.1, altitude=height, lower=height, bag=lambda i: 0.6)[1]]
+            bags = [
+                answer["bag"]
+                for height in (25, 33)
+                for _, answer in self.fly(lambda i: 0.1, altitude=height, lower=height, bag=lambda i: 0.6)[1]
+            ]
         self.assertEqual(bags, [False, True])
 
     def test_from_the_altitude_of_the_search_nothing_is_decided(self):

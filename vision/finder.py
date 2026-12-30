@@ -81,7 +81,7 @@ class Lines:
         with open(self.path, "rb") as file:
             file.seek(self.read_to)
             text = file.read()
-        text = text[:text.rfind(b"\n") + 1]  # the last line may be half written
+        text = text[: text.rfind(b"\n") + 1]  # the last line may be half written
         self.read_to += len(text)
         return [json.loads(line) for line in text.splitlines()]
 
@@ -102,8 +102,9 @@ class Poses:
         near = slice(after - 1, after + 1)
         time, place = np.array(self.time[near]), np.array(self.place[near])
         north, east, altitude = (np.interp(moment, time, place[:, i]) for i in range(3))
-        return camera_pose((north, east, altitude), attitude_at(moment, time, np.array(self.attitude[near])),
-                           CAMERA_ABOVE_FEET)
+        return camera_pose(
+            (north, east, altitude), attitude_at(moment, time, np.array(self.attitude[near])), CAMERA_ABOVE_FEET
+        )
 
 
 def look_for_people(picture, altitude, whole_person=True):
@@ -126,15 +127,21 @@ def trained_eyes():
     """The same for the trained model: how sure it is of a person at each pixel, in half size, and how sure of a bag. And
     the boxes of both kinds in a tile of a picture, for the second look."""
     from compare_model import Detector, confidence_map, with_middles
+
     detector = Detector(MODEL)
 
     def look_at(path):
-        found, = detector.found([np.asarray(Image.open(path).convert("RGB"))])
-        return {kind: confidence_map((CAMERA.height, CAMERA.width), *with_middles(*boxes)) for kind, boxes in found.items()}
+        (found,) = detector.found([np.asarray(Image.open(path).convert("RGB"))])
+        return {
+            kind: confidence_map((CAMERA.height, CAMERA.width), *with_middles(*boxes)) for kind, boxes in found.items()
+        }
 
     def look_closer(path, corner):
         left, top = corner
-        return detector.found([np.asarray(Image.open(path).convert("RGB").crop((left, top, left + TILE, top + TILE)))])[0]
+        return detector.found([np.asarray(Image.open(path).convert("RGB").crop((left, top, left + TILE, top + TILE)))])[
+            0
+        ]
+
     return look_at, look_closer
 
 
@@ -142,8 +149,17 @@ def marks(odd, threshold):
     """A box around each spot over the threshold: left, top, width and height in shares of the picture, and the highest score."""
     number, labels, about, _ = cv2.connectedComponentsWithStats((odd > threshold).astype(np.uint8))
     height, width = odd.shape
-    return [[round(left / width, 4), round(top / height, 4), round(wide / width, 4), round(high / height, 4), round(float(odd[labels == i].max()), 3)]
-            for i, (left, top, wide, high, _) in enumerate(about.tolist()) if i > 0]
+    return [
+        [
+            round(left / width, 4),
+            round(top / height, 4),
+            round(wide / width, 4),
+            round(high / height, 4),
+            round(float(odd[labels == i].max()), 3),
+        ]
+        for i, (left, top, wide, high, _) in enumerate(about.tolist())
+        if i > 0
+    ]
 
 
 class Find(NamedTuple):
@@ -172,8 +188,10 @@ class Search:
 
     def after(self, pose):
         """The same when the picture is already on the map."""
-        self.candidates += [Find(*place) for place in
-                            self.ground.new_finds(*self.rules, self.finds + self.candidates, self.ground.changed)]
+        self.candidates += [
+            Find(*place)
+            for place in self.ground.new_finds(*self.rules, self.finds + self.candidates, self.ground.changed)
+        ]
         return self.decide([place for place in self.candidates if not in_picture(pose, place)])
 
     def decide(self, places):
@@ -182,13 +200,18 @@ class Search:
         for place in list(places):
             self.candidates.remove(place)
             nearby = self.ground.around(place.north, place.east, APART / 2)
-            self.finds += [Find(*best, self.ground.clearest(*best[1:])) for best in self.ground.new_finds(*self.rules, self.finds, nearby)[:1]]
+            self.finds += [
+                Find(*best, self.ground.clearest(*best[1:]))
+                for best in self.ground.new_finds(*self.rules, self.finds, nearby)[:1]
+            ]
         return self.finds[before:]
 
 
 def middle_on_the_ground(pose, box):
     left, top, width, height, _ = box
-    return tuple(map(float, pixel_to_place(CAMERA, pose, (left + width / 2) * CAMERA.width, (top + height / 2) * CAMERA.height)))
+    return tuple(
+        map(float, pixel_to_place(CAMERA, pose, (left + width / 2) * CAMERA.width, (top + height / 2) * CAMERA.height))
+    )
 
 
 def those_who_walked(walkers, finds, taken, drawn):
@@ -209,7 +232,11 @@ def in_picture(pose, place):
 
 def bags_alone(bags, finds):
     """The bags that lie where nobody was found. A rucksack that somebody has on is no clue."""
-    return [Find(*bag[:4], kind="bag") for bag in bags if all(np.hypot(bag.north - find.north, bag.east - find.east) >= APART for find in finds)]
+    return [
+        Find(*bag[:4], kind="bag")
+        for bag in bags
+        if all(np.hypot(bag.north - find.north, bag.east - find.east) >= APART for find in finds)
+    ]
 
 
 def write_at_once(path, text):
@@ -240,28 +267,54 @@ def main(folder):
         method, threshold = TRAINED
         (look_at, look_closer), pool = trained_eyes(), ThreadPoolExecutor(1)  # the graphics card does the work
     else:
-        look_at, pool = partial(only_persons, altitude=altitude, whole_person=whole_person), ProcessPoolExecutor(AT_ONCE)
+        look_at, pool = (
+            partial(only_persons, altitude=altitude, whole_person=whole_person),
+            ProcessPoolExecutor(AT_ONCE),
+        )
     flight, frames = Lines(folder / "flight.jsonl"), Lines(folder / "frames.jsonl")
     poses, search, waiting, down, walkers = Poses(), Search(method, threshold), deque(), False, Walkers()
     bags, treetops = Search(*BAG), Treetops()
     taken, drawn = {}, {}  # when each picture of the search was taken, and the boxes in it on the ground
     route_flown, second_look = np.inf, None  # when the search was over, and what comes after it
-    from_above, heights = deque(), []  # when the trees around a find had been seen, and the height for each of these finds
+    from_above, heights = (
+        deque(),
+        [],
+    )  # when the trees around a find had been seen, and the height for each of these finds
 
     def write(path, lines, frame):
         with open(folder / path, "a") as out:
             for line in lines:  # late_s is how long after the picture the line is ready, on the clock on the wall
-                out.write(json.dumps({"time": frame["time"]} | line | {"late_s": round(time.monotonic() - frame["wall"], 1)}) + "\n")
+                out.write(
+                    json.dumps({"time": frame["time"]} | line | {"late_s": round(time.monotonic() - frame["wall"], 1)})
+                    + "\n"
+                )
 
     def write_finds(finds, frame):
-        write("finds.jsonl", [{"kind": find.kind, "north": round(find.north, 2), "east": round(find.east, 2), "score": round(find.score, 3), "file": find.file}
-                              for find in finds], frame)
+        write(
+            "finds.jsonl",
+            [
+                {
+                    "kind": find.kind,
+                    "north": round(find.north, 2),
+                    "east": round(find.east, 2),
+                    "score": round(find.score, 3),
+                    "file": find.file,
+                }
+                for find in finds
+            ],
+            frame,
+        )
 
     def closer(file, corner):
         from compare_model import confidence_map
+
         found = pool.submit(look_closer, folder / file, corner).result()
         boxes, confidences = found["person"]
-        close.append(confidence_map((CAMERA.height, CAMERA.width), [np.asarray(box) + np.tile(corner, 2) for box in boxes], confidences))
+        close.append(
+            confidence_map(
+                (CAMERA.height, CAMERA.width), [np.asarray(box) + np.tile(corner, 2) for box in boxes], confidences
+            )
+        )
         return found
 
     def the_rest():
@@ -274,7 +327,9 @@ def main(folder):
     with pool:
         while not down or waiting:
             for frame in frames.new():  # before the flight log, so that no picture is left when it ends
-                waiting.append((frame, None if frame["time"] > route_flown else pool.submit(look_at, folder / frame["file"])))
+                waiting.append(
+                    (frame, None if frame["time"] > route_flown else pool.submit(look_at, folder / frame["file"]))
+                )
             for line in flight.new():
                 if "q" in line:
                     poses.add(line)
@@ -292,7 +347,12 @@ def main(folder):
                         write_finds(rest := the_rest(), frame)
                         search.finds += rest
                         places = [(find.north, find.east) for find in search.finds]
-                        second_look = SecondLook(places, [None if find.kind == "bag" else taken[find.file] for find in search.finds], walkers, [None] * len(places))
+                        second_look = SecondLook(
+                            places,
+                            [None if find.kind == "bag" else taken[find.file] for find in search.finds],
+                            walkers,
+                            [None] * len(places),
+                        )
                         order = ask_for_a_second_look(folder / AGAIN, search.finds)
                         (folder / "answers.jsonl").touch()
                     if from_above and frame["time"] > from_above[0]:

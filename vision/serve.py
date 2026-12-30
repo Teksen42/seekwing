@@ -35,7 +35,9 @@ CLOSED = 330  # after so long nobody writes any more. run.py waits up to 300 s f
 
 WRITTEN = ("config.json", "flight.jsonl", "frames.jsonl", "finds.jsonl", "answers.jsonl", "seen.jsonl")
 RUN = r"/api/runs/([\w-]+)"
-FILE = re.compile(RUN + r"/files/((?:result|truth)\.json|(?:flight|frames|finds|answers|seen)\.jsonl|frames/\d{6}\.jpg)")
+FILE = re.compile(
+    RUN + r"/files/((?:result|truth)\.json|(?:flight|frames|finds|answers|seen)\.jsonl|frames/\d{6}\.jpg)"
+)
 ONE_RUN = re.compile(RUN)
 FIND = re.compile(RUN + r"/finds/(\d+)/(one|all|clear)\.png")
 NUMBER = re.compile(r"[0-9]{1,12}")
@@ -50,7 +52,7 @@ def lines_from(path, start):
     with open(path, "rb") as file:
         file.seek(start)
         text = file.read()
-    return text[:text.rfind(b"\n") + 1]
+    return text[: text.rfind(b"\n") + 1]
 
 
 def describe(folder, now):
@@ -61,10 +63,18 @@ def describe(folder, now):
     config = json.loads(config.read_text())
     quiet = now - max(path.stat().st_mtime for path in (folder / name for name in WRITTEN) if path.exists())
     return {
-        "name": folder.name, "world": config["world"], "mission": config["mission"], "seed": config["seed"],
-        "density": config.get("density", 0), "persons": config.get("persons", 1), "who": config.get("who", "lying"), "problem": config.get("problem", "none"),
-        "detector": config.get("detector", "rx"), "model": config.get("model"),
-        "altitude": config["altitude_m"], "started": folder.name[:17],
+        "name": folder.name,
+        "world": config["world"],
+        "mission": config["mission"],
+        "seed": config["seed"],
+        "density": config.get("density", 0),
+        "persons": config.get("persons", 1),
+        "who": config.get("who", "lying"),
+        "problem": config.get("problem", "none"),
+        "detector": config.get("detector", "rx"),
+        "model": config.get("model"),
+        "altitude": config["altitude_m"],
+        "started": folder.name[:17],
         "route": [list(map(float, place)) for place in MISSIONS[config["mission"]][1]],
         "flying": not result.exists() and quiet < STILL_FLYING,
         "closed": result.exists() or quiet > CLOSED,
@@ -142,15 +152,21 @@ class Handler(SimpleHTTPRequestHandler):
             path = self.runs / match[1] / match[2]
             if path.suffix == ".jsonl":
                 start = parse_qs(url.query).get("from", ["0"])[0]
-                return self.answer(lines_from(path, int(start)) if NUMBER.fullmatch(start) else None, "application/x-ndjson")
+                return self.answer(
+                    lines_from(path, int(start)) if NUMBER.fullmatch(start) else None, "application/x-ndjson"
+                )
             jpg = path.suffix == ".jpg"
-            return self.answer(path.read_bytes() if path.exists() else None, "image/jpeg" if jpg else "application/json", keep=jpg)
+            return self.answer(
+                path.read_bytes() if path.exists() else None, "image/jpeg" if jpg else "application/json", keep=jpg
+            )
         if match := FIND.fullmatch(url.path):
             folder = self.runs / match[1]
             known = len(lines_from(folder / "finds.jsonl", 0).splitlines())
             finished = (folder / "result.json").exists()
             draw = finished_picture_of_find if finished else picture_of_find
-            return self.answer(draw(folder, int(match[2]), match[3]) if int(match[2]) < known else None, "image/png", keep=finished)
+            return self.answer(
+                draw(folder, int(match[2]), match[3]) if int(match[2]) < known else None, "image/png", keep=finished
+            )
         if match := ONE_RUN.fullmatch(url.path):
             folder = self.runs / match[1]
             run = describe(folder, time.time()) if folder.is_dir() else None

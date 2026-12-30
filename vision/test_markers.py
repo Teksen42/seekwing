@@ -9,7 +9,7 @@ def picture_with(squares, ground=(120, 130, 90)):
     picture = np.full((96, 128, 3), ground, dtype=np.uint8)
     for colour, (left, top, size) in squares.items():
         # Darker than the pure colour, as in weak light.
-        picture[top:top + size, left:left + size] = 0.7 * np.array(COLOURS[colour]) + 20
+        picture[top : top + size, left : left + size] = 0.7 * np.array(COLOURS[colour]) + 20
     return picture
 
 
@@ -22,8 +22,9 @@ class FindMarkers(unittest.TestCase):
     def test_all_four_colours_are_told_apart(self):
         squares = {name: (10 + 25 * i, 40, 10) for i, name in enumerate(COLOURS)}
         found = find_markers(picture_with(squares))
-        self.assertEqual({name: u for name, (u, _) in found.items()},
-                         {name: 15.0 + 25 * i for i, name in enumerate(COLOURS)})
+        self.assertEqual(
+            {name: u for name, (u, _) in found.items()}, {name: 15.0 + 25 * i for i, name in enumerate(COLOURS)}
+        )
 
     def test_a_marker_cut_by_the_edge_is_left_out(self):
         self.assertEqual(find_markers(picture_with({"red": (0, 30, 10)})), {})

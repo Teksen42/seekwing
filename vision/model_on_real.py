@@ -1,6 +1,6 @@
 """Tries detectors on pictures of real people in a place that none of them was trained on.
 
-    ~/drone-build/venv-model/bin/python vision/model_on_real.py ~/drone-data/model/hentet/sard/SARD-fixed.zip \\
+    ~/drone-build/venv-model/bin/python vision/model_on_real.py ~/drone-data/model/downloaded/sard/SARD-fixed.zip \\
         ordinary ~/drone-data/model/trained-real/checkpoint_best_total.pth
 
 "ordinary" is RF-DETR Nano as it comes, trained on ordinary photographs (COCO) and nothing else.
@@ -40,7 +40,11 @@ def judge(finds, persons):
     """The highest confidence at each person, 0 if there was none, and the confidence of each false alarm."""
     best, wrong = [0.0] * len(persons), []
     for confidence, box in finds:
-        hits = [i for i, (left, top, width, height) in enumerate(persons) if middle_in(box, left, top, left + width, top + height)]
+        hits = [
+            i
+            for i, (left, top, width, height) in enumerate(persons)
+            if middle_in(box, left, top, left + width, top + height)
+        ]
         for i in hits:
             best[i] = max(best[i], confidence)
         if not hits:
@@ -61,16 +65,29 @@ def main(path, *models):
         numbers = [number for number in QUARRY if f"SARD/gss{number}.xml" in names]
         persons = [persons_in(package.read(f"SARD/gss{number}.xml")) for number in numbers]
         print(f"{len(numbers)} pictures with {sum(map(len, persons))} persons")
-        print("| Model | " + " | ".join(f"{allowed} false alarms per picture" for allowed in FALSE_ALARMS) + " |\n|" + "---|" * (len(FALSE_ALARMS) + 1))
+        print(
+            "| Model | "
+            + " | ".join(f"{allowed} false alarms per picture" for allowed in FALSE_ALARMS)
+            + " |\n|"
+            + "---|" * (len(FALSE_ALARMS) + 1)
+        )
         for model in models:
             detector, best, wrong = Detector(model), [], []
             for some in batched(zip(numbers, persons), 8):
-                pictures = [np.asarray(Image.open(package.open(f"SARD/gss{number}.jpg")).convert("RGB")) for number, _ in some]
+                pictures = [
+                    np.asarray(Image.open(package.open(f"SARD/gss{number}.jpg")).convert("RGB")) for number, _ in some
+                ]
                 for found, (_, there) in zip(detector.persons(pictures), some):
                     right, false = judge(once_each(*found), there)
                     best += right
                     wrong += false
-            print(f"| {name_of(model)} | " + " | ".join(f"{share_found(best, wrong, round(allowed * len(numbers))):.1%}" for allowed in FALSE_ALARMS) + " |")
+            print(
+                f"| {name_of(model)} | "
+                + " | ".join(
+                    f"{share_found(best, wrong, round(allowed * len(numbers))):.1%}" for allowed in FALSE_ALARMS
+                )
+                + " |"
+            )
 
 
 if __name__ == "__main__":

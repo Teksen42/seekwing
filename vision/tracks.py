@@ -1,6 +1,6 @@
 """Search tracks back and forth over a field, and how well they cover it.
 
-Run it to see the numbers for the field in PLAN.md phase 3:  python3 vision/tracks.py
+Run it to see the numbers for the test field:  python3 vision/tracks.py
 """
 
 import numpy as np
@@ -44,14 +44,18 @@ def main():
         shares = []
         for roll in (0, 5, 10):
             # The worst case: the first and second track lean away from each other, and so on.
-            poses = [Pose(n, east_of_track, altitude, roll=roll if i % 2 == 0 else -roll)
-                     for i, (_, east_of_track) in enumerate(path[::2])
-                     for n in range(0, size + 1, 4)]
+            poses = [
+                Pose(n, east_of_track, altitude, roll=roll if i % 2 == 0 else -roll)
+                for i, (_, east_of_track) in enumerate(path[::2])
+                for n in range(0, size + 1, 4)
+            ]
             seen = pictures_of_each_place(camera, poses, north, east)
             shares.append(100 * (seen > 0).mean())
         metres = path_length(path)
-        print(f"{spacing:5} m {len(path) // 2:7} {metres:7.0f} {metres / speed:8.0f}"
-              f" {shares[0]:10.1f} % {shares[1]:14.1f} % {shares[2]:15.1f} %")
+        print(
+            f"{spacing:5} m {len(path) // 2:7} {metres:7.0f} {metres / speed:8.0f}"
+            f" {shares[0]:10.1f} % {shares[1]:14.1f} % {shares[2]:15.1f} %"
+        )
 
 
 if __name__ == "__main__":

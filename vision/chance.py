@@ -52,10 +52,25 @@ def finds_of(folder):
         if find.get("kind") == "bag":
             continue  # its scores say how sure the model is of a bag
         metres = min(metres_from(person, find, times) for person in truth["persons"])
-        thing = next((f"{left['colour']} {left['kind']}" for left in truth.get("left", []) if metres_from(left, find, times) <= FOUND_WITHIN), None)
-        yield {"seed": config["seed"], "find": i, "north": find["north"], "east": find["east"], "score": find["score"],
-               "again": answers[i]["score"], "answered_s": round(answers[i]["time"] - begun, 1), "person": bool(metres <= FOUND_WITHIN),
-               "thing": thing}
+        thing = next(
+            (
+                f"{left['colour']} {left['kind']}"
+                for left in truth.get("left", [])
+                if metres_from(left, find, times) <= FOUND_WITHIN
+            ),
+            None,
+        )
+        yield {
+            "seed": config["seed"],
+            "find": i,
+            "north": find["north"],
+            "east": find["east"],
+            "score": find["score"],
+            "again": answers[i]["score"],
+            "answered_s": round(answers[i]["time"] - begun, 1),
+            "person": bool(metres <= FOUND_WITHIN),
+            "thing": thing,
+        }
 
 
 def main():
@@ -66,23 +81,35 @@ def main():
     parser.add_argument("--fit", type=seeds_in, help="the seeds the curve is fitted to")
     arguments = parser.parse_args()
     if arguments.out:
-        arguments.out.write_text("".join(json.dumps(line) + "\n" for folder in arguments.folders for line in finds_of(folder)))
+        arguments.out.write_text(
+            "".join(json.dumps(line) + "\n" for folder in arguments.folders for line in finds_of(folder))
+        )
         return
     finds = read_lines(arguments.read)
     fitted, tried = [[find for find in finds if (find["seed"] in arguments.fit) == inside] for inside in (True, False)]
     slope, start = curve([find["score"] for find in fitted], [find["person"] for find in fitted])
     print(f"{len(fitted)} finds give the curve 1 / (1 + exp(-({slope:.1f} x score {start:+.1f})))\n")
-    print("| Score | Chance from the curve | Persons in the flights it is fitted to | Persons in the others |\n|---|---|---|---|")
+    print(
+        "| Score | Chance from the curve | Persons in the flights it is fitted to | Persons in the others |\n|---|---|---|---|"
+    )
     edges = (0.5, 0.6, 0.7, 0.8, 0.85, 0.9, 1)
     for low, high in zip(edges, edges[1:]):
         shares = [[find["person"] for find in group if low <= find["score"] < high] for group in (fitted, tried)]
-        print(f"| {low} to {high} | {chance(low, slope, start):.1%} to {chance(high, slope, start):.1%} | "
-              + " | ".join(f"{sum(share)} of {len(share)}" for share in shares) + " |")
-    for name, find_score in (("the curve", lambda find: chance(find["score"], slope, start)), ("the score itself", lambda find: find["score"])):
+        print(
+            f"| {low} to {high} | {chance(low, slope, start):.1%} to {chance(high, slope, start):.1%} | "
+            + " | ".join(f"{sum(share)} of {len(share)}" for share in shares)
+            + " |"
+        )
+    for name, find_score in (
+        ("the curve", lambda find: chance(find["score"], slope, start)),
+        ("the score itself", lambda find: find["score"]),
+    ):
         expected = sum(find_score(find) for find in tried)
         wrong = np.mean([(find_score(find) - find["person"]) ** 2 for find in tried])
-        print(f"\nIn the others {name} expects {expected:.1f} persons of {len(tried)} finds, and there were {sum(find['person'] for find in tried)}. "
-              f"Mean squared error {wrong:.3f}.")
+        print(
+            f"\nIn the others {name} expects {expected:.1f} persons of {len(tried)} finds, and there were {sum(find['person'] for find in tried)}. "
+            f"Mean squared error {wrong:.3f}."
+        )
 
 
 if __name__ == "__main__":

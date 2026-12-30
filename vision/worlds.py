@@ -134,7 +134,8 @@ def ground_tiles(kind, seed, start, end):
     """The ground from start to end, both north and east, laid with the same picture again and again."""
     picture = texture(kind, seed)
     middles = np.arange(start + TILE / 2, end, TILE)
-    visuals = "".join(f"""
+    visuals = "".join(
+        f"""
         <visual name="{number}">
           <pose>{east:g} {north:g} 0.005 0 0 0</pose>
           <geometry><plane><normal>0 0 1</normal><size>{TILE:g} {TILE:g}</size></plane></geometry>
@@ -142,7 +143,9 @@ def ground_tiles(kind, seed, start, end):
             <diffuse>1 1 1 1</diffuse>
             <pbr><metal><albedo_map>{picture}</albedo_map><metalness>0</metalness><roughness>1</roughness></metal></pbr>
           </material>
-        </visual>""" for number, (north, east) in enumerate((n, e) for n in middles for e in middles))
+        </visual>"""
+        for number, (north, east) in enumerate((n, e) for n in middles for e in middles)
+    )
     return model(kind.replace(" ", "_"), visuals)
 
 
@@ -154,9 +157,11 @@ def field(seed, jacket=None):
     rng = np.random.default_rng(seed)
     north, east = (round(float(value), 2) for value in rng.uniform(5, FIELD - 5, 2))
     body, jacket = person(rng, north, east, jacket)
-    things = "".join(make(rng, *place, f"{make.__name__}_{i}")
-                     for make, number in ON_THE_FIELD
-                     for i, place in enumerate(scatter(rng, number, (0, FIELD), (0, FIELD), [(north, east, 3)])))
+    things = "".join(
+        make(rng, *place, f"{make.__name__}_{i}")
+        for make, number in ON_THE_FIELD
+        for i, place in enumerate(scatter(rng, number, (0, FIELD), (0, FIELD), [(north, east, 3)]))
+    )
     models = ground_tiles("grass", seed, -20, FIELD + 20) + model("things", things) + model("person", body)
     return models, {"persons": [{"north": north, "east": east, "jacket": jacket}]}
 

@@ -63,8 +63,7 @@ def place_to_pixel(camera, pose, north, east, height=0.0):
     # The transpose turns the other way, from world to drone.
     forward, right, below = (m[0, i] * north + m[1, i] * east + m[2, i] * down for i in range(3))
     below = np.where(below > 0, below, np.nan)
-    return (camera.width / 2 + camera.focal * right / below,
-            camera.height / 2 - camera.focal * forward / below)
+    return (camera.width / 2 + camera.focal * right / below, camera.height / 2 - camera.focal * forward / below)
 
 
 def footprint(camera, altitude):

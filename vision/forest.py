@@ -22,6 +22,7 @@ from worlds import FIELD, draw_textures, ground_tiles, model, world
 @dataclass(frozen=True)
 class Site:
     """Where a forest stands, and where people can lie in it. Metres north and east."""
+
     north: tuple
     east: tuple
     person_north: tuple
@@ -65,7 +66,9 @@ def plant(rng, number, north, east, keep_free, tallest=20):
             continue
         kind, radius = ("pine", rng.uniform(1.4, 2.4)) if rng.random() < 0.5 else ("oak", rng.uniform(2.5, 4.5))
         places[len(trees)] = place
-        trees.append(Tree(kind, *place, rng.uniform(12, tallest), radius, rng.uniform(0, 2 * np.pi), rng.uniform(0.7, 1.0)))
+        trees.append(
+            Tree(kind, *place, rng.uniform(12, tallest), radius, rng.uniform(0, 2 * np.pi), rng.uniform(0.7, 1.0))
+        )
     return trees
 
 
@@ -112,7 +115,10 @@ def forest(seed, density, site=LINE, persons=1, glow=False, somebody=person, lef
         near = beside and not lies
         if near:
             way, metres = for_left.uniform(0, 2 * np.pi), for_left.uniform(1.5, 2.5)
-            place = round(float(found[0]["north"] + metres * np.cos(way)), 2), round(float(found[0]["east"] + metres * np.sin(way)), 2)
+            place = (
+                round(float(found[0]["north"] + metres * np.cos(way)), 2),
+                round(float(found[0]["east"] + metres * np.sin(way)), 2),
+            )
         else:
             place = tuple(round(float(for_left.uniform(*side)), 2) for side in (site.person_north, site.person_east))
         if near or is_free(place, [(other["north"], other["east"], 10) for other in found + lies]):
@@ -123,25 +129,46 @@ def forest(seed, density, site=LINE, persons=1, glow=False, somebody=person, lef
     places = [(one["north"], one["east"]) for one in found + lies]
     things, right_answers = "", []
     for make, per_hectare in ((stone, STONES), (log, LOGS), (bush, FERNS)):
-        for i, where in enumerate(scatter(for_things, round(per_hectare * hectares), north, east, [(*place, 1.5) for place in places])):
+        for i, where in enumerate(
+            scatter(for_things, round(per_hectare * hectares), north, east, [(*place, 1.5) for place in places])
+        ):
             things += make(for_things, *where, f"{make.__name__}_{i}")
             right_answers.append({"kind": make.__name__, "north": round(where[0], 2), "east": round(where[1], 2)})
-    planted = plant(for_trees, round(density * hectares), north, east,
-                    # 1 m, though a root may then touch a person. With 2 m there is a clearing around everyone,
-                    # and 68 % of a person can be seen among 300 trees per hectare instead of 58 %.
-                    [(0, 0, site.clearing)] + [(*place, 1) for place in places], tallest)
+    planted = plant(
+        for_trees,
+        round(density * hectares),
+        north,
+        east,
+        # 1 m, though a root may then touch a person. With 2 m there is a clearing around everyone,
+        # and 68 % of a person can be seen among 300 trees per hectare instead of 58 %.
+        [(0, 0, site.clearing)] + [(*place, 1) for place in places],
+        tallest,
+    )
     # All the trees are one link, because Gazebo needs minutes to start with a link for each of 1,728 trees.
     trees = "".join(draw_tree(tree, i) for i, tree in enumerate(planted))
-    models = (ground_tiles("forest floor", seed, *site.ground) + model("things", things) + model("person", bodies)
-              + (model("left", litter) if left else "")
-              + (f"""
+    models = (
+        ground_tiles("forest floor", seed, *site.ground)
+        + model("things", things)
+        + model("person", bodies)
+        + (model("left", litter) if left else "")
+        + (
+            f"""
     <model name="trees">
       <static>true</static>
       <link name="link">{trees}
       </link>
-    </model>""" if trees else ""))
-    return models, {"persons": found, "things": right_answers,
-                    "trees": [[round(number, 2) for number in (tree.north, tree.east, tree.height, tree.radius)] for tree in planted]} | ({"left": lies} if left else {})
+    </model>"""
+            if trees
+            else ""
+        )
+    )
+    return models, {
+        "persons": found,
+        "things": right_answers,
+        "trees": [
+            [round(number, 2) for number in (tree.north, tree.east, tree.height, tree.radius)] for tree in planted
+        ],
+    } | ({"left": lies} if left else {})
 
 
 def main():

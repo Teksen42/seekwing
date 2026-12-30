@@ -29,8 +29,7 @@ def count(forests, threshold, within=FOUND_WITHIN):
 
 def threshold_for(forests, allowed, within=FOUND_WITHIN):
     """The lowest threshold that leaves no more than this many false alarms in all forests."""
-    wrong = sorted((score for finds in forests for score, metres, *_ in finds if metres > within),
-                   reverse=True)
+    wrong = sorted((score for finds in forests for score, metres, *_ in finds if metres > within), reverse=True)
     return wrong[allowed] if allowed < len(wrong) else -np.inf
 
 
@@ -54,9 +53,13 @@ def difference_with_new_thresholds(tuning, final, allowed, draws=2000, within=FO
     list of forests for each density. The answer is the mean over the densities, and the same seeds are
     drawn at all of them, because one seed is the same person on the same ground.
     """
+
     def best(forests, right):
         """The strongest finds of each forest, either of the person or of anything else. -inf where there are none."""
-        rows = [sorted((score for score, metres, *_ in finds if (metres <= within) == right), reverse=True) for finds in forests]
+        rows = [
+            sorted((score for score, metres, *_ in finds if (metres <= within) == right), reverse=True)
+            for finds in forests
+        ]
         longest = max(max(map(len, rows)), 1)
         return np.array([row + [-np.inf] * (longest - len(row)) for row in rows])
 
@@ -68,6 +71,7 @@ def difference_with_new_thresholds(tuning, final, allowed, draws=2000, within=FO
             alarms = np.sort(alarms[tuned], axis=None)[::-1]
             threshold = alarms[allowed] if allowed < len(alarms) else -np.inf
             return (persons[tried] > threshold).mean()
+
         first, second = (np.mean([found(*pair) for pair in zip(*method)]) for method in zip(wrong, person))
         return float(first - second)
 

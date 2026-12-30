@@ -14,7 +14,9 @@ class Shares(unittest.TestCase):
         self.assertEqual(shares([100, 80, 100, 40], [50, 80, 0, 40]), [0.5, 1.0, 0.0, None])
 
     def test_only_the_glow_counts(self):
-        picture = np.array([[(255, 0, 255), (250, 60, 240), (255, 255, 255), (190, 30, 35), (60, 80, 40)]], dtype=np.uint8)
+        picture = np.array(
+            [[(255, 0, 255), (250, 60, 240), (255, 255, 255), (190, 30, 35), (60, 80, 40)]], dtype=np.uint8
+        )
         self.assertEqual(int(glowing(picture).sum()), 2)
 
     def test_a_grey_pixel_with_noise_does_not_glow(self):

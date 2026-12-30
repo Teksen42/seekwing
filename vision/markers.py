@@ -34,4 +34,4 @@ def time_shift(error, velocity):
     If the two differ, the place is wrong by speed times the difference. This is the
     difference that explains the errors best (least squares).
     """
-    return float((error * velocity).sum() / (velocity ** 2).sum())
+    return float((error * velocity).sum() / (velocity**2).sum())

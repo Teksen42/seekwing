@@ -7,7 +7,18 @@ from types import SimpleNamespace
 from unittest import mock
 
 import evaluate
-from evaluate import bags_of, before_second_look, counted, fly, forest_by_forest, left_behind, second_look, seeds_in, summary, walked_or_not
+from evaluate import (
+    bags_of,
+    before_second_look,
+    counted,
+    fly,
+    forest_by_forest,
+    left_behind,
+    second_look,
+    seeds_in,
+    summary,
+    walked_or_not,
+)
 
 
 class SeedsIn(unittest.TestCase):
@@ -17,8 +28,16 @@ class SeedsIn(unittest.TestCase):
 
 
 def flight(seed, metres, disturbed=False, jackets=("red",)):
-    return {"seed": seed, "disturbed": disturbed, "finds": {
-        "persons": len(metres), "found": sum(m is not None for m in metres), "metres_wrong": list(metres), "jackets": list(jackets)}}
+    return {
+        "seed": seed,
+        "disturbed": disturbed,
+        "finds": {
+            "persons": len(metres),
+            "found": sum(m is not None for m in metres),
+            "metres_wrong": list(metres),
+            "jackets": list(jackets),
+        },
+    }
 
 
 class Counted(unittest.TestCase):
@@ -35,13 +54,26 @@ class SecondLook(unittest.TestCase):
 
     def setUp(self):
         def seen_again(before, after, asked, alarms):
-            return after | {"seconds_in_air": 800 + asked, "finds": after["finds"] | {"false_alarms": alarms[1]}, "second_look": {
-                "asked": asked, "answers": asked, "finds_before": before["finds"] | {"false_alarms": alarms[0]}}}
-        self.flights = [seen_again(flight(1, [0.3]), flight(1, [None]), 1, (0, 0)),
-                        seen_again(flight(2, [0.5]), flight(2, [0.1]), 4, (3, 1))]
+            return after | {
+                "seconds_in_air": 800 + asked,
+                "finds": after["finds"] | {"false_alarms": alarms[1]},
+                "second_look": {
+                    "asked": asked,
+                    "answers": asked,
+                    "finds_before": before["finds"] | {"false_alarms": alarms[0]},
+                },
+            }
+
+        self.flights = [
+            seen_again(flight(1, [0.3]), flight(1, [None]), 1, (0, 0)),
+            seen_again(flight(2, [0.5]), flight(2, [0.1]), 4, (3, 1)),
+        ]
 
     def test_what_it_changed(self):
-        self.assertEqual(second_look(self.flights), {"asked": 5, "answers": 5, "walked": 0, "persons_lost": [1], "alarms_gone": 2, "seconds_in_air": 802.5})
+        self.assertEqual(
+            second_look(self.flights),
+            {"asked": 5, "answers": 5, "walked": 0, "persons_lost": [1], "alarms_gone": 2, "seconds_in_air": 802.5},
+        )
 
     def test_a_flight_that_ends_in_the_second_look_loses_its_person_there(self):
         crashed = {key: value for key, value in self.flights[1].items() if key != "finds"}
@@ -53,19 +85,35 @@ class SecondLook(unittest.TestCase):
     def test_the_things_that_were_taken_for_a_person(self):
         flights = [one | {"config": {"left": True}} for one in self.flights]
         for one, before, after in zip(flights, (["tent", "chair"], ["tent"]), (["tent"], [])):
-            one["second_look"] = one["second_look"] | {"finds_before": one["second_look"]["finds_before"] | {"taken": before, "at_nothing": 3}}
+            one["second_look"] = one["second_look"] | {
+                "finds_before": one["second_look"]["finds_before"] | {"taken": before, "at_nothing": 3}
+            }
             one["finds"] = one["finds"] | {"taken": after, "at_nothing": 1}
-        expected = {"rucksack": (2, 0, 0), "sacks": (2, 0, 0), "chair": (2, 1, 0), "tent": (2, 2, 1), "nothing": (2, 6, 2)}
+        expected = {
+            "rucksack": (2, 0, 0),
+            "sacks": (2, 0, 0),
+            "chair": (2, 1, 0),
+            "tent": (2, 2, 1),
+            "nothing": (2, 6, 2),
+        }
         self.assertEqual(left_behind(flights), expected)
-        crashed = {key: value for key, value in flights[0].items() if key != "finds"}  # says nothing about what the second look would keep
+        crashed = {
+            key: value for key, value in flights[0].items() if key != "finds"
+        }  # says nothing about what the second look would keep
         self.assertEqual(left_behind([*flights, crashed, {"config": {"left": True}}]), expected)
         self.assertEqual(left_behind(self.flights), {})
 
     def test_the_bags_that_were_reported_as_bags(self):
-        flights = [one | {"second_look": one["second_look"] | {"bags": bags}} for one, bags in
-                   zip(self.flights, ({"lay": 1, "found": 1, "elsewhere": 2}, {"lay": 1, "found": 0, "elsewhere": 0}))]
+        flights = [
+            one | {"second_look": one["second_look"] | {"bags": bags}}
+            for one, bags in zip(
+                self.flights, ({"lay": 1, "found": 1, "elsewhere": 2}, {"lay": 1, "found": 0, "elsewhere": 0})
+            )
+        ]
         self.assertEqual(bags_of(flights), {"lay": 2, "found": 1, "elsewhere": 2})
-        self.assertEqual(bags_of(self.flights), {"lay": 0, "found": 0, "elsewhere": 0})  # they were flown before a bag was a find
+        self.assertEqual(
+            bags_of(self.flights), {"lay": 0, "found": 0, "elsewhere": 0}
+        )  # they were flown before a bag was a find
 
     def test_what_the_search_alone_had_found(self):
         self.assertEqual([one["finds"]["metres_wrong"] for one in before_second_look(self.flights)], [[0.3], [0.5]])
@@ -74,8 +122,13 @@ class SecondLook(unittest.TestCase):
 
 class ForestByForest(unittest.TestCase):
     def test_only_forests_that_were_flown_more_than_once_are_shown(self):
-        rows = forest_by_forest({"plain": [flight(1, [0.3]), flight(2, [None]), flight(9, [0.1])],
-                                 "two": [flight(1, [0.3, None], jackets=("red", "grey"))], "wind": [flight(2, [0.42])]})
+        rows = forest_by_forest(
+            {
+                "plain": [flight(1, [0.3]), flight(2, [None]), flight(9, [0.1])],
+                "two": [flight(1, [0.3, None], jackets=("red", "grey"))],
+                "wind": [flight(2, [0.42])],
+            }
+        )
         self.assertEqual(rows, [(1, "red", ["1/1", "1/2", ""]), (2, "red", ["0/1", "", "1/1"])])
 
 
@@ -88,6 +141,7 @@ class Fly(unittest.TestCase):
         numbers, flights = Queue(), iter(enumerate(flights, 1))
         numbers.put(0)
         with tempfile.TemporaryDirectory() as runs:
+
             def leave(name, result):
                 folder = Path(runs) / f"2026-01-01_00000{name}-field-search-7"
                 folder.mkdir()
@@ -118,8 +172,10 @@ class Fly(unittest.TestCase):
 
     def test_a_flight_without_a_result_has_failed_and_is_not_flown_again(self):
         """Our own program may have crashed, and that must be seen in the numbers."""
-        got, = self.fly(["stopped", {"passed": True, "disturbed": False}])
-        self.assertEqual((got["tries"], got["passed"], got["landed"], got["wrong"]), (1, False, False, ["no result: unknown word"]))
+        (got,) = self.fly(["stopped", {"passed": True, "disturbed": False}])
+        self.assertEqual(
+            (got["tries"], got["passed"], got["landed"], got["wrong"]), (1, False, False, ["no result: unknown word"])
+        )
         self.assertEqual(counted([got]), ([got], []))
 
     def test_a_flight_that_is_only_bad_is_not_flown_again(self):
@@ -128,19 +184,45 @@ class Fly(unittest.TestCase):
 
 class WalkedOrNot(unittest.TestCase):
     def test_the_words(self):
-        flights = [{"config": {"who": "walking"}, "finds": {"finds_of_each": some}} for some in ([[0, 1, 3]], [[2, 4]], [[]])]
+        flights = [
+            {"config": {"who": "walking"}, "finds": {"finds_of_each": some}} for some in ([[0, 1, 3]], [[2, 4]], [[]])
+        ]
         self.assertEqual(walked_or_not(flights), ". The same person was found 2.5 times on average.")
         self.assertEqual(walked_or_not([{"config": {"who": "standing"}}]), ", but nobody walked.")
 
 
 class Summary(unittest.TestCase):
     def test_a_failed_flight_counts_as_not_found(self):
-        good = {"passed": True, "landed": True, "finds": {"persons": 1, "found": 1, "metres_wrong": [0.4], "false_alarms": 2, "jackets": ["red"], "found_after_s": [200.0]}}
-        missed = {"passed": True, "landed": True, "finds": {"persons": 1, "found": 0, "metres_wrong": [None], "false_alarms": 0, "jackets": ["green"], "found_after_s": [None]}}
+        good = {
+            "passed": True,
+            "landed": True,
+            "finds": {
+                "persons": 1,
+                "found": 1,
+                "metres_wrong": [0.4],
+                "false_alarms": 2,
+                "jackets": ["red"],
+                "found_after_s": [200.0],
+            },
+        }
+        missed = {
+            "passed": True,
+            "landed": True,
+            "finds": {
+                "persons": 1,
+                "found": 0,
+                "metres_wrong": [None],
+                "false_alarms": 0,
+                "jackets": ["green"],
+                "found_after_s": [None],
+            },
+        }
         crashed = {"passed": False, "landed": False, "config": {"persons": 2}}
         got = summary([good, good, missed, crashed])
         self.assertTrue(got["found"].startswith("2 of 5"))
-        self.assertEqual((got["passed"], got["landed"], got["false_alarms"], got["most_false_alarms_in_a_flight"]), (3, 3, 4, 2))
+        self.assertEqual(
+            (got["passed"], got["landed"], got["false_alarms"], got["most_false_alarms_in_a_flight"]), (3, 3, 4, 2)
+        )
         self.assertEqual(got["jackets_not_found"], ["?", "?", "green"])
         self.assertEqual((got["median_metres_wrong"], got["median_seconds_to_find"]), (0.4, 200.0))
 

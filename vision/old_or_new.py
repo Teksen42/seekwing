@@ -27,26 +27,46 @@ MORE = 15  # times in 500 forests that the new one may take a thing for a person
 
 def verdict(old, new):
     """In how many of 100 forests each was reported. One answer for each part of the rule."""
-    return [*(new[somebody] >= old[somebody] - FEWER for somebody in PEOPLE),
-            sum(new[thing] for thing in NEVER_SEEN) <= sum(old[thing] for thing in NEVER_SEEN) / 2]
+    return [
+        *(new[somebody] >= old[somebody] - FEWER for somebody in PEOPLE),
+        sum(new[thing] for thing in NEVER_SEEN) <= sum(old[thing] for thing in NEVER_SEEN) / 2,
+    ]
 
 
 def verdict_upright(old, new, low):
     """The same for numbers 95 and 100. low is the lower end of the interval for how many more of those who do not lie down it finds."""
-    return [low > 0, *(new[somebody] >= old[somebody] - FEWER for somebody in PEOPLE),
-            sum(new[thing] for thing in THINGS) <= sum(old[thing] for thing in THINGS) + MORE, new["fetched"] >= old["fetched"] - FEWER]
+    return [
+        low > 0,
+        *(new[somebody] >= old[somebody] - FEWER for somebody in PEOPLE),
+        sum(new[thing] for thing in THINGS) <= sum(old[thing] for thing in THINGS) + MORE,
+        new["fetched"] >= old["fetched"] - FEWER,
+    ]
 
 
 def main(old, new, *folders):
     names, key = [Path(path).stem for path in (old, new)], (DENSITY, "none")
-    tuning, reported, upright = {name: read(path) for name, path in zip(names, (old, new))}, {name: {} for name in names}, []
-    print(f"Reported as a person, and other false alarms per hectare. Method A.\n\n| In the forest | {names[0]} | {names[1]} | Difference |\n|---|---|---|---|")
-    for change, folder in [(change, Path(folder)) for change in CHANGES for folder in folders if (Path(folder) / f"{change}-{names[1]}.jsonl").exists()]:
+    tuning, reported, upright = (
+        {name: read(path) for name, path in zip(names, (old, new))},
+        {name: {} for name in names},
+        [],
+    )
+    print(
+        f"Reported as a person, and other false alarms per hectare. Method A.\n\n| In the forest | {names[0]} | {names[1]} | Difference |\n|---|---|---|---|"
+    )
+    for change, folder in [
+        (change, Path(folder))
+        for change in CHANGES
+        for folder in folders
+        if (Path(folder) / f"{change}-{names[1]}.jsonl").exists()
+    ]:
         found, alarms = zip(*(use(tuning[name], read(folder / f"{change}-{name}.jsonl"))[key]["A"] for name in names))
         for name, one in zip(names, found):
             reported[name][change] = round(100 * one.mean(), 6)  # 100 * 0.29 is a little less than 29
-        print(f"| {change} | " + " | ".join(f"{100 * one.mean():.0f} %, {some:.1f}" for one, some in zip(found, alarms))
-              + " | {:+.0f} ({:+.0f} to {:+.0f}) |".format(*(100 * x for x in difference(*reversed(found)))))
+        print(
+            f"| {change} | "
+            + " | ".join(f"{100 * one.mean():.0f} %, {some:.1f}" for one, some in zip(found, alarms))
+            + " | {:+.0f} ({:+.0f} to {:+.0f}) |".format(*(100 * x for x in difference(*reversed(found))))
+        )
         if change in UPRIGHT:
             upright.append(found)
     parts = ["the usual person", "the stranger", "the things that none of them had seen"]
@@ -54,7 +74,10 @@ def main(old, new, *folders):
     if upright:  # the three are in the same forests, so a forest counts once, with the mean of them
         mean, low, high = difference(*(np.mean([found[which] for found in upright], axis=0) for which in (1, 0)))
         print(f"| {', '.join(UPRIGHT)} | | | {100 * mean:+.1f} ({100 * low:+.1f} to {100 * high:+.1f}) |")
-        parts, good_at = ["those who do not lie down", "the usual person", "the stranger", "the things", "persons made by others"], partial(verdict_upright, low=low)
+        parts, good_at = (
+            ["those who do not lie down", "the usual person", "the stranger", "the things", "persons made by others"],
+            partial(verdict_upright, low=low),
+        )
     for part, good in zip(parts, good_at(*reported.values())):
         print(f"{'yes' if good else 'NO'}: {part}")
 

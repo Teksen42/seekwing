@@ -26,8 +26,11 @@ class GroundMap:
         if rows.start >= rows.stop or columns.start >= columns.stop:
             return
         cell, south, west = self.grid.cell, self.grid.north[0], self.grid.east[0]
-        part = Grid((south + rows.start * cell, south + rows.stop * cell),
-                    (west + columns.start * cell, west + columns.stop * cell), cell)
+        part = Grid(
+            (south + rows.start * cell, south + rows.stop * cell),
+            (west + columns.start * cell, west + columns.stop * cell),
+            cell,
+        )
         u, v = place_to_pixel(camera, pose, *part.places())
         inside = (u >= 0) & (u < camera.width) & (v >= 0) & (v < camera.height)
         score = np.zeros(part.shape)
@@ -41,8 +44,9 @@ class GroundMap:
 
     def window(self, camera, pose, margin):
         """The rows and columns that hold the four corners of the picture, and a little more."""
-        corners = pixel_to_place(camera, pose, np.array([0, camera.width, 0, camera.width]),
-                                 np.array([0, 0, camera.height, camera.height]))
+        corners = pixel_to_place(
+            camera, pose, np.array([0, camera.width, 0, camera.width]), np.array([0, 0, camera.height, camera.height])
+        )
         ranges = []
         for places, start, number in zip(corners, (self.grid.north[0], self.grid.east[0]), self.grid.shape):
             cells = (places - start) / self.grid.cell
@@ -56,13 +60,21 @@ class GroundMap:
 
     def clearest(self, north, east):
         """The picture where this place scored highest."""
-        row, column = (int((place - start) / self.grid.cell) for place, start in ((north, self.grid.north[0]), (east, self.grid.east[0])))
+        row, column = (
+            int((place - start) / self.grid.cell)
+            for place, start in ((north, self.grid.north[0]), (east, self.grid.east[0]))
+        )
         return self.files[self.strongest_in[row, column]]
 
     def around(self, north, east, metres):
         """The rows and columns of a square with this place in the middle."""
-        return tuple(slice(max(int((place - metres - start) / self.grid.cell), 0), max(int((place + metres - start) / self.grid.cell) + 1, 0))
-                     for place, start in ((north, self.grid.north[0]), (east, self.grid.east[0])))
+        return tuple(
+            slice(
+                max(int((place - metres - start) / self.grid.cell), 0),
+                max(int((place + metres - start) / self.grid.cell) + 1, 0),
+            )
+            for place, start in ((north, self.grid.north[0]), (east, self.grid.east[0]))
+        )
 
     def new_finds(self, method, threshold, least, apart, earlier, part):
         """Places over the threshold in one part of the map, as (score, north, east), highest first.

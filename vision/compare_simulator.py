@@ -50,13 +50,22 @@ def one_seed(seed, densities, errors, step, lined_up, persons=1):
         if persons:
             person = truth["persons"][0]
             place = person["north"], person["east"]
-            seen = [share for share in shares(alone, person_in(seed, density, poses[::LOOK_AT]) if density else alone)
-                    if share is not None]
-            about = {"clothes": person["jacket"], "person_visible_mean": round(float(np.mean(seen)), 3),
-                     "person_visible_best": round(max(seen), 3)}
+            seen = [
+                share
+                for share in shares(alone, person_in(seed, density, poses[::LOOK_AT]) if density else alone)
+                if share is not None
+            ]
+            about = {
+                "clothes": person["jacket"],
+                "person_visible_mean": round(float(np.mean(seen)), 3),
+                "person_visible_best": round(max(seen), 3),
+            }
         pictures = [in_half_size(picture) for picture in pictures_of(models, poses, seed)]
         for name, finds in try_methods(pictures, poses, seed, errors, lined_up, place):
-            finds = {method: [(*find, what_is_there(truth["things"], *find[2:])) for find in some] for method, some in finds.items()}
+            finds = {
+                method: [(*find, what_is_there(truth["things"], *find[2:])) for find in some]
+                for method, some in finds.items()
+            }
             lines.append({"seed": seed, "density": density, "error": name} | about | {"finds": finds})
     return lines
 
@@ -66,18 +75,31 @@ def show(path, seed, density):
     poses = along_the_line(seed, 1.0)
     models, truth = forest(seed, density)
     person = truth["persons"][0]
-    seen = {i: share for i, share in enumerate(shares(person_in(seed, 0, poses), person_in(seed, density, poses)))
-            if share is not None}
+    seen = {
+        i: share
+        for i, share in enumerate(shares(person_in(seed, 0, poses), person_in(seed, density, poses)))
+        if share is not None
+    }
     typical = sorted(seen, key=seen.get)[len(seen) // 2]
     pictures = [in_half_size(picture) for picture in pictures_of(models, poses, seed)]
     bare = in_half_size(next(iter(pictures_of(forest(seed, 0)[0], [poses[typical]], seed))))
     _, combined = search(CAMERA, pictures, look(CAMERA, pictures, ALTITUDE), poses, FIELD)
-    beside_each_other(path, (person["north"], person["east"]), (
-        (f"One picture. Person {100 * seen[typical]:.0f} % visible", on_the_field(pictures[typical], poses[typical])),
-        (f"{len(seen)} pictures of the place combined", combined),
-        ("The same place without trees", on_the_field(bare, poses[typical]))))
-    print(f"seed {seed}, {density} trees per hectare, {person['jacket']} jacket, visible in the {len(seen)} pictures: "
-          f"{min(seen.values()):.0%} to {max(seen.values()):.0%}, typical {seen[typical]:.0%}")
+    beside_each_other(
+        path,
+        (person["north"], person["east"]),
+        (
+            (
+                f"One picture. Person {100 * seen[typical]:.0f} % visible",
+                on_the_field(pictures[typical], poses[typical]),
+            ),
+            (f"{len(seen)} pictures of the place combined", combined),
+            ("The same place without trees", on_the_field(bare, poses[typical])),
+        ),
+    )
+    print(
+        f"seed {seed}, {density} trees per hectare, {person['jacket']} jacket, visible in the {len(seen)} pictures: "
+        f"{min(seen.values()):.0%} to {max(seen.values()):.0%}, typical {seen[typical]:.0%}"
+    )
 
 
 def main():
@@ -90,17 +112,23 @@ def main():
     parser.add_argument("--step", type=float, default=1.0, help="metres between pictures")
     parser.add_argument("--processes", type=int, default=2)
     parser.add_argument("--no-person", action="store_true", help="only false alarms are possible")
-    parser.add_argument("--line-up", action="store_true",
-                        help="also try with the pictures moved into place after each other")
+    parser.add_argument(
+        "--line-up", action="store_true", help="also try with the pictures moved into place after each other"
+    )
     arguments = parser.parse_args()
     first, last = map(int, arguments.seeds.split("-"))
     if arguments.show:
         show(arguments.show, first, int(arguments.densities.split(",")[0]))
         return
     arguments.out.parent.mkdir(parents=True, exist_ok=True)
-    work = partial(one_seed, densities=list(map(int, arguments.densities.split(","))),
-                   errors=list(ERRORS) if arguments.errors == "all" else arguments.errors.split(","),
-                   step=arguments.step, lined_up=arguments.line_up, persons=0 if arguments.no_person else 1)
+    work = partial(
+        one_seed,
+        densities=list(map(int, arguments.densities.split(","))),
+        errors=list(ERRORS) if arguments.errors == "all" else arguments.errors.split(","),
+        step=arguments.step,
+        lined_up=arguments.line_up,
+        persons=0 if arguments.no_person else 1,
+    )
     with open(arguments.out, "w") as out:
         for lines in for_each_seed(work, range(first, last + 1), arguments.processes):
             out.write("".join(json.dumps(line) + "\n" for line in lines))

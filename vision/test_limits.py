@@ -9,7 +9,10 @@ def find(seed, score, again, metres=0.5):
 
 class Reported(unittest.TestCase):
     def test_a_forest_counts_once_and_both_limits_must_be_passed(self):
-        lines = {"usual": [find(1, 0.7, 0.5), find(1, 0.8, 0.5), find(2, 0.7, 0.2), find(3, 0.4, 0.5)], "standing": [find(1, 0.7, 0.5)]}
+        lines = {
+            "usual": [find(1, 0.7, 0.5), find(1, 0.8, 0.5), find(2, 0.7, 0.2), find(3, 0.4, 0.5)],
+            "standing": [find(1, 0.7, 0.5)],
+        }
         self.assertEqual(reported(lines, 0.5, 0.3), 2)
         self.assertEqual(reported(lines, 0.5, 0.1), 3)
         self.assertEqual(reported(lines, 0.3, 0.1), 4)
@@ -21,6 +24,7 @@ class Reported(unittest.TestCase):
 
 class Best(unittest.TestCase):
     """Two persons and a thing. The thing has 0.65 and 0.30."""
+
     persons = {"usual": [find(1, 0.70, 0.60), find(2, 0.55, 0.40)]}
     things = {"rucksack": [find(1, 0.65, 0.30)]}
 
@@ -29,7 +33,9 @@ class Best(unittest.TestCase):
         self.assertEqual(best(self.persons, self.things, 0), (2, 0, 0.54, 0.39))
 
     def test_a_person_is_worth_more_than_a_high_limit(self):
-        self.assertEqual(best(self.persons, {"rucksack": [find(1, 0.65, 0.50)]}, 0), (1, 0, 0.69, 0.59))  # the second person costs the thing
+        self.assertEqual(
+            best(self.persons, {"rucksack": [find(1, 0.65, 0.50)]}, 0), (1, 0, 0.69, 0.59)
+        )  # the second person costs the thing
         self.assertEqual(best(self.persons, {"rucksack": [find(1, 0.65, 0.50)]}, 1), (2, 1, 0.54, 0.39))
 
     def test_a_bag_that_can_be_taken_for_a_person_moves_the_limits(self):
@@ -41,6 +47,7 @@ class Best(unittest.TestCase):
 
 class Visits(unittest.TestCase):
     """The drone flies back to each find. A practice forest is 20 x 37 m and a flight is over 200 x 200 m, which is 54 times as much."""
+
     forests = [{"finds": {"A": [[0.9, 0.2], [0.55, 9.0], [0.35, 9.0]]}}] + [{"finds": {"A": []}}] * 99
 
     def test_a_find_in_a_hundred_practice_forests_is_half_a_visit_on_a_flight(self):
@@ -55,12 +62,30 @@ class Visits(unittest.TestCase):
 class Bags(unittest.TestCase):
     def test_a_rucksack_that_is_missed_weighs_as_much_as_two_wrong_bags(self):
         """Three rucksacks at 0.9, 0.6 and 0.3, and the third costs one, two or three chairs."""
+
         def lines(*all_sure):
             return [find(seed, 0.7, 0.1) | {"as_bag": {"25": [sure] * 9}} for seed, sure in enumerate(all_sure)]
-        for chairs, right, wrong, bag_sure in (((0.5,), 3, 1, 0.29), ((0.5, 0.4), 2, 0, 0.59), ((0.5, 0.45, 0.4), 2, 0, 0.59), ((0.2,), 3, 0, 0.29)):
-            self.assertEqual(best_for_bags([{"rucksack": lines(0.9, 0.6, 0.3), "chair": lines(*chairs)}], 0.5, 0.3, 0.5), (right, wrong, bag_sure))
+
+        for chairs, right, wrong, bag_sure in (
+            ((0.5,), 3, 1, 0.29),
+            ((0.5, 0.4), 2, 0, 0.59),
+            ((0.5, 0.45, 0.4), 2, 0, 0.59),
+            ((0.2,), 3, 0, 0.29),
+        ):
+            self.assertEqual(
+                best_for_bags([{"rucksack": lines(0.9, 0.6, 0.3), "chair": lines(*chairs)}], 0.5, 0.3, 0.5),
+                (right, wrong, bag_sure),
+            )
         # The same forests seen from two heights count twice, and the limit must be good for both.
-        self.assertEqual(best_for_bags([{"rucksack": lines(0.9), "chair": lines(0.4)}, {"rucksack": lines(0.6), "chair": lines(0.5)}], 0.5, 0.3, 0.5), (2, 0, 0.59))
+        self.assertEqual(
+            best_for_bags(
+                [{"rucksack": lines(0.9), "chair": lines(0.4)}, {"rucksack": lines(0.6), "chair": lines(0.5)}],
+                0.5,
+                0.3,
+                0.5,
+            ),
+            (2, 0, 0.59),
+        )
 
     def test_the_finds_of_a_search_for_bags_have_their_own_visits(self):
         forests = [{"finds": {"A": [], "bag": [[0.8, 9.0]]}}] + [{"finds": {"A": []}}] * 99

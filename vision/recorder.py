@@ -34,8 +34,10 @@ def main(folder, topic, seed):
             pixels = np.frombuffer(message.data, np.uint8).reshape(message.height, message.width, 3)
             # Without subsampling, because the methods look at small spots of colour.
             Image.fromarray(grain.on(pixels)).save(folder / name, quality=95, subsampling=0)
-            index.write(json.dumps({"time": stamp.sec + stamp.nsec / 1e9, "file": name,
-                                    "wall": round(time.monotonic(), 3)}) + "\n")
+            index.write(
+                json.dumps({"time": stamp.sec + stamp.nsec / 1e9, "file": name, "wall": round(time.monotonic(), 3)})
+                + "\n"
+            )
             index.flush()
             number += 1
 

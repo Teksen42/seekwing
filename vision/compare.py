@@ -36,9 +36,14 @@ APART = 3.0  # metres between two finds
 # and metres of error that is the same in all pictures.
 ERRORS = {
     "none": (0, 0, 0),
-    "position 0.1 m": (0.1, 0, 0), "position 0.25 m": (0.25, 0, 0), "position 0.5 m": (0.5, 0, 0),
-    "position 1 m": (1, 0, 0), "position 2 m": (2, 0, 0),
-    "tilt 0.5 deg": (0, 0.5, 0), "tilt 1 deg": (0, 1, 0), "tilt 2 deg": (0, 2, 0),
+    "position 0.1 m": (0.1, 0, 0),
+    "position 0.25 m": (0.25, 0, 0),
+    "position 0.5 m": (0.5, 0, 0),
+    "position 1 m": (1, 0, 0),
+    "position 2 m": (2, 0, 0),
+    "tilt 0.5 deg": (0, 0.5, 0),
+    "tilt 1 deg": (0, 1, 0),
+    "tilt 2 deg": (0, 2, 0),
     "same 2 m in all": (0, 0, 2),
 }
 
@@ -47,20 +52,33 @@ def fly(rng, step, nose_down):
     """Where the drone really was at each picture. It never hangs quite still."""
     # With its nose down the camera looks backwards, so the line starts further ahead.
     ahead = ALTITUDE * np.tan(np.radians(nose_down))
-    return [Pose(north + rng.normal(0, 0.2), rng.normal(0, 0.2), ALTITUDE + rng.normal(0, 0.2),
-                 roll=rng.normal(0, 1), pitch=rng.normal(-nose_down, 1), yaw=rng.normal(0, 1))
-            for north in np.arange(-24, 24.1, step) + ahead]
+    return [
+        Pose(
+            north + rng.normal(0, 0.2),
+            rng.normal(0, 0.2),
+            ALTITUDE + rng.normal(0, 0.2),
+            roll=rng.normal(0, 1),
+            pitch=rng.normal(-nose_down, 1),
+            yaw=rng.normal(0, 1),
+        )
+        for north in np.arange(-24, 24.1, step) + ahead
+    ]
 
 
 def believed(poses, error, rng):
     """The same poses as a drone with imperfect instruments would report them."""
     metres, degrees, same = error
     angle = rng.uniform(0, 2 * np.pi)
-    return [replace(p,
-                    north=p.north + rng.normal(0, metres) + same * np.cos(angle),
-                    east=p.east + rng.normal(0, metres) + same * np.sin(angle),
-                    roll=p.roll + rng.normal(0, degrees),
-                    pitch=p.pitch + rng.normal(0, degrees)) for p in poses]
+    return [
+        replace(
+            p,
+            north=p.north + rng.normal(0, metres) + same * np.cos(angle),
+            east=p.east + rng.normal(0, metres) + same * np.sin(angle),
+            roll=p.roll + rng.normal(0, degrees),
+            pitch=p.pitch + rng.normal(0, degrees),
+        )
+        for p in poses
+    ]
 
 
 def try_methods(pictures, poses, seed, errors, lined_up, person):
@@ -68,8 +86,9 @@ def try_methods(pictures, poses, seed, errors, lined_up, person):
     looks = look(CAMERA, pictures, ALTITUDE)
     tries = [(name, believed(poses, ERRORS[name], np.random.default_rng([seed, 6]))) for name in errors]
     if lined_up:
-        tries += [(name + ", lined up", line_up(CAMERA, pictures, poses_we_have, ALTITUDE))
-                  for name, poses_we_have in tries]
+        tries += [
+            (name + ", lined up", line_up(CAMERA, pictures, poses_we_have, ALTITUDE)) for name, poses_we_have in tries
+        ]
     for name, poses_we_have in tries:
         scores, _ = search(CAMERA, pictures, looks, poses_we_have, FIELD)
         yield name, {method: strongest(score, person) for method, score in scores.items()}
@@ -77,8 +96,15 @@ def try_methods(pictures, poses, seed, errors, lined_up, person):
 
 def strongest(score, person, digits=2):
     """The five strongest finds of a map. If nobody is there, person is None and every find is infinitely far away."""
-    return [(round(strength, digits), round(float(np.hypot(north - person[0], east - person[1])), 2) if person else np.inf,
-             round(north, 2), round(east, 2)) for strength, north, east in peaks(score, FIELD, APART, most=5)]
+    return [
+        (
+            round(strength, digits),
+            round(float(np.hypot(north - person[0], east - person[1])), 2) if person else np.inf,
+            round(north, 2),
+            round(east, 2),
+        )
+        for strength, north, east in peaks(score, FIELD, APART, most=5)
+    ]
 
 
 def one_forest(job, errors, step, nose_down, leaf_share, pale_share, person, lined_up):
@@ -88,15 +114,22 @@ def one_forest(job, errors, step, nose_down, leaf_share, pale_share, person, lin
     poses = fly(rng, step, nose_down)
     shots = [draw(forest, CAMERA, pose, rng) for pose in poses]
     whole = max(shot.person_pixels for shot in shots)
-    shares = [shot.person_visible / shot.person_pixels for shot in shots
-              if whole and shot.person_pixels > whole / 2]
-    return [{
-        "seed": seed, "density": density, "error": name, "clothes": forest.clothes,
-        "ground_visible": round(float(np.mean([shot.ground_visible for shot in shots])), 3),
-        "person_visible_mean": round(float(np.mean(shares)), 3) if shares else None,
-        "person_visible_best": round(max(shares), 3) if shares else None,
-        "finds": finds,
-    } for name, finds in try_methods([shot.picture for shot in shots], poses, seed, errors, lined_up, forest.person_place)]
+    shares = [shot.person_visible / shot.person_pixels for shot in shots if whole and shot.person_pixels > whole / 2]
+    return [
+        {
+            "seed": seed,
+            "density": density,
+            "error": name,
+            "clothes": forest.clothes,
+            "ground_visible": round(float(np.mean([shot.ground_visible for shot in shots])), 3),
+            "person_visible_mean": round(float(np.mean(shares)), 3) if shares else None,
+            "person_visible_best": round(max(shares), 3) if shares else None,
+            "finds": finds,
+        }
+        for name, finds in try_methods(
+            [shot.picture for shot in shots], poses, seed, errors, lined_up, forest.person_place
+        )
+    ]
 
 
 def main():
@@ -110,21 +143,28 @@ def main():
     parser.add_argument("--leaf-share", type=float, default=0.4, help="how dense the crowns are")
     parser.add_argument("--pale-share", type=float, default=0.0, help="clumps of nearly white leaves")
     parser.add_argument("--no-person", action="store_true")
-    parser.add_argument("--line-up", action="store_true",
-                        help="also try with the pictures moved into place after each other")
+    parser.add_argument(
+        "--line-up", action="store_true", help="also try with the pictures moved into place after each other"
+    )
     parser.add_argument("--processes", type=int, default=3)
     arguments = parser.parse_args()
     first, last = map(int, arguments.seeds.split("-"))
-    jobs = [(seed, int(density)) for density in arguments.densities.split(",")
-            for seed in range(first, last + 1)]
-    work = partial(one_forest,
-                   errors=list(ERRORS) if arguments.errors == "all" else arguments.errors.split(","),
-                   step=arguments.step, nose_down=arguments.nose_down,
-                   leaf_share=arguments.leaf_share, pale_share=arguments.pale_share,
-                   person=not arguments.no_person, lined_up=arguments.line_up)
+    jobs = [(seed, int(density)) for density in arguments.densities.split(",") for seed in range(first, last + 1)]
+    work = partial(
+        one_forest,
+        errors=list(ERRORS) if arguments.errors == "all" else arguments.errors.split(","),
+        step=arguments.step,
+        nose_down=arguments.nose_down,
+        leaf_share=arguments.leaf_share,
+        pale_share=arguments.pale_share,
+        person=not arguments.no_person,
+        lined_up=arguments.line_up,
+    )
     arguments.out.parent.mkdir(parents=True, exist_ok=True)
-    with (open(arguments.out, "w", encoding="utf-8", newline="\n") as out,
-          ProcessPoolExecutor(arguments.processes) as pool):
+    with (
+        open(arguments.out, "w", encoding="utf-8", newline="\n") as out,
+        ProcessPoolExecutor(arguments.processes) as pool,
+    ):
         for lines in pool.map(work, jobs):
             for line in lines:
                 out.write(json.dumps(line) + "\n")

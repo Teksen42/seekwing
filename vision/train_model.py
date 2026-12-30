@@ -31,21 +31,38 @@ def together(sources, out):
             for image in about["images"]:
                 (out / part / image["file_name"]).symlink_to((source / part / image["file_name"]).resolve())
             images += [image | {"id": image["id"] + first_image} for image in about["images"]]
-            people += [one | {"id": one["id"] + first_person, "image_id": one["image_id"] + first_image} for one in about["annotations"]]
-        (out / part / "_annotations.coco.json").write_text(json.dumps(as_coco([]) | {"images": images, "annotations": people}))
+            people += [
+                one | {"id": one["id"] + first_person, "image_id": one["image_id"] + first_image}
+                for one in about["annotations"]
+            ]
+        (out / part / "_annotations.coco.json").write_text(
+            json.dumps(as_coco([]) | {"images": images, "annotations": people})
+        )
 
 
 def train(pictures, out):
     from rfdetr import RFDETRNano  # after RF_HOME is set. The test of this file does not have it.
 
     RFDETRNano(resolution=TILE).train(
-        dataset_dir=pictures, output_dir=out, seed=1,
+        dataset_dir=pictures,
+        output_dir=out,
+        seed=1,
         # 16 pictures for each step, four at a time because the card has 8 GB.
-        batch_size=4, grad_accum_steps=4, num_workers=2, lr=1e-4,
-        epochs=12, early_stopping=True, early_stopping_patience=4,
+        batch_size=4,
+        grad_accum_steps=4,
+        num_workers=2,
+        lr=1e-4,
+        epochs=12,
+        early_stopping=True,
+        early_stopping_patience=4,
         # A person is always about the same size from 40 m, so the pictures are not made larger or smaller.
-        multi_scale=False, scale_jitter=False, augmentation_backend="torchvision",
-        run_test=False, tensorboard=False, wandb=False)
+        multi_scale=False,
+        scale_jitter=False,
+        augmentation_backend="torchvision",
+        run_test=False,
+        tensorboard=False,
+        wandb=False,
+    )
 
 
 def main(out, *sources):

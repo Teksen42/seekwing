@@ -62,15 +62,21 @@ class OverHttp(unittest.TestCase):
         self.assertEqual(self.get(f"/{run['name']}/finds/7/one.png")[0], 404)
 
     def test_nothing_else_can_be_read(self):
-        for path in ("/../secret.json", "/..%2f..%2fsecret.json", "/2026-12-27_010203-field-search-3/files/config.json",
-                     "/2026-12-27_010203-field-search-3/files/../../secret.json"):
+        for path in (
+            "/../secret.json",
+            "/..%2f..%2fsecret.json",
+            "/2026-12-27_010203-field-search-3/files/config.json",
+            "/2026-12-27_010203-field-search-3/files/../../secret.json",
+        ):
             self.assertEqual(self.get(path)[0], 404, path)
 
     def test_nobody_has_written_for_a_while(self):
         """The finder may still be busy a while after the landing, so the run is not closed at once."""
         written = (self.run_folder / "finds.jsonl").stat().st_mtime
         got = [describe(self.run_folder, written + seconds) for seconds in (5, 60, 400)]
-        self.assertEqual([(run["flying"], run["closed"]) for run in got], [(True, False), (False, False), (False, True)])
+        self.assertEqual(
+            [(run["flying"], run["closed"]) for run in got], [(True, False), (False, False), (False, True)]
+        )
         (self.run_folder / "result.json").write_text('{"passed": true}')
         run = describe(self.run_folder, written + 5)
         self.assertEqual((run["flying"], run["closed"]), (False, True))
@@ -84,6 +90,7 @@ class OverHttp(unittest.TestCase):
 
     def test_the_picture_of_a_find_grows_while_the_drone_flies(self):
         """The first picture is black. The second is white, and comes later."""
+
         def add(number, light):
             (self.run_folder / "frames").mkdir(exist_ok=True)
             Image.new("RGB", (1280, 960), (light,) * 3).save(self.run_folder / f"frames/00000{number}.jpg")
@@ -91,7 +98,10 @@ class OverHttp(unittest.TestCase):
                 file.write(json.dumps({"time": number, "file": f"frames/00000{number}.jpg"}) + "\n")
 
         (self.run_folder / "flight.jsonl").write_text(
-            "".join(json.dumps({"time": t, "north": 0, "east": 0, "altitude": 40, "q": [1, 0, 0, 0]}) + "\n" for t in (0, 9)))
+            "".join(
+                json.dumps({"time": t, "north": 0, "east": 0, "altitude": 40, "q": [1, 0, 0, 0]}) + "\n" for t in (0, 9)
+            )
+        )
         (self.run_folder / "finds.jsonl").write_text(json.dumps({"north": 1, "east": 1}) + "\n")
         add(1, 0)
         address = f"/{self.run_folder.name}/finds/0/all.png"
@@ -105,14 +115,20 @@ class OverHttp(unittest.TestCase):
         (self.run_folder / "frames/000002.jpg").unlink()
         self.assertEqual([self.get(address.replace("all", which))[0] for which in ("one", "all", "clear")], [404] * 3)
 
-
     def test_the_picture_without_leaves_is_from_the_second_look_and_where_that_put_the_find(self):
         """From 40 m there is no such picture. From 25 m the ground is grey, and in one picture of three all is under a green leaf."""
         (self.run_folder / "frames").mkdir()
-        (self.run_folder / "flight.jsonl").write_text("".join(
-            json.dumps({"time": t, "north": 0, "east": 0, "altitude": 40 if t < 5 else 25, "q": [1, 0, 0, 0]}) + "\n" for t in range(10)))
+        (self.run_folder / "flight.jsonl").write_text(
+            "".join(
+                json.dumps({"time": t, "north": 0, "east": 0, "altitude": 40 if t < 5 else 25, "q": [1, 0, 0, 0]})
+                + "\n"
+                for t in range(10)
+            )
+        )
         (self.run_folder / "finds.jsonl").write_text(json.dumps({"north": 60, "east": 1}) + "\n")
-        (self.run_folder / "answers.jsonl").write_text(json.dumps({"find": 0, "person": True, "north": 1, "east": 1}) + "\n")
+        (self.run_folder / "answers.jsonl").write_text(
+            json.dumps({"find": 0, "person": True, "north": 1, "east": 1}) + "\n"
+        )
         address = f"/{self.run_folder.name}/finds/0/clear.png"
         with open(self.run_folder / "frames.jsonl", "a") as file:
             for time, colour in ((2, (90, 90, 90)), (6, (90, 90, 90)), (7, (20, 200, 20)), (8, (90, 90, 90))):

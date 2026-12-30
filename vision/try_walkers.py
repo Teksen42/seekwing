@@ -1,7 +1,7 @@
 """How often is someone who walks known as one (walkers.py), and who else is?
 
     ~/drone-build/venv-model/bin/python vision/try_walkers.py take walking standing --seeds 100-129 --out ~/drone-data/walkers
-    python3 vision/try_walkers.py read docs/results/walking/*.jsonl
+    python3 vision/try_walkers.py read docs/results/model/walking/*.jsonl
     python3 vision/try_walkers.py flights ~/drone-data/runs/*
     ~/drone-build/venv-model/bin/python vision/try_walkers.py again FLIGHT-FOLDER ... --out ~/drone-data/walkers-flights
 
@@ -37,8 +37,14 @@ IN_MEMORY = 16  # pictures at a time
 
 def on_the_ground(pose, boxes, confidences):
     """The middle of each box that is not too weak: north, east and how sure the model is."""
-    return [[*(round(float(x), 2) for x in pixel_to_place(CAMERA, pose, (left + right) / 2, (top + bottom) / 2)), round(float(one), 3)]
-            for (left, top, right, bottom), one in zip(boxes, confidences) if one >= WEAKEST]
+    return [
+        [
+            *(round(float(x), 2) for x in pixel_to_place(CAMERA, pose, (left + right) / 2, (top + bottom) / 2)),
+            round(float(one), 3),
+        ]
+        for (left, top, right, bottom), one in zip(boxes, confidences)
+        if one >= WEAKEST
+    ]
 
 
 def again(folders, out):
@@ -47,18 +53,32 @@ def again(folders, out):
     out.mkdir(parents=True)
     with open(out / "flights.jsonl", "a") as file:
         for folder in folders:
-            config, (person,) = json.loads((folder / "config.json").read_text()), json.loads((folder / "truth.json").read_text())["persons"]
+            config, (person,) = (
+                json.loads((folder / "config.json").read_text()),
+                json.loads((folder / "truth.json").read_text())["persons"],
+            )
             poses = Poses()
             for line in read_lines(folder / "flight.jsonl"):
                 if "q" in line:
                     poses.add(line)
             frames = [(frame, poses.at(frame["time"])) for frame in read_lines(folder / "frames.jsonl")]
-            for some in batched([(frame, pose) for frame, pose in frames if is_searching(pose, config["altitude_m"])], IN_MEMORY):
+            for some in batched(
+                [(frame, pose) for frame, pose in frames if is_searching(pose, config["altitude_m"])], IN_MEMORY
+            ):
                 pictures = [np.asarray(Image.open(folder / frame["file"]).convert("RGB")) for frame, _ in some]
                 for (frame, pose), found in zip(some, detector.persons(pictures)):
                     if boxes := on_the_ground(pose, *found):
-                        file.write(json.dumps({"seed": config["seed"], "time": frame["time"], "person": [person["north"], person["east"]],
-                                               "boxes": boxes}) + "\n")
+                        file.write(
+                            json.dumps(
+                                {
+                                    "seed": config["seed"],
+                                    "time": frame["time"],
+                                    "person": [person["north"], person["east"]],
+                                    "boxes": boxes,
+                                }
+                            )
+                            + "\n"
+                        )
             print(folder.name, flush=True)
 
 
@@ -72,9 +92,17 @@ def take(changes, seeds, out):
         steps = walk(models, poses) if change == "walking" else [(0, 0)] * len(poses)
         with open(out / f"{change}.jsonl", "a") as file:
             for pose, step, found in zip(poses, steps, detector.persons(pictures)):
-                file.write(json.dumps({"seed": seed, "time": pose.north / SPEED,
-                                       "person": [round(person["north"] + step[0], 2), round(person["east"] + step[1], 2)],
-                                       "boxes": on_the_ground(pose, *found)}) + "\n")
+                file.write(
+                    json.dumps(
+                        {
+                            "seed": seed,
+                            "time": pose.north / SPEED,
+                            "person": [round(person["north"] + step[0], 2), round(person["east"] + step[1], 2)],
+                            "boxes": on_the_ground(pose, *found),
+                        }
+                    )
+                    + "\n"
+                )
 
 
 def judge(pictures, threshold):
@@ -90,13 +118,17 @@ def judge(pictures, threshold):
 
 
 def read(paths, threshold):
-    print(f"| The person | Forests | In a box at all | In {PICTURES} pictures or more | Known as someone who walks | Wrong walkers |\n|---|---|---|---|---|---|")
+    print(
+        f"| The person | Forests | In a box at all | In {PICTURES} pictures or more | Known as someone who walks | Wrong walkers |\n|---|---|---|---|---|---|"
+    )
     for path in paths:
         forests = {}
         for line in read_lines(path):
             forests.setdefault(line["seed"], []).append(line)
         seen, right, wrong = np.array([judge(pictures, threshold) for pictures in forests.values()]).T
-        print(f"| {path.stem} | {len(forests)} | {(seen > 0).sum()} | {(seen >= PICTURES).sum()} | {(right > 0).sum()} | {wrong.sum()} |")
+        print(
+            f"| {path.stem} | {len(forests)} | {(seen > 0).sum()} | {(seen >= PICTURES).sum()} | {(right > 0).sum()} | {wrong.sum()} |"
+        )
 
 
 def flights(folders):
@@ -115,7 +147,10 @@ def flights(folders):
                 places = [middle_on_the_ground(pose, box) for box in line.get("weaker", line["boxes"])]
                 walkers.add(line["time"], places)
                 boxes += len(places)
-                at_nobody += sum(all(np.hypot(place[0] - one["north"], place[1] - one["east"]) > FOUND_WITHIN for one in persons) for place in places)
+                at_nobody += sum(
+                    all(np.hypot(place[0] - one["north"], place[1] - one["east"]) > FOUND_WITHIN for one in persons)
+                    for place in places
+                )
         flown, found = flown + 1, found + len(walkers.found)
     print(f"{flown} flights where nobody walks, {boxes} boxes, {at_nobody} of them not at a person, {found} walkers")
 

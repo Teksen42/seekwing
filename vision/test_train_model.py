@@ -9,7 +9,10 @@ from train_model import together
 
 class Together(unittest.TestCase):
     def test_every_box_still_belongs_to_its_picture(self):
-        sources = {"one": [("a.jpg", "person", [(1, 1, 10, 10)]), ("b.jpg", "person", [])], "two": [("c.jpg", "bag", []), ("d.jpg", "bag", [(2, 2, 20, 20), (3, 3, 30, 30)])]}
+        sources = {
+            "one": [("a.jpg", "person", [(1, 1, 10, 10)]), ("b.jpg", "person", [])],
+            "two": [("c.jpg", "bag", []), ("d.jpg", "bag", [(2, 2, 20, 20), (3, 3, 30, 30)])],
+        }
         with tempfile.TemporaryDirectory() as folder:
             folder = Path(folder)
             for source, pictures in sources.items():
@@ -22,7 +25,10 @@ class Together(unittest.TestCase):
             got = json.loads((folder / "all/train/_annotations.coco.json").read_text())
             names = {image["id"]: image["file_name"] for image in got["images"]}
             self.assertEqual(sorted(names.values()), ["a.jpg", "b.jpg", "c.jpg", "d.jpg"])
-            self.assertEqual([(names[one["image_id"]], one["bbox"][2]) for one in got["annotations"]], [("a.jpg", 10), ("d.jpg", 20), ("d.jpg", 30)])
+            self.assertEqual(
+                [(names[one["image_id"]], one["bbox"][2]) for one in got["annotations"]],
+                [("a.jpg", 10), ("d.jpg", 20), ("d.jpg", 30)],
+            )
             self.assertEqual(len({one["id"] for one in got["annotations"]}), 3)
             self.assertEqual([one["category_id"] for one in got["annotations"]], [1, 2, 2])
             self.assertEqual([kind["name"] for kind in got["categories"]], ["person", "bag"])
@@ -34,9 +40,14 @@ class Together(unittest.TestCase):
             folder = Path(folder)
             for part in ("train", "valid"):
                 (folder / "old" / part).mkdir(parents=True)
-                (folder / "old" / part / "_annotations.coco.json").write_text(json.dumps(as_coco([]) | {"categories": [{"id": 1, "name": "person"}]}))
+                (folder / "old" / part / "_annotations.coco.json").write_text(
+                    json.dumps(as_coco([]) | {"categories": [{"id": 1, "name": "person"}]})
+                )
             together([folder / "old"], folder / "all")
-            self.assertEqual(json.loads((folder / "all/train/_annotations.coco.json").read_text())["categories"], as_coco([])["categories"])
+            self.assertEqual(
+                json.loads((folder / "all/train/_annotations.coco.json").read_text())["categories"],
+                as_coco([])["categories"],
+            )
 
 
 if __name__ == "__main__":

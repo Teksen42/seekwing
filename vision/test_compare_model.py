@@ -17,7 +17,7 @@ class Corners(unittest.TestCase):
             covered = np.zeros(shape, bool)
             for top, left in corners(*shape):
                 self.assertTrue(top + TILE <= shape[0] and left + TILE <= shape[1])
-                covered[top:top + TILE, left:left + TILE] = True
+                covered[top : top + TILE, left : left + TILE] = True
             self.assertTrue(covered.all())
 
 
@@ -34,26 +34,36 @@ class ConfidenceMap(unittest.TestCase):
 class TwoKinds(unittest.TestCase):
     def test_persons_and_bags_are_kept_apart_and_each_box_comes_to_its_place_in_the_picture(self):
         """One picture is six tiles. A stand-in for the model sees a person in the first of them and a bag in the last."""
+
         def predict(tiles, **_):
             seen = [[("person", 0.9)], [], [], [], [], [("bag", 0.7)]]
-            return [SimpleNamespace(data={"class_name": np.array([name for name, _ in some])}, confidence=np.array([sure for _, sure in some]),
-                                    xyxy=np.array([[10, 20, 30, 40]] * len(some), float).reshape(-1, 4)) for some in seen]
+            return [
+                SimpleNamespace(
+                    data={"class_name": np.array([name for name, _ in some])},
+                    confidence=np.array([sure for _, sure in some]),
+                    xyxy=np.array([[10, 20, 30, 40]] * len(some), float).reshape(-1, 4),
+                )
+                for some in seen
+            ]
+
         detector = Detector.__new__(Detector)
         detector.model = SimpleNamespace(predict=predict)
-        found, = detector.found([np.zeros((960, 1280, 3), np.uint8)])
+        (found,) = detector.found([np.zeros((960, 1280, 3), np.uint8)])
         np.testing.assert_array_equal(found["person"][0], [[10, 20, 30, 40]])
         np.testing.assert_array_equal(found["bag"][0], [[650, 340, 670, 360]])
         self.assertEqual((found["person"][1], found["bag"][1]), ([0.9], [0.7]))
-        (boxes, _), = detector.persons([np.zeros((960, 1280, 3), np.uint8)])
+        ((boxes, _),) = detector.persons([np.zeros((960, 1280, 3), np.uint8)])
         self.assertEqual(len(boxes), 1)
 
 
 class OneAhead(unittest.TestCase):
     def test_everything_comes_in_order_and_only_one_is_made_ahead(self):
         begun = []
+
         def work(job):
             begun.append(job)
             return 10 * job
+
         got = []
         for answer in one_ahead(work, [1, 2, 3, 4]):
             got.append(answer)

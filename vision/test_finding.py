@@ -83,8 +83,9 @@ class Search(unittest.TestCase):
     def test_wrong_poses_smear_the_combined_picture(self):
         grid = Grid(north=(-6, 6), east=(-8, 8), cell=0.1)
         pictures, poses = self.pictures()
-        wrong = [Pose(p.north, p.east + shift, p.altitude, p.roll, p.pitch)
-                 for p, shift in zip(poses, (-2, 1, 0, 2, -1))]
+        wrong = [
+            Pose(p.north, p.east + shift, p.altitude, p.roll, p.pitch) for p, shift in zip(poses, (-2, 1, 0, 2, -1))
+        ]
         looks = look(self.CAMERA, pictures, 40)
         right = search(self.CAMERA, pictures, looks, poses, grid)[0]["C"].max()
         smeared = search(self.CAMERA, pictures, looks, wrong, grid)[0]["C"].max()

@@ -23,7 +23,7 @@ def smooth_noise(rng, pixels, size):
     """
     frequency = np.fft.fftfreq(pixels)
     along, across = np.meshgrid(frequency, np.fft.rfftfreq(pixels), indexing="ij")
-    blur = np.exp(-2 * (np.pi * size / 2) ** 2 * (along ** 2 + across ** 2))
+    blur = np.exp(-2 * (np.pi * size / 2) ** 2 * (along**2 + across**2))
     noise = np.fft.irfft2(np.fft.rfft2(rng.normal(size=(pixels, pixels))) * blur, s=(pixels, pixels))
     noise -= noise.mean()
     return noise / noise.std()
@@ -33,8 +33,9 @@ def make_ground(kind, seed, pixels=PIXELS):
     rng = np.random.default_rng([seed, sorted(KINDS).index(kind)])
     dark, light, spread = (np.array(colour, float) for colour in KINDS[kind])
     # Large patches of a metre or more down to single tufts and leaves.
-    shade = sum(weight * smooth_noise(rng, pixels, size)
-                for weight, size in ((0.45, 90), (0.35, 25), (0.45, 6), (0.55, 2)))
+    shade = sum(
+        weight * smooth_noise(rng, pixels, size) for weight, size in ((0.45, 90), (0.35, 25), (0.45, 6), (0.55, 2))
+    )
     share = 1 / (1 + np.exp(-1.3 * shade))
     picture = dark + share[..., None] * (light - dark)
     # Withered straw, or leaves on the forest floor: thin, scattered, never a surface.

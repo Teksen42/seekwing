@@ -38,8 +38,13 @@ STEP = 4.0  # metres between pictures. Closer together they are nearly the same 
 THINGS = (rucksack, tarpaulin, odd_thing, odd_thing)  # half of them are odd, because no two of those are the same
 WHO = {  # who or what can lie or stand there, and the pixels of it that must show: about a quarter of someone who lies down, and half of the
     # head and shoulders of someone who stands right under the drone
-    "person": ((person,), 150), "things": (THINGS, 150), "upright": ((standing, sitting, walking), 60), "anybody": ((anybody,), 60),
-    "bags": ((any_bag, rucksack, any_bag, odd_thing, any_bag, tarpaulin, odd_thing), 150), "known": ((person, standing, sitting, walking), 60)}
+    "person": ((person,), 150),
+    "things": (THINGS, 150),
+    "upright": ((standing, sitting, walking), 60),
+    "anybody": ((anybody,), 60),
+    "bags": ((any_bag, rucksack, any_bag, odd_thing, any_bag, tarpaulin, odd_thing), 150),
+    "known": ((person, standing, sitting, walking), 60),
+}
 NOBODY = "things", "bags"  # their pictures have no person
 BAGS = rucksack, any_bag  # and only these of them have a box
 KINDS = "person", "bag"  # of boxes, numbered from 1
@@ -57,18 +62,27 @@ def box_around(mask):
 
 def tile_with(rng, box, size=(WIDTH, HEIGHT)):
     """The left and top of a random part of the picture that holds all of the box."""
-    return tuple(int(rng.integers(max(start + length - TILE, 0), min(start, whole - TILE) + 1))
-                 for start, length, whole in ((box[0], box[2], size[0]), (box[1], box[3], size[1])))
+    return tuple(
+        int(rng.integers(max(start + length - TILE, 0), min(start, whole - TILE) + 1))
+        for start, length, whole in ((box[0], box[2], size[0]), (box[1], box[3], size[1]))
+    )
 
 
 def as_coco(pictures):
     """Each picture is its name, the kind of its boxes, and the boxes. https://cocodataset.org/#format-data"""
-    boxed = [(number, KINDS.index(kind) + 1, box) for number, (_, kind, boxes) in enumerate(pictures, 1) for box in boxes]
+    boxed = [
+        (number, KINDS.index(kind) + 1, box) for number, (_, kind, boxes) in enumerate(pictures, 1) for box in boxes
+    ]
     return {
         "categories": [{"id": number, "name": kind} for number, kind in enumerate(KINDS, 1)],
-        "images": [{"id": number, "file_name": name, "width": TILE, "height": TILE} for number, (name, *_) in enumerate(pictures, 1)],
-        "annotations": [{"id": i, "image_id": number, "category_id": kind, "bbox": list(box), "area": box[2] * box[3], "iscrowd": 0}
-                        for i, (number, kind, box) in enumerate(boxed, 1)],
+        "images": [
+            {"id": number, "file_name": name, "width": TILE, "height": TILE}
+            for number, (name, *_) in enumerate(pictures, 1)
+        ],
+        "annotations": [
+            {"id": i, "image_id": number, "category_id": kind, "bbox": list(box), "area": box[2] * box[3], "iscrowd": 0}
+            for i, (number, kind, box) in enumerate(boxed, 1)
+        ],
     }
 
 
@@ -87,20 +101,29 @@ def one_seed(seed, folder, who="person", altitudes=(SEARCH,)):
     kind, boxed = ("bag", somebody in BAGS) if who in NOBODY else ("person", True)
     glows, truth = forest(seed, density, glow=True, somebody=somebody)
     place = truth["persons"][0]
-    shots = [(altitude, i, pose) for altitude in altitudes for i, pose in enumerate(
-        along_the_line(seed, STEP) if altitude == SEARCH else around_somebody(rng, place["north"], place["east"]))]
+    shots = [
+        (altitude, i, pose)
+        for altitude in altitudes
+        for i, pose in enumerate(
+            along_the_line(seed, STEP) if altitude == SEARCH else around_somebody(rng, place["north"], place["east"])
+        )
+    ]
     poses, without = [pose for *_, pose in shots], 0
     masks = [glowing(picture) for picture in pictures_of(glows, poses, seed)]
-    for (altitude, i, _), picture, mask in zip(shots, pictures_of(forest(seed, density, somebody=somebody)[0], poses, seed), masks):
+    for (altitude, i, _), picture, mask in zip(
+        shots, pictures_of(forest(seed, density, somebody=somebody)[0], poses, seed), masks
+    ):
         if mask.sum() >= least * (SEARCH / altitude) ** 2:
             box = box_around(mask)
-        elif mask.any() or who != "person" or without == WITHOUT:  # a person who can hardly be seen is neither one nor the other
+        elif (
+            mask.any() or who != "person" or without == WITHOUT
+        ):  # a person who can hardly be seen is neither one nor the other
             continue
         else:
             box, without = None, without + 1
         left, top = tile_with(rng, box or (*rng.integers((WIDTH, HEIGHT)), 0, 0))
         name = f"{'' if who in ('person', 'things') else who + '-'}{seed}-{density}{'' if altitude == SEARCH else f'-{altitude}'}-{i}.jpg"
-        Image.fromarray(picture[top:top + TILE, left:left + TILE]).save(folder / name, quality=95, subsampling=0)
+        Image.fromarray(picture[top : top + TILE, left : left + TILE]).save(folder / name, quality=95, subsampling=0)
         saved.append((name, kind, [(box[0] - left, box[1] - top, *box[2:])] if box and boxed else []))
     return saved
 
@@ -114,11 +137,21 @@ def main():
     parser.add_argument("--processes", type=int, default=2)
     arguments = parser.parse_args()
     first, last = map(int, arguments.seeds.split("-"))
-    for name, seeds in (("train", [seed for seed in range(first, last + 1) if seed % 10]),
-                        ("valid", [seed for seed in range(first, last + 1) if not seed % 10])):
+    for name, seeds in (
+        ("train", [seed for seed in range(first, last + 1) if seed % 10]),
+        ("valid", [seed for seed in range(first, last + 1) if not seed % 10]),
+    ):
         folder = arguments.out / name
         folder.mkdir(parents=True)
-        pictures = [picture for some in for_each_seed(partial(one_seed, folder=folder, who=arguments.who, altitudes=arguments.altitudes), seeds, arguments.processes) for picture in some]
+        pictures = [
+            picture
+            for some in for_each_seed(
+                partial(one_seed, folder=folder, who=arguments.who, altitudes=arguments.altitudes),
+                seeds,
+                arguments.processes,
+            )
+            for picture in some
+        ]
         (folder / "_annotations.coco.json").write_text(json.dumps(as_coco(pictures)))
         print(f"{name}: {len(pictures)} pictures, {sum(bool(boxes) for *_, boxes in pictures)} with a box")
 

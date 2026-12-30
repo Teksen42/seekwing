@@ -11,6 +11,7 @@ from poses import attitude_at, camera_pose, to_metres
 @dataclass(frozen=True)
 class Track:
     """Where the drone was. Seconds in the simulator, metres from the middle of the world."""
+
     time: np.ndarray
     north: np.ndarray
     east: np.ndarray
@@ -46,7 +47,7 @@ def air_time(time, landed):
     in_air = np.flatnonzero(~landed)
     if len(in_air) == 0:
         return None, None
-    down_again = np.flatnonzero(landed[in_air[-1]:])
+    down_again = np.flatnonzero(landed[in_air[-1] :])
     return float(time[in_air[0]]), float(time[in_air[-1] + down_again[0]]) if len(down_again) else None
 
 
@@ -58,8 +59,7 @@ class Poses:
 
     def at(self, moment):
         track = self.track
-        place = [float(np.interp(moment, track.time, values))
-                 for values in (track.north, track.east, track.altitude)]
+        place = [float(np.interp(moment, track.time, values)) for values in (track.north, track.east, track.altitude)]
         return camera_pose(place, attitude_at(moment, self.attitude_time, self.attitude), self.above)
 
 

@@ -51,14 +51,22 @@ def main():
         for folder in arguments.folders:
             persons = json.loads((folder / "truth.json").read_text())["persons"]
             finds = finds_in(folder, detector, arguments.threshold)
-            lines.append({"seed": json.loads((folder / "config.json").read_text())["seed"], "folder": folder.name,
-                          "model": name_of(arguments.model), "finds": judge_finds(finds, persons)})
+            lines.append(
+                {
+                    "seed": json.loads((folder / "config.json").read_text())["seed"],
+                    "folder": folder.name,
+                    "model": name_of(arguments.model),
+                    "finds": judge_finds(finds, persons),
+                }
+            )
             out.write(json.dumps(lines[-1]) + "\n")
             out.flush()
     judged = [line["finds"] for line in lines]
     metres = [m for finds in judged for m in finds["metres_wrong"] if m is not None]
-    print(f"{sum(f['found'] for f in judged)} of {sum(f['persons'] for f in judged)} found, median {np.median(metres):.2f} m wrong, "
-          f"{np.mean([f['false_alarms'] for f in judged]):.2f} false alarms per flight, {len(lines)} flights")
+    print(
+        f"{sum(f['found'] for f in judged)} of {sum(f['persons'] for f in judged)} found, median {np.median(metres):.2f} m wrong, "
+        f"{np.mean([f['false_alarms'] for f in judged]):.2f} false alarms per flight, {len(lines)} flights"
+    )
 
 
 if __name__ == "__main__":

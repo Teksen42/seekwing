@@ -75,9 +75,17 @@ def take_pictures(world_file, poses, at_a_time=40, seed=0, moved={}):
         for name, places in {"rig": poses, **moved}.items():
             pose = places[int(np.clip(now - start, 0, len(places) - 1))]
             # Gazebo: x east, y north, z up, and turns the other way than a compass.
-            Model(all_models.model_by_name(components, name)).set_world_pose_cmd(components, Pose3d(
-                pose.east, pose.north, pose.altitude,
-                np.radians(pose.roll), -np.radians(pose.pitch), np.radians(90 - pose.yaw)))
+            Model(all_models.model_by_name(components, name)).set_world_pose_cmd(
+                components,
+                Pose3d(
+                    pose.east,
+                    pose.north,
+                    pose.altitude,
+                    np.radians(pose.roll),
+                    -np.radians(pose.pitch),
+                    np.radians(90 - pose.yaw),
+                ),
+            )
 
     fixture.on_pre_update(before_step)
     fixture.finalize()

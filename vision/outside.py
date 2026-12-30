@@ -22,7 +22,11 @@ from measure import judge_finds, read_lines
 from run import with_somebody
 from worlds import CAMERA, CAMERA_ABOVE_FEET, FOV_DEG, HEIGHT, WIDTH, draw_textures, world
 
-WIDE = 2560, 1440, 65  # width and height in pixels, and degrees across. The film has fewer, which makes the edges smooth.
+WIDE = (
+    2560,
+    1440,
+    65,
+)  # width and height in pixels, and degrees across. The film has fewer, which makes the edges smooth.
 BASE = Path.home() / "PX4-Autopilot/Tools/simulation/gz/models/x500_base"
 BODY = 0.24  # metres from the drone's feet to its middle
 FLOOR = -2.4, -2.6, 1.5  # a place on the forest floor near the start: north, east and height
@@ -36,7 +40,9 @@ def soft(share):
 def look_at(eye, target):
     """The pose of a camera at eye with target in the middle of its picture. North, east and height."""
     north, east, up = np.subtract(target, eye)
-    return Pose(*eye, pitch=90 + np.degrees(np.arctan2(up, np.hypot(north, east))), yaw=np.degrees(np.arctan2(east, north)))
+    return Pose(
+        *eye, pitch=90 + np.degrees(np.arctan2(up, np.hypot(north, east))), yaw=np.degrees(np.arctan2(east, north))
+    )
 
 
 def smooth(values, width):
@@ -58,13 +64,17 @@ def behind(track, back, up, width):
 def rotors():
     """Forward, left and up from the middle of the drone, in metres."""
     links = ET.parse(BASE / "model.sdf").findall("model/link")
-    return [tuple(map(float, link.findtext("pose").split()[:3])) for link in links if link.get("name").startswith("rotor_")]
+    return [
+        tuple(map(float, link.findtext("pose").split()[:3])) for link in links if link.get("name").startswith("rotor_")
+    ]
 
 
 def drone():
     """How PX4's x500 looks, and nothing else of it. A rotor that turns is a thin shadow of a disc."""
     base = ET.parse(BASE / "model.sdf").find("model/link[@name='base_link']")
-    visuals = "".join(ET.tostring(visual, "unicode") for visual in base.findall("visual")).replace("model://x500_base", str(BASE))
+    visuals = "".join(ET.tostring(visual, "unicode") for visual in base.findall("visual")).replace(
+        "model://x500_base", str(BASE)
+    )
     for i, (forward, left, up) in enumerate(rotors()):
         visuals += f"""
         <visual name="disc_{i}">
@@ -90,8 +100,9 @@ def seen_from_outside(folder, track, eyes):
     models, _ = with_somebody(config)
     draw_textures(config["seed"])
     width, height, across = WIDE
-    camera = (CAMERA.replace(f"<width>{WIDTH}</width><height>{HEIGHT}</height>", f"<width>{width}</width><height>{height}</height>")
-              .replace(f"{np.radians(FOV_DEG):.6f}", f"{np.radians(across):.6f}"))
+    camera = CAMERA.replace(
+        f"<width>{WIDTH}</width><height>{HEIGHT}</height>", f"<width>{width}</width><height>{height}</height>"
+    ).replace(f"{np.radians(FOV_DEG):.6f}", f"{np.radians(across):.6f}")
     text = world("forest", models + drone(), 0, STEP, RIG.replace(CAMERA, camera))
     with tempfile.TemporaryDirectory() as place:
         path = Path(place) / "forest.sdf"
@@ -134,9 +145,13 @@ class Flown:
     def descend(self, number):
         """From the height of the search down to just above the trees, on the way to the first place it looks at again. Seen from
         so far above that the edge of the forest is not in the picture, and not from the start, because it begins over that edge."""
-        searched = next(line["time"] for line in read_lines(self.folder / "flight.jsonl") if line.get("event") == ROUTE_FLOWN)
+        searched = next(
+            line["time"] for line in read_lines(self.folder / "flight.jsonl") if line.get("event") == ROUTE_FLOWN
+        )
         height = self.poses.at(searched).altitude
-        start = next(time for time, place in zip(self.poses.time, self.poses.place) if time > searched and place[2] < height - 6)
+        start = next(
+            time for time, place in zip(self.poses.time, self.poses.place) if time > searched and place[2] < height - 6
+        )
         track = self.track(start, 9.5, number)
         return track, behind(track, back=2.4, up=3.4, width=2 * (number // 8) + 1)
 
@@ -144,7 +159,9 @@ class Flown:
         """From the drone and down to the first person it found."""
         persons = json.loads((self.folder / "truth.json").read_text())["persons"]
         finds = read_lines(self.folder / "finds.jsonl")
-        person, find = next((person, finds[k]) for person, k in zip(persons, judge_finds(finds, persons)["first_find"]) if k is not None)
+        person, find = next(
+            (person, finds[k]) for person, k in zip(persons, judge_finds(finds, persons)["first_find"]) if k is not None
+        )
         frame = next(frame for frame in read_lines(self.folder / "frames.jsonl") if frame["file"] == find["file"])
         pose = self.poses.at(frame["time"])
         far = np.array([pose.north, pose.east, pose.altitude - 1])

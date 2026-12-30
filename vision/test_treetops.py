@@ -25,7 +25,13 @@ class HeightOf(unittest.TestCase):
         before, after = Pose(5, 3, 40, 4, -6, 80), Pose(6, 5, 39, -3, 5, 85)
         places = np.array([8.0, 1.0]), np.array([2.0, 7.0])
         for height in (0.0, 13.0, 27.0):
-            up, apart = height_of(CAMERA, before, place_to_pixel(CAMERA, before, *places, height), after, place_to_pixel(CAMERA, after, *places, height))
+            up, apart = height_of(
+                CAMERA,
+                before,
+                place_to_pixel(CAMERA, before, *places, height),
+                after,
+                place_to_pixel(CAMERA, after, *places, height),
+            )
             np.testing.assert_allclose(up, height, atol=1e-6)
             np.testing.assert_allclose(apart, 0, atol=1e-6)
 
@@ -42,7 +48,12 @@ def seen_from(pose, rng_seed=3, top=18.0, aside=0.0):
 
     def paint(layer, height):
         north, east = pixel_to_place(CAMERA, pose, u, v, height)
-        return noise[layer][np.floor(north / 0.4).astype(int) % 400, np.floor(east / 0.4).astype(int) % 400], north, east
+        return (
+            noise[layer][np.floor(north / 0.4).astype(int) % 400, np.floor(east / 0.4).astype(int) % 400],
+            north,
+            east,
+        )
+
     ground, *_ = paint(0, 0.0)
     crown, north, east = paint(1, top)
     return np.where((np.abs(north - 3) < 3) & (np.abs(east - aside) < 3), crown, ground).astype(np.uint8)
@@ -55,8 +66,14 @@ def cone_seen_from(pose, top, aside):
     for height in (0.0, *np.arange(top - 10, min(top, 39) + 0.01, 0.5)):
         north, east = pixel_to_place(CAMERA, pose, u, v, float(height))
         size = 0.25 if height else 0.4
-        painted = noise[int(height > 0)][np.floor(north / size + height).astype(int) % 400, np.floor(east / size).astype(int) % 400]
-        picture = painted if picture is None else np.where(np.hypot(north - aside, east - 3) < 2.4 * (top - height) / 10 + 0.3, painted, picture)
+        painted = noise[int(height > 0)][
+            np.floor(north / size + height).astype(int) % 400, np.floor(east / size).astype(int) % 400
+        ]
+        picture = (
+            painted
+            if picture is None
+            else np.where(np.hypot(north - aside, east - 3) < 2.4 * (top - height) / 10 + 0.3, painted, picture)
+        )
     return picture.astype(np.uint8)
 
 
@@ -68,7 +85,9 @@ class FromPictures(unittest.TestCase):
         up, apart = height_of(CAMERA, self.poses[0], before, self.poses[1], after)
         up = up[apart < 0.2]
         self.assertGreater(len(up), 100)
-        self.assertGreater(np.mean((np.abs(up) < 1.5) | (np.abs(up - 18) < 1)), 0.95)  # one pixel is 2.3 m of height on the ground, and 0.7 m up there
+        self.assertGreater(
+            np.mean((np.abs(up) < 1.5) | (np.abs(up - 18) < 1)), 0.95
+        )  # one pixel is 2.3 m of height on the ground, and 0.7 m up there
 
     def test_the_tallest_tree(self):
         self.assertIsNone(Treetops().tallest())  # nothing seen yet, and that is not the same as no trees
@@ -92,7 +111,10 @@ class FromPictures(unittest.TestCase):
         trees = Treetops()
         for north, height in ((1.0, 15.0), (30.0, 28.0)):
             trees.keep(np.array([north] * 4), np.array([1.0] * 4), np.array([height] * 4))
-        self.assertEqual([trees.tallest(), trees.tallest((0, 0), 12), trees.tallest((33, 9), 12), trees.tallest((60, 0), 12)], [28, 15, 28, None])
+        self.assertEqual(
+            [trees.tallest(), trees.tallest((0, 0), 12), trees.tallest((33, 9), 12), trees.tallest((60, 0), 12)],
+            [28, 15, 28, None],
+        )
 
     def test_a_tree_counts_if_any_of_its_cell_is_near_enough(self):
         """The tree is at 11.9 m, in the cell from 8 to 12 m, and at 12.1 m in the next one, which begins at 12."""

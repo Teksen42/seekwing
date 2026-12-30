@@ -32,6 +32,7 @@ class Ground(unittest.TestCase):
         def green(kind):
             red, green, blue = make_ground(kind, 3, 256).reshape(-1, 3).mean(axis=0)
             return green - (red + blue) / 2
+
         self.assertGreater(green("grass"), green("forest floor") + 10)
 
 

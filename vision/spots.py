@@ -27,7 +27,7 @@ def lengths(spots, cell):
     metres = np.zeros(number)
     for spot in range(1, number):
         left, top, width, height = boxes[spot, :4]
-        rows, columns = np.nonzero(labels[top:top + height, left:left + width] == spot)
+        rows, columns = np.nonzero(labels[top : top + height, left : left + width] == spot)
         # The smallest box that may be turned. It goes between the middles of the pixels.
         _, sides, _ = cv2.minAreaRect(np.column_stack([columns, rows]).astype(np.float32))
         metres[spot] = (max(sides) + 1) * cell
