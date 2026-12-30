@@ -18,7 +18,7 @@ from pathlib import Path
 
 import numpy as np
 
-from both_looks import THINGS, told, told_bags
+from both_looks import THINGS, as_from, told, told_bags
 from limits import SURE_STEPS, best_for_bags
 
 PERSONS = "usual", "standing", "sitting"
@@ -26,15 +26,6 @@ PERSONS = "usual", "standing", "sitting"
 FEWER = 5  # people reported, out of 150
 MORE = 2  # rucksacks taken for a person, out of 50
 FEWER_BAGS = 5  # rucksacks reported as a bag, out of 50
-
-
-def as_from(lines, height):
-    """The same lines, as if the drone always looked again from this height."""
-    return [
-        line
-        | {"again": {"25": line["again"][height]}, "as_bag": {"25": line["as_bag"][height]} if "as_bag" in line else {}}
-        for line in lines
-    ]
 
 
 def reported(lines, limits):

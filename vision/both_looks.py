@@ -5,8 +5,8 @@
 SEARCH (from unfamiliar.py) and AGAIN (from closer.py) are folders with files called CHANGE-MODEL.jsonl for the same
 forests. After the name of each model come its limits: one for the search and one for the second look, and for a model
 that knows bags the same two for a bag. A fifth number is how much of the confidence in a bag counts against a person
-(against.py). A person who walks has left by the second look, so for them only the search
-counts, and walkers.py is responsible for the rest.
+(against.py). AGAIN:40 takes the second looks from 40 m, if the files have them, and not from 25 m. A person who walks
+has left by the second look, so for them only the search counts, and walkers.py is responsible for the rest.
 
 The rules for replacing a model were fixed before the measurements, in docs/decisions.md. Number 105 is the first one.
 Number 110 counts three of its requirements together. Number 113 is used when "laid" has been measured, and number 125
@@ -168,7 +168,17 @@ def read(path):
     return [json.loads(line) for line in path.read_text().splitlines()]
 
 
+def as_from(lines, height):
+    """The same lines, as if the drone always looked again from this height."""
+    return [
+        line
+        | {"again": {"25": line["again"][height]}, "as_bag": {"25": line["as_bag"][height]} if "as_bag" in line else {}}
+        for line in lines
+    ]
+
+
 def main(search, again, *models):
+    again, _, height = again.partition(":")
     models = [(name, *map(float, limits)) for name, *limits in (model.split(":") for model in models)]
     print(
         "Out of how many forests it was reported in: after the search, "
@@ -198,7 +208,7 @@ def main(search, again, *models):
                 found.append(by_search)
                 cells += [str(by_search.sum()), "-"]
                 continue
-            lines = read(second)
+            lines = as_from(read(second), height or "25")
             if missing := not_looked_at(forests, lines, limit, *bag[:1]):
                 sys.exit(f"{second} is not whole: {missing} finds were never looked at again")
             seeds, others = told(lines, limit, sure, *bag[:1], *bag[2:])
@@ -219,7 +229,13 @@ def main(search, again, *models):
             "\nAs a bag: "
             + ", ".join(f"{change} {len(seeds)} ({others})" for change, (seeds, others) in as_bag.items())
         )
-    a_verdict = len(models) == 2 and all(len(found[0]) == 100 for found in reported.values())
+    if set(STAY + THINGS) <= set(reported):
+        for group, kinds in (("people", STAY), ("things", THINGS)):
+            print(
+                f"The {len(kinds)} kinds of {group}: {sum(old[kind] for kind in kinds)} and {sum(new[kind] for kind in kinds)}"
+            )
+    # The rules are for replacing a model, and not for the same model with other limits.
+    a_verdict = len({name for name, *_ in models}) == 2 and all(len(found[0]) == 100 for found in reported.values())
     if a_verdict and "rucksack" in as_bag:
         print()
         for part, good in zip(

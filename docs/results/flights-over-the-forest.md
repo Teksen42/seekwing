@@ -29,7 +29,7 @@ Measured 2026-12-30 with the model `trained-bags`. The drone measures the trees 
 
 **Bags.** On the 90 flights where the rucksack lay by itself, 77 of 90 rucksacks were reported as a bag, and 11 other places were too. When it lay beside its owner it was reported in 5 of 10.
 
-**Height.** The second look was from 25 to 40 m. In the usual forests the drone was at least 5.0 m above every tree, and over the tall trees at least 2.6 m. That is one reason why it now stays at 40 m there (number 143).
+**Height.** The second look was from 25 to 40 m. In the usual forests the drone was at least 5.0 m above every tree, and over the tall trees at least 2.6 m. Trees of more than 30 m are not flown over that low: there it stays at 40 m.
 
 ## The finished drone
 

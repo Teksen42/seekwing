@@ -452,3 +452,29 @@ The rule also measured only the search, and the drone does not report until afte
 **Changed:** `vision/limits.py` converts the number to a whole flight, and the limit is the lowest one that gives at most one place with nothing there per flight. It became 0.61, and the five requirements for the model are still met (`docs/decisions.md` number 119).
 
 **Learned:** A number from a small practice forest only says something when it has been converted to a whole flight.
+
+## 2026-12-30: a wider square over tall trees
+
+**Tried:** Over trees that need more than 29 m, the drone stayed at 40 m for the second look instead of going down to 6 m above them, and flew 9.6 m to each side of the find instead of 6 m. That is the same angle in under the crowns as from 25 m, and it never comes near a treetop.
+
+**Happened:** In the practice forests it gave 145 of 150 people and 2 false reports, as good as from 25 m. In 100 new forests with each kind of person and thing it gave 578 of 600 people, against 580 from 25 m, but 13 false reports against 7: chairs, rubbish sacks, tarpaulins and tents. The rule that was written first allowed 12.
+
+`python3 vision/both_looks.py docs/results/model/both-steps/rule-search docs/results/model/both-steps/rule-again:40 trained-bags:0.58:0.26:0.61:0.85 trained-bags:0.58:0.18:0.61:0.86:0.2`
+
+**Why:** From 40 m a thing covers 0.4 times as many pixels as from 25 m. The limit has to be lower there for people to be reported, and then more things pass it too.
+
+**Changed:** The drone goes down over tall trees as before. The finds behind the practice numbers are in `docs/results/model/both-steps/clue-practice-wide`, and the version of the program that flew the wider square is commit 5fb9e25.
+
+**Learned:** A limit that is set in the practice forests looks best there. Only the new forests showed the price.
+
+## 2026-12-30: does the find stay in the same place?
+
+**Tried:** A third sign of a person in the second look, beside the confidence in a person and in a bag: how far the box moves on the ground from picture to picture.
+
+**Happened:** With fixed cameras in the forests seen before it looked very good: 828 of 842 people with 1 false report, against 10 without it. On the flights the difference was almost gone. The box moved 18 cm for people who were partly hidden, and 15 cm for things.
+
+**Why:** This was not measured on its own. The likely cause is that the fixed cameras know exactly where they are, while on a flight the error in the drone's own position moves every box.
+
+**Changed:** Nothing, and the sign is not used. The drone now saves the numbers from each picture of the second look (`each` in `answers.jsonl`), so that the next idea can be tried on flights that have already been flown.
+
+**Learned:** Something that is measured with fixed cameras must be tried on the pictures from a flight before it is built in.

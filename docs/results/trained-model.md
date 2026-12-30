@@ -283,6 +283,18 @@ Measured 2026-12-30. `trained-bags` is the model in the drone now. It can give t
 
 **All five requirements were met.** The six kinds of people who do not walk are reported 583 times out of 600, against 580, and the five kinds of things are taken for a person 5 times out of 500, against 11. On real photographs from the quarry it finds 91.6 % of the 548 people at one false alarm for every ten pictures, against 91.1 % (`vision/model_on_real.py`).
 
+## What looks like a bag counts against a person
+
+Measured 2026-12-30 in 100 forests that nothing had seen before (seeds 2800-2899, 300 trees per hectare). Most of what is taken for a person by mistake also looks like a bag. So the drone takes a fifth of the confidence in a bag away from the confidence in a person, and can then report a person who is more hidden: the limit is 0.21 instead of 0.28.
+
+| Reported after both looks | Before | Now |
+|---|---|---|
+| the six kinds of people who stay in one place, of 600 | 569 | 580 |
+| the five kinds of things, as a person, of 500 | 6 | 7 |
+| rucksacks as a bag, of 100 | 87 | 87 |
+
+`python3 vision/both_looks.py docs/results/model/both-steps/rule-search docs/results/model/both-steps/rule-again trained-bags:0.58:0.28:0.61:0.78 trained-bags:0.58:0.21:0.61:0.78:0.2`. The rule for keeping it was written first (`docs/decisions.md` number 142): at least as many people, and at most two more false reports. All six kinds of people are reported as often as before or more often.
+
 ## What the numbers do not say
 
 On 2026-12-27 a review calculated the numbers for the first models, up to `trained-both`, again. It also looked for a leak, which means that something from the test had got into the training. The numbers were right, and there was no leak, but it found these reasons to be careful with them:

@@ -46,13 +46,13 @@ A box in the circle means that the drone is right. A box without a circle is a m
 
 ## From the model's number to a chance
 
-The model's number lies between 0 and 1 and looks like a percentage, but it is not one. A white rucksack in forest 2534 got 0.78. On 30 flights there were 35 finds between 0.7 and 0.8, and only one of them was a person. Above 0.9 it was 28 of 28. So the page converts the number (`chance` in `flight.ts`):
+The model's number lies between 0 and 1 and looks like a percentage, but it is not one. A brown rucksack in forest 2706 got 0.88. On 90 flights there were 54 finds between 0.7 and 0.8, and only five of them were a person. Above 0.9 it was 88 of 88. So the page converts the number (`chance` in `flight.ts`):
 
 ```
-chance = 1 / (1 + e^(21.5 - 25.5 × number))      0.78 gives 17 %      0.94 gives 92 %
+chance = 1 / (1 + e^(19.9 - 24 × number))      0.78 gives 24 %      0.94 gives 93 %
 ```
 
-The two numbers in the formula were found by [`chance.py`](../../vision/chance.py) `curve` from the 64 finds on the first 15 of the flights. On the other 15 the curve expected 16 people among 61 finds, and there were 15. (`python3 vision/chance.py --read docs/results/second-look/finds-varied.jsonl --fit 2510-2524`.) There are few people in both halves, so the percentage is approximate, and it only fits forests like these, with one person and four things in them.
+The two numbers in the formula were found by [`chance.py`](../../vision/chance.py) `curve` from the 135 finds on the 30 flights with somebody lying down. On the other 60 the curve expected 76 people among 303 finds, and there were 80. (`python3 vision/chance.py --read docs/results/second-look/finds-bags.jsonl --fit 2700-2729`.) It only fits forests like these, with one to three people and four things in them.
 
 The percentage is shown at the finds and not on the orange box, which only has the number from one picture. A find has the highest number from about 28, and with so many tries even a stone gets a high number once in a while. The same number is worth less there.
 
