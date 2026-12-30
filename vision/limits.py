@@ -53,12 +53,13 @@ def best(persons, things, allowed, bag_limit=np.inf):
     return found, wrong, limit, sure
 
 
-def best_for_bags(lines, limit, sure, bag_limit):
-    """Rucksacks that are reported as a bag, other things and persons that are, and the limit in the second look."""
+def best_for_bags(seen, limit, sure, bag_limit):
+    """Rucksacks that are reported as a bag, other things and persons that are, and the limit in the second look. seen has the
+    lines for each kind of person or thing, once for each height that they were seen from."""
     def counts(bag_sure):
-        there = {change: told_bags(some, limit, sure, bag_limit, bag_sure) for change, some in lines.items()}
-        right = len(there["rucksack"][0])
-        return right, sum(len(seeds) + others for seeds, others in there.values()) - right
+        there = [(change, told_bags(some, limit, sure, bag_limit, bag_sure)) for lines in seen for change, some in lines.items()]
+        right = sum(len(seeds) for change, (seeds, _) in there if change == "rucksack")
+        return right, sum(len(seeds) + others for _, (seeds, others) in there) - right
     return max(((*counts(step / 100), step / 100) for step in SURE_STEPS), key=lambda one: (2 * one[0] - one[1], one[2]))
 
 
@@ -116,7 +117,7 @@ def main(old, new, *places):
         for change in PERSONS + THINGS:
             if missing := not_looked_at([forest for forest in read(places, "soegning", change, new) if forest["seed"] in all_seeds[change]], lines[new][change], at, bag_at):
                 sys.exit(f"{change} is not whole: {missing} bags were never looked at again")
-        right, wrong, bag_sure = best_for_bags(lines[new], at, sure, bag_at)
+        right, wrong, bag_sure = best_for_bags([lines[new]], at, sure, bag_at)
         if round(100 * bag_at) == STEPS[0] or round(100 * bag_sure) in (SURE_STEPS[0], SURE_STEPS[-1]):
             print("One of the next two limits is at the end of what was tried.")
         print(f"As a bag {bag_at} and {bag_sure}: {right} rucksacks and {wrong} others, and {visits(others[new], bag_at, 'bag'):.1f} places with nothing to fly back to on a flight")

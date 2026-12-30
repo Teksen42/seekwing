@@ -21,11 +21,11 @@ from pathlib import Path
 
 import numpy as np
 
-from finder import AGAIN, FROM, MODEL, Lines
+from finder import AGAIN, BAG, FROM, MODEL, TRAINED, WEAKER, Lines
 from forest import SEARCH, forest
 from measure import PROGRAM_ENDED, SIMULATOR_STOPPED, measure, read_lines
 from missions import ALTITUDE, MISSIONS, PROBLEMS, SPEED
-from second_look import AROUND, LOWER
+from second_look import AROUND, HIGH, LOWER, SURE, SURE_BAG, SURE_BAG_HIGH, SURE_HIGH
 from tracks import path_length
 from things import chair, person, rucksack, sacks, sitting, standing, tent, walk_around, walking
 from worlds import FIELD, draw_textures, field, markers, middle_of, world
@@ -284,6 +284,8 @@ def main():
     config = {"mission": arguments.mission, "world": arguments.world, "seed": arguments.seed,
               "density": arguments.density, "tallest_m": arguments.tallest, "persons": arguments.persons, "who": arguments.who, "left": arguments.left, "beside": arguments.beside, "problem": arguments.problem, "detector": arguments.detector,
               "model": MODEL.parent.name if arguments.detector == "trained" else None,
+              "limits": {"search": TRAINED[1], "search_walking": WEAKER, "search_bag": BAG[1], "again": SURE, "again_bag": SURE_BAG, "high_m": HIGH,
+                         "again_high": SURE_HIGH, "again_high_bag": SURE_BAG_HIGH} if arguments.detector == "trained" else None,
               "route": MISSIONS[arguments.mission][0], "altitude_m": ALTITUDE[arguments.world], "speed_m_s": SPEED,
               "lower_m": LOWER if arguments.look_again else None,
               "times_real_time": 1 if arguments.window else arguments.faster}

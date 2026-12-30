@@ -58,7 +58,9 @@ class Bags(unittest.TestCase):
         def lines(*all_sure):
             return [find(seed, 0.7, 0.1) | {"as_bag": {"25": [sure] * 9}} for seed, sure in enumerate(all_sure)]
         for chairs, right, wrong, bag_sure in (((0.5,), 3, 1, 0.29), ((0.5, 0.4), 2, 0, 0.59), ((0.5, 0.45, 0.4), 2, 0, 0.59), ((0.2,), 3, 0, 0.29)):
-            self.assertEqual(best_for_bags({"rucksack": lines(0.9, 0.6, 0.3), "chair": lines(*chairs)}, 0.5, 0.3, 0.5), (right, wrong, bag_sure))
+            self.assertEqual(best_for_bags([{"rucksack": lines(0.9, 0.6, 0.3), "chair": lines(*chairs)}], 0.5, 0.3, 0.5), (right, wrong, bag_sure))
+        # The same forests seen from two heights count twice, and the limit must be good for both.
+        self.assertEqual(best_for_bags([{"rucksack": lines(0.9), "chair": lines(0.4)}, {"rucksack": lines(0.6), "chair": lines(0.5)}], 0.5, 0.3, 0.5), (2, 0, 0.59))
 
     def test_the_finds_of_a_search_for_bags_have_their_own_visits(self):
         forests = [{"finds": {"A": [], "bag": [[0.8, 9.0]]}}] + [{"finds": {"A": []}}] * 99

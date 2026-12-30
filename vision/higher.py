@@ -4,8 +4,9 @@
 
 The first folder has the finds seen again from 25 m, and the second the same ones from higher up (closer.py --altitudes 33,40).
 After the model come its limits, as in both_looks.py. Only forests in both folders count. The rule was written before the
-numbers were there: DECISIONS.md number 133. If the limits do not hold, all the greater heights get one of their own for a person:
-the one that reports most of them, with no more things taken for a person at each height than from 25 m.
+numbers were there: DECISIONS.md number 133 and 136. If the limits do not hold, all the greater heights together get their own. For a
+person it is the one that reports most of them, with no more taken for a person by mistake than from 25 m, counted once for each height.
+For a bag it is chosen as in limits.py.
 """
 
 import json
@@ -15,7 +16,7 @@ from pathlib import Path
 import numpy as np
 
 from both_looks import THINGS, told, told_bags
-from limits import SURE_STEPS
+from limits import SURE_STEPS, best_for_bags
 
 PERSONS = "usual", "standing", "sitting"
 FEWER, MORE, FEWER_BAGS = 5, 2, 5  # persons of 150, rucksacks of 50 that are taken for a person, and rucksacks of 50 reported as a bag
@@ -32,10 +33,21 @@ def reported(lines, limits):
     return len(told(lines, limit, sure, *bag[:1])[0]), len(told_bags(lines, limit, sure, *bag)[0]) if bag else 0
 
 
+def heights_in(finds):
+    return sorted({height for lines in finds.values() for line in lines for height in line["again"]})
+
+
+def own_bag_limit(high, limits, sure):
+    """Rucksacks reported as a bag, what else was, and the limit for a bag in the second look from the heights in high together.
+    sure is the limit for a person there."""
+    limit, _, bag_limit, _ = limits
+    return best_for_bags([{change: as_from(lines, height) for change, lines in high.items()} for height in heights_in(high)], limit, sure, bag_limit)
+
+
 def own_limit(low, high, limits):
     """Persons, what was wrongly taken for one, and the limit for a person in the second look from the heights in high together."""
     limit, sure, *bag = limits
-    heights = {height for lines in high.values() for line in lines for height in line["again"]}
+    heights = heights_in(high)
 
     def persons_and_wrong(finds, height, sure):
         there = {change: told(as_from(lines, height), limit, sure, *bag[:1]) for change, lines in finds.items()}
@@ -72,6 +84,9 @@ def main(low, high, model):
     if not all(good.values()):
         persons, wrong, sure = own_limit(*finds, limits)
         print(f"\nFrom higher than 25 m the limit for a person is {sure}: {persons} persons and {wrong} wrong from all these heights together")
+        if len(limits) > 2:
+            rucksacks, wrong, bag_sure = own_bag_limit(finds[1], limits, sure)
+            print(f"and for a bag {bag_sure}: {rucksacks} rucksacks and {wrong} others")
 
 
 if __name__ == "__main__":

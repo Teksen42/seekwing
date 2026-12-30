@@ -34,6 +34,7 @@ SURE = 0.28
 SURE_HIGH = 0.2  # from more than HIGH metres, where a person is smaller in the picture (higher.py). DECISIONS.md number 133.
 HIGH = 29
 SURE_BAG = 0.5
+SURE_BAG_HIGH = 0.5  # from more than HIGH metres
 
 
 def how_low(tallest, search):
@@ -126,10 +127,11 @@ class SecondLook:
                 continue
             self.decided.add(i)
             sure, as_bag = float(np.mean([one for one, _, _ in self.seen[i]])), clearest([one for one, _, _ in self.bags[i]])
-            alike = sure > (SURE_HIGH if self.lower[i] > HIGH else SURE)
+            enough, enough_bag = (SURE_HIGH, SURE_BAG_HIGH) if self.lower[i] > HIGH else (SURE, SURE_BAG)
+            alike = sure > enough
             walker = None if alike or self.times[i] is None else self.walkers.who_passed(self.places[i], self.times[i])
             person = alike or walker is not None
-            bag = not person and as_bag > SURE_BAG
+            bag = not person and as_bag > enough_bag
             it = self.bags[i] if bag else self.seen[i]
             where = [place for _, place, _ in it if place]
             north, east = np.median(where, axis=0) if where else self.places[i]

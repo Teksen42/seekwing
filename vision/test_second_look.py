@@ -1,6 +1,7 @@
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 import numpy as np
 
@@ -171,6 +172,11 @@ class TheSecondLook(unittest.TestCase):
         """A person is smaller in the picture there, and the model is less sure of everything."""
         persons = [answer["person"] for height in (25, 33) for _, answer in self.fly(lambda i: 0.25, altitude=height, lower=height)[1]]
         self.assertEqual(persons, [False, True])
+
+    def test_from_higher_up_a_bag_has_a_limit_of_its_own_too(self):
+        with patch.multiple("second_look", SURE_BAG=0.7, SURE_BAG_HIGH=0.5):
+            bags = [answer["bag"] for height in (25, 33) for _, answer in self.fly(lambda i: 0.1, altitude=height, lower=height, bag=lambda i: 0.6)[1]]
+        self.assertEqual(bags, [False, True])
 
     def test_from_the_altitude_of_the_search_nothing_is_decided(self):
         look, answers = self.fly(lambda _: 0.9, altitude=40)
