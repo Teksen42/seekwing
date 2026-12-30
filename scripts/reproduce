@@ -96,8 +96,14 @@ echo
 echo "The two limits for trained-varied, from forests that no verdict rests on"
 "$python" vision/limits.py trained-upright:0.6:0.16 trained-varied "$project/docs/results/model/both-steps/"{new,third,varied-practice}
 echo
-echo "trained-upright against trained-varied, the model in the drone, in 100 new forests"
+echo "trained-upright against trained-varied in 100 new forests"
 "$python" vision/both_looks.py "$project/docs/results/model/both-steps/"{fourth-search,fourth-again} trained-upright:0.6:0.16 trained-varied:0.61:0.28
+echo
+echo "The four limits for trained-bags, from forests that no verdict rests on"
+"$python" vision/limits.py trained-varied:0.61:0.28 trained-bags "$project/docs/results/model/both-steps/"{varied-practice,clue-practice}
+echo
+echo "trained-varied against trained-bags, the model in the drone, in 100 new forests"
+"$python" vision/both_looks.py "$project/docs/results/model/both-steps/"{clue-search,clue-again} trained-varied:0.61:0.28 trained-bags:0.58:0.28:0.61:0.78
 echo
 echo "How often someone who walks is known as one in the practice forests, and how often on ten flights where nobody walks"
 "$python" vision/try_walkers.py read "$project/docs/results/model/walking/"*-trained-varied.jsonl --threshold 0.4

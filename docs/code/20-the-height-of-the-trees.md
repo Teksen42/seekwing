@@ -57,6 +57,8 @@ The drone looks at the finds again from 6 m above the tree that it measured as t
 | more than 30 m | 40 m |
 | it does not know | 40 m |
 
+From higher up a person covers fewer pixels, and the model is less sure. So from more than 29 m the second look has its own limits: 0.26 for a person and 0.85 for a bag, against 0.28 and 0.78 (`docs/decisions.md` number 139).
+
 The height is measured from the place where the drone took off. That is the same height that it flies by, so for a tree on a hill the hill is included.
 
 ## How close does it get?

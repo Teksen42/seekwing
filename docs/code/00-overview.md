@@ -75,8 +75,9 @@ The ground station (`ground/` and `vision/serve.py`) reads the same files, both 
 | how the model learned to tell a person from a thing | [16](16-person-or-thing.md) |
 | the picture without leaves | [17](17-seeing-through-the-leaves.md) |
 | people who stand, sit or walk | [18](18-when-the-person-walks.md) |
-| training on people who are all different, and the model in the drone now | [19](19-no-two-alike.md) |
+| training on people who are all different | [19](19-no-two-alike.md) |
 | how the drone stays clear of the treetops | [20](20-the-height-of-the-trees.md) |
+| how the drone tells a bag from a person, and the model in the drone now | [21](21-a-rucksack-is-a-clue.md) |
 
 ## The tests
 

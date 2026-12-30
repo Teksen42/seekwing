@@ -7,7 +7,7 @@ The trained model as the eyes of the drone (`scripts/run ... --detector trained`
 | [`finder.py`](../../vision/finder.py) `trained_eyes` | the model instead of RX |
 | [`finder.py`](../../vision/finder.py) `MODEL` `TRAINED` | which model it is, and its limit |
 | [`finder.py`](../../vision/finder.py) `marks` | the boxes in `seen.jsonl`, which the ground station draws |
-| [`compare_model.py`](../../vision/compare_model.py) `with_middles` | makes the middle of each box a tiny bit higher than the rest |
+| [`detector.py`](../../vision/detector.py) `with_middles` | makes the middle of each box a tiny bit higher than the rest |
 | [`model_on_flights.py`](../../vision/model_on_flights.py) `finds_in` | the model on pictures from flights that have been flown |
 
 ## The same program, other eyes

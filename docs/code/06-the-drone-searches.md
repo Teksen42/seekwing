@@ -45,7 +45,7 @@ The method and the limit are in `SETTINGS` and `TRAINED` in `finder.py`:
 |---|---|---|---|
 | field | RX | B | 35 |
 | forest | RX | A | 65.5 |
-| both | the trained model | A | 0.61 |
+| both | the trained model | A | 0.58 for a person, 0.61 for a bag |
 
 The program only gets what a real drone has: the pictures, and the position that the drone itself believes in. The right answers are in a file that it never opens. `measure.py` reads that file after the landing.
 

@@ -52,18 +52,18 @@ The unfamiliar figure passed with the smallest possible margin. The new model ma
 
 Each model has its own way of being sure. Both limits are set again in the practice forests each time the model is changed:
 
-| Limit | `trained-both` | `trained-things` | `trained-upright` | `trained-varied`, in the drone now |
-|---|---|---|---|---|
-| in the search, best picture | 0.6543 | 0.5229 | 0.60 | 0.61 |
-| in the second look, average | 0.2 | 0.1 | 0.16 | 0.28 |
+| Limit for a person | `trained-both` | `trained-things` | `trained-upright` | `trained-varied` | `trained-bags`, in the drone now |
+|---|---|---|---|---|---|
+| in the search, best picture | 0.6543 | 0.5229 | 0.60 | 0.61 | 0.58 |
+| in the second look, average | 0.2 | 0.1 | 0.16 | 0.28 | 0.28 |
 
-The one in the second look was close to being forgotten the first time. The person in practice forest 76 can only be seen clearly from one of eight sides and gets 0.19 on average. With the old limit of 0.2 the drone would have found the person, looked once more and answered no. The limits for the two newest models were set in forests where things also lay, because in a forest without things a limit that is too low looks fine.
+The one in the second look was close to being forgotten the first time. The person in practice forest 76 can only be seen clearly from one of eight sides and gets 0.19 on average. With the old limit of 0.2 the drone would have found the person, looked once more and answered no. The limits for the three newest models were set in forests where things also lay, because in a forest without things a limit that is too low looks fine.
 
 ## The test in the air
 
 Training pictures and fixed cameras are not a flight. The drone flew over 30 new forests with one person and four things in each, first with `trained-things` and later with `trained-varied` over 30 others:
 
-| After the search, and after the second look | `trained-things` | `trained-varied`, in the drone now |
+| After the search, and after the second look | `trained-things` | `trained-varied` |
 |---|---|---|
 | people found, of 30 | 30, 30 | 30, 30 |
 | things taken for a person, of 120 | 19, 6 | 40, 0 |
@@ -71,6 +71,6 @@ Training pictures and fixed cameras are not a flight. The drone flew over 30 new
 
 The two steps help in different ways. The search is allowed to point at a rucksack too many, because that only costs a second look. The answer is given in the second look, and there the distance between people and things has become larger: the person it was least sure of got 0.42, and the thing it was most sure of got 0.26. With `trained-things` it was 0.20 and 0.19, and 5 of the 6 things that got through were blue. The new model has seen people in many kinds of clothes (chapter [19](19-no-two-alike.md)), and on the 30 flights it rejected all blue things.
 
-It is not completely safe. On the 50 other flights with things in the forest a rucksack got more than the limit of 0.28 five times (0.31, 0.35, 0.38, 0.47 and 0.60).
+A rucksack could still get through. On the 50 other flights with things in the forest a rucksack got more than the limit of 0.28 five times (0.31, 0.35, 0.38, 0.47 and 0.60). That is why the model in the drone now has a name for it (chapter [21](21-a-rucksack-is-a-clue.md)).
 
 The things that lay closest to the person were 12 m away. What happens when the rucksack lies right beside its owner is described in chapter [15](15-a-second-look.md).

@@ -28,7 +28,7 @@ The drone sees a place for about seven seconds while it flies over it, and takes
 
 That is 1.3 m for each second, always the same way: someone who walks east. It takes at least four boxes, over at least one and a half seconds, and the speed must be between 0.6 and 2.2 m/s. When one person has been recognised, the program searches again in the boxes that are left, so two people can walk at the same time.
 
-The boxes are allowed to be weak. A place only becomes a find when the model is at least 0.61 sure, but for someone who walks 0.4 is enough (`WEAKER` in `finder.py`), because four weak boxes on a line say more than one does. In 30 practice forests with someone who walks, 28 are recognised in this way, against 25 with 0.61. In 30 with someone who stands, nobody is taken for walking.
+The boxes are allowed to be weak. A place only becomes a find when the model is at least 0.58 sure, but for someone who walks 0.4 is enough (`WEAKER` in `finder.py`), because four weak boxes on a line say more than one does. In 30 practice forests with someone who walks, 28 are recognised in this way, against 25 with 0.61. In 30 with someone who stands, nobody is taken for walking.
 
 ## Two things that lie still
 

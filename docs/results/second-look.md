@@ -2,7 +2,7 @@
 
 On 30 flights over new forests, the second look removed all 100 false alarms from the search and kept all 30 people. It took about 2½ minutes per flight. When the drone starts with the find it is most sure of, the person is looked at about 40 seconds sooner, and the whole flight gets 40-55 seconds longer.
 
-After the search, the drone flies back to each find, goes down from 40 to 25 m and looks at it again from all sides. Only then is the find reported as a person or rejected. Everything is simulated. The numbers were measured on 2026-12-27 and 28 with the model `trained-both`, except in the section about the order. The drone now uses `trained-varied` with the limit 0.28 (`trained-model.md`), and the flights with the newer models are in `flights-over-the-forest.md`.
+After the search, the drone flies back to each find, goes down from 40 to 25 m and looks at it again from all sides. Only then is the find reported as a person or rejected. Everything is simulated. The numbers were measured on 2026-12-27 and 28 with the model `trained-both`, except in the section about the order. The drone now uses `trained-bags` with the limit 0.28 (`trained-model.md`), and the flights with the newer models are in `flights-over-the-forest.md`.
 
 ![The six finds from the flight over forest 2039, first from the search and then from the second look](../pictures/second-look.jpg)
 

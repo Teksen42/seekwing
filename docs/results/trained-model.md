@@ -1,6 +1,6 @@
 # A, B and C with a trained model
 
-A model that was trained on simulated forests finds 96-98 % of the people in new simulated forests, where RX, a method that looks for colours that stand out, found 43 and 39 %. Laying the pictures on top of each other first still finds the fewest. The first model could not tell a person from a rucksack; the one in the drone now takes 8 of 100 rucksacks for a person, after the second look.
+A model that was trained on simulated forests finds 96-98 % of the people in new simulated forests, where RX, a method that looks for colours that stand out, found 43 and 39 %. Laying the pictures on top of each other first still finds the fewest. The first model could not tell a person from a rucksack; the one in the drone now takes 4 of 100 rucksacks for a person after the second look, and reports 88 of them as a bag.
 
 This is the same comparison as in `forests-in-the-simulator.md`, with the same forests, pictures and rules. Method A looks in each picture alone, B looks in each picture and adds up the finds at the same spot on the ground, and C lays the pictures on top of each other on the ground first and then looks once. There, the looking was done by RX. Here it is done by RF-DETR Nano, a model trained to find people. The first half of the page was measured on 2026-12-27, and the later sections have their own dates.
 
@@ -23,8 +23,9 @@ This is the same comparison as in `forests-in-the-simulator.md`, with the same f
 | `trained-things` | also both of these and 300 new forests with things instead of a person, seeds 600-899 | 5,693 | 9 rounds, best after 5 |
 | `trained-upright` | also all of that and people who stand, sit or walk, in forests 300-599 | 7,207 | 7 rounds, best after 3 |
 | `trained-varied` | also all of that and people and bags where no two are alike, seen from 40 and 25 m | 12,460 | 8 rounds, best after 4 |
+| `trained-bags` | the same, but a rucksack or bag has a box with its own name, and there are bags from 300 more forests | 14,525 | 7 rounds, best after 3 |
 
-`trained-varied` is the one in the drone now. Each training took 12-30 minutes on an RTX 3070, and the last one 58. A round is one time through all the training pictures. After each round the model is tried on pictures it has not seen, and the best one is saved. The training stops when four rounds in a row are no better. A seed is the number that a simulated forest is made from.
+`trained-bags` is the one in the drone now. Each training took 12-30 minutes on an RTX 3070, and the last two about an hour. A round is one time through all the training pictures. After each round the model is tried on pictures it has not seen, and the best one is saved. The training stops when four rounds in a row are no better. A seed is the number that a simulated forest is made from.
 
 ## In the simulated forests
 
@@ -230,7 +231,7 @@ The model is the same in all three. Only the limits were moved: the first was se
 
 ## When no two people are alike
 
-Measured 2026-12-29. `trained-varied` is the model in the drone. It is trained on the same as `trained-upright` and on 5,253 more pictures: people whose height, position and clothes are new every time, bags for which the same is true, and the known figures seen from the height of the second look (`docs/code/19-no-two-alike.md`). Both were tried in 100 new forests (seeds 2400-2499, 300 trees per hectare). The table shows what the drone reports in the end: found from 40 m and still approved from 25 m.
+Measured 2026-12-29. `trained-varied` was in the drone on the flights from 29 December. It is trained on the same as `trained-upright` and on 5,253 more pictures: people whose height, position and clothes are new every time, bags for which the same is true, and the known figures seen from the height of the second look (`docs/code/19-no-two-alike.md`). Both were tried in 100 new forests (seeds 2400-2499, 300 trees per hectare). The table shows what the drone reports in the end: found from 40 m and still approved from 25 m.
 
 | In the forest | `trained-upright` | `trained-varied` | Difference |
 |---|---|---|---|
@@ -257,6 +258,31 @@ Measured 2026-12-29. `trained-varied` is the model in the drone. It is trained o
 
 **The unfamiliar figure is an easier test than before.** It is not part of the training, but some of the people in the training pictures look more like it than the earlier ones did, who all had the same height and one of the same eight jackets. The figures made by others are the clean test: they have faces, hair and folded clothes, and no model has trained on them. Both models find those.
 
+## When a rucksack has a name
+
+Measured 2026-12-30. `trained-bags` is the model in the drone now. It can give two names to what it sees, "person" and "bag", because a rucksack is a clue: its owner may be near (`docs/code/21-a-rucksack-is-a-clue.md`). Both models were tried once in 100 new forests (seeds 2600-2699, 300 trees per hectare). The table shows what the drone reports in the end: found from 40 m and still approved from 25 m.
+
+| Reported as a person | `trained-varied` | `trained-bags` | Difference |
+|---|---|---|---|
+| the usual person, who lies down | 97 % | 98 % | +1 (0 to +3) |
+| someone who stands | 91 % | 93 % | +2 (0 to +5) |
+| someone who sits | 97 % | 97 % | 0 |
+| someone who walks (only the search) | 95 % | 96 % | +1 (0 to +3) |
+| the unfamiliar figure, who lies down | 98 % | 97 % | −1 (−3 to 0) |
+| a woman and a man made by others, laid down | 99 % | 100 % | +1 (0 to +3) |
+| three figures made by others, standing and sitting | 98 % | 98 % | 0 |
+| rucksack | 9 % | 4 % | −5 (−10 to 0) |
+| tarpaulin | 0 % | 0 % | 0 |
+| rubbish sacks | 1 % | 1 % | 0 |
+| folding chair | 1 % | 0 % | −1 (−3 to 0) |
+| tent | 0 % | 0 % | 0 |
+
+`python3 vision/both_looks.py docs/results/model/both-steps/clue-search docs/results/model/both-steps/clue-again trained-varied:0.61:0.28 trained-bags:0.58:0.28:0.61:0.78`. 100 forests in each row, and the rule was in `docs/decisions.md` number 125 before the training began.
+
+**88 of 100 rucksacks are reported as a bag.** So are 13 of the 100 heaps of rubbish sacks and 4 of the 100 tents, but no person, tarpaulin or chair.
+
+**All five requirements were met.** The six kinds of people who do not walk are reported 583 times out of 600, against 580, and the five kinds of things are taken for a person 5 times out of 500, against 11. On real photographs from the quarry it finds 91.6 % of the 548 people at one false alarm for every ten pictures, against 91.1 % (`vision/model_on_real.py`).
+
 ## What the numbers do not say
 
 On 2026-12-27 a review calculated the numbers for the first models, up to `trained-both`, again. It also looked for a leak, which means that something from the test had got into the training. The numbers were right, and there was no leak, but it found these reasons to be careful with them:
@@ -272,16 +298,17 @@ On 2026-12-27 a review calculated the numbers for the first models, up to `train
 
 ## Run it again
 
-The training uses a Python environment of its own. `START_HERE.md` says how it is made.
+The training uses a Python environment of its own. `START_HERE.md` says how it is made. First download `SARD-fixed.zip` (4.8 GB) from https://zenodo.org/records/24034563 to `~/drone-data/model/downloaded/sard/`.
 
 ```
-python3 vision/sard.py ~/drone-data/model/hentet/sard/SARD-fixed.zip ~/drone-data/model/real
+python3 vision/sard.py ~/drone-data/model/downloaded/sard/SARD-fixed.zip ~/drone-data/model/real
 python3 vision/model_pictures.py --seeds 300-599 --out ~/drone-data/model/simulated
 python3 vision/model_pictures.py --seeds 600-899 --who things --out ~/drone-data/model/things
 python3 vision/model_pictures.py --seeds 300-599 --who upright --out ~/drone-data/model/upright
 python3 vision/model_pictures.py --seeds 300-599 --who anybody --altitudes 40 25 --out ~/drone-data/model/anybody
 python3 vision/model_pictures.py --seeds 600-899 --who bags --altitudes 40 25 --out ~/drone-data/model/bags
 python3 vision/model_pictures.py --seeds 300-599 --who known --altitudes 25 --out ~/drone-data/model/known
+python3 vision/model_pictures.py --seeds 300-599 --who bags --altitudes 40 25 --out ~/drone-data/model/bags-more
 cd ~/drone-data/model
 ~/drone-build/venv-model/bin/python ~/drone/vision/train_model.py trained-real real
 ~/drone-build/venv-model/bin/python ~/drone/vision/train_model.py trained-simulated simulated
@@ -289,10 +316,13 @@ cd ~/drone-data/model
 ~/drone-build/venv-model/bin/python ~/drone/vision/train_model.py trained-things real simulated things
 ~/drone-build/venv-model/bin/python ~/drone/vision/train_model.py trained-upright simulated real things upright
 ~/drone-build/venv-model/bin/python ~/drone/vision/train_model.py trained-varied simulated real things upright anybody bags known
+~/drone-build/venv-model/bin/python ~/drone/vision/train_model.py trained-bags simulated real things upright anybody bags bags-more known
 cd ~/drone
 ~/drone-build/venv-model/bin/python vision/compare_model.py --models ordinary ~/drone-data/model/trained-*/checkpoint_best_total.pth --like docs/results/forest-final.jsonl --densities 300,400 --out ~/drone-data/model/maalt/final
-~/drone-build/venv-model/bin/python vision/model_on_real.py ~/drone-data/model/hentet/sard/SARD-fixed.zip ordinary ~/drone-data/model/trained-*/checkpoint_best_total.pth
+~/drone-build/venv-model/bin/python vision/model_on_real.py ~/drone-data/model/downloaded/sard/SARD-fixed.zip ordinary ~/drone-data/model/trained-*/checkpoint_best_total.pth
 ```
+
+For the models before `trained-bags`, rucksacks and bags had no box in the pictures. `model_pictures.py` now gives them one, so those models do not come out the same with these commands.
 
 The training of `trained-simulated` was closed by the system just after it had stopped, because the computer ran out of memory. That is why `checkpoint_best_ema.pth` is used instead of `checkpoint_best_total.pth`. The numbers in them are the same: the second file is a copy of the first.
 

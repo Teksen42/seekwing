@@ -67,14 +67,15 @@ pictures.
 
 ## The detector
 
-The detector is RF-DETR Nano, which I trained further on 12,460 pictures: simulated forests and real drone photographs. It runs on an
+The detector is RF-DETR Nano, which I trained further on 14,525 pictures: simulated forests and real drone photographs. It runs on an
 RTX 3070 on the ground, fast enough to keep up with the camera in the air.
 
 - **People it was not trained on.** In 100 new forests it found a woman and a man modelled by others every time, and a figure built
-  differently from the training figures 98 times.
-- **Things that are not people.** Of 500 rucksacks, tarpaulins, rubbish sacks, chairs and tents in 100 new forests, it took 9 for a
-  person, 8 of them rucksacks.
-- **Real photographs.** On 263 drone photographs of a quarry it finds 91 % of the 548 people, with one false alarm for every ten
+  differently from the training figures 97 times.
+- **Things that are not people.** Of 500 rucksacks, tarpaulins, rubbish sacks, chairs and tents in 100 new forests, it took 5 for a
+  person, 4 of them rucksacks.
+- **A rucksack is a clue.** Its owner may be near, so the detector has a name for bags too. It reports 88 of 100 rucksacks as a bag.
+- **Real photographs.** On 263 drone photographs of a quarry it finds 92 % of the 548 people, with one false alarm for every ten
   pictures. It was trained on other photographs from the same collection, with similar people, but none from the quarry.
 
 ![Five finds in one forest, from the search and from the second look](docs/pictures/rucksack.jpg)
@@ -82,6 +83,7 @@ RTX 3070 on the ground, fast enough to keep up with the camera in the air.
 *Seed 2540. The rucksack lies 2 m from its owner. The drone reports the owner (first column) and rejects the rucksack (second column)
 and three other places.*
 
+The 90 flights in the table were flown with the version before this one, which had no name for a bag.
 More in [`docs/results/trained-model.md`](docs/results/trained-model.md).
 
 ## Which method finds the most people?

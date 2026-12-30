@@ -8,7 +8,7 @@ The finished drone comes first: a trained model does the searching, and each fin
 
 ## The finished drone
 
-Measured 2026-12-29 with the model `trained-varied`. A find counts when the model is sure enough: the limit is 0.61 in the search and 0.28 in the second look. The model is not trained on any of the forests, and no limit is set by them. A seed is the number that a forest is made from.
+Measured 2026-12-29 with the model `trained-varied`, the one before the model that knows bags. A find counts when the model is sure enough: the limit is 0.61 in the search and 0.28 in the second look. The model is not trained on any of the forests, and no limit is set by them. A seed is the number that a forest is made from.
 
 | Flights | Number | Landed | Found (95 % uncertainty) | Error, median | Error, largest | False alarms per flight | Time to the find, median |
 |---|---|---|---|---|---|---|---|
