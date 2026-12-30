@@ -80,15 +80,6 @@ static void the_way_back_is_the_same_but_lower()
     check_stops("back from nowhere", back_lower_down({}, 25), {});
 }
 
-// From 40 m the same angle as 6 m to the side from 25 m is 9.6 m. The corner nearest to (106, 44) is (109.6, 40.4).
-static void over_tall_trees_the_second_round_is_wider_and_not_lower()
-{
-    const auto there = level(around({90, 40}, {{100, 50}}, 12), 40);
-    check_stops("lower down", second_round(there, {100, 50}, 12, 25, 25), back_lower_down(there, 25));
-    check_stops("as high as before", second_round(there, {100, 50}, 12, 25, 40),
-                level({{109.6, 40.4}, {90.4, 40.4}, {90.4, 59.6}, {109.6, 59.6}}, 40));
-}
-
 // The heights arrive one at a time, in the order the finds are visited. Whenever a height is missing or implausible the
 // drone stays at search altitude.
 static void each_find_has_its_own_height()
@@ -133,7 +124,6 @@ int main()
     search_covers_the_field_and_goes_home();
     finds_are_looked_at_again_in_the_order_given();
     the_way_back_is_the_same_but_lower();
-    over_tall_trees_the_second_round_is_wider_and_not_lower();
     each_find_has_its_own_height();
     a_degree_has_the_known_length();
     px4_counts_its_metres_on_a_sphere();

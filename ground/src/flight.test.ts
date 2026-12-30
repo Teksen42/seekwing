@@ -99,10 +99,10 @@ test('a score of 0.73 is a stone far more often than a person', () => {
 })
 
 test('the model in the drone has a curve of its own', () => {
-  // 1 / (1 + exp(21.5 - 25.5 x 0.73)) = 1 / (1 + exp(2.885)) and 1 / (1 + exp(21.5 - 25.5 x 0.94)) = 1 / (1 + exp(-2.47))
-  const flown = { ...RUN, detector: 'trained', model: 'trained-varied' }
-  expect(chance(flown, 0.73)).toBeCloseTo(0.0529, 4)
-  expect(chance(flown, 0.94)).toBeCloseTo(0.9220, 4)
+  // 1 / (1 + exp(19.9 - 24 x 0.73)) = 1 / (1 + exp(2.38)) and 1 / (1 + exp(19.9 - 24 x 0.94)) = 1 / (1 + exp(-2.66))
+  const flown = { ...RUN, detector: 'trained', model: 'trained-bags' }
+  expect(chance(flown, 0.73)).toBeCloseTo(0.0847, 4)
+  expect(chance(flown, 0.94)).toBeCloseTo(0.9346, 4)
   expect(chance(flown, 0.55)).toBeNull() // so weak a find is only there because somebody was seen to walk
 })
 

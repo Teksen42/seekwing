@@ -39,11 +39,6 @@ std::vector<Stop> level(const std::vector<Place>& route, double altitude);
 // began.
 std::vector<Stop> back_lower_down(const std::vector<Stop>& there, double altitude);
 
-// The second round around a find, after the round `there` with this side at search altitude. It is the way back lower
-// down. Over tall trees `altitude` is that of the search, and the round is then a wider square there, with the same angle
-// to the find as the usual one from the lowest altitude. aside() in vision/second_look.py is the same calculation.
-std::vector<Stop> second_round(const std::vector<Stop>& there, Place find, double side, double lowest, double altitude);
-
 // The altitude for find number `find`, from the heights measured so far. Empty if it has not been measured yet or lies
 // outside lowest..highest.
 std::optional<double> height_for(const std::vector<double>& heights, std::size_t find, double lowest, double highest);

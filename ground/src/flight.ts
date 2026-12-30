@@ -168,9 +168,10 @@ export function inPicture({ north, east, altitude, q: [w, x, y, z] }: Moment, pl
 const CURVES: Record<string, { slope: number; start: number; limit: number }> = {
   'trained-things': { slope: 19.4, start: -16.7, limit: 0.5229 },
   'trained-varied': { slope: 25.5, start: -21.5, limit: 0.61 },
+  'trained-bags': { slope: 24.0, start: -19.9, limit: 0.58 },
 }
 
-/** How often a find with this score was a person. The score itself is no chance: of 93 finds with 0.6 to 0.8, one was.
+/** How often a find with this score was a person. The score itself is no chance: of 247 finds with 0.6 to 0.8, six were.
  *  It holds for finds, until the drone has looked again and knows better. A box in one picture has a score from that picture alone. */
 export function chance({ model }: Run, score: number): number | null {
   const curve = model ? CURVES[model] : undefined

@@ -46,8 +46,8 @@ class Sees(unittest.TestCase):
 
 
 class HowLow(unittest.TestCase):
-    def test_a_little_over_the_tallest_tree_and_over_tall_trees_as_high_as_the_search(self):
-        for tallest, metres in ((12.0, 25.0), (19.0, 25.0), (20.5, 26.5), (23.0, 29.0), (23.1, 40.0), (30.0, 40.0)):
+    def test_a_little_over_the_tallest_tree_but_never_under_25_metres_or_over_the_search(self):
+        for tallest, metres in ((19.0, 25.0), (12.0, 25.0), (27.3, 33.3), (30.0, 36.0), (30.1, 40.0)):
             self.assertEqual(how_low(tallest, 40.0), metres)
         self.assertEqual(how_low(None, 40.0), 40.0)  # the trees could not be measured
         self.assertEqual(how_low(22.5, 28.0), 28.0)  # never above the search
@@ -65,7 +65,6 @@ class TheSecondLook(unittest.TestCase):
     """A picture for each metre round a find at (0, 0), on a square with sides of 12 m, and then away."""
 
     ROUND = [(-6, -20), (-6, 6), (6, 6), (6, -20)]
-    WIDE = [(-10, -26), (-10, 10), (10, 10), (10, -26)]  # from 40 m the corners are 9.6 m to each side
     PAST = [(-7, -20), (-7, 20)]  # a straight line, 7 m from the find
     BESIDE = [(-6, -20), (-6, -1), (6, -1), (6, -20)]  # round another find 7 m to the west
 
@@ -118,7 +117,7 @@ class TheSecondLook(unittest.TestCase):
         self.assertEqual(answer["pictures"], 43 - 2 * 3)
 
     def test_the_way_around_it_as_high_as_the_search_does_not_count(self):
-        """First at 40 m, before the height is chosen, then at 28, and away again at 40."""
+        """First at 40 m, before the height is chosen, then at 33, and away again at 40."""
         look, answers = SecondLook([(0.0, 0.0)], lower=[None]), []
 
         def fly(route, altitude):
@@ -129,8 +128,8 @@ class TheSecondLook(unittest.TestCase):
 
         square = [corner for corner in ((-6, -6), (-6, 6), (6, 6), (6, -6)) for _ in range(10)]
         fly(square, 40)
-        look.lower[0] = 28
-        fly(square, 28)
+        look.lower[0] = 33
+        fly(square, 33)
         self.assertEqual(answers, [])
         fly([(6, -6), (6, -20)], 40)
         self.assertEqual([(answer["pictures"], answer["person"]) for answer in answers], [(40, False)])
@@ -206,36 +205,25 @@ class TheSecondLook(unittest.TestCase):
         self.assertEqual([answer["person"] for answer in answers], [True, False])
         self.assertEqual([(answer["score"], answer["as_bag"]) for answer in answers], [(0.3, 0.1), (0.3, 0.7)])
 
-    def test_over_tall_trees_it_stays_high_and_flies_a_wider_square(self):
-        """6 m to the side from 25 m is the same angle as 9.6 m from 40 m. The usual square is too small there."""
-        for route, answers in ((self.WIDE, 1), (self.ROUND, 0)):
-            self.assertEqual(len(self.fly(lambda i: 0.9, route=route, altitude=40, lower=40)[1]), answers)
+    def test_over_tall_trees_it_looks_from_higher_up(self):
+        _, answers = self.fly(lambda i: 0.9, altitude=33, lower=33)
+        self.assertEqual(len(answers), 1)
 
     def test_the_round_of_a_neighbour_at_the_same_altitude_does_not_count(self):
-        """Over tall trees the drone is at 40 m all the time. From its own round this person gets 0.3, and nothing from
-        the round of the next find, 9 m to the west."""
-        neighbour = [(-10, -26), (-10, 0), (10, 0), (10, -26), (-10, -26)]
-        route = self.WIDE[:-1] + [(10, -12)] + neighbour[1:]
-        own = sum(abs(b[0] - a[0]) + abs(b[1] - a[1]) for a, b in zip(self.WIDE[:-1], self.WIDE[1:-1])) + 24
+        """Over trees of more than 30 m the drone is at 40 m all the time. From its own round this person gets 0.3, and
+        nothing from the round of the next find, 9 m to the west."""
+        route = [*self.ROUND[:-1], (6, -6), (6, -3), (-6, -3), (-6, -15), (6, -15), (6, -26)]
+        own = 26 + 12 + 12 + 3  # to each of the last three corners, and until the drone has left the last one
         _, ((_, answer),) = self.fly(lambda i: 0.3 if i < own else 0.0, route=route, altitude=40, lower=40)
         self.assertEqual((answer["person"], answer["score"]), (True, 0.3))
-
-    def test_the_corners_wait_for_the_height(self):
-        """The drone does not know how wide the square is before the trees are measured."""
-        look = SecondLook([(0.0, 0.0)], lower=[None])
-        look.add(Pose(-6, -6, 40), "0.jpg", None)
-        self.assertEqual(look.decide(), [])
-        look.lower[0] = 40.0
-        look.add(Pose(-9.6, -9.6, 40), "1.jpg", lambda file, corner: {"person": ([], []), "bag": ([], [])})
-        self.assertEqual(sorted(look.corners_left[0]), [(-9.6, 9.6), (9.6, -9.6), (9.6, 9.6)])
 
     def test_from_higher_up_less_is_enough_for_a_person(self):
         """People are smaller in the picture from there, and the model has less confidence in everything."""
         with patch.multiple("second_look", SURE=0.28, SURE_HIGH=0.2):
             persons = [
                 answer["person"]
-                for height, route in ((25, self.ROUND), (40, self.WIDE))
-                for _, answer in self.fly(lambda i: 0.25, route=route, altitude=height, lower=height)[1]
+                for height in (25, 33)
+                for _, answer in self.fly(lambda i: 0.25, altitude=height, lower=height)[1]
             ]
         self.assertEqual(persons, [False, True])
 
@@ -243,8 +231,8 @@ class TheSecondLook(unittest.TestCase):
         with patch.multiple("second_look", SURE_BAG=0.7, SURE_BAG_HIGH=0.5):
             bags = [
                 answer["bag"]
-                for height, route in ((25, self.ROUND), (40, self.WIDE))
-                for _, answer in self.fly(lambda i: 0.1, route, height, lower=height, bag=lambda i: 0.6)[1]
+                for height in (25, 33)
+                for _, answer in self.fly(lambda i: 0.1, altitude=height, lower=height, bag=lambda i: 0.6)[1]
             ]
         self.assertEqual(bags, [False, True])
 

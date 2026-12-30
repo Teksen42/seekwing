@@ -67,14 +67,6 @@ std::vector<Stop> back_lower_down(const std::vector<Stop>& there, double altitud
     return stops;
 }
 
-std::vector<Stop> second_round(const std::vector<Stop>& there, Place find, double side, double lowest, double altitude)
-{
-    if (there.empty() || altitude < there.back().altitude) {
-        return back_lower_down(there, altitude);
-    }
-    return level(around(there.back().place, {find}, side * altitude / lowest), altitude);
-}
-
 std::optional<double> height_for(const std::vector<double>& heights, std::size_t find, double lowest, double highest)
 {
     if (find < heights.size() && heights[find] >= lowest && heights[find] <= highest) {

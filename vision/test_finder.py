@@ -228,7 +228,7 @@ class WholeFlight(unittest.TestCase):
 
         # seen: how many pictures had been taken at search altitude when each height was chosen. They are from the four
         # corners and the way there, and in the second case also from the second look at the first find.
-        for tallest, heights, seen in (((17.0, 27.0), (25, 40), (4, 9)), ((None, 17.0), (40, 25), (4, 59))):
+        for tallest, heights, seen in (((17.0, 27.0), (25, 33), (4, 9)), ((None, 17.0), (40, 25), (4, 59))):
             with mock.patch.object(finder, "trained_eyes", eyes):
                 finds, answers, places = self.finds("trained", lower=True, tallest=tallest, around=[(60, 50), (60, 36)])
             np.testing.assert_allclose([find["east"] for find in finds], [36, 50], atol=1)
@@ -349,13 +349,13 @@ class WholeFlight(unittest.TestCase):
                 # To the four corners at 40 m, again lower down and over the find, and away. The later pictures all show
                 # the same file, because the fake model does not look at them.
                 for i, (north, east) in enumerate(around):
-                    for corner in corners(north, east, 25):
+                    for corner in corners(north, east):
                         picture(*corner, 40)
                     if not tallest:  # the drone goes home before the trees are measured
                         break
                     event("seen from above")
                     height = how_low(tallest[i], 40)
-                    *three, last = corners(north, east, height)
+                    *three, last = corners(north, east)
                     for place in [*three, *[(north, east)] * 46, last]:
                         picture(*place, height)
                     picture(20, east, 40)

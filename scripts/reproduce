@@ -134,6 +134,9 @@ echo "The second look: the nearest find first against the surest first"
 "$python" vision/order.py "$project/docs/results/second-look/"{finds,finds-things,finds-varied}.jsonl
 echo
 echo "The chance that a find is a person"
+"$python" vision/chance.py --read "$project/docs/results/second-look/finds-bags.jsonl" --fit 2700-2729
+echo
+echo "The same with trained-varied"
 "$python" vision/chance.py --read "$project/docs/results/second-look/finds-varied.jsonl" --fit 2510-2524
 echo
 echo "The same with trained-things"
