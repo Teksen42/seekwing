@@ -90,6 +90,7 @@ Casual female, Standing person and Rescue Randy Sitting from Fuel (all CC0) are 
 
 ## What must hold for a public repository
 
+- The project's own code, documents and pictures have the MIT licence ([`LICENSE`](../../LICENSE)). It does not cover what others made.
 - `README.md` credits the group in Linz and SARD.
 - Other people's pictures are only included when the licence allows it.
 - No code is copied from JKU-ICG/AOS, the code of the group in Linz.

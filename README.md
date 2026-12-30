@@ -177,3 +177,8 @@ How to run the tests is in [`docs/code/00-overview.md`](docs/code/00-overview.md
 - [`docs/attempts.md`](docs/attempts.md): what did not work
 - [`docs/decisions.md`](docs/decisions.md): what was chosen and why
 - [`docs/research/`](docs/research): sources, formulas and licences
+
+## Licence
+
+[MIT](LICENSE): anyone may use, change and share the code, also commercially, as long as the copyright line with my name and the text of
+the licence go with it. It covers what I made myself. What others made is listed under "Work by others" and keeps its own licence.
