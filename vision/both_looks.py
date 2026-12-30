@@ -4,7 +4,8 @@
 
 SEARCH (from unfamiliar.py) and AGAIN (from closer.py) are folders with files called CHANGE-MODEL.jsonl for the same
 forests. After the name of each model come its limits: one for the search and one for the second look, and for a model
-that knows bags the same two for a bag. A person who walks has left by the second look, so for them only the search
+that knows bags the same two for a bag. A fifth number is how much of the confidence in a bag counts against a person
+(against.py). A person who walks has left by the second look, so for them only the search
 counts, and walkers.py is responsible for the rest.
 
 The rules for replacing a model were fixed before the measurements, in docs/decisions.md. Number 105 is the first one.
@@ -20,7 +21,7 @@ import numpy as np
 
 from finder import APART
 from scoring import FOUND_WITHIN, count, difference
-from second_look import clearest
+from second_look import clearest, like_a_person
 from old_or_new import FEWER, PEOPLE, THINGS
 from unfamiliar import CHANGES
 
@@ -56,6 +57,14 @@ def all_around(looks):
     return np.mean(from_the_sides(looks))
 
 
+def as_a_bag(line):
+    return clearest(from_the_sides(line["as_bag"])) if "as_bag" in line else 0.0
+
+
+def as_a_person(line, against):
+    return like_a_person(all_around(line["again"]), as_a_bag(line), against)
+
+
 def flown_to(line, limit, bag_limit):
     """Whether the drone goes back to this find. Bags have a limit of their own."""
     return line["find"][0] > (bag_limit if line.get("kind") == "bag" else limit)
@@ -83,21 +92,21 @@ def gone_back_to(lines, limit, bag_limit):
     ]
 
 
-def told(lines, limit, sure, bag_limit=np.inf):
+def told(lines, limit, sure, bag_limit=np.inf, against=0.0):
     """The seeds where a person was reported at the right place after both looks, and the number of reports
     elsewhere."""
     return where_it_should_be(
-        [line for line in gone_back_to(lines, limit, bag_limit) if all_around(line["again"]) > sure]
+        [line for line in gone_back_to(lines, limit, bag_limit) if as_a_person(line, against) > sure]
     )
 
 
-def told_bags(lines, limit, sure, bag_limit, bag_sure):
+def told_bags(lines, limit, sure, bag_limit, bag_sure, against=0.0):
     """The same for a bag. A find that the model takes for a person is never reported as a bag."""
     return where_it_should_be(
         [
             line
             for line in gone_back_to(lines, limit, bag_limit)
-            if all_around(line["again"]) <= sure and clearest(from_the_sides(line["as_bag"])) > bag_sure
+            if as_a_person(line, against) <= sure and as_a_bag(line) > bag_sure
         ]
     )
 
@@ -192,7 +201,7 @@ def main(search, again, *models):
             lines = read(second)
             if missing := not_looked_at(forests, lines, limit, *bag[:1]):
                 sys.exit(f"{second} is not whole: {missing} finds were never looked at again")
-            seeds, others = told(lines, limit, sure, *bag[:1])
+            seeds, others = told(lines, limit, sure, *bag[:1], *bag[2:])
             if bag:
                 as_bag[change] = told_bags(lines, limit, sure, *bag)
             found.append(np.array([forest["seed"] in seeds for forest in forests]))

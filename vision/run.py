@@ -25,7 +25,7 @@ from finder import AGAIN, BAG, FROM, MODEL, TRAINED, WEAKER, Lines
 from forest import SEARCH, forest
 from measure import PROGRAM_ENDED, SIMULATOR_STOPPED, measure, read_lines
 from missions import ALTITUDE, MISSIONS, PROBLEMS, SPEED
-from second_look import AROUND, HIGH, LOWER, SURE, SURE_BAG, SURE_BAG_HIGH, SURE_HIGH
+from second_look import AGAINST, AROUND, HIGH, LOWER, SURE, SURE_BAG, SURE_BAG_HIGH, SURE_HIGH
 from tracks import path_length
 from things import chair, person, rucksack, sacks, sitting, standing, tent, walk_around, walking
 from worlds import FIELD, draw_textures, field, markers, middle_of, world
@@ -351,6 +351,7 @@ def main():
             "high_m": HIGH,
             "again_high": SURE_HIGH,
             "again_high_bag": SURE_BAG_HIGH,
+            "against": AGAINST,
         }
         if arguments.detector == "trained"
         else None,

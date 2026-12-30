@@ -7,6 +7,9 @@ find in each picture from the way back, and the answer is its mean confidence.
 A person who walks has left by then, so a find on the path of someone who was seen walking (walkers.py) stays a person.
 A find that is not a person can still be a bag. That is a clue, because its owner may be near. A bag is so small that
 leaves hide it from most sides, so for a bag only the clearest quarter of the pictures counts.
+
+Most things that are taken for a person look like a bag too, and people rarely do. So some of the confidence in a bag is
+taken away from the confidence in a person, and someone who is hidden from most sides needs less to be reported.
 """
 
 import numpy as np
@@ -33,16 +36,19 @@ CAMERA = Camera(WIDTH, HEIGHT, FOV_DEG)
 TILE = 640  # pixels both ways, the size of picture that the model was trained on
 ENOUGH = 30  # pictures. Passing a find on the way to another gives about 21, and all the way around about 80.
 
-# Mean confidence needed for a person. limits.py set it on practice forests, where it keeps most people without
-# reporting more things than the previous model. For a bag it is the mean of the clearest quarter of the pictures
-# (docs/decisions.md numbers 114 and 135).
-SURE = 0.28
+# Mean confidence needed for a person, after AGAINST below. against.py set it on forests that had been seen, where it
+# keeps most people without reporting more things than before. For a bag it is the mean of the clearest quarter of the
+# pictures (docs/decisions.md numbers 135 and 142).
+SURE = 0.21
 SURE_BAG = 0.78
-HIGH = (
-    29  # metres. Above this height a person covers fewer pixels, and these two apply instead (higher.py, number 139).
-)
-SURE_HIGH = 0.26
+HIGH = 29  # metres. Above this height a person covers fewer pixels, and these two apply instead (numbers 139 and 142).
+SURE_HIGH = 0.17
 SURE_BAG_HIGH = 0.85
+AGAINST = 0.2  # of the confidence in a bag is taken from the confidence in a person first (against.py)
+
+
+def like_a_person(sure, as_bag, against):
+    return sure - against * as_bag
 
 
 def how_low(tallest, search):
@@ -156,7 +162,7 @@ class SecondLook:
             sure = float(np.mean([one for one, _, _ in self.seen[i]]))
             as_bag = clearest([one for one, _, _ in self.bags[i]])
             enough, enough_bag = (SURE_HIGH, SURE_BAG_HIGH) if self.lower[i] > HIGH else (SURE, SURE_BAG)
-            alike = sure > enough
+            alike = like_a_person(sure, as_bag, AGAINST) > enough
             walker = None if alike or self.times[i] is None else self.walkers.who_passed(self.places[i], self.times[i])
             person = alike or walker is not None
             bag = not person and as_bag > enough_bag

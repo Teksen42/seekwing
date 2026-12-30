@@ -54,6 +54,13 @@ class Bags(unittest.TestCase):
         self.assertEqual(told(self.lines, 0.5, 0.05, 0.5), ({1, 2}, 0))
         self.assertEqual(told(self.lines, 0.5, 0.05), ({1}, 0))  # without bags, only finds of people are checked
 
+    def test_what_looks_like_a_bag_counts_against_a_person(self):
+        """0.3 as a person and 0.8 as a bag. With a weight of 0.2, 0.3 - 0.2 x 0.8 = 0.14 is left."""
+        line = find(1, 0.7, 0.5, 0.3) | {"as_bag": {"25": [0.8] * 9}}
+        self.assertEqual(told([line], 0.5, 0.2, 0.5), ({1}, 0))
+        self.assertEqual([told([line], 0.5, sure, 0.5, 0.2) for sure in (0.13, 0.15)], [({1}, 0), (set(), 0)])
+        self.assertEqual([told_bags([line], 0.5, sure, 0.5, 0.7, 0.2) for sure in (0.13, 0.15)], [(set(), 0), ({1}, 0)])
+
     def test_a_bag_right_beside_a_person_is_no_find_of_its_own(self):
         bag = {"kind": "bag", "as_bag": {"25": [0.8] * 9}}
 

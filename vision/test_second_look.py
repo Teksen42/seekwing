@@ -189,6 +189,14 @@ class TheSecondLook(unittest.TestCase):
         _, ((_, answer),) = self.fly(lambda i: 0.9, bag=lambda i: 0.95)
         self.assertEqual((answer["person"], answer["bag"]), (True, False))
 
+    def test_what_looks_like_a_bag_counts_against_a_person(self):
+        """0.3 as a person is enough by itself. With 0.7 as a bag, 0.3 - 0.2 x 0.7 = 0.16 is left. The two numbers are
+        reported as they were measured."""
+        with patch.multiple("second_look", SURE=0.2, AGAINST=0.2):
+            answers = [self.fly(lambda i: 0.3, bag=lambda i: bag)[1][0][1] for bag in (0.1, 0.7)]
+        self.assertEqual([answer["person"] for answer in answers], [True, False])
+        self.assertEqual([(answer["score"], answer["as_bag"]) for answer in answers], [(0.3, 0.1), (0.3, 0.7)])
+
     def test_over_tall_trees_it_looks_from_higher_up(self):
         _, answers = self.fly(lambda i: 0.9, altitude=33, lower=33)
         self.assertEqual(len(answers), 1)
