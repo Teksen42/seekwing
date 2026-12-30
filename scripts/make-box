@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# Only for a Linux that is not Ubuntu 24.04: makes a box called "drone" with Ubuntu 24.04 inside
+# and runs install-tools in it. It asks for your password at the beginning.
+set -euo pipefail
+
+if [ -n "${CONTAINER_ID:-}" ]; then
+  echo "You are already in the box $CONTAINER_ID. Run: bash ~/drone/scripts/install-tools"
+  exit 1
+fi
+
+sudo apt-get install -y distrobox podman uidmap gh
+
+# Without a login the project can be neither downloaded from GitHub nor saved there.
+gh auth status >/dev/null 2>&1 || gh auth login --hostname github.com --git-protocol https --web
+gh auth setup-git
+
+echo
+echo "It does the rest by itself. That takes about 5 to 10 minutes."
+echo
+
+nvidia=
+if command -v nvidia-smi >/dev/null; then nvidia=--nvidia; fi
+if ! podman container exists drone; then
+  # Distrobox asks for "no limit" on the number of processes. runc 1.5, which comes with Docker,
+  # reads that as a limit of 0, and then the box cannot start. That is why there is a real number.
+  distrobox create --yes --image docker.io/library/ubuntu:24.04 --name drone $nvidia \
+    --additional-flags "--pids-limit=32768"
+fi
+
+until [ -f "$HOME/PX4-Autopilot/Tools/setup/ubuntu.sh" ] &&
+      [ -f "$HOME/drone-build/libmavsdk-dev_4.7.0_ubuntu24.04_amd64.deb" ]; do
+  echo "Waiting for download-tools to finish."
+  sleep 10
+done
+
+distrobox enter drone -- bash "$HOME/drone/scripts/install-tools"

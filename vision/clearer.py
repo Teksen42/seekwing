@@ -2,7 +2,7 @@
 
     python3 vision/clearer.py lay <folder> <run folders>       the persons, without leaves and as the plain mean
     ~/drone-build/venv-model/bin/python vision/clearer.py look <folder> --out clearer.jsonl
-    python3 vision/clearer.py read docs/resultater/ekstra-kig/uden-blade.jsonl
+    python3 vision/clearer.py read docs/results/second-look/without-leaves.jsonl
 
 Of each flight it takes the person, and the find that was surest of those that were no person. Then the trained model looks at every
 picture from the second look, at the mean of them and at the one without leaves, all in the same scale.

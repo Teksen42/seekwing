@@ -3,7 +3,7 @@ And do they know a person from a thing?
 
     ~/drone-build/venv-model/bin/python vision/unfamiliar.py --models ordinary ~/drone-data/model/trained-both/checkpoint_best_total.pth \\
         --seeds 1000-1099 --out ~/drone-data/model/unfamiliar
-    python3 vision/table.py docs/resultater/model/tuning/trained-both.jsonl docs/resultater/model/unfamiliar/person-trained-both.jsonl
+    python3 vision/table.py docs/results/model/tuning/trained-both.jsonl docs/results/model/unfamiliar/person-trained-both.jsonl
 
 --changes says which of these to try:
 

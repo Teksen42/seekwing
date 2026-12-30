@@ -25,7 +25,7 @@ from missions import ALTITUDE
 from run import RUNS
 from scoring import FOUND_WITHIN
 
-RESULTS = Path(__file__).parent.parent / "docs/resultater/ture"
+RESULTS = Path(__file__).parent.parent / "docs/results/flights"
 WHITE = (2000, 2), (2001, 2), (2001, 0), (2008, 0)  # the forest and which of its persons. The first two were missed.
 ABOUT = 16  # small pixels to each side of a person
 LIGHTEST = 60  # full-size pixels
@@ -70,7 +70,7 @@ def jackets():
 def dim(darker=0.42, most=24):
     """darker is what a quarter of the light does to a pixel, because a picture is not linear in light."""
     rng, rows = np.random.default_rng(1), {"bush": [], "stone": []}
-    for seed, folder, truth, poses, times in flights("skov"):
+    for seed, folder, truth, poses, times in flights("forest"):
         for find in read_lines(folder / "finds.jsonl") if seed < 2010 else []:
             near = [np.hypot(find["north"] - person["north"], find["east"] - person["east"]) for person in truth["persons"]]
             kind = what_is_there(truth["things"], find["north"], find["east"])

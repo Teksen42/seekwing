@@ -1,0 +1,78 @@
+#!/usr/bin/env bash
+# Checks if the computer is ready for the project. Changes nothing.
+# bash scripts/check-setup
+
+missing_count=0
+ok()     { printf 'ok       %s\n' "$1"; }
+missing() { printf 'MISSING  %s\n' "$1"; missing_count=$((missing_count + 1)); }
+info()   { printf 'info     %s\n' "$1"; }
+has()    { command -v "$1" >/dev/null 2>&1; }
+
+if [ ! -r /etc/os-release ]; then
+  echo "This is not Linux, and the project needs it. See START_HERE.md."
+  exit 1
+fi
+
+version=$(. /etc/os-release && echo "$ID $VERSION_ID")
+if [ "$version" = "ubuntu 24.04" ]; then ok "Ubuntu 24.04"; else missing "Ubuntu 24.04 (this is $version). See step 3 in START_HERE.md"; fi
+if [ -n "${CONTAINER_ID:-}" ]; then info "runs in the Distrobox box $CONTAINER_ID"; fi
+
+info "processor: $(sed -n 's/^model name[^:]*: //p' /proc/cpuinfo | head -1), $(nproc) threads"
+ram=$(awk '/MemTotal/ {printf "%d", $2 / 1048576 + 0.5}' /proc/meminfo)
+if [ "$ram" -ge 15 ]; then ok "$ram GB of memory"; else missing "16 GB of memory (this has $ram GB). Build PX4 with fewer threads: make -j2"; fi
+
+free=$(df -BG --output=avail "$HOME" | tail -1 | tr -dc 0-9)
+if [ "$free" -ge 40 ]; then ok "$free GB free on the disk"; else missing "40 GB free on the disk (this has $free GB)"; fi
+
+if [ -d "$HOME/drone/.git" ]; then ok "the project is in ~/drone"; else missing "the project in ~/drone"; fi
+if [ -n "$(git -C "$HOME/drone" config user.email 2>/dev/null)" ]; then ok "name and address in git"; else missing "name and address in git"; fi
+
+for v in git cmake g++ python3 glxinfo; do
+  if has "$v"; then ok "$v"; else missing "$v"; fi
+done
+# The project is sent to GitHub from the computer itself, so the box does not need gh.
+if [ -z "${CONTAINER_ID:-}" ]; then
+  if has gh; then ok gh; else missing gh; fi
+fi
+
+if has gz && gz sim --versions 2>/dev/null | grep -q '^8\.'; then
+  ok "Gazebo Harmonic ($(gz sim --versions 2>/dev/null | head -1))"
+else
+  missing "Gazebo Harmonic (gz sim 8)"
+fi
+
+if has python3 && python3 -c 'import gz.transport13, gz.msgs10.image_pb2' 2>/dev/null; then
+  ok "Gazebo's Python packages"
+else
+  missing "Gazebo's Python packages (gz.transport13 and gz.msgs10)"
+fi
+
+px4="$HOME/PX4-Autopilot"
+if [ -d "$px4/.git" ]; then
+  tag=$(git -C "$px4" describe --tags --exact-match 2>/dev/null)
+  if [ "$tag" = v1.18.0 ]; then ok "PX4 v1.18.0"; else missing "PX4 v1.18.0 (this is ${tag:-another place in its history})"; fi
+  if [ -x "$px4/build/px4_sitl_default/bin/px4" ]; then ok "PX4 is built"; else missing "PX4 is not built"; fi
+else
+  missing "PX4 in ~/PX4-Autopilot"
+fi
+
+mavsdk=$(dpkg-query -W -f='${Version}' libmavsdk-dev 2>/dev/null)
+if [ "${mavsdk#4.7.0}" != "$mavsdk" ]; then ok "MAVSDK $mavsdk"; else missing "MAVSDK 4.7.0 (this is ${mavsdk:-none})"; fi
+
+if [ -x "$HOME/drone-build/venv/bin/python" ]; then ok "the virtual Python environment"; else missing "the virtual Python environment in ~/drone-build/venv"; fi
+
+if has glxinfo; then
+  if [ -z "${DISPLAY:-}" ]; then
+    missing "screen: run this from a terminal on the computer itself and not over ssh"
+  else
+    drawn_by=$(glxinfo -B 2>/dev/null | sed -n 's/.*OpenGL renderer string: //p')
+    case "$drawn_by" in
+      "")          missing "graphics: OpenGL does not answer" ;;
+      *llvmpipe*)  missing "graphics: the processor does the drawing (llvmpipe). See Graphics in docs/research/01-simulator-and-setup.md" ;;
+      *)           ok "graphics: $drawn_by" ;;
+    esac
+  fi
+fi
+
+echo
+if [ "$missing_count" -eq 0 ]; then echo "Everything is ready."; else echo "$missing_count things are missing."; exit 1; fi

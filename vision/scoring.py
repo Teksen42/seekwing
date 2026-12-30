@@ -1,4 +1,4 @@
-"""Turning finds into numbers. The rules are in docs/research/04-maaling.md.
+"""Turning finds into numbers. The rules are in docs/research/04-measurement.md.
 
 A forest is one measurement. Its finds are a list of (score, metres from the person), and maybe more
 about each find that is not used here.

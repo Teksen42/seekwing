@@ -1,4 +1,4 @@
-"""Rules from docs/research/04-maaling.md, with numbers small enough to check by hand."""
+"""Rules from docs/research/04-measurement.md, with numbers small enough to check by hand."""
 
 import unittest
 

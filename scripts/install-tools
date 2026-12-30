@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# Step 2 of 3: installs Gazebo, MAVSDK and the tools. It asks for the password of the computer.
+set -euo pipefail
+
+. /etc/os-release
+if [ "$ID $VERSION_ID" != "ubuntu 24.04" ]; then
+  echo "This is $PRETTY_NAME, and PX4 needs Ubuntu 24.04. See step 3 in START_HERE.md."
+  exit 1
+fi
+
+setup="$HOME/PX4-Autopilot/Tools/setup/ubuntu.sh"
+package="$HOME/drone-build/libmavsdk-dev_4.7.0_ubuntu24.04_amd64.deb"
+if [ ! -f "$setup" ] || [ ! -f "$package" ]; then
+  echo "PX4 or MAVSDK is not downloaded. Run this first: bash ~/drone/scripts/download-tools"
+  exit 1
+fi
+
+# With --nvidia the box borrows every file on the computer with "nvidia" in its name, also some that the
+# packages below want to write themselves. Those must go. The files of the driver itself stay.
+if [ -n "${CONTAINER_ID:-}" ]; then
+  awk 'tolower($5) ~ /nvidia/ && $5 ~ "cmake|directfb|/etc/apt/" {print $5}' \
+    /proc/self/mountinfo | xargs -r sudo umount
+fi
+
+sudo apt-get update
+sudo apt-get install -y wget lsb-release ca-certificates
+
+# --no-nuttx leaves out the tools for the flight computers of real drones.
+bash "$setup" --no-nuttx
+
+sudo apt-get install -y mesa-utils python3-venv python3-numpy python3-pil \
+  python3-gz-transport13 python3-gz-msgs10 ffmpeg "$package"
+
+echo
+echo "Installed. The next step builds PX4: bash ~/drone/scripts/build-tools"

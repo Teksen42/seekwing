@@ -1,7 +1,7 @@
 """The second look once more from the saved pictures: how sure the model was from each side of a find.
 
-    python3 vision/sides.py --out docs/resultater/ekstra-kig/sider.jsonl ~/drone-data/runs/*-forest-search-20[345]?
-    python3 vision/sides.py --limit 0.2 --read docs/resultater/ekstra-kig/sider.jsonl
+    python3 vision/sides.py --out docs/results/second-look/sides.jsonl ~/drone-data/runs/*-forest-search-20[345]?
+    python3 vision/sides.py --limit 0.2 --read docs/results/second-look/sides.jsonl
 
 It checks two things. The same pictures should give the same answers as in the air. And the first rule we had,
 which decided as soon as a find was out of the picture, saw it from little more than one side (DECISIONS.md, 77).

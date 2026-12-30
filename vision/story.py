@@ -27,8 +27,8 @@ from second_look import AROUND, CAMERA
 from see_through import LIGHTER, blend, lighter, of_a_find, votes
 from worlds import FIELD
 
-RESULTS = Path(__file__).parent.parent / "docs/resultater"
-VOICE = Path(__file__).parent.parent / "docs/billeder/stemme"
+RESULTS = Path(__file__).parent.parent / "docs/results"
+VOICE = Path(__file__).parent.parent / "docs/pictures/voice"
 WORDS = {  # what is said in 01.mp3 and so on, in two rows
     1: ("Someone is missing in this forest.", "A drone takes off to look for them."),
     2: ("It flies by itself, and a model I trained", "looks for people in every picture."),
@@ -337,7 +337,7 @@ def through_the_leaves(film, lasts):
 def everybody(runs, lasts, across=8):
     """The person in each of the 30 forests, in the picture where the drone was surest. The last one comes just before the voice is
     done, and lasts is how many pictures of the film that takes."""
-    flights = flown("ting-ny")
+    flights = flown("things-new")
     said(12, sum(flight["finds"]["found"] for flight in flights))
     said(12, len(flights))
     assert all(flight["finds"]["persons"] == 1 for flight in flights)
@@ -371,7 +371,7 @@ def portrait(folder):
 
 
 def flown(name):
-    return counted([json.loads(line) for line in (RESULTS / f"ture/{name}.jsonl").read_text().splitlines()])[0]
+    return counted([json.loads(line) for line in (RESULTS / f"flights/{name}.jsonl").read_text().splitlines()])[0]
 
 
 def front(picture):

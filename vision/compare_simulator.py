@@ -1,7 +1,7 @@
 """Methods A, B and C over forests in the simulator. The same rules as compare.py has for drawn forests.
 
     scripts/compare --densities 0,100,200,300,400,600 --seeds 1000-1099 --out ~/drone-data/final.jsonl
-    scripts/compare --densities 300 --seeds 7-7 --show docs/billeder/skoven.png
+    scripts/compare --densities 300 --seeds 7-7 --show docs/pictures/forest.png
 
 The camera is moved along a line of 48 m, 40 m up, and takes a picture for every metre. The person
 lies in the middle field of 20 x 37 m, where each place is in about 28 pictures. Each line in the

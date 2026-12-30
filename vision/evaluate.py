@@ -2,7 +2,7 @@
 
 scripts/evaluate --world field --seeds 0-19 --at-once 2
 scripts/evaluate --world forest --density 300 --seeds 2000-2029 --problem wind
-python3 vision/evaluate.py --read docs/resultater/mark.jsonl     (only counts, one row for each file)
+python3 vision/evaluate.py --read docs/results/mark.jsonl     (only counts, one row for each file)
 """
 
 import argparse
@@ -18,7 +18,7 @@ import numpy as np
 from run import LEFT, RUNS
 from scoring import wilson
 
-DANISH = {"rucksack": "rygsækken", "sacks": "affaldssækkene", "chair": "klapstolen", "tent": "teltet"}
+NAMES = {"rucksack": "a rucksack", "sacks": "rubbish sacks", "chair": "a folding chair", "tent": "a tent"}
 TRIES = 3  # only for a flight that was disturbed because the computer was busy
 
 
@@ -137,17 +137,16 @@ def forest_by_forest(rows):
 def walked_or_not(flights):
     """What to say of the finds that were kept because somebody seemed to walk there."""
     if flights[0]["config"].get("who") != "walking":
-        return ", men ingen gik."
+        return ", but nobody walked."
     each = [len(some) for flight in flights for some in finds_of(flight).get("finds_of_each", []) if some]
-    times = f"{sum(each) / len(each):.1f}".replace(".", ",")
-    return f". Den samme person blev fundet {times} gange i snit."
+    return f". The same person was found {sum(each) / len(each):.1f} times on average."
 
 
 def table(files):
-    """One row for each file of flights. The words are Danish, because the documents are."""
+    """One row for each file of flights."""
     def number(value, digits):
-        return "-" if value is None else f"{value:.{digits}f}".replace(".", ",")
-    print("| Ture | Antal | Landet | Fundet (95 % usikkerhed) | Fejl, median | Fejl, største | Falske alarmer pr. tur | Tid til fund, median |")
+        return "-" if value is None else f"{value:.{digits}f}"
+    print("| Flights | Number | Landed | Found (95 % limits) | Error, median | Error, largest | False alarms per flight | Time to the find, median |")
     print("|---|---|---|---|---|---|---|---|")
     rows, missing, disturbed = {}, {}, {}
     for path in files:
@@ -157,41 +156,41 @@ def table(files):
         rows[path.stem] = flights
         versions = {path.stem: flights}
         if any("second_look" in flight for flight in flights):
-            versions = {f"{path.stem}, fund fra søgningen": before_second_look(flights), f"{path.stem}, efter det ekstra kig": flights}
+            versions = {f"{path.stem}, finds from the search": before_second_look(flights), f"{path.stem}, after the second look": flights}
         for name, some in versions.items():
             got = summary(some)
-            print(f"| {name} | {got['flights']} | {got['landed']} | {got['found'].replace(' of ', ' af ')} | {number(got['median_metres_wrong'], 2)} m "
+            print(f"| {name} | {got['flights']} | {got['landed']} | {got['found']} | {number(got['median_metres_wrong'], 2)} m "
                   f"| {number(got['largest_metres_wrong'], 2)} m | {number(got['false_alarms'] / got['flights'], 2)} "
                   f"| {number(got['median_seconds_to_find'], 0)} s |")
     print()
     for name, flights in rows.items():
         if any("second_look" in flight for flight in flights):
             got = second_look(flights)
-            print(f"{name}: {got['answers']} af {got['asked']} fund blev set igen, og {got['alarms_gone']} falske alarmer blev afvist. Personer, der gik tabt "
-                  f"ved det: {', '.join(f'seed {seed}' for seed in got['persons_lost']) or 'ingen'}. Turene varede {got['seconds_in_air']:.0f} s (median)."
-                  + (f" {got['walked']} fund blev stående, fordi nogen så ud til at gå der{walked_or_not(flights)}" if got["walked"] else ""))
+            print(f"{name}: {got['answers']} of {got['asked']} finds were seen again, and {got['alarms_gone']} false alarms were turned down. Persons lost "
+                  f"by it: {', '.join(f'seed {seed}' for seed in got['persons_lost']) or 'none'}. The flights took {got['seconds_in_air']:.0f} s (median)."
+                  + (f" {got['walked']} finds were kept because somebody seemed to walk there{walked_or_not(flights)}" if got["walked"] else ""))
     for name, flights in rows.items():
         for kind, (lay, before, after) in left_behind(flights).items():
             if kind == "nothing":
-                print(f"{name}: {before} andre falske alarmer i de {lay} skove efter søgningen og {after} efter det ekstra kig.")
+                print(f"{name}: {before} other false alarms in the {lay} forests after the search and {after} after the second look.")
             else:
-                print(f"{name}: {DANISH[kind]} lå i {lay} skove og blev taget for et menneske i {before} af søgningen og i {after} efter det ekstra kig.")
+                print(f"{name}: {NAMES[kind]} lay in {lay} forests and was taken for a person in {before} by the search and in {after} after the second look.")
     for name, flights in rows.items():
         if any(bags := bags_of(flights).values()):
-            print("{}: {} rygsække lå i skovene, {} blev meldt som en taske, og {} andre steder blev også meldt som en taske.".format(name, *bags))
+            print("{}: {} rucksacks lay in the forests, {} were reported as a bag, and {} other places were reported as a bag too.".format(name, *bags))
         room = [flight["second_look"]["over_the_trees_m"] for flight in flights if "over_the_trees_m" in flight.get("second_look", {})]
         if room:
             heights = [flight["second_look"][end] for flight in flights if "over_the_trees_m" in flight.get("second_look", {}) for end in ("lower_m", "highest_m")]
-            print(f"{name}: dronen valgte at se igen fra {number(min(heights), 1)}-{number(max(heights), 1)} m og var mindst {number(min(room), 1)} m over hvert træ på vejen.")
+            print(f"{name}: the drone chose to look again from {number(min(heights), 1)}-{number(max(heights), 1)} m and was at least {number(min(room), 1)} m over every tree on the way.")
     for name, seeds in disturbed.items():
         if seeds:
-            print(f"{name}: {len(seeds)} forstyrrede ture er ikke talt med (seed {', '.join(seeds)}).")
+            print(f"{name}: {len(seeds)} disturbed flights are not counted (seed {', '.join(seeds)}).")
     for name, seeds in missing.items():
         if seeds:
-            print(f"{name}: seed {', '.join(map(str, seeds))} har ingen tur, der tæller.")
+            print(f"{name}: seed {', '.join(map(str, seeds))} has no flight that counts.")
     forests = {name: flights for name, flights in rows.items() if flights and flights[0]["config"]["world"] == "forest"}
     if len(forests) > 1:
-        print("\nSkov for skov: fundet/personer\n\n| Seed | Jakke | " + " | ".join(forests) + " |\n|" + "---|" * (len(forests) + 2))
+        print("\nForest by forest: found/persons\n\n| Seed | Jacket | " + " | ".join(forests) + " |\n|" + "---|" * (len(forests) + 2))
         for seed, jacket, cells in forest_by_forest(forests):
             print(f"| {seed} | {jacket} | " + " | ".join(cells) + " |")
 

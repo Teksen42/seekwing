@@ -1,7 +1,7 @@
 """How often is someone who walks known as one (walkers.py), and who else is?
 
     ~/drone-build/venv-model/bin/python vision/try_walkers.py take walking standing --seeds 100-129 --out ~/drone-data/walkers
-    python3 vision/try_walkers.py read docs/resultater/gaaende/*.jsonl
+    python3 vision/try_walkers.py read docs/results/walking/*.jsonl
     python3 vision/try_walkers.py flights ~/drone-data/runs/*
     ~/drone-build/venv-model/bin/python vision/try_walkers.py again FLIGHT-FOLDER ... --out ~/drone-data/walkers-flights
 

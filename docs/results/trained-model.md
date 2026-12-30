@@ -1,0 +1,299 @@
+# A, B and C with a trained model
+
+A model that was trained on simulated forests finds 96-98 % of the people in new simulated forests, where RX, a method that looks for colours that stand out, found 43 and 39 %. Laying the pictures on top of each other first still finds the fewest. The first model could not tell a person from a rucksack; the one in the drone now takes 8 of 100 rucksacks for a person, after the second look.
+
+This is the same comparison as in `forests-in-the-simulator.md`, with the same forests, pictures and rules. Method A looks in each picture alone, B looks in each picture and adds up the finds at the same spot on the ground, and C lays the pictures on top of each other on the ground first and then looks once. There, the looking was done by RX. Here it is done by RF-DETR Nano, a model trained to find people. The first half of the page was measured on 2026-12-27, and the later sections have their own dates.
+
+## The first comparison in short
+
+- **At 300 and 400 trees per hectare the model finds 96-98 %.** Green, brown and black jackets are found too.
+- **C is still last.** With the two best models A and B are equally good, and C is 21-22 percentage points behind.
+- **The good number holds only for the simulator.** The model that has only seen real photographs of people finds 12-16 % in the simulated forests. The one that has only seen simulated people is no better on real photographs than the model as it comes, when only few false alarms are allowed. A model learns the world it has seen.
+- **It finds a figure that it has never seen just as often (98 %).** But on a new forest floor with a different sun it gives about five times as many false alarms.
+- **Both kinds of pictures together are best in both places:** 96-98 % in the simulated forests, and 93 % of the people on real photographs with one false alarm for every ten pictures.
+
+## The models
+
+| Name | Trained on | Pictures | Stopped after |
+|---|---|---|---|
+| `ordinary` | ordinary photographs (COCO, a public collection), as it comes | | |
+| `trained-real` | also SARD: actors seen from a drone, everywhere except in the quarry | 1,859 | 9 rounds, best after 5 |
+| `trained-simulated` | also simulated forests, seeds 300-599 with 0 to 600 trees per hectare | 2,349 | 9 rounds, best after 5 |
+| `trained-both` | also both of these | 4,208 | 9 rounds, best after 5 |
+| `trained-things` | also both of these and 300 new forests with things instead of a person, seeds 600-899 | 5,693 | 9 rounds, best after 5 |
+| `trained-upright` | also all of that and people who stand, sit or walk, in forests 300-599 | 7,207 | 7 rounds, best after 3 |
+| `trained-varied` | also all of that and people and bags where no two are alike, seen from 40 and 25 m | 12,460 | 8 rounds, best after 4 |
+
+`trained-varied` is the one in the drone now. Each training took 12-30 minutes on an RTX 3070, and the last one 58. A round is one time through all the training pictures. After each round the model is tried on pictures it has not seen, and the best one is saved. The training stops when four rounds in a row are no better. A seed is the number that a simulated forest is made from.
+
+## In the simulated forests
+
+| Looks with | Trees per hectare | A | B | C | False alarms per hectare (A / B / C) |
+|---|---|---|---|---|---|
+| RX | 300 | 43 % (34-53) | 35 % (26-45) | 29 % (21-39) | 1.6 / 1.1 / 1.2 |
+| RX | 400 | 39 % (30-49) | 33 % (25-43) | 23 % (16-32) | 1.5 / 1.4 / 1.5 |
+| `ordinary` | 300 | 60 % (50-69) | 45 % (36-55) | 26 % (18-35) | 1.5 / 1.2 / 0.7 |
+| `ordinary` | 400 | 51 % (41-61) | 33 % (25-43) | 16 % (10-24) | 1.6 / 1.2 / 0.9 |
+| `trained-real` | 300 | 12 % (7-20) | 12 % (7-20) | 19 % (13-28) | 0.7 / 1.2 / 1.4 |
+| `trained-real` | 400 | 16 % (10-24) | 9 % (5-16) | 10 % (6-17) | 0.4 / 1.2 / 0.3 |
+| `trained-simulated` | 300 | 98 % (93-99) | 98 % (93-99) | 81 % (72-87) | 1.9 / 2.4 / 0.9 |
+| `trained-simulated` | 400 | 97 % (92-99) | 96 % (90-98) | 69 % (59-77) | 1.2 / 2.6 / 0.9 |
+| `trained-both` | 300 | 98 % (93-99) | 98 % (93-99) | 82 % (73-88) | 1.1 / 1.8 / 1.2 |
+| `trained-both` | 400 | 96 % (90-98) | 96 % (90-98) | 70 % (60-78) | 0.9 / 1.8 / 1.1 |
+
+100 forests in each row (seeds 1000-1099), measured once, `python3 vision/table.py docs/results/model/tuning/NAME.jsonl docs/results/model/final/NAME.jsonl`. The brackets hold the 95 % interval, which shows the uncertainty.
+
+The mean of 300 and 400 trees, in percentage points. For the uncertainty, forests were drawn at random many times, and the limits were set again in each draw:
+
+| Looks with | B minus A | C minus A | C minus B |
+|---|---|---|---|
+| RX | −7 (−14 to −1) | −15 (−23 to −7) | −8 (−13 to −3) |
+| `ordinary` | −16 (−26 to −9) | −34 (−44 to −24) | −18 (−27 to −7) |
+| `trained-real` | −4 (−14 to +7) | +1 (−9 to +11) | +4 (−2 to +11) |
+| `trained-simulated` | −1 (−2 to 0) | −22 (−31 to −15) | −22 (−30 to −15) |
+| `trained-both` | 0 (−2 to 0) | −21 (−29 to −14) | −21 (−29 to −13) |
+
+`trained-real` finds so few that the three methods cannot be told apart. It is very sure that a bush is a person. So its limit, which is how sure the model must be before a find counts, has to be set at 0.9, and there are almost no people above that.
+
+The limits are set on 100 practice forests (seeds 0-99) and not on 200 as for RX, because the measurement takes 6 seconds per forest. With the same 100 practice forests RX finds the same as before: 43 and 40 % for A, 35 and 33 % for B, 29 and 23 % for C.
+
+## The clothes
+
+Share found with A at 300 and 400 trees taken together:
+
+| Jacket | Forests | RX | `ordinary` | `trained-both` |
+|---|---|---|---|---|
+| blue | 36 | 97 % | 81 % | 100 % |
+| red | 14 | 100 % | 64 % | 100 % |
+| yellow | 22 | 100 % | 64 % | 100 % |
+| white | 18 | 56 % | 56 % | 100 % |
+| grey | 18 | 11 % | 61 % | 100 % |
+| green | 40 | 0 % | 55 % | 92 % |
+| brown | 24 | 0 % | 33 % | 96 % |
+| black | 28 | 0 % | 29 % | 93 % |
+
+RX looks for a rare colour. The model also looks at the shape, and then the colour no longer decides the result. How little it takes before a shape looks like a person to the model is described below, in the section about the rucksack.
+
+## On real people
+
+These are 263 pictures from the quarry in SARD, a collection of photographs of people seen from a drone. They show 548 people, and none of the models is trained on them. There is no forest here, and only one picture at a time, so A, B and C cannot be tried. The table shows how many of the people each model finds when it may give 0.1, 0.5 or 1.0 false alarms per picture on average:
+
+| Model | 0.1 | 0.5 | 1.0 |
+|---|---|---|---|
+| `ordinary` | 82 % | 85 % | 87 % |
+| `trained-real` | 90 % | 95 % | 96 % |
+| `trained-simulated` | 79 % | 87 % | 90 % |
+| `trained-both` | 93 % | 97 % | 98 % |
+
+The numbers are from `vision/model_on_real.py`. Both real and simulated pictures help, but the real ones help most. `trained-both` is at least as good as `trained-real`, so the simulated pictures took nothing away from it.
+
+## Has it learned what people are, or the figure in this project?
+
+The 100 forests at 300 trees were photographed again in two new ways, with the old limits:
+
+- **Another figure:** from 1.2 to 1.95 m, curled up on one side, with hair and other colours of clothes (`stranger` in `vision/things.py`).
+- **Another place:** another forest floor with more moss, and the sun is 10 degrees lower and comes from another side (turned 103 degrees).
+
+| Looks with | Test | A | B | C | False alarms per hectare (A / B / C) |
+|---|---|---|---|---|---|
+| RX | known | 43 % | 35 % | 29 % | 1.6 / 1.1 / 1.2 |
+| RX | another figure | 58 % (48-67) | 48 % (38-58) | 39 % (30-49) | 1.5 / 1.2 / 1.5 |
+| RX | another place | 46 % (37-56) | 41 % (32-51) | 38 % (29-48) | 5.4 / 4.7 / 3.9 |
+| `ordinary` | known | 60 % | 45 % | 26 % | 1.5 / 1.2 / 0.7 |
+| `ordinary` | another figure | 54 % (44-63) | 46 % (37-56) | 40 % (31-50) | 1.2 / 1.2 / 1.1 |
+| `ordinary` | another place | 54 % (44-63) | 40 % (31-50) | 29 % (21-39) | 0.3 / 0.3 / 2.8 |
+| `trained-both` | known | 98 % | 98 % | 82 % | 1.1 / 1.8 / 1.2 |
+| `trained-both` | another figure | 98 % (93-99) | 99 % (95-100) | 85 % (77-91) | 1.1 / 1.9 / 1.1 |
+| `trained-both` | another place | 98 % (93-99) | 98 % (93-99) | 85 % (77-91) | 5.3 / 7.6 / 2.7 |
+
+`python3 vision/table.py docs/results/model/tuning/NAME.jsonl docs/results/model/unfamiliar/person-NAME.jsonl` (`place-` for the other place, and for RX the first file is `docs/results/forest-tuning.jsonl`). 100 forests in each row, measured once with `vision/unfamiliar.py`.
+
+**It has not only learned this project's one figure by heart.** A new figure in a new position is found just as often. But the model is a little less sure: the score fell in 78 of the 100 forests (the median is 0.023 lower). The two that it misses are the same in all three tests (seeds 1065 and 1086). RX finds more than before, because the new colours of clothes stand out more, so its rows cannot be used to say whether the figure is easier to see.
+
+**The new figure is made of the same smooth shapes in plain paint.** So the model could have learned "something smooth of the size of a person". The next section tries that, and it is so.
+
+**A new place gives about five times as many false alarms:** 5.3 against 1.1 per hectare (39 against 8, and the uncertainty goes from 2.6 to 15 times). Half of them are tree trunks on the ground (19 of 39), and a third are bushes (13). The same happens for RX. A limit that is set in one place does not hold in another place. The forest floor and the sun were changed at the same time, so it is not known which of them does it. Both figures are still made of simple shapes, in the same simulator with the same trees.
+
+## Can it tell a person from a rucksack?
+
+No, `trained-both` cannot. In the same 100 forests there is now no person at all, but a thing in the place where the person lay. The things are made in `vision/things.py` in the colours of the jackets, so that the colour gives nothing away:
+
+- **Rucksack:** a large one for hiking, 0.7 m long, with a sleeping mat.
+- **Tarpaulin:** from 1.2 × 0.8 to 2.2 × 1.5 m with a few folds.
+- **Heap:** exactly the shapes that the person is made of, thrown at random within an arm's length.
+
+The table shows how often the thing was reported as a person, so here low is good:
+
+| Looks with | What lies there | A | B | C |
+|---|---|---|---|---|
+| `trained-both` | person (from before) | 98 % | 98 % | 82 % |
+| `trained-both` | heap | 97 % (92-99) | 97 % (92-99) | 78 % (69-85) |
+| `trained-both` | rucksack | 91 % (84-95) | 95 % (89-98) | 57 % (47-66) |
+| `trained-both` | tarpaulin | 68 % (58-76) | 86 % (78-91) | 33 % (25-43) |
+| `ordinary` | person (from before) | 60 % | 45 % | 26 % |
+| `ordinary` | heap | 41 % (32-51) | 35 % (26-45) | 26 % (18-35) |
+| `ordinary` | rucksack | 9 % (5-16) | 12 % (7-20) | 8 % (4-15) |
+| `ordinary` | tarpaulin | 0 % (0-4) | 1 % (0-5) | 0 % (0-4) |
+| RX | person (from before) | 43 % | 35 % | 29 % |
+| RX | heap | 41 % (32-51) | 32 % (24-42) | 28 % (20-37) |
+| RX | rucksack | 34 % (25-44) | 26 % (18-35) | 25 % (18-34) |
+| RX | tarpaulin | 48 % (38-58) | 42 % (33-52) | 27 % (19-36) |
+
+`python3 vision/table.py docs/results/model/tuning/NAME.jsonl docs/results/model/unfamiliar/rucksack-NAME.jsonl` (`heap-` and `tarpaulin-` for the others, and for RX the first file is `docs/results/forest-tuning.jsonl`). 100 forests in each row, measured once with `vision/unfamiliar.py --changes heap rucksack tarpaulin` and the old limits (`docs/decisions.md` number 74). The measurement was stopped after a minute and started from the beginning again, so that it could run from a frozen copy of the code. The first numbers were not used. The false alarms elsewhere in the forest are about as before, and with `trained-both` and A they are exactly the same.
+
+**The model has mostly learned "something smooth and coloured that does not belong in the forest".** It reports a rucksack almost as often as a person, but a tarpaulin less often (it almost always passed over the green ones: 17 of 20). So the 98 % here, and the 30 of 30 people on whole flights, say that it finds what is foreign to the forest. They do not say that it can see whether it is a person.
+
+**The training in this project has done it.** The model as it comes (`ordinary`) has only seen ordinary photographs. It takes 9 % of the rucksacks and none of the tarpaulins for a person, but it also finds only 60 % of the people. The likely reason is that the simulated training pictures never had anything smooth and coloured in them other than the person, the bushes, the stones and the trunks. So there was nothing that taught the model the difference. Which part of the training did it is not measured: only `ordinary` and `trained-both` were tried on the things.
+
+**Reasons to be careful.** The heap is the weakest test: a body, a head, arms and legs close together look like a person who is curled up, so it is not quite wrong to report it. The rucksack and the tarpaulin are also made of smooth shapes without cloth and pattern, and real ones have not been tried. In a search for a missing person, a rucksack that was left behind is a good clue, but it must not be reported as a person.
+
+## Can it learn the difference?
+
+Measured 2026-12-28. Yes, for the most part, but not when the thing is blue. `trained-things` is trained on the same pictures as `trained-both` and on 1,485 more from 300 new forests. In those there is no person, but a rucksack, a tarpaulin or a random lump of two to six shapes in the colours of the jackets (`odd_thing` in `vision/things.py`). The pictures have no box, so the model is told that there is nobody.
+
+Both models were tried on the same 100 new forests (seeds 1100-1199, 300 trees per hectare). The rule for when the new one was allowed to replace the old one was written before the training (`docs/decisions.md` number 79). Rubbish sacks, folding chair and tent are shapes that neither of the models is trained on. The table shows how often what lies there was reported as a person:
+
+| What lies there | `trained-both` | `trained-things` | Difference |
+|---|---|---|---|
+| the usual person | 99 % | 99 % | 0 |
+| the unfamiliar figure | 97 % | 94 % | −3 (−8 to +1) |
+| rucksack, trained on | 95 % | 31 % | −64 (−73 to −55) |
+| tarpaulin, trained on | 77 % | 21 % | −56 (−66 to −46) |
+| rubbish sacks, not trained on | 65 % | 23 % | −42 (−53 to −32) |
+| folding chair, not trained on | 95 % | 26 % | −69 (−78 to −60) |
+| tent, not trained on | 85 % | 18 % | −67 (−76 to −57) |
+| heap of the person's shapes | 98 % | 93 % | −5 (−10 to −1) |
+
+`python3 vision/old_or_new.py docs/results/model/tuning/trained-both.jsonl docs/results/model/tuning/trained-things.jsonl docs/results/model/old-or-new`. Method A, 100 forests in each row, measured once with `vision/unfamiliar.py`. Other false alarms: 0.9-1.1 per hectare before and 0.5-0.8 after.
+
+**The three things that it has not trained on are reported 67 times of 300, against 245 before.** So it has not only learned the rucksack and the tarpaulin by heart. But the test has the same kind of forest, the same sun and the same colours as the training, and the random lumps are made of the same kind of shapes. The tent and the folding chair look least like the lumps, and therefore they tell the most. It is also the same 100 forests three times and not 300 different ones.
+
+**Blue things still fool it.** Of the five things in blue it reported 69 of 110, and of the same things in all other colours 50 of 390:
+
+| Colour | The three things not trained on | Rucksack and tarpaulin |
+|---|---|---|
+| blue | 42 of 66 | 27 of 44 |
+| all others | 25 of 234 | 25 of 156 |
+
+I saw this only afterwards, and why it is so has not been looked into. Before the training the model reported 110 of the 110 blue ones. A person in a blue jacket is found in 22 of 22 forests.
+
+**It may cost a little.** The result for the unfamiliar figure is exactly at the limit of the rule, and the uncertainty goes all the way down to 8 fewer of 100. All three that it loses have a beige jacket (9 of 13 against 12). If the practice forests had given the next possible limit, 0.54 and not 0.52, it would have been four fewer, and then the rule would have said no.
+
+On the real photographs from the quarry (`vision/model_on_real.py`) it is also slightly behind, but within the rule:
+
+| False alarms | `trained-both` | `trained-things` |
+|---|---|---|
+| one for every ten pictures | 93 % | 91 % |
+| one for every two pictures | 97 % | 95 % |
+
+There the limit is set on the same photographs and not at the drone's 0.52. Both tests point the same way: it may be a little worse at people who look different from those in the training pictures.
+
+**It still reports the heap.** The heap is made of the person's own shapes, so there is not much of a difference to see there either.
+
+**The method matters more than before.** B adds up weak signs, and with the new model a thing gives many weak signs. B reports the things 37-56 times of 100, where A reports them 18-31 times. C reports them only 0-8 times, but it also finds fewer people: 87 % of the usual person and 69 % of the unfamiliar figure. `python3 vision/table.py docs/results/model/tuning/trained-things.jsonl docs/results/model/old-or-new/NAME-trained-things.jsonl`
+
+## When the person stands, sits or walks
+
+Measured 2026-12-28. `trained-upright` is trained on the same as `trained-things` and on 1,514 more pictures where the person is on their feet or sits. It replaced `trained-things` in the drone, and has since been replaced itself (see the next section). Both were tried in 100 new forests (seeds 2300-2399, 300 trees per hectare). The table shows what the drone reports in the end: found in the search from 40 m and still approved after the second look from 25 m.
+
+| In the forest | `trained-things` | `trained-upright` | Difference |
+|---|---|---|---|
+| someone who stands | 69 % | 94 % | +25 (+17 to +34) |
+| someone who sits | 80 % | 97 % | +17 (+10 to +25) |
+| someone who walks (only the search) | 93 % | 97 % | +4 (+1 to +8) |
+| the usual person, who lies down | 99 % | 100 % | +1 (0 to +3) |
+| three figures made by others | 95 % | 97 % | +2 (0 to +5) |
+| the unfamiliar figure, who lies down | 80 % | 73 % | −7 (−15 to +1) |
+| rucksack | 9 % | 13 % | +4 (−2 to +10) |
+| tarpaulin | 0 % | 0 % | 0 |
+| rubbish sacks | 2 % | 1 % | −1 (−3 to 0) |
+| folding chair | 3 % | 2 % | −1 (−5 to +3) |
+| tent | 1 % | 0 % | −1 (−3 to 0) |
+
+`python3 vision/both_looks.py docs/results/model/both-steps/third-search docs/results/model/both-steps/third-again trained-things:0.5229:0.1 trained-upright:0.6:0.16`. 100 forests in each row. The two numbers after each model are the limit in the search and the limit in the second look.
+
+**For the things, low is good.** The five things were reported 16 times of 500, against 15 before. So the many more people did not cost more false alarms.
+
+**The unfamiliar figure is the price.** The search finds it 97 times of 100 with both models, but the second look approves it less often: 73 times against 80. In forests 2200-2299 it was 76 against 85. The figure has other measurements, another position and other clothes than the training pictures. Olive green and beige clothes are the most difficult (19 of 36 in those two colours here, against 54 of 64 in the others). That is why the next model got more different people to train on.
+
+**The three figures made by others tell the most** about whether it knows a person who is on their feet. They are a woman and a man who stand, and a training dummy that sits. They have faces, hair and clothes, and the model has never trained on them. The other figures that stand, sit and walk are the same shapes as in the training.
+
+**This was the third attempt.** The rule was written down before each measurement, and it said no the first two times:
+
+| Forests | Limits for the new one | Standing and sitting reported | Things reported, of 500 | Answer |
+|---|---|---|---|---|
+| 2100-2199, only the search | 0.4661 | 10 points more often, those who walk included | 189 against 92 | no, `docs/decisions.md` number 104 |
+| 2200-2299, both steps | 0.4661 and 0.14 | 190 against 145 of 200 | 38 against 18 | no, number 109 |
+| 2300-2399, both steps | 0.60 and 0.16 | 191 against 149 of 200 | 16 against 15 | yes, number 111 |
+
+The model is the same in all three. Only the limits were moved: the first was set in forests without things, the next on 50 forests with things and the last on 150. The 100 forests in each test were new when the rule was written.
+
+## When no two people are alike
+
+Measured 2026-12-29. `trained-varied` is the model in the drone. It is trained on the same as `trained-upright` and on 5,253 more pictures: people whose height, position and clothes are new every time, bags for which the same is true, and the known figures seen from the height of the second look (`docs/code/19-no-two-alike.md`). Both were tried in 100 new forests (seeds 2400-2499, 300 trees per hectare). The table shows what the drone reports in the end: found from 40 m and still approved from 25 m.
+
+| In the forest | `trained-upright` | `trained-varied` | Difference |
+|---|---|---|---|
+| the usual person, who lies down | 99 % | 99 % | 0 |
+| someone who stands | 96 % | 95 % | −1 (−5 to +2) |
+| someone who sits | 98 % | 99 % | +1 (0 to +3) |
+| someone who walks (only the search) | 100 % | 98 % | −2 (−5 to 0) |
+| the unfamiliar figure, who lies down | 82 % | **98 %** | +16 (+8 to +24) |
+| a woman and a man made by others, laid down | 100 % | 100 % | 0 |
+| three figures made by others, standing and sitting | 99 % | 99 % | 0 |
+| rucksack | 16 % | 8 % | −8 (−14 to −2) |
+| tarpaulin | 0 % | 0 % | 0 |
+| rubbish sacks | 2 % | 0 % | −2 (−5 to 0) |
+| folding chair | 2 % | 1 % | −1 (−5 to +2) |
+| tent | 0 % | 0 % | 0 |
+
+`python3 vision/both_looks.py docs/results/model/both-steps/fourth-search docs/results/model/both-steps/fourth-again trained-upright:0.6:0.16 trained-varied:0.61:0.28`. 100 forests in each row, and the rule was in `docs/decisions.md` number 113 before the training began. For the things, low is good.
+
+**It finds more and makes fewer mistakes.** Of six kinds of people who do not walk, 590 of 600 are reported, against 574. Of the five kinds of things, 9 of 500 are taken for a person, against 20.
+
+**The limit in the search is set by the flying time.** The final test was first judged with 0.41, and there too all the requirements were met: 596 of 600 people and the same 9 things. But with 0.41 the drone would have to go back to 20 places per flight, on average, where there is nothing, and on the first flight there were 38 finds. With 0.61 it is 0.7 per flight in the practice forests, and that costs 6 of the 600. The limit was moved because of the practice forests and that one flight, and not because of the numbers here (`docs/decisions.md` number 119).
+
+**On real photographs it is as good as before.** In the quarry it finds 91.1 % of the 548 people at one false alarm for every ten pictures, against 91.6 % for `trained-upright`. At one for every picture it is 97.3 against 96.4 % (`vision/model_on_real.py`).
+
+**The unfamiliar figure is an easier test than before.** It is not part of the training, but some of the people in the training pictures look more like it than the earlier ones did, who all had the same height and one of the same eight jackets. The figures made by others are the clean test: they have faces, hair and folded clothes, and no model has trained on them. Both models find those.
+
+## What the numbers do not say
+
+On 2026-12-27 a review calculated the numbers for the first models, up to `trained-both`, again. It also looked for a leak, which means that something from the test had got into the training. The numbers were right, and there was no leak, but it found these reasons to be careful with them:
+
+- Every person in their training pictures, and in the tables under "In the simulated forests", is the same figure: ten simple shapes in smooth colours without folds, hair or face, 1.7 m long and lying down. All 32 kinds of clothes were part of the training. The forest floor is one of five pictures, and the model has seen those too.
+- The 200 forests have only 100 people. It is the same person at 300 and at 400 trees, and the two that are missed at 300 are also among the four at 400.
+- A and B are equally good because both are almost at the top. Whether one of them is better when it gets harder is not measured. 600 trees have not been tried with the model.
+- C is behind in a way that is known: none of the models is trained on combined pictures. The combined picture is also mirrored and has half the resolution, but that makes no difference when it is tried on single pictures (30 of them). A model that was trained on combined pictures could do better.
+- RX sees the pictures in half size and the model in full size. Some of the lead over RX may be due to that. What the training does can be seen in the difference from `ordinary` to the others.
+- There are more false alarms than the one per hectare that the limits were set for: up to 2.6. With equally many for all, the shares move at most 1 point for the two best models.
+- The quarry is one place, filmed many times, and the actors look like those from the training. The limit is chosen on the same pictures. It shows that the model works in one more place, not how many it finds.
+- Each model is trained once. Another seed would give slightly different numbers.
+
+## Run it again
+
+The training uses a Python environment of its own. `START_HERE.md` says how it is made.
+
+```
+python3 vision/sard.py ~/drone-data/model/hentet/sard/SARD-fixed.zip ~/drone-data/model/real
+python3 vision/model_pictures.py --seeds 300-599 --out ~/drone-data/model/simulated
+python3 vision/model_pictures.py --seeds 600-899 --who things --out ~/drone-data/model/things
+python3 vision/model_pictures.py --seeds 300-599 --who upright --out ~/drone-data/model/upright
+python3 vision/model_pictures.py --seeds 300-599 --who anybody --altitudes 40 25 --out ~/drone-data/model/anybody
+python3 vision/model_pictures.py --seeds 600-899 --who bags --altitudes 40 25 --out ~/drone-data/model/bags
+python3 vision/model_pictures.py --seeds 300-599 --who known --altitudes 25 --out ~/drone-data/model/known
+cd ~/drone-data/model
+~/drone-build/venv-model/bin/python ~/drone/vision/train_model.py trained-real real
+~/drone-build/venv-model/bin/python ~/drone/vision/train_model.py trained-simulated simulated
+~/drone-build/venv-model/bin/python ~/drone/vision/train_model.py trained-both real simulated
+~/drone-build/venv-model/bin/python ~/drone/vision/train_model.py trained-things real simulated things
+~/drone-build/venv-model/bin/python ~/drone/vision/train_model.py trained-upright simulated real things upright
+~/drone-build/venv-model/bin/python ~/drone/vision/train_model.py trained-varied simulated real things upright anybody bags known
+cd ~/drone
+~/drone-build/venv-model/bin/python vision/compare_model.py --models ordinary ~/drone-data/model/trained-*/checkpoint_best_total.pth --like docs/results/forest-final.jsonl --densities 300,400 --out ~/drone-data/model/maalt/final
+~/drone-build/venv-model/bin/python vision/model_on_real.py ~/drone-data/model/hentet/sard/SARD-fixed.zip ordinary ~/drone-data/model/trained-*/checkpoint_best_total.pth
+```
+
+The training of `trained-simulated` was closed by the system just after it had stopped, because the computer ran out of memory. That is why `checkpoint_best_ema.pth` is used instead of `checkpoint_best_total.pth`. The numbers in them are the same: the second file is a copy of the first.
+
+SARD is made by Sasa Sambolek and Marina Ivasic-Kos, CC BY 4.0: https://zenodo.org/records/24034563

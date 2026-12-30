@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+# Waits until nothing else uses the graphics card, locks it, runs the command and unlocks it again.
+# bash scripts/with-lock <command> [arguments]
+# The lock is the file ~/.gpu-laas with one line: "<name> <pid> <start time>". Any program on the computer can use it.
+# Whoever waits writes the same in ~/.gpu-venter and gets the card before the next job of another name.
+# Otherwise many short jobs in a row could keep a long one out.
+set -euo pipefail
+
+lock="$HOME/.gpu-laas"
+queue="$HOME/.gpu-venter"
+
+# With noclobber only one of them can make the file.
+take() { (set -o noclobber; echo "drone $$ $(date -Iseconds)" >"$1") 2>/dev/null; }
+# Reads a file into who, pid and since. A file from a job that no longer runs is removed.
+look() {
+  who= pid= since=
+  read -r who pid since 2>/dev/null <"$1" || true
+  if [ -n "$pid" ] && ! kill -0 "$pid" 2>/dev/null; then
+    rm -f "$1"
+    who= pid= since=
+  fi
+}
+let_go() {
+  for file in "$lock" "$queue"; do
+    look "$file"
+    if [ "$pid" = "$$" ]; then rm -f "$file"; fi
+  done
+}
+trap let_go EXIT
+trap 'exit 143' TERM INT
+
+said=
+while true; do
+  look "$queue"
+  if [ -z "$who" ] || [ "$who" = drone ]; then
+    if take "$lock"; then break; fi
+    take "$queue" || true
+  fi
+  if [ -z "$said" ]; then
+    look "$lock"
+    echo "The graphics card is used by ${who:-another job} since ${since:-an unknown time}. Waiting."
+    said=yes
+  fi
+  look "$lock"
+  sleep 10
+done
+look "$queue"
+if [ "$pid" = "$$" ]; then rm -f "$queue"; fi
+
+"$@"

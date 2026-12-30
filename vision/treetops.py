@@ -1,7 +1,7 @@
 """How tall are the trees under the drone? It has to know before it comes down to look at a find again.
 
     ~/drone-build/venv/bin/python vision/treetops.py <run folders>
-    ~/drone-build/venv/bin/python vision/treetops.py --show docs/billeder/traetoppe.jpg <run folder>
+    ~/drone-build/venv/bin/python vision/treetops.py --show docs/pictures/treetops.jpg <run folder>
 
 When the drone moves 1 m, a treetop moves further in the picture than the ground does, because it is nearer. So small
 corners in one picture are followed to where they are in a picture a little later, and the two rays meet at the height of the

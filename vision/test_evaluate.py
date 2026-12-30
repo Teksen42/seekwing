@@ -129,8 +129,8 @@ class Fly(unittest.TestCase):
 class WalkedOrNot(unittest.TestCase):
     def test_the_words(self):
         flights = [{"config": {"who": "walking"}, "finds": {"finds_of_each": some}} for some in ([[0, 1, 3]], [[2, 4]], [[]])]
-        self.assertEqual(walked_or_not(flights), ". Den samme person blev fundet 2,5 gange i snit.")
-        self.assertEqual(walked_or_not([{"config": {"who": "standing"}}]), ", men ingen gik.")
+        self.assertEqual(walked_or_not(flights), ". The same person was found 2.5 times on average.")
+        self.assertEqual(walked_or_not([{"config": {"who": "standing"}}]), ", but nobody walked.")
 
 
 class Summary(unittest.TestCase):

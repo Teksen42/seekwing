@@ -1,6 +1,6 @@
-"""The pictures in docs/. The text in them is Danish, because the documents are.
+"""The pictures in docs/.
 
-    python3 vision/figures.py idea --seed 31 --density 300 docs/billeder/ideen.png
+    python3 vision/figures.py idea --seed 31 --density 300 docs/pictures/the-idea.png
     python3 vision/figures.py density tuning.jsonl final.jsonl out.png
     python3 vision/figures.py errors tuning.jsonl final.jsonl out.png
     python3 vision/figures.py visible visible.jsonl out.png
@@ -21,7 +21,7 @@ from table import METHODS, read, use
 
 INK, MUTED, LINES, PAPER = "#191919", "#666666", "#e2e2e2", "#ffffff"
 COLOURS = {"A": "#6b6b6b", "B": "#257de0", "C": "#f47230"}
-NAMES = {"A": "A: hvert billede for sig", "B": "B: fund lagt sammen", "C": "C: billeder lagt sammen"}
+NAMES = {"A": "A: each picture alone", "B": "B: finds added up", "C": "C: pictures on top of each other"}
 
 
 def font(size):
@@ -30,7 +30,7 @@ def font(size):
             return ImageFont.truetype(name, size)
         except OSError:
             continue
-    return ImageFont.load_default(size)  # has no Danish letters
+    return ImageFont.load_default(size)
 
 
 def shares_by(title, below, x_title, positions, names):
@@ -88,9 +88,9 @@ def visible(path, lines):
         forests.setdefault(line["density"], []).append(line["mean"])
     densities = sorted(forests)
     picture, pen, x_of, y_of = shares_by(
-        "Så meget af personen kan kameraet se", "Hver prik er en skov: gennemsnit af alle billeder af personen. "
-        f"{len(forests[densities[0]])} skove ved hver tæthed. Simuleret.",
-        "Træer pr. hektar", densities, [str(density) for density in densities])
+        "How much of the person the camera sees", "Each dot is a forest: the mean of all pictures of the person. "
+        f"{len(forests[densities[0]])} forests at each density. Simulated.",
+        "Trees per hectare", densities, [str(density) for density in densities])
     for density in densities:
         for i, share in enumerate(forests[density]):
             x, y = x_of(density) + (i % 5 - 2) * 9, y_of(share)  # a little apart, so that they can be counted
@@ -147,9 +147,9 @@ def idea(path, seed, density):
     bare = draw(make_forest(seed, 0), CAMERA, poses[typical], np.random.default_rng(0)).picture
 
     beside_each_other(path, forest.person_place, (
-        (f"Ét billede. Personen er {100 * seen[typical]:.0f} % synlig", on_the_field(shots[typical].picture, poses[typical])),
-        (f"{len(seen)} billeder af stedet lagt sammen", combined),
-        ("Samme sted uden træer", on_the_field(bare, poses[typical]))))
+        (f"One picture. {100 * seen[typical]:.0f} % of the person is visible", on_the_field(shots[typical].picture, poses[typical])),
+        (f"{len(seen)} pictures of the place combined", combined),
+        ("The same place without trees", on_the_field(bare, poses[typical]))))
     print(f"seed {seed}, {density} trees per hectare, {forest.clothes} jacket, "
           f"visible in the {len(seen)} pictures: {min(seen.values()):.0%} to {max(seen.values()):.0%}, "
           f"typical {seen[typical]:.0%}")
@@ -168,11 +168,11 @@ def draw_route(path, flight, corners):
         return [(margin + (e - low[1]) * scale, top + (high[0] - n) * scale)
                 for n, e in zip(north, east)]
 
-    pen.text((60, 28), "Ruten set oppefra", INK, font(36))
+    pen.text((60, 28), "The route from above", INK, font(36))
     pen.line((60, 104, 104, 104), MUTED, 3)
-    pen.text((118, 88), "planen", INK, font(26))
+    pen.text((118, 88), "the plan", INK, font(26))
     pen.line((260, 104, 304, 104), COLOURS["B"], 6)
-    pen.text((318, 88), "dronens sande position", INK, font(26))
+    pen.text((318, 88), "true position of the drone", INK, font(26))
     pen.line(on_page(*wanted.T), MUTED, 3)
     pen.line(on_page(flight.north, flight.east), COLOURS["B"], 5, joint="curve")
     for (north, east), (x, y) in zip(corners[:-1], on_page(*wanted[:-1].T)):
@@ -180,7 +180,7 @@ def draw_route(path, flight, corners):
         if len(corners) > 6:  # there is no room for the words
             continue
         above = north > wanted[:, 0].mean()
-        pen.text((x, y + (-22 if above else 22)), f"{north:.0f} m nord, {east:.0f} m øst", MUTED,
+        pen.text((x, y + (-22 if above else 22)), f"{north:.0f} m north, {east:.0f} m east", MUTED,
                  font(24), anchor="mb" if above else "ma")
     picture.resize((picture.width // 2, picture.height // 2), Image.LANCZOS).save(path)
 
@@ -198,17 +198,17 @@ def draw_coverage(path, pictures, track):
     picture = Image.new("RGB", (size, size + top - margin), PAPER)
     picture.paste(field, (margin, top))
     pen = ImageDraw.Draw(picture)
-    pen.text((60, 28), "Hvor mange billeder hvert sted er med i", INK, font(36))
+    pen.text((60, 28), "How many pictures each place is in", INK, font(36))
     x = 60
-    for colour, text in ((COLOURS["C"], "ikke set"), (tuple(low), "1"), (tuple(high), f"{most}")):
+    for colour, text in ((COLOURS["C"], "not seen"), (tuple(low), "1"), (tuple(high), f"{most}")):
         pen.rectangle((x, 92, x + 32, 116), colour)
         pen.text((x + 44, 88), text, INK, font(26))
         x += 84 + pen.textlength(text, font(26))
     pen.line((x, 104, x + 44, 104), INK, 3)
-    pen.text((x + 58, 88), "dronens sande vej", INK, font(26))
+    pen.text((x + 58, 88), "true way of the drone", INK, font(26))
     pen.line([(margin + east * scale, top + (pictures.shape[0] - north) * scale)
               for north, east in zip(track.north, track.east)], INK, 3)
-    pen.text((margin, top + field.height + 14), f"Marken er {pictures.shape[1]} m bred og {pictures.shape[0]} m lang. Nord er op.",
+    pen.text((margin, top + field.height + 14), f"The field is {pictures.shape[1]} m wide and {pictures.shape[0]} m long. North is up.",
              MUTED, font(24))
     picture.resize((picture.width // 2, picture.height // 2), Image.LANCZOS).save(path)
 
@@ -241,18 +241,18 @@ def main():
     forests = len(next(iter(results.values()))["A"][0])
     # Only the drawn forests know how much of the ground is seen.
     drawn = "ground_visible" in next(iter(final.values()))[0]
-    below = (f"{forests} {'tegnede' if drawn else 'simulerede'} skove pr. punkt. Stregerne op og ned er 95 %-intervaller. "
-             "Grænsen er sat på andre skove.")
+    below = (f"{forests} {'drawn' if drawn else 'simulated'} forests at each point. The upright lines are 95 % intervals. "
+             "The limit was set in other forests.")
     if arguments.kind == "density":
         keys = [key for key in results if key[1] == "none"]
-        chart(arguments.out, "Andel fundne personer, når skoven bliver tættere", below,
-              "Træer pr. hektar", [key[0] for key in keys], [str(key[0]) for key in keys],
+        chart(arguments.out, "Share of persons found as the forest gets denser", below,
+              "Trees per hectare", [key[0] for key in keys], [str(key[0]) for key in keys],
               [results[key] for key in keys])
     else:
         keys = [key for key in results if key[1] == "none" or key[1].startswith("position")]
-        names = ["0" if key[1] == "none" else key[1].split()[1].replace(".", ",") for key in keys]
-        chart(arguments.out, f"Når dronen tager fejl af sin position ({keys[0][0]} træer pr. hektar)",
-              below, "Fejl i meter, ny for hvert billede (standardafvigelse). Trinene er ikke lige store.",
+        names = ["0" if key[1] == "none" else key[1].split()[1] for key in keys]
+        chart(arguments.out, f"When the drone is wrong about its position ({keys[0][0]} trees per hectare)",
+              below, "Error in metres, new for each picture (standard deviation). The steps are not equal.",
               list(range(len(keys))), names, [results[key] for key in keys])
 
 

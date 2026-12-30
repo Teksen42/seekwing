@@ -51,7 +51,7 @@ GRID = Grid(north=(0, FIELD), east=(0, FIELD), cell=0.1)
 # The forest has the method that found most among 300 and 400 trees per hectare, with its threshold at 300.
 SETTINGS = {"field": ("B", 35.0, True), "forest": ("A", 65.5, False)}
 # The model that has seen real and simulated people, no two alike in the simulated ones, from both heights, and things that are
-# not people. Its threshold is from the forests in docs/resultater/model/begge-trin (limits.py): with 0.41 it finds two more of
+# not people. Its threshold is from the forests in docs/results/model/both-steps (limits.py): with 0.41 it finds two more of
 # 250 persons, but then the drone has to fly back to 20 places on a flight where there is nothing, and now to two. DECISIONS.md
 # number 119.
 TRAINED = "A", 0.61

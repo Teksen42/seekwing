@@ -1,6 +1,6 @@
 """Do the limits of the second look hold where the trees are tall, and the drone looks from more than 25 m? If not, what is better there?
 
-    python3 vision/higher.py docs/resultater/model/begge-trin/varieret-oeve-igen docs/resultater/model/begge-trin/spor-oeve-hoejt trained-varied:0.61:0.28
+    python3 vision/higher.py docs/results/model/both-steps/varied-practice-again docs/results/model/both-steps/clue-practice-high trained-varied:0.61:0.28
 
 The first folder has the finds seen again from 25 m, and the second the same ones from higher up (closer.py --altitudes 33,40).
 After the model come its limits, as in both_looks.py. Only forests in both folders count. The rule was written before the

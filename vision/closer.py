@@ -1,15 +1,17 @@
 """Does it help to go back and look at a find again from lower down?
 
-    ~/drone-build/venv-model/bin/python vision/closer.py --like docs/resultater/model/tuning/trained-things.jsonl \\
+    ~/drone-build/venv-model/bin/python vision/closer.py --like docs/results/model/tuning/trained-things.jsonl \\
         --density 300 --altitudes 25,32,40 --out ~/drone-data/model/closer.jsonl
-    python3 vision/closer.py --read docs/resultater/ekstra-kig/oeveskove-ting.jsonl
-    python3 vision/closer.py --show ~/drone-data/runs/2026-12-27_221452-forest-search-3 docs/billeder/ekstra-kig.jpg
+    python3 vision/closer.py --read docs/results/second-look/practice-forests-things.jsonl
+    python3 vision/closer.py --show ~/drone-data/runs/2026-12-27_221452-forest-search-3 docs/pictures/second-look.jpg
+    python3 vision/closer.py --sides docs/results/model/both-steps/clue-practice-again/rucksack-trained-bags.jsonl 2200 docs/pictures/rygsaek-otte-steder.jpg
 
 --like has the finds of the model in some forests, right and wrong. Each find is photographed again from nine
 places around it, without flying, and the model that has seen both real and simulated people looks at every
 picture. A line in the output is one find with how sure the model was in each of them, and where it saw it.
 --show draws the finds of a flight that looked at them again: above as the search saw them, and below as they
 were clearest from lower down.
+--sides draws the rucksack of one forest from the eight places around it, with how sure the model was of a bag.
 A model that knows bags also goes back to what it took for a bag, and "as_bag" is how sure it was of that.
 --change is for finds from unfamiliar.py, where something else lies in the forest than the usual person.
 """
@@ -37,6 +39,8 @@ from things import person
 from unfamiliar import CHANGES
 from visibility import for_each_seed, pictures_of
 
+# The order that around() gives, without the middle.
+SIDES = {0: "south-west", 1: "south", 2: "south-east", 3: "west", 5: "east", 6: "north-west", 7: "north", 8: "north-east"}
 WEAKEST = 0.3  # finds down to here, because the practice forests have only 7 false alarms over the threshold
 
 
@@ -96,11 +100,29 @@ def show(folder, path):
     sheet.save(path, quality=92)
 
 
+def show_sides(path, seed, out):
+    line = next(line for line in read_lines(path) if line["seed"] == seed and line["find"][1] <= FOUND_WITHIN)
+    (altitude, sure), = line["as_bag"].items()
+    north, east = line["find"][2:4]
+    poses, side, head, gap = around(north, east, int(altitude)), 230, 30, 8
+    pictures = photograph((seed, line["density"], poses, "rucksack"))
+    sheet = Image.new("RGB", (4 * (side + gap) - gap, 2 * (side + head + gap) - gap), PAPER)
+    pen, half = ImageDraw.Draw(sheet), 2.2 * CAMERA.focal / int(altitude)
+    for place, i in enumerate((6, 7, 8, 3, 5, 0, 1, 2)):  # from the north-west, row by row
+        u, v = map(float, place_to_pixel(CAMERA, poses[i], north, east))
+        cut = lighter(Image.fromarray(np.asarray(pictures[i]))).crop(tuple(round(x) for x in (u - half, v - half, u + half, v + half)))
+        x, y = place % 4 * (side + gap), place // 4 * (side + head + gap)
+        pen.text((x, y + 5), f"{SIDES[i]}: {sure[i]:.2f}", INK, font(16))
+        sheet.paste(cut.resize((side, side), Image.LANCZOS), (x, y + head))
+    sheet.save(out, quality=92)
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--read", type=Path, help="look at nothing, but show what is in this file")
     parser.add_argument("--threshold", type=float, default=TRAINED[1], help="of the model that the finds in --read are from")
     parser.add_argument("--show", nargs=2, type=Path, metavar=("RUN", "PICTURE"))
+    parser.add_argument("--sides", nargs=3, metavar=("FILE", "SEED", "PICTURE"))
     parser.add_argument("--like", type=Path)
     parser.add_argument("--density", type=int)
     parser.add_argument("--altitudes")
@@ -114,6 +136,9 @@ def main():
         return
     if arguments.show:
         show(*arguments.show)
+        return
+    if arguments.sides:
+        show_sides(Path(arguments.sides[0]), int(arguments.sides[1]), arguments.sides[2])
         return
     altitudes = list(map(int, arguments.altitudes.split(",")))
     lines = [line for line in map(json.loads, arguments.like.read_text().splitlines()) if line["density"] == arguments.density]

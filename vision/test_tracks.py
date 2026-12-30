@@ -1,4 +1,4 @@
-"""The worked example in docs/research/03-soegning-og-geometri.md: a field of 200 x 200 m."""
+"""The worked example in docs/research/03-search-and-geometry.md: a field of 200 x 200 m."""
 
 import unittest
 

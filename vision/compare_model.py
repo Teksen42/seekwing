@@ -1,7 +1,7 @@
 """Methods A, B and C with a trained detector instead of RX, in the same forests.
 
     ~/drone-build/venv-model/bin/python vision/compare_model.py --models ordinary ~/drone-data/model/trained-real/checkpoint_best_total.pth \\
-        --like docs/resultater/skov-maaling.jsonl --densities 300,400 --out ~/drone-data/model/maaling
+        --like docs/results/forest-final.jsonl --densities 300,400 --out ~/drone-data/model/maaling
 
 "ordinary" is the model as it comes, before any training of ours. A trained one has the name of its folder.
 --like is the output of compare_simulator.py. Every line with these densities is done again with the

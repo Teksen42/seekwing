@@ -1,8 +1,8 @@
 """The two limits for a new model, set in forests that have been seen: DECISIONS.md number 113, 114 and 119.
 
-    python3 vision/limits.py trained-upright:0.6:0.16 trained-varied docs/resultater/model/begge-trin/{nye,tredje,varieret-oeve}
+    python3 vision/limits.py trained-upright:0.6:0.16 trained-varied docs/results/model/both-steps/{new,third,varied-practice}
 
-After the names come the places of the results, without -soegning and -igen: the finds of the search are in the first, the
+After the names come the places of the results, without -search and -again: the finds of the search are in the first, the
 second looks at them in the other. Only forests that both models have seen are used. The limits are the two that report the
 most persons without reporting more things than the old model does with its own. When several are as good, the highest
 limit in the second look comes first, and then the highest in the search. At last the limit in the search goes up until the
@@ -88,10 +88,10 @@ def main(old, new, *places):
     limits, lines, others, all_seeds = {old: float(old_limit), new: WEAKEST}, {old: {}, new: {}}, {old: [], new: []}, {}
     print(f"| In the forest | Forests | {old}, both looks |\n|---|---|---|")
     for change in PERSONS + THINGS:
-        forests = {model: read(places, "soegning", change, model) for model in limits}
+        forests = {model: read(places, "search", change, model) for model in limits}
         seeds = all_seeds[change] = common(*forests.values())
         for model, limit in limits.items():
-            looked = [line for line in read(places, "igen", change, model) if line["seed"] in seeds]
+            looked = [line for line in read(places, "again", change, model) if line["seed"] in seeds]
             if missing := not_looked_at([forest for forest in forests[model] if forest["seed"] in seeds], looked, limit):
                 sys.exit(f"{change} is not whole: {missing} finds of {model} were never looked at again")
             lines[model][change] = looked
@@ -115,7 +115,7 @@ def main(old, new, *places):
     print(", ".join(f"{change} {len(told(lines[new][change], at, sure, bag_at)[0])}" for change in PERSONS + THINGS))
     if bag_at < np.inf:
         for change in PERSONS + THINGS:
-            if missing := not_looked_at([forest for forest in read(places, "soegning", change, new) if forest["seed"] in all_seeds[change]], lines[new][change], at, bag_at):
+            if missing := not_looked_at([forest for forest in read(places, "search", change, new) if forest["seed"] in all_seeds[change]], lines[new][change], at, bag_at):
                 sys.exit(f"{change} is not whole: {missing} bags were never looked at again")
         right, wrong, bag_sure = best_for_bags([lines[new]], at, sure, bag_at)
         if round(100 * bag_at) == STEPS[0] or round(100 * bag_sure) in (SURE_STEPS[0], SURE_STEPS[-1]):

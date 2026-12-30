@@ -1,9 +1,9 @@
 """How soon the drone is back at the person if it looks at the nearest find first, or at the surest one first.
 
-    python3 vision/order.py docs/resultater/ekstra-kig/fund.jsonl docs/resultater/ekstra-kig/fund-ting.jsonl
+    python3 vision/order.py docs/results/second-look/finds.jsonl docs/results/second-look/finds-things.jsonl
 
 A flight can only try one order, so both are calculated from where the finds of the flights lay. These flights flew to
-the nearest one first, and those in fund-varieret.jsonl to the surest. What one more find costs in seconds is fitted to the flights in the first file. chance.py --out
+the nearest one first, and those in finds-varied.jsonl to the surest. What one more find costs in seconds is fitted to the flights in the first file. chance.py --out
 writes the files.
 """
 

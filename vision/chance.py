@@ -1,7 +1,7 @@
 """What the score of a find is worth: how often a place with that score is a person.
 
-    python3 vision/chance.py --out docs/resultater/ekstra-kig/fund-varieret.jsonl FLIGHT-FOLDER ...
-    python3 vision/chance.py --read docs/resultater/ekstra-kig/fund-varieret.jsonl --fit 2510-2524
+    python3 vision/chance.py --out docs/results/second-look/finds-varied.jsonl FLIGHT-FOLDER ...
+    python3 vision/chance.py --read docs/results/second-look/finds-varied.jsonl --fit 2510-2524
 
 The model says 0.7 of a stone it has never been told is a stone. That is no chance of 70 %. The curve is fitted to
 the finds of some flights and tried on the others (Platt's method, https://scikit-learn.org/stable/modules/calibration.html).

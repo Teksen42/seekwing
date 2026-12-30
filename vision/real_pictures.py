@@ -1,7 +1,7 @@
 """Methods A, B and C on real pictures over a real forest.
 
     python3 vision/real_pictures.py --out ~/drone-data/real.jsonl
-    python3 vision/real_pictures.py --show SET8 docs/billeder/rigtig-skov.png
+    python3 vision/real_pictures.py --show SET8 docs/pictures/real-forest.png
 
 The pictures are by Nathan, Kurmi, Schedl and Bimber (https://zenodo.org/records/5680949, CC BY,
 article: https://arxiv.org/abs/2111.06959). Each of the 20 sets is ten pictures taken at the same
@@ -9,7 +9,7 @@ moment by ten cameras 1 m apart, and one combined picture made by the authors. I
 where the cameras were, so each picture is moved until it fits the authors' combined picture.
 Everything after that is our own.
 
-The people were marked by hand (docs/resultater/rigtige-personer.json), and so was a lamp that the
+The people were marked by hand (docs/results/real-persons.json), and so was a lamp that the
 authors put on the ground. The lamp is left out: a search has none.
 """
 
@@ -27,7 +27,7 @@ import numpy as np
 from finding import PERSON_WIDTH, average_nearby, oddness
 
 SETS = Path.home() / "drone-data/aos/sets/data"
-MARKED = Path(__file__).parents[1] / "docs/resultater/rigtige-personer.json"
+MARKED = Path(__file__).parents[1] / "docs/results/real-persons.json"
 SIZE = 1024  # pixels, both ways
 SMALLER = 2  # as in finder.py
 DARK = 80  # mean brightness. The sets are either 40-47 or 113-133, so nothing is near the limit.

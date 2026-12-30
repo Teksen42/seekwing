@@ -1,4 +1,4 @@
-"""The worked examples in docs/research/03-soegning-og-geometri.md and 05-se-gennem-traeerne.md."""
+"""The worked examples in docs/research/03-search-and-geometry.md and 05-seeing-through-the-trees.md."""
 
 import unittest
 
