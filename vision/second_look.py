@@ -34,12 +34,15 @@ TILE = 640  # pixels both ways, the size of picture that the model was trained o
 ENOUGH = 30  # pictures. Passing a find on the way to another gives about 21, and all the way around about 80.
 
 # Mean confidence needed for a person. limits.py set it on practice forests, where it keeps most people without
-# reporting more things than the previous model (docs/decisions.md numbers 114 and 115).
+# reporting more things than the previous model. For a bag it is the mean of the clearest quarter of the pictures
+# (docs/decisions.md numbers 114 and 135).
 SURE = 0.28
-HIGH = 29  # metres. Above this height a person covers fewer pixels, and the two limits with HIGH in their name apply.
-SURE_HIGH = 0.2  # higher.py, docs/decisions.md number 133
-SURE_BAG = 0.5
-SURE_BAG_HIGH = 0.5
+SURE_BAG = 0.78
+HIGH = (
+    29  # metres. Above this height a person covers fewer pixels, and these two apply instead (higher.py, number 139).
+)
+SURE_HIGH = 0.26
+SURE_BAG_HIGH = 0.85
 
 
 def how_low(tallest, search):

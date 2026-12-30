@@ -195,11 +195,12 @@ class TheSecondLook(unittest.TestCase):
 
     def test_from_higher_up_less_is_enough_for_a_person(self):
         """People are smaller in the picture from there, and the model has less confidence in everything."""
-        persons = [
-            answer["person"]
-            for height in (25, 33)
-            for _, answer in self.fly(lambda i: 0.25, altitude=height, lower=height)[1]
-        ]
+        with patch.multiple("second_look", SURE=0.28, SURE_HIGH=0.2):
+            persons = [
+                answer["person"]
+                for height in (25, 33)
+                for _, answer in self.fly(lambda i: 0.25, altitude=height, lower=height)[1]
+            ]
         self.assertEqual(persons, [False, True])
 
     def test_from_higher_up_a_bag_has_a_limit_of_its_own_too(self):

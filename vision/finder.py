@@ -51,16 +51,16 @@ GRID = Grid(north=(0, FIELD), east=(0, FIELD), cell=0.1)
 # view, which is rare among trees. The values for the field were chosen with sweep.py. The forest has the method that
 # found most people among 300 and 400 trees per hectare, with its threshold at 300.
 SETTINGS = {"field": ("B", 35.0, True), "forest": ("A", 65.5, False)}
-# The model trained-varied: trained on real photographs and on simulated people and things in great variety, from 40 and
-# 25 m. limits.py chose the threshold on the forests in docs/results/model/both-steps. 0.41 finds two more of 250
-# people, but sends the drone back to 20 empty places per flight instead of two (docs/decisions.md number 119).
-TRAINED = "A", 0.61
+# The model trained-bags: trained on real photographs and on simulated people and things in great variety, from 40 and
+# 25 m, with a name for bags. limits.py chose the thresholds on the forests in docs/results/model/both-steps. 0.40 finds
+# three more of 250 people, but sends the drone back to 17 empty places per flight (docs/decisions.md numbers 119, 135).
+TRAINED = "A", 0.58
 # The same for bags, which have a map of their own.
 BAG = "A", 0.61
 # A person who walks is recognised from many boxes on a line, so each box can be weaker (walkers.py, docs/decisions.md
 # number 120).
 WEAKER = 0.4
-MODEL = Path.home() / "drone-data/model/trained-varied/checkpoint_best_total.pth"
+MODEL = Path.home() / "drone-data/model/trained-bags/checkpoint_best_total.pth"
 ROUTE_FLOWN = "route flown"  # the event when the drone turns for home
 SEEN_FROM_ABOVE = "seen from above"  # the event when it has flown around a find at search altitude
 AT_ONCE = 3  # pictures looked at in parallel, to keep up with a drone at five times real time

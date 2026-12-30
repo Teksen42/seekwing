@@ -1,8 +1,8 @@
 """Checks whether the limits of the second look, set at 25 m, also hold from 33 and 40 m, and finds separate ones if
 not.
 
-    python3 vision/higher.py docs/results/model/both-steps/varied-practice-again \\
-        docs/results/model/both-steps/clue-practice-high trained-varied:0.61:0.28
+    python3 vision/higher.py docs/results/model/both-steps/clue-practice-again \\
+        docs/results/model/both-steps/clue-practice-high trained-bags:0.58:0.28:0.61:0.78
 
 The first folder has the finds seen again from 25 m, and the second the same finds from higher up (closer.py --altitudes
 33,40). After the name of the model come its limits, as in both_looks.py. Only forests in both folders count.
