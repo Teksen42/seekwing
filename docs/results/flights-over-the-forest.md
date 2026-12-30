@@ -6,6 +6,31 @@ Everything is simulated. The drone takes off, searches through 200 × 200 m of f
 
 The finished drone comes first: a trained model does the searching, and each find gets a second look from 25 m. After that come the flights with earlier models, and with the first detector, RX, a method that looks for colours that stand out.
 
+## A hundred flights with the whole drone
+
+Measured 2026-12-30 with the model `trained-bags`. The drone measures the trees at each find before the second look, and a bag is an answer of its own. What to fly and what was to count was written down beforehand (`docs/decisions.md` number 140). All forests were new, and in each lay a rucksack, rubbish sacks, a folding chair and a tent. These are the flights as they were flown, before the last two changes (numbers 142-144).
+
+| Flights | Number | Landed | Found (95 % uncertainty) | Error, median | Error, largest | False alarms | Time to the find, median |
+|---|---|---|---|---|---|---|---|
+| the person lies down (seeds 2700-2729) | 30 | 30 | 29 of 30 (83-99 %) | 0.09 m | 0.26 m | 1 | 640 s |
+| the rucksack lies right beside the person (2730-2739) | 10 | 10 | 9 of 10 (60-98 %) | 0.09 m | 0.14 m | 0 | 644 s |
+| the person stands (2740-2749) | 10 | 10 | 9 of 10 (60-98 %) | 0.20 m | 0.28 m | 0 | 636 s |
+| the person walks (2750-2759) | 10 | 10 | 7 of 10 (40-89 %) | 0.36 m | 0.68 m | 0 | 669 s |
+| trees of up to 30 m (2571-2580) | 10 | 10 | 10 of 10 (72-100 %) | 0.11 m | 0.32 m | 0 | 623 s |
+| wind, 8 m/s with gusts (2760-2769) | 10 | 10 | 10 of 10 (72-100 %) | 0.09 m | 0.16 m | 0 | 643 s |
+| dim light, a quarter (2770-2779) | 10 | 10 | 10 of 10 (72-100 %) | 0.08 m | 0.29 m | 0 | 634 s |
+| three people (2780-2789) | 10 | 10 | 30 of 30 (89-100 %) | 0.08 m | 0.21 m | 0 | 741 s |
+
+`python3 vision/evaluate.py --read docs/results/flights/{lying,beside,standing,walking,tall-trees,wind,dim-light,three-persons}-bags.jsonl`, the rows "after the second look".
+
+114 of 120 people were found. The search pointed at 359 places without a person, and the second look turned down all but one, a rucksack. All flights landed, and none was disturbed.
+
+**The six who were not found.** One standing person and three walking ones were not seen in the search. Two were seen and then turned down in the second look: seed 2711 (0.279, and the limit was 0.28) and seed 2730 (0.238). A tree crown hid them from most sides.
+
+**Bags.** On the 90 flights where the rucksack lay by itself, 77 of 90 rucksacks were reported as a bag, and 11 other places were too. When it lay beside its owner it was reported in 5 of 10.
+
+**Height.** The second look was from 25 to 40 m. In the usual forests the drone was at least 5.0 m above every tree, and over the tall trees at least 2.6 m. That is one reason why it now stays at 40 m there (number 143).
+
 ## The finished drone
 
 Measured 2026-12-29 with the model `trained-varied`, the one before the model that knows bags. A find counts when the model is sure enough: the limit is 0.61 in the search and 0.28 in the second look. The model is not trained on any of the forests, and no limit is set by them. A seed is the number that a forest is made from.

@@ -10,7 +10,9 @@ project=$(cd "$(dirname "$0")/.." && pwd)
 python="$HOME/drone-build/venv/bin/python"
 raw="$project/docs/results"
 flights=(
-  # The current version
+  # With the trees measured and bags as an answer of their own
+  lying-bags beside-bags standing-bags walking-bags tall-trees-bags wind-bags dim-light-bags three-persons-bags
+  # The version before
   things-new beside standing-new walking-new wind-model dim-light-model three-persons-model
   # Earlier rules and models
   standing walking second-look things forest-model
@@ -40,6 +42,14 @@ if [ "${1:-}" = --all ]; then
   # One at a time: a forest takes 3.6 GB, and the box has 6.
   wood=(--world forest --density 300 --at-once 1 --seeds)
   now=(--detector trained --look-again)
+  search lying-bags "${wood[@]}" 2700-2729 "${now[@]}" --left
+  search beside-bags "${wood[@]}" 2730-2739 "${now[@]}" --left --beside
+  search standing-bags "${wood[@]}" 2740-2749 "${now[@]}" --left --who standing
+  search walking-bags "${wood[@]}" 2750-2759 "${now[@]}" --left --who walking
+  search tall-trees-bags "${wood[@]}" 2571-2580 "${now[@]}" --left --tallest 30
+  search wind-bags "${wood[@]}" 2760-2769 "${now[@]}" --left --problem wind
+  search dim-light-bags "${wood[@]}" 2770-2779 "${now[@]}" --left --problem "dim light"
+  search three-persons-bags "${wood[@]}" 2780-2789 "${now[@]}" --left --persons 3
   search things-new "${wood[@]}" 2510-2539 "${now[@]}" --left
   search beside "${wood[@]}" 2540-2549 "${now[@]}" --left --beside
   search standing-new "${wood[@]}" 2561-2570 "${now[@]}" --left --who standing
