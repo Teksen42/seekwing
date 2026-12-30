@@ -203,7 +203,7 @@ class WholeFlight(unittest.TestCase):
             self.assertGreater(answer["time"], find["time"])
             self.assertEqual([len(line["boxes"]) for line in self.seen[15:]], [0] * 4 + [int(person)] * 50 + [0])
             if person:  # the fake model puts its box in the middle of the tile, which is where the find is
-                ((left, top, wide, high, sure),) = self.seen[23]["boxes"]  # after the eight at the corners
+                ((left, top, wide, high, sure),) = self.seen[23]["boxes"]  # after the seven at the corners
                 u, v = place_to_pixel(CAMERA, Pose(60, 50, 25), find["north"], find["east"])
                 np.testing.assert_allclose(
                     (left + wide / 2, top + high / 2), (u / CAMERA.width, v / CAMERA.height), atol=0.003
@@ -346,7 +346,7 @@ class WholeFlight(unittest.TestCase):
                 picture(53 + i, 48, 40, f"frames/{i}.png")
             if lower and not broken_off:
                 event("route flown")
-                # To the four corners at 40 m, again lower down, over the find, and away. The later pictures all show
+                # To the four corners at 40 m, again lower down and over the find, and away. The later pictures all show
                 # the same file, because the fake model does not look at them.
                 for i, (north, east) in enumerate(around):
                     for corner in corners(north, east, 25):
@@ -355,7 +355,8 @@ class WholeFlight(unittest.TestCase):
                         break
                     event("seen from above")
                     height = how_low(tallest[i], 40)
-                    for place in [*corners(north, east, height), *[(north, east)] * 46]:
+                    *three, last = corners(north, east, height)
+                    for place in [*three, *[(north, east)] * 46, last]:
                         picture(*place, height)
                     picture(20, east, 40)
             event("landed")

@@ -54,7 +54,7 @@ def like_a_person(sure, as_bag, against):
 def how_low(tallest, search):
     """The height for the second look. search is the height of the search, which is known to be clear. The drone stays
     there if the trees are too tall or were not measured."""
-    return float(search if tallest is None or tallest + ROOM > HIGH else max(LOWER, tallest + ROOM))
+    return float(search if tallest is None or tallest + ROOM > min(HIGH, search) else max(LOWER, tallest + ROOM))
 
 
 def aside(lower):
@@ -125,6 +125,7 @@ class SecondLook:
         self.lower = lower or [LOWER] * len(places)
         self.places, self.seen, self.bags, self.decided = places, [[] for _ in places], [[] for _ in places], set()
         self.corners_left = [None] * len(places)  # not known before the height is
+        self.last_corner = [None] * len(places)  # that the drone was at
 
     def add(self, pose, file, closer):
         """Adds a picture and returns the answers that are ready. closer(file, corner) gives the boxes of each kind in a
@@ -136,7 +137,7 @@ class SecondLook:
                 self.corners_left[i] = corners(*place, self.lower[i])
             if abs(pose.altitude - self.lower[i]) > 2:
                 continue
-            if i not in self.decided and sees(pose, *place):
+            if i not in self.decided and not self.is_round(i, pose) and sees(pose, *place):
                 corner = tile_at(CAMERA, pose, *place)
                 sure = {
                     kind: surest(
@@ -146,11 +147,10 @@ class SecondLook:
                 }
                 self.seen[i].append((*sure["person"], file))
                 self.bags[i].append((*sure["bag"], file))
-            self.corners_left[i] -= {
-                (north, east)
-                for north, east in self.corners_left[i]
-                if np.hypot(pose.north - north, pose.east - east) <= THERE
-            }
+            for corner in list(self.corners_left[i]):
+                if np.hypot(pose.north - corner[0], pose.east - corner[1]) <= THERE:
+                    self.corners_left[i].remove(corner)
+                    self.last_corner[i] = corner
         # Not as soon as the find is out of the picture: the drone leans in the corners and loses sight of it briefly.
         # The corners are 1.4 times as far from the find as the sides, so at twice as far the drone has left.
         left = [
@@ -158,12 +158,20 @@ class SecondLook:
             for i in known
             if np.hypot(pose.north - self.places[i][0], pose.east - self.places[i][1]) > 2 * aside(self.lower[i])
         ]
-        answers = self.decide(left)
+        answers = self.decide([i for i in known if i in left or self.is_round(i, pose)])
         for i in left:
             # The drone only passed on its way to another find, and starts from the beginning when it comes back.
             if self.corners_left[i]:
                 self.corners_left[i] = corners(*self.places[i], self.lower[i])
         return answers
+
+    def is_round(self, i, pose):
+        """Whether the drone has been to every corner of this find and left the last one. Over tall trees it is at the
+        same altitude all the time, and what it sees from the way around the next find must not count here."""
+        if self.corners_left[i] != set():
+            return False
+        north, east = self.last_corner[i]
+        return np.hypot(pose.north - north, pose.east - east) > THERE
 
     def decide(self, finds=None):
         """The answers for these finds, or for all that are left. A find gets none until the drone has been all the way

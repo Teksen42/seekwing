@@ -30,7 +30,7 @@ When the search is over, the bags are sorted:
 2. The possible people are looked at again first, the one it is most sure of before the others. A person must never wait for a bag.
 3. Then come the bags.
 
-In the second look both numbers are worked out for each find, no matter what the search believed. If the model is sure enough of a person, it is a person. Only otherwise can it be a bag. So a bag from the search can well end as a person.
+In the second look both numbers are worked out for each find, no matter what the search believed. A fifth of the number for a bag is first taken from the number for a person, because most of what is taken for a person by mistake also looks like a bag. If enough is left, it is a person. Only otherwise can it be a bag. So a bag from the search can well end as a person.
 
 ## The clearest pictures count
 

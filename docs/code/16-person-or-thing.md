@@ -55,7 +55,7 @@ Each model has its own way of being sure. Both limits are set again in the pract
 | Limit for a person | `trained-both` | `trained-things` | `trained-upright` | `trained-varied` | `trained-bags`, in the drone now |
 |---|---|---|---|---|---|
 | in the search, best picture | 0.6543 | 0.5229 | 0.60 | 0.61 | 0.58 |
-| in the second look, average | 0.2 | 0.1 | 0.16 | 0.28 | 0.28 |
+| in the second look, average | 0.2 | 0.1 | 0.16 | 0.28 | 0.21, after what looks like a bag is taken off ([21](21-a-rucksack-is-a-clue.md)) |
 
 The one in the second look was close to being forgotten the first time. The person in practice forest 76 can only be seen clearly from one of eight sides and gets 0.19 on average. With the old limit of 0.2 the drone would have found the person, looked once more and answered no. The limits for the three newest models were set in forests where things also lay, because in a forest without things a limit that is too low looks fine.
 

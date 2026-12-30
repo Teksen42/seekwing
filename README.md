@@ -153,7 +153,7 @@ How to run the tests is in [`docs/code/00-overview.md`](docs/code/00-overview.md
   from an ordinary receiver, the median error of the finds rose from 0.26 to 1.25 m, and 3 of 16 people were reported more than 3 m away
   (tested with an earlier detector).
 - The detector was trained on single pictures and not on combined ones, which puts C at a disadvantage.
-- The drone now measures the treetops at each find and stays 6 m above the tallest. The flights in the table were flown before that,
+- The drone now measures the treetops at each find and stays 6 m above them, or at 40 m if they are taller than 23 m. The flights in the table were flown before that,
   always from 25 m over trees of up to 20 m. The measuring adds about 50 seconds per find (two test flights).
 - Flights disturbed by the computer were flown again and do not count ([`docs/attempts.md`](docs/attempts.md)).
 

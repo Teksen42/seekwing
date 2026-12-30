@@ -39,7 +39,7 @@ The search sees the whole forest floor, but not all the treetops. The tracks are
 Right below the drone everything is in the picture. At each find it does this:
 
 1. It flies there at 40 m, where nothing is in the way, and around the find. Now it has seen every treetop on the way from right above.
-2. It waits 4 seconds over the corner, goes straight down to the new height and flies the same way back. That is where the model looks at the find again.
+2. It waits 4 seconds over the corner, goes straight down to the new height and flies the same way back. That is where the model looks at the find again. Over tall trees it stays at 40 m for this round too, and flies it in a wider square.
 3. It climbs straight up to 40 m and flies on to the next one.
 
 So it is never low above a place that it has not just seen from above.
@@ -66,16 +66,18 @@ The drone looks at the finds again from 6 m above the tree that it measured as t
                   / /
      0 m   ______//______      13 degrees from straight above, in both cases
 
-What lies under a crown can only be seen from the side. 6 m to the side is 13 degrees from 25 m, but only 9 degrees from 40 m, and then the crown hides more. 9.6 m gives the same angle again. In 50 practice forests with each kind of person (lying, standing and sitting) it was the square and not the height that made the difference:
+What lies under a crown can only be seen from the side. 6 m to the side is 13 degrees from 25 m, but only 9 degrees from 40 m, and then the crown hides more. 9.6 m gives the same angle again. Measured with fixed cameras in 50 practice forests with each kind of person (lying, standing and sitting), with the same limits in both rows:
 
 | The second look | People reported, of 150 | Things reported as a person |
 |---|---|---|
-| from 40 m, 6 m to each side | 134 | 3 |
+| from 40 m, 6 m to each side | 136 | 2 |
 | from 40 m, 9.6 m to each side | 145 | 2 |
 
-From 25 m 144 of the same 150 are reported. The first version went down to 6 m above trees of any height up to 30 m. Now the drone never goes down between tall trees, and it still sees as many people.
+From 25 m 144 of the same 150 are reported. The first version went down to 6 m above trees of any height up to 30 m. Now the drone never goes down between tall trees.
 
-From higher up a person covers fewer pixels, and the model is less sure. So from 40 m the second look has its own limits: 0.18 for a person and 0.86 for a bag, against 0.21 and 0.78 (`docs/decisions.md` number 143). Both the table and the limits come from `vision/against.py`, and the command is at the top of the file.
+From higher up a person covers fewer pixels, and the model is less sure. So from 40 m the second look has its own limits: 0.18 for a person and 0.86 for a bag, against 0.21 and 0.78 (`docs/decisions.md` number 143). The limits come from `vision/against.py`, and the command is at the top of the file. The finds behind the table are in `docs/results/model/both-steps/clue-practice-high` and `clue-practice-wide`.
+
+Over tall trees the drone is at 40 m all the time, also around the next find. So the pictures of a find only count until its own round is over (`is_round`).
 
 The height is measured from the place where the drone took off. That is the same height that it flies by, so for a tree on a hill the hill is included.
 

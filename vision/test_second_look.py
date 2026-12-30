@@ -50,6 +50,7 @@ class HowLow(unittest.TestCase):
         for tallest, metres in ((12.0, 25.0), (19.0, 25.0), (20.5, 26.5), (23.0, 29.0), (23.1, 40.0), (30.0, 40.0)):
             self.assertEqual(how_low(tallest, 40.0), metres)
         self.assertEqual(how_low(None, 40.0), 40.0)  # the trees could not be measured
+        self.assertEqual(how_low(22.5, 28.0), 28.0)  # never above the search
 
     def test_the_flights_from_before_always_looked_from_25_metres(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -103,9 +104,9 @@ class TheSecondLook(unittest.TestCase):
 
     def test_the_answer_comes_when_the_drone_has_left(self):
         _, ((east, answer),) = self.fly(lambda _: 0.9)
-        self.assertEqual(east, -11)  # 12.5 m away
+        self.assertEqual(east, -9)  # 3 m past the last corner
         self.assertEqual((answer["find"], answer["person"], answer["score"]), (0, True, 0.9))
-        self.assertEqual(answer["pictures"], 16 + 12 + 17)  # in from -10, across, and out to -10
+        self.assertEqual(answer["pictures"], 16 + 12 + 15)  # in from -10, across, and out to -8
 
     def test_a_find_that_is_out_of_the_picture_in_a_corner_is_not_decided_there(self):
         """The drone brakes and leans in each corner, and for a moment the find is outside the picture. In the trial
@@ -113,8 +114,8 @@ class TheSecondLook(unittest.TestCase):
         leaning = 12  # degrees, which moves the picture 5 m on the ground
         self.assertFalse(sees(Pose(6, 6, LOWER, pitch=leaning), 0, 0))
         _, ((east, answer),) = self.fly(lambda _: 0.9, leaning=leaning)
-        self.assertEqual(east, -11)
-        self.assertEqual(answer["pictures"], 45 - 2 * 3)
+        self.assertEqual(east, -9)
+        self.assertEqual(answer["pictures"], 43 - 2 * 3)
 
     def test_the_way_around_it_as_high_as_the_search_does_not_count(self):
         """First at 40 m, before the height is chosen, then at 28, and away again at 40."""
@@ -126,10 +127,10 @@ class TheSecondLook(unittest.TestCase):
                     look.add(Pose(north, east, altitude), "", lambda *_: {"person": ([], []), "bag": ([], [])})
                 )
 
-        square = [(-6, -6), (-6, 6), (6, 6), (6, -6)]
-        fly(square * 10, 40)
+        square = [corner for corner in ((-6, -6), (-6, 6), (6, 6), (6, -6)) for _ in range(10)]
+        fly(square, 40)
         look.lower[0] = 28
-        fly(square * 10, 28)
+        fly(square, 28)
         self.assertEqual(answers, [])
         fly([(6, -6), (6, -20)], 40)
         self.assertEqual([(answer["pictures"], answer["person"]) for answer in answers], [(40, False)])
@@ -210,6 +211,15 @@ class TheSecondLook(unittest.TestCase):
         for route, answers in ((self.WIDE, 1), (self.ROUND, 0)):
             self.assertEqual(len(self.fly(lambda i: 0.9, route=route, altitude=40, lower=40)[1]), answers)
 
+    def test_the_round_of_a_neighbour_at_the_same_altitude_does_not_count(self):
+        """Over tall trees the drone is at 40 m all the time. From its own round this person gets 0.3, and nothing from
+        the round of the next find, 9 m to the west."""
+        neighbour = [(-10, -26), (-10, 0), (10, 0), (10, -26), (-10, -26)]
+        route = self.WIDE[:-1] + [(10, -12)] + neighbour[1:]
+        own = sum(abs(b[0] - a[0]) + abs(b[1] - a[1]) for a, b in zip(self.WIDE[:-1], self.WIDE[1:-1])) + 24
+        _, ((_, answer),) = self.fly(lambda i: 0.3 if i < own else 0.0, route=route, altitude=40, lower=40)
+        self.assertEqual((answer["person"], answer["score"]), (True, 0.3))
+
     def test_the_corners_wait_for_the_height(self):
         """The drone does not know how wide the square is before the trees are measured."""
         look = SecondLook([(0.0, 0.0)], lower=[None])
@@ -254,7 +264,7 @@ class TheSecondLook(unittest.TestCase):
         self.assertEqual(answers, [])
         self.assertEqual(len(look.seen[0]), 9 + 12 + 10)
         _, ((_, answer),) = self.fly(lambda _: 0.9, route=self.BESIDE + self.ROUND)
-        self.assertEqual(answer["pictures"], 31 + 45)
+        self.assertEqual(answer["pictures"], 31 + 43)
 
     def test_past_on_both_sides_is_not_a_round(self):
         """The drone has been at all four corners, but while passing on the way to other finds. In forest 2098 a find
