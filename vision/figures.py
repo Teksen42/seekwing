@@ -1,4 +1,4 @@
-"""The pictures in docs/.
+"""Draws the figures in docs/.
 
 python3 vision/figures.py idea --seed 31 --density 300 docs/pictures/the-idea.png
 python3 vision/figures.py density tuning.jsonl final.jsonl out.png
@@ -25,7 +25,7 @@ NAMES = {"A": "A: each picture alone", "B": "B: finds added up", "C": "C: pictur
 
 
 def font(size):
-    for name in ("segoeui.ttf", "DejaVuSans.ttf"):  # Windows, Ubuntu
+    for name in ("segoeui.ttf", "DejaVuSans.ttf"):  # the fonts on Windows and on Ubuntu
         try:
             return ImageFont.truetype(name, size)
         except OSError:
@@ -34,7 +34,7 @@ def font(size):
 
 
 def shares_by(title, below, x_title, positions, names):
-    """An empty chart from 0 to 100 %. Everything is drawn double size, and save_half halves it."""
+    """An empty chart from 0 to 100 %. Everything is drawn at double size, and save_half halves it."""
     width, height, left, right, top, bottom = 1640, 1040, 130, 60, 190, 150
     picture = Image.new("RGB", (width, height), PAPER)
     pen = ImageDraw.Draw(picture)
@@ -62,14 +62,14 @@ def save_half(picture, path):
 
 
 def chart(path, title, below, x_title, positions, names, results):
-    """Share found, one line per method, with the 95 % interval."""
+    """Draws the share found, with one line per method and the 95 % intervals."""
     picture, pen, x_of, y_of = shares_by(title, below, x_title, positions, names)
     x = 40
     for method in METHODS:
         pen.line((x, 146, x + 44, 146), COLOURS[method], 6)
         pen.text((x + 58, 130), NAMES[method], INK, font(26))
         x += 110 + pen.textlength(NAMES[method], font(26))
-    for offset, method in zip((-9, 0, 9), METHODS):  # side by side, so the intervals can be seen
+    for offset, method in zip((-9, 0, 9), METHODS):  # side by side, so that the intervals do not overlap
         points = []
         for position, result in zip(positions, results):
             found, _ = result[method]
@@ -84,7 +84,7 @@ def chart(path, title, below, x_title, positions, names, results):
 
 
 def visible(path, lines):
-    """How much of the person the camera sees. A dot is one forest, and the line is the mean of them."""
+    """Draws how much of the person the camera sees. Each dot is one forest, and the line is the mean."""
     forests = {}
     for line in lines:
         forests.setdefault(line["density"], []).append(line["mean"])
@@ -99,7 +99,7 @@ def visible(path, lines):
     )
     for density in densities:
         for i, share in enumerate(forests[density]):
-            x, y = x_of(density) + (i % 5 - 2) * 9, y_of(share)  # a little apart, so that they can be counted
+            x, y = x_of(density) + (i % 5 - 2) * 9, y_of(share)  # a little apart, so that the dots can be counted
             pen.ellipse((x - 7, y - 7, x + 7, y + 7), "#a9c9f1", PAPER, 2)
     means = [(x_of(density), y_of(np.mean(forests[density]))) for density in densities]
     pen.line(means, COLOURS["B"], 5, joint="curve")
@@ -110,13 +110,13 @@ def visible(path, lines):
 
 
 def on_the_field(picture, pose):
-    """The part of a picture that shows compare.FIELD, seen straight from above."""
+    """The part of a picture that shows compare.FIELD, as seen from directly above."""
     u, v = place_to_pixel(CAMERA, pose, *FIELD.places())
     return picture[np.clip(v, 0, CAMERA.height - 1).astype(int), np.clip(u, 0, CAMERA.width - 1).astype(int)]
 
 
 def beside_each_other(path, place, panels):
-    """11 x 9 m around a place, cut out of each picture of compare.FIELD, with a ring around the place."""
+    """Draws the 11 x 9 m around a place from each picture of compare.FIELD, with a ring around the place."""
     north, east = place
     row = int(np.clip((north - FIELD.north[0] - 4.5) / FIELD.cell, 0, FIELD.shape[0] - 150))
     column = int(np.clip((east - FIELD.east[0] - 5.5) / FIELD.cell, 0, FIELD.shape[1] - 183))
@@ -127,7 +127,7 @@ def beside_each_other(path, place, panels):
     pen = ImageDraw.Draw(sheet)
     for i, (text, picture) in enumerate(panels):
         cut = np.clip(picture[row : row + 150, column : column + 183], 0, 255).astype(np.uint8)
-        # Rows go north, and north is up on the page.
+        # The rows go north, and north is up in the figure.
         shown = Image.fromarray(cut[::-1]).resize((wide, tall), Image.LANCZOS)
         x = i * (wide + gap)
         sheet.paste(shown, (x, head))
@@ -138,7 +138,7 @@ def beside_each_other(path, place, panels):
 
 
 def idea(path, seed, density):
-    """One picture, all the pictures laid together, and the same place without trees."""
+    """Draws one picture, all the pictures combined, and the same place without trees."""
     forest = make_forest(seed, density)
     rng = np.random.default_rng([seed, 5])
     poses = fly(rng, step=2.0, nose_down=0.0)
@@ -173,7 +173,7 @@ def idea(path, seed, density):
 
 
 def draw_route(path, flight, corners):
-    """The flight from above, north up, with the lines it should follow."""
+    """Draws the flight from above, north up, with the lines it should follow."""
     size, margin, top = 1400, 150, 170
     wanted = np.array(corners, dtype=float)
     low = np.minimum(wanted.min(axis=0), [flight.north.min(), flight.east.min()]) - 3
@@ -194,7 +194,7 @@ def draw_route(path, flight, corners):
     pen.line(on_page(flight.north, flight.east), COLOURS["B"], 5, joint="curve")
     for (north, east), (x, y) in zip(corners[:-1], on_page(*wanted[:-1].T)):
         pen.ellipse((x - 8, y - 8, x + 8, y + 8), PAPER, INK, 3)
-        if len(corners) > 6:  # there is no room for the words
+        if len(corners) > 6:  # no room for the labels
             continue
         above = north > wanted[:, 0].mean()
         pen.text(
@@ -208,7 +208,7 @@ def draw_route(path, flight, corners):
 
 
 def draw_coverage(path, pictures, track):
-    """How many pictures each square metre of the field is in, north up. Not seen is orange."""
+    """Draws how many pictures each square metre of the field is in, north up. Places in no picture are orange."""
     size, margin, top = 1400, 150, 170
     scale = (size - 2 * margin) / max(pictures.shape)
     most = pictures.max()
@@ -272,7 +272,7 @@ def main():
     final = read(arguments.final)
     results = use(read(arguments.tuning), final)
     forests = len(next(iter(results.values()))["A"][0])
-    # Only the drawn forests know how much of the ground is seen.
+    # Only the drawn forests have the visible share of the ground.
     drawn = "ground_visible" in next(iter(final.values()))[0]
     below = (
         f"{forests} {'drawn' if drawn else 'simulated'} forests at each point. The upright lines are 95 % intervals. "

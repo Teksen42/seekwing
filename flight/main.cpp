@@ -3,14 +3,14 @@
 //   fly PORT LATITUDE LONGITUDE ALTITUDE SPEED LOG square SIDE
 //   fly PORT LATITUDE LONGITUDE ALTITUDE SPEED LOG search WIDTH LENGTH SPACING [FINDS HEIGHTS SIDE]
 //
-// PORT is where PX4 sends its messages: 14540 for the first drone, 14541 for the next. Then comes
-// the place it takes off from. The rest are metres and metres per second.
-// LOG gets one line of JSON for each thing that happens, and for each place the drone believes it
-// is in: metres from where it took off, and its attitude as a quaternion.
-// FINDS and HEIGHTS are files that somebody else writes. FINDS comes when the search is over: the metres north and east
-// of each find, each on a line. At each of them the drone first flies in a square with this SIDE, still as high as the
-// search, so that the camera sees every tree on the way from right above. Then HEIGHTS gets a line more: an altitude over
-// those trees. The drone goes straight down to it, the same way back, and straight up again.
+// PORT is where PX4 sends its messages: 14540 for the first drone, 14541 for the next. LATITUDE and LONGITUDE are the
+// take-off point. The rest are metres and metres per second.
+// LOG gets one line of JSON for each event and for each position estimate of the drone: metres from the take-off point,
+// and the attitude as a quaternion.
+// FINDS and HEIGHTS are written by vision/finder.py. FINDS appears when the search is over, with one line per find:
+// metres north and east. At each find the drone first flies a square with this SIDE at search altitude, so that the
+// camera sees every tree on the way from directly above. finder.py then adds a line to HEIGHTS, an altitude that clears
+// those trees. The drone descends vertically to it, flies the square backwards and climbs again.
 
 #include "route.hpp"
 
@@ -38,7 +38,7 @@
 using namespace mavsdk;
 using namespace std::chrono_literals;
 
-// MAVSDK calls us from its own thread, so writing is guarded by a lock.
+// MAVSDK runs the callbacks in its own thread, so a lock guards the file.
 class Log {
 public:
     Log(const std::string& path, GlobalPlace origin) : file(path), origin(origin)
@@ -64,7 +64,7 @@ public:
         if (!text.empty()) {
             file << ", \"text\": " << std::quoted(text);
         }
-        file << "}" << std::endl;  // endl also empties the buffer, so the file can be followed
+        file << "}" << std::endl;  // endl also flushes, so that other programs can follow the file
         std::cout << name << (text.empty() ? "" : ": ") << text << std::endl;
     }
 
@@ -82,18 +82,19 @@ static Mission::MissionItem waypoint(GlobalPlace place, double altitude, double 
     item.longitude_deg = place.longitude;
     item.relative_altitude_m = static_cast<float>(altitude);
     item.speed_m_s = static_cast<float>(speed);
-    // The nose points north all the way. Then the wide side of the picture always lies across
-    // the search tracks, and the drone does not have to turn at the end of each one.
+    // The nose points north all the way, so the wide side of the picture always lies across the search tracks and the
+    // drone does not have to turn at the end of each one.
     item.yaw_deg = 0;
     return item;
 }
 
-// Seconds. In the first flights the drone was up to 3 m from the place 2 seconds after it was sent back, and there again after 4.
+// Seconds. In test flights the drone was still up to 3 m off after 2 seconds, and in place after 4.
 static constexpr float TURN_BACK = 4;
 
-// Landing is part of the mission. If this program stops, PX4 notices that nobody answers, and then
-// it flies home and lands (NAV_DLL_ACT).
-static Mission::MissionPlan make_mission(GlobalPlace origin, const std::vector<Stop>& route, double speed, bool on_the_ground)
+// Landing is part of the mission. If this program stops, PX4 notices that the ground station is gone, flies home and
+// lands (NAV_DLL_ACT).
+static Mission::MissionPlan make_mission(
+    GlobalPlace origin, const std::vector<Stop>& route, double speed, bool on_the_ground)
 {
     Mission::MissionPlan plan;
     if (on_the_ground) {
@@ -105,8 +106,8 @@ static Mission::MissionPlan make_mission(GlobalPlace origin, const std::vector<S
         plan.mission_items.push_back(waypoint(to_global(origin, stop.place), stop.altitude, speed));
     }
     if (!on_the_ground) {
-        // The drone was on its way home when it got this, and counts as being at the first place because it is still near it. While it
-        // waits it comes back there, before it goes down.
+        // The drone has already turned for home, but PX4 counts the first waypoint as reached because it is still
+        // close. During this wait it flies back there before it descends.
         plan.mission_items.front().loiter_time_s = TURN_BACK;
     }
     plan.mission_items.back().vehicle_action = Mission::MissionItem::VehicleAction::Land;
@@ -118,13 +119,13 @@ static void require(Log& log, const std::string& step, Result result)
 {
     if (result != Result::Success) {
         log.event("failed", step + ": " + std::string(to_string(result)));
-        // Leaves at once: the drone, if it is in the air, goes on with its mission and lands.
+        // Exits at once. A drone that is already in the air lands without this program.
         std::exit(EXIT_FAILURE);
     }
     log.event(step);
 }
 
-// Asks again for ten seconds. Then the last answer counts.
+// Retries for up to ten seconds and returns the last result.
 template <typename Ask>
 static auto until_success(Ask ask)
 {
@@ -142,11 +143,12 @@ struct SecondLook {
     double side;
 };
 
-// Lower than this nobody has tried it, so an altitude under it is a mistake.
+// Metres. The second look has never been tested from lower down, so a lower altitude is treated as an error.
 static constexpr double LOWEST = 25;
 
-// The numbers in a file that somebody else writes. Waits this long for so many of them, while the drone is on its way home. In
-// the simulator that may be five times as long for the drone, and after the search it has 50 seconds before it is home.
+// The numbers that finder.py has written in a file so far. Waits up to 5 seconds for at least `least` of them while the
+// drone flies towards home. At five times real time that is 25 simulated seconds, and the way home from the end of the
+// search takes 50.
 static std::vector<double> read_numbers(const std::string& path, std::size_t least)
 {
     std::vector<double> numbers;
@@ -162,8 +164,8 @@ static std::vector<double> read_numbers(const std::string& path, std::size_t lea
     return numbers;
 }
 
-// What the drone is told to do when the search is over. Nothing here may stop the program. Until PX4 has the whole of a new
-// mission it keeps the old one, which goes home and lands, and each new one ends in the same way.
+// Runs the second look after the search. No failure here may stop the program: PX4 keeps the old mission until a new
+// one is fully uploaded, and every mission ends by flying home and landing.
 struct AfterTheSearch {
     Log& log;
     Mission& mission;
@@ -176,8 +178,8 @@ struct AfterTheSearch {
     const SecondLook look;
     Place at;  // where the drone turned for home
     std::vector<Place> finds{};
-    std::size_t done = 0;  // how many of them it has been down to
-    std::vector<Stop> there{};  // the way around the next one, when it has been seen from above
+    std::size_t done = 0;  // how many of them the drone has been sent down to
+    std::vector<Stop> there{};  // the square around the next find at search altitude. Empty when none is under way
 
     void read_finds()
     {
@@ -186,11 +188,11 @@ struct AfterTheSearch {
             finds.push_back({numbers[i], numbers[i + 1]});
         }
         if (finds.empty()) {
-            log.event("not looking again", std::filesystem::exists(look.finds) ? "nothing was found" : "nobody said where");
+            log.event("not looking again", std::filesystem::exists(look.finds) ? "nothing was found" : "no finds file");
         }
     }
 
-    // Sends the drone on when it has turned for home. False if it is to go home now.
+    // Called when the drone has turned for home. Sends it on to the next step, or returns false if it is to go home.
     bool next()
     {
         if (there.empty()) {
@@ -204,17 +206,19 @@ struct AfterTheSearch {
         log.event("seen from above");
         const auto height = height_for(read_numbers(look.heights, done + 1), done, LOWEST, altitude);
         if (!height) {
-            log.event("not looking again", "nobody said how high the trees are");
+            log.event("not looking again", "no safe altitude for this find");
             return false;
         }
         ++done;
-        return send(back_lower_down(std::exchange(there, {}), *height), "looking again", "from " + std::to_string(std::lround(*height)) + " m");
+        return send(back_lower_down(std::exchange(there, {}), *height), "looking again",
+                    "from " + std::to_string(std::lround(*height)) + " m");
     }
 
     bool send(std::vector<Stop> route, const std::string& name, const std::string& text = "")
     {
-        // From lower down it would fly at a slant between the trees. PX4 says that it is up again when it is within 0.8 m
-        // (NAV_MC_ALT_RAD). Before the first message this is not a number.
+        // If the drone is already descending, a new mission would take it at a slant through the trees. The margin is
+        // 2 m because PX4 counts a climb as done within 0.8 m (NAV_MC_ALT_RAD). The test is negated so that NaN, the
+        // value before the first message, also stops here.
         if (!(telemetry.position().relative_altitude_m > altitude - 2)) {
             log.event("not " + name, "it is already on its way down");
             return false;
@@ -226,10 +230,12 @@ struct AfterTheSearch {
             return false;
         }
         log.event(name, text);
-        // PX4 says yes before it has checked the mission. If it then finds a fault, it stays where it is.
+        // PX4 accepts the upload before it validates the mission, and hovers if the validation fails. So this waits
+        // until the drone has left the way home.
         for (int waited = 0; going_home; ++waited) {
             if (waited == 50) {
-                log.event("going home", "the new mission did not begin: " + std::string(to_string(action.return_to_launch())));
+                log.event("going home",
+                          "the new mission did not begin: " + std::string(to_string(action.return_to_launch())));
                 return false;
             }
             std::this_thread::sleep_for(100ms);
@@ -238,7 +244,7 @@ struct AfterTheSearch {
     }
 };
 
-// The words after LOG. An empty route means that they were not understood.
+// Parses the arguments after LOG. The route is empty if they are not valid.
 static std::vector<Place> read_route(const std::vector<std::string>& words)
 {
     if (words.size() == 2 && words[0] == "square") {
@@ -256,7 +262,8 @@ int main(int argc, char** argv)
     const auto route = words.size() < 7 ? std::vector<Place>{} : read_route({words.begin() + 6, words.end()});
     if (route.empty()) {
         std::cerr << "Usage: fly PORT LATITUDE LONGITUDE ALTITUDE SPEED LOG square SIDE\n"
-                     "       fly PORT LATITUDE LONGITUDE ALTITUDE SPEED LOG search WIDTH LENGTH SPACING [FINDS HEIGHTS SIDE]\n";
+                     "       fly PORT LATITUDE LONGITUDE ALTITUDE SPEED LOG "
+                     "search WIDTH LENGTH SPACING [FINDS HEIGHTS SIDE]\n";
         return EXIT_FAILURE;
     }
     const GlobalPlace origin{std::stod(words[1]), std::stod(words[2])};
@@ -268,7 +275,7 @@ int main(int argc, char** argv)
     }
     Log log(words[5], origin);
 
-    // PX4 does not take off without a ground station. This program is the ground station.
+    // PX4 refuses to take off without a ground station, so this program acts as one.
     Mavsdk mavsdk{Mavsdk::Configuration{ComponentType::GroundStation}};
     require(log, "listening", mavsdk.add_any_connection("udpin://0.0.0.0:" + words[0]));
     const auto system = mavsdk.first_autopilot(60);
@@ -308,14 +315,14 @@ int main(int argc, char** argv)
         }
         going_home = last;
     });
-    // PX4 only looks now and then whether it has a mission, so right after the upload it can
-    // still say no. The motors wait until it has said yes.
+    // PX4 checks only now and then whether it has a mission, so it can still refuse right after the upload. The motors
+    // do not start until it has accepted.
     require(log, "mission chosen", until_success([&] { return mission.start_mission(); }));
-    // It also says no for a moment if one of its sensors was late, which happens on a busy computer.
+    // PX4 also refuses for a moment after a late sensor reading, which happens on a busy computer.
     require(log, "armed", until_success([&] { return action.arm(); }));
 
-    // The status of the motors comes once a second, so just after "armed" it is still old.
-    // Being in the air cannot be old: it has not been true before.
+    // telemetry.armed() is updated once a second, so just after arming it can still be false, and the loop below would
+    // end at once. in_air() has never been true before, so it cannot be out of date here.
     for (int waited = 0; !telemetry.in_air(); ++waited) {
         if (waited == 60) {
             log.event("failed", "still on the ground after 60 seconds");
@@ -327,7 +334,7 @@ int main(int argc, char** argv)
 
     std::optional<AfterTheSearch> after;
     int hovering = 0;
-    // PX4 stops the motors by itself a moment after it has landed.
+    // PX4 disarms by itself shortly after landing.
     while (telemetry.armed()) {
         if (!(*system)->is_connected()) {
             log.event("failed", "lost the connection to the drone");
@@ -335,18 +342,20 @@ int main(int argc, char** argv)
         }
         if (second_look && going_home) {
             if (!after) {
-                after.emplace(AfterTheSearch{log, mission, action, telemetry, origin, altitude, speed, going_home, *second_look, route[route.size() - 2]});
+                after.emplace(AfterTheSearch{log, mission, action, telemetry, origin, altitude, speed, going_home,
+                                             *second_look, route[route.size() - 2]});
                 after->read_finds();
             }
             if (!after->next()) {
                 second_look.reset();
             }
         }
-        // Without a mission that it can fly PX4 stays where it is, until the battery is low. It also does that for 5 seconds before it flies
-        // home by itself, so this waits longer.
+        // Without a valid mission PX4 hovers until the battery is low. It also hovers for 5 seconds before its own
+        // return to launch, so this waits 15.
         hovering = telemetry.flight_mode() == Telemetry::FlightMode::Hold ? hovering + 1 : 0;
         if (hovering == 75) {
-            log.event("going home", "it hung in the air: " + std::string(to_string(action.return_to_launch())));
+            log.event("going home",
+                      "hovering without a mission: " + std::string(to_string(action.return_to_launch())));
         }
         std::this_thread::sleep_for(200ms);
     }

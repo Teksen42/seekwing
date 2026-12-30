@@ -43,7 +43,7 @@ def middle(visual):
 
 class Person(unittest.TestCase):
     def test_a_grown_person_who_lies_down(self):
-        """1.7 m from head to shoes, whichever way they lie, and nothing far above the ground."""
+        """1.7 m from head to shoes in any posture, and nothing far above the ground."""
         for seed in range(20):
             text, _ = person(np.random.default_rng(seed), 10, 20)
             middles = np.array([middle(visual) for visual in visuals(text)])
@@ -67,7 +67,8 @@ class Person(unittest.TestCase):
 
 class Stranger(unittest.TestCase):
     def test_nothing_is_as_on_the_usual_person(self):
-        """Children and tall people, curled up on one side, in clothes, skin and hair that the usual one never has."""
+        """Children and tall people, curled up on one side, with clothes, skin and hair that the usual person never
+        has."""
         lengths = []
         for seed in range(40):
             text, jacket = stranger(np.random.default_rng(seed), 10, 20)
@@ -110,14 +111,14 @@ class NotLyingDown(unittest.TestCase):
             self.assertGreater(stride(walking, seed), 0.5)
 
     def test_the_same_seed_gives_the_same_clothes_as_lying_down(self):
-        """So that the same forest can be tried with the same person in two ways."""
+        """Then two postures can be compared with the same person in the same forest."""
         for make in (standing, walking, sitting):
             for seed in range(20):
                 self.assertEqual(self.parts(make, seed)[1], person(np.random.default_rng(seed), 10, 20)[1])
 
 
 class Anybody(unittest.TestCase):
-    """Those a model practises on, so that it learns what a person is and not what one person looks like."""
+    """The figures for training, which are varied so that the model does not learn what one person looks like."""
 
     def parts(self, make, seed):
         parts = visuals(make(np.random.default_rng(seed), 10, 20)[0])
@@ -136,13 +137,14 @@ class Anybody(unittest.TestCase):
 
     def test_some_lie_down_and_some_do_not_and_they_are_from_a_child_to_a_tall_one(self):
         heads = np.array([middle(self.parts(anybody, seed)["person_head"])[2] for seed in range(300)])
-        self.assertTrue(0.4 < (heads < 0.45).mean() < 0.7)  # they lie
-        self.assertGreater((heads > 1.4).mean(), 0.08)  # grown and standing
+        self.assertTrue(0.4 < (heads < 0.45).mean() < 0.7)  # lying down
+        self.assertGreater((heads > 1.4).mean(), 0.08)  # standing adults
         self.assertGreater(((heads > 0.45) & (heads < 1.0)).mean(), 0.1)  # sitting, crouching or a small child
         self.assertGreater(heads.max(), 1.65)
 
     def test_the_legs_hang_together(self):
-        """A shin begins where the thigh ends: their middles are half of each apart, or less when the knee is bent."""
+        """A shin begins where the thigh ends, so their middles are half of each length apart, or less if the knee is
+        bent."""
         for seed in range(100):
             parts = self.parts(anybody, seed)
             for side in ("left", "right"):
@@ -170,7 +172,7 @@ class Anybody(unittest.TestCase):
 
 
 class NotPeople(unittest.TestCase):
-    """What can lie where a person could, to ask whether the model knows a person from a thing."""
+    """The things that can lie in the place of a person, to test whether the model can tell the difference."""
 
     def parts(self, make, seed):
         text, name = make(np.random.default_rng(seed), 10, 20)
@@ -196,7 +198,7 @@ class NotPeople(unittest.TestCase):
                 self.assertLess(places[:, 2].max(), 0.6)
 
     def test_an_odd_thing_is_new_every_time_and_has_no_skin(self):
-        """A model must not get by with learning a few things by heart, or learn that a face is not a person."""
+        """Otherwise a model could learn a few things by heart, or learn that skin does not belong to a person."""
         made = [self.parts(odd_thing, seed)[0] for seed in range(100)]
         self.assertEqual({len(parts) for parts in made}, {2, 3, 4, 5, 6})
         self.assertEqual(
@@ -207,7 +209,7 @@ class NotPeople(unittest.TestCase):
         self.assertFalse(any(part.findtext("material/diffuse").startswith(skin) for parts in made for part in parts))
 
     def test_a_heap_is_the_parts_of_a_person(self):
-        """The same shapes in the same colours, so only how they lie is different."""
+        """It has the same shapes in the same colours, so only their arrangement is different."""
 
         def shapes(parts):
             return sorted(
@@ -220,7 +222,7 @@ class NotPeople(unittest.TestCase):
             self.assertEqual((shapes(parts), name), (shapes(visuals(somebody)), jacket))
 
     def test_the_colours_are_those_of_the_jackets(self):
-        """A colour must not give the answer away."""
+        """The colour alone must not tell a person from a thing."""
         for make in (rucksack, tarpaulin, sacks, chair, tent, odd_thing):
             self.assertEqual({self.parts(make, seed)[1] for seed in range(100)}, set(JACKETS))
 
@@ -258,7 +260,7 @@ class Things(unittest.TestCase):
 
 
 class WalkAround(unittest.TestCase):
-    """They stand 20 m north and 30 m east, and the middle of the forest is to the north of them."""
+    """They start 20 m north and 30 m east, and the middle of the forest is north of them."""
 
     def setUp(self):
         self.start = {"north": 20.0, "east": 30.0}
@@ -273,7 +275,8 @@ class WalkAround(unittest.TestCase):
         self.assertEqual(self.text.count("<static>"), 1)  # the trees
 
     def test_where_they_are_after_a_while(self):
-        """The first second is 1.3 m straight ahead, and after half a circle they are 30 m from the start, further to the north."""
+        """After one second they are 1.3 m straight ahead, and after half a circle 30 m from the start, further
+        north."""
         start = 20, 30
         np.testing.assert_allclose(walking_at(start, self.walks, 0), start, atol=1e-9)
         a_second = np.subtract(walking_at(start, self.walks, 1), start)

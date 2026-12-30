@@ -1,7 +1,7 @@
-"""Two questions about light, answered with the pictures of flights that are flown.
+"""Two measurements of light on the pictures of recorded flights.
 
     python3 vision/light.py jackets    how light a white jacket is in the shade and in the sun
-    python3 vision/light.py dim        what darkness and the camera's noise do to a bush and a stone
+    python3 vision/light.py dim        how darkness and camera noise change the score of a bush and a stone
 
 The flights must still be in ~/drone-data/runs.
 """
@@ -26,18 +26,17 @@ from run import RUNS
 from scoring import FOUND_WITHIN
 
 RESULTS = Path(__file__).parent.parent / "docs/results/flights"
-WHITE = (2000, 2), (2001, 2), (2001, 0), (2008, 0)  # the forest and which of its persons. The first two were missed.
-ABOUT = 16  # small pixels to each side of a person
-LIGHTEST = 60  # full-size pixels
+# The people with a white jacket: the seed of the forest, and which of its people. The first two were missed.
+WHITE = (2000, 2), (2001, 2), (2001, 0), (2008, 0)
+ABOUT = 16  # pixels to each side of a person, in half size
+LIGHTEST = 60  # the number of full-size pixels that count as the lightest part
 HEIGHT = ALTITUDE["forest"]
 
 
 def flights(name):
     for flight in counted(read_lines(RESULTS / f"{name}.jsonl"))[0]:
-        folder, poses = RUNS / flight["folder"], Poses()
-        for line in read_lines(folder / "flight.jsonl"):
-            if "q" in line:
-                poses.add(line)
+        folder = RUNS / flight["folder"]
+        poses = Poses.of_flight(folder)
         times = {frame["file"]: frame["time"] for frame in read_lines(folder / "frames.jsonl")}
         yield flight["seed"], folder, json.loads((folder / "truth.json").read_text()), poses, times
 
@@ -55,7 +54,7 @@ def jackets():
             best = 0, None, None
             for file, time in times.items():
                 pose = poses.at(time)
-                u, v = place_to_pixel(CAMERA, pose, person["north"], person["east"])  # not a number behind the camera
+                u, v = place_to_pixel(CAMERA, pose, person["north"], person["east"])  # NaN behind the camera
                 if (
                     pose.altitude > HEIGHT - 3
                     and ABOUT <= u < CAMERA.width - ABOUT
@@ -72,7 +71,8 @@ def jackets():
 
 
 def dim(darker=0.42, most=24):
-    """darker is what a quarter of the light does to a pixel, because a picture is not linear in light."""
+    """darker is the factor on a pixel value for a quarter of the light. It is not 0.25, because pixel values are not
+    linear in light."""
     rng, rows = np.random.default_rng(1), {"bush": [], "stone": []}
     for seed, folder, truth, poses, times in flights("forest"):
         for find in read_lines(folder / "finds.jsonl") if seed < 2010 else []:
@@ -94,7 +94,8 @@ def dim(darker=0.42, most=24):
     for kind, scores in rows.items():
         as_it_is, darker_only, with_noise = np.median(scores, axis=0)
         print(
-            f"{len(scores)} pictures of a {kind}: {as_it_is:.0f} as it is, {darker_only:.0f} when darker, {with_noise:.0f} with the camera's noise too"
+            f"{len(scores)} pictures of a {kind}: {as_it_is:.0f} as it is, {darker_only:.0f} when darker, "
+            f"{with_noise:.0f} with the camera's noise too"
         )
 
 

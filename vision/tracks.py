@@ -43,7 +43,7 @@ def main():
         path = parallel_tracks(size, size, spacing)
         shares = []
         for roll in (0, 5, 10):
-            # The worst case: the first and second track lean away from each other, and so on.
+            # The worst case: neighbouring tracks lean away from each other.
             poses = [
                 Pose(n, east_of_track, altitude, roll=roll if i % 2 == 0 else -roll)
                 for i, (_, east_of_track) in enumerate(path[::2])

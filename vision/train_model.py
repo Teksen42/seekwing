@@ -1,12 +1,12 @@
-"""Trains a small detector, RF-DETR Nano, on pictures with a box around each person.
+"""Fine-tunes a small detector, RF-DETR Nano, on pictures with a box around each person.
 
     cd ~/drone-data/model
     ~/drone-build/venv-model/bin/python ~/drone/vision/train_model.py trained simulated real
 
-The first folder is where it ends. The others hold pictures from model_pictures.py and sard.py.
+The first folder gets the trained model. The others have pictures from model_pictures.py and sard.py.
 
-It has already learned to see from millions of ordinary photographs (COCO), and only the last part of
-the way is new. The model and its code are Apache-2.0: https://github.com/roboflow/rf-detr
+The training starts from the published model, which was trained on ordinary photographs (COCO). The model and its code
+are Apache-2.0: https://github.com/roboflow/rf-detr
 """
 
 import json
@@ -17,11 +17,12 @@ from pathlib import Path
 
 os.environ.setdefault("RF_HOME", str(Path.home() / "drone-data/model/downloaded"))
 
-from model_pictures import TILE, as_coco
+from detector import TILE
+from model_pictures import as_coco
 
 
 def together(sources, out):
-    """All the pictures in one folder, as links, because the training reads one folder."""
+    """Links all the pictures into one folder, because the training reads only one."""
     for part in ("train", "valid"):
         (out / part).mkdir(parents=True)
         images, people = [], []
@@ -41,13 +42,14 @@ def together(sources, out):
 
 
 def train(pictures, out):
-    from rfdetr import RFDETRNano  # after RF_HOME is set. The test of this file does not have it.
+    # Imported here because RF_HOME must be set first, and because the tests run without this package.
+    from rfdetr import RFDETRNano
 
     RFDETRNano(resolution=TILE).train(
         dataset_dir=pictures,
         output_dir=out,
         seed=1,
-        # 16 pictures for each step, four at a time because the card has 8 GB.
+        # 16 pictures per step, four at a time, because the graphics card has 8 GB.
         batch_size=4,
         grad_accum_steps=4,
         num_workers=2,
@@ -55,7 +57,7 @@ def train(pictures, out):
         epochs=12,
         early_stopping=True,
         early_stopping_patience=4,
-        # A person is always about the same size from 40 m, so the pictures are not made larger or smaller.
+        # From a given height a person always has about the same size, so the pictures are not scaled.
         multi_scale=False,
         scale_jitter=False,
         augmentation_backend="torchvision",

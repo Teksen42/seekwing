@@ -9,7 +9,7 @@ from worlds import world
 
 
 def trunks(root):
-    """The east and north of every tree in a world. A tree is its trunk and its branches."""
+    """The east and north of every tree in a world. A tree has two meshes, the trunk and the branches."""
     parts = root.findall("world/model[@name='trees']/link/visual")
     return np.array(
         [[float(x) for x in part.findtext("pose").split()[:2]] for part in parts if part.get("name").startswith("Bark")]
@@ -46,7 +46,7 @@ class Forest(unittest.TestCase):
         self.assertEqual(len(trunks(root)), 173)
 
     def test_only_the_trees_change_with_the_density(self):
-        """So that the same person can be found at one density and not at the next."""
+        """Then the densities can be compared on the same people."""
         self.assertEqual(forest(7, 0)[1] | {"trees": None}, forest(7, 600)[1] | {"trees": None})
         bare, dense = (forest(7, density)[0] for density in (0, 600))
         self.assertTrue(dense.startswith(bare))
@@ -65,7 +65,7 @@ class Forest(unittest.TestCase):
         self.assertEqual({thing["kind"] for thing in truth["things"]}, {"stone", "log", "bush"})
 
     def test_a_forest_with_taller_trees_is_the_same_forest(self):
-        """A tree that was in the middle between 12 and 20 m is then in the middle between 12 and 30 m."""
+        """A tree halfway between 12 and 20 m is then halfway between 12 and 30 m."""
         usual, tall = (plant(np.random.default_rng(1), 50, (-48, 48), (-30, 30), [], tallest) for tallest in (20, 30))
         for one, other in zip(usual, tall):
             self.assertEqual((one.kind, one.north, one.radius), (other.kind, other.north, other.radius))
@@ -104,7 +104,7 @@ class Forest(unittest.TestCase):
             self.assertTrue(LINE.person_east[0] <= person["east"] <= LINE.person_east[1])
 
     def test_the_glowing_person_is_the_only_difference(self):
-        """The share that can be seen is counted on a copy where the person glows."""
+        """The visible share is measured on a copy of the world in which the person glows."""
         plain, glowing = (forest(7, 100, glow=glow)[0].splitlines() for glow in (False, True))
         changed = [line for line, other in zip(plain, glowing) if line != other]
         self.assertEqual(len(plain), len(glowing))
@@ -112,7 +112,7 @@ class Forest(unittest.TestCase):
 
 
 class ForestToSearch(unittest.TestCase):
-    """The forest that the drone flies over: 200 x 200 m, and 20 m more on each side."""
+    """The forest that the drone searches: 200 x 200 m, and 20 m more on each side."""
 
     def test_it_reaches_everything_the_camera_sees(self):
         """240 x 240 m is 5.76 hectares, so 100 per hectare is 576 trees."""
@@ -152,7 +152,7 @@ class ForestToSearch(unittest.TestCase):
         self.assertEqual((north, east), places[2])
 
     def test_the_first_of_them_can_lie_beside_the_person(self):
-        """Close enough to be theirs, and not on top of them. The others are as far away as before."""
+        """Close enough to belong to them, but not on top of them. The others are at the usual distance."""
         for seed in range(20):
             truth = forest(seed, 0, SEARCH, left=(sacks, chair, tent), beside=True)[1]
             person, away = (

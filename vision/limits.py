@@ -1,16 +1,17 @@
-"""The two limits for a new model, set in forests that have been seen: DECISIONS.md number 113, 114 and 119.
+"""Chooses the search limit and the second-look limit for a new model, on practice forests.
 
-    python3 vision/limits.py trained-upright:0.6:0.16 trained-varied docs/results/model/both-steps/{new,third,varied-practice}
+    python3 vision/limits.py trained-upright:0.6:0.16 trained-varied \\
+        docs/results/model/both-steps/{new,third,varied-practice}
 
-After the names come the places of the results, without -search and -again: the finds of the search are in the first, the
-second looks at them in the other. Only forests that both models have seen are used. The limits are the two that report the
-most persons without reporting more things than the old model does with its own. When several are as good, the highest
-limit in the second look comes first, and then the highest in the search. At last the limit in the search goes up until the
-drone has to fly back to no more than one place on a flight where there is nothing: number 119.
+The last arguments are result folders without their endings: -search has the finds, and -again the second looks at them.
+Only forests that both models have seen are used. The limits are the two that report the most people without reporting
+more things than the old model does. Ties go to the highest limit in the second look, and then to the highest in the
+search. The limit in the search is then raised until a flight has at most one empty place to fly back to
+(docs/decisions.md numbers 113, 114 and 119).
 
-A model that knows bags has two more limits, number 127 and 135. The one in the search is the lowest with no more than one such place on
-a flight. The one in the second look is where the rucksacks that are reported as a bag are most ahead of everything else that is, when
-a rucksack that is missed weighs as much as two other things.
+A model that knows bags has two more limits (numbers 127 and 135). The one in the search is the lowest that gives at
+most one empty place per flight. The one in the second look maximises the rucksacks reported as a bag minus everything
+else reported as one, where each rucksack counts double.
 """
 
 import json
@@ -26,7 +27,7 @@ from scoring import FOUND_WITHIN
 from worlds import FIELD
 
 PERSONS = TOGETHER + COMES_BACK
-STEPS = range(round(100 * WEAKEST), 100)  # hundredths. Nobody has looked again at a find under WEAKEST.
+STEPS = range(round(100 * WEAKEST), 100)  # hundredths. closer.py took no second look at finds below WEAKEST.
 SURE_STEPS = range(1, 100)
 
 
@@ -35,13 +36,15 @@ def common(old, new):
 
 
 def reported(lines, limit, sure, bag_limit=np.inf):
-    """How many times one of them was reported as a person after both looks. lines has the second looks for each kind of person or thing."""
+    """The number of reports as a person after both looks. lines has the second looks for each kind of person or
+    thing."""
     return sum(len(told(some, limit, sure, bag_limit)[0]) for some in lines.values())
 
 
 def best(persons, things, allowed, bag_limit=np.inf):
-    """Persons, things, the limit in the search and the limit in the second look. What the search takes for a bag has a limit of its
-    own there, but in the second look it can turn out to be a person, and then it counts."""
+    """The best two limits. Returns the people and the things reported, the limit in the search and the limit in the
+    second look. A find that the search takes for a bag has bag_limit in the search, but it counts here if the second
+    look shows a person."""
     counts = []
     for limit in (step / 100 for step in STEPS):
         left = [
@@ -57,8 +60,8 @@ def best(persons, things, allowed, bag_limit=np.inf):
 
 
 def best_for_bags(seen, limit, sure, bag_limit):
-    """Rucksacks that are reported as a bag, other things and persons that are, and the limit in the second look. seen has the
-    lines for each kind of person or thing, once for each height that they were seen from."""
+    """The best limit for a bag in the second look. Returns the rucksacks reported as a bag, the other things and people
+    reported as one, and the limit. seen has the lines for each kind of person or thing, once for each height."""
 
     def counts(bag_sure):
         there = [
@@ -75,14 +78,15 @@ def best_for_bags(seen, limit, sure, bag_limit):
 
 
 def elsewhere(forests, limit, method="A"):
-    """How many finds of the search are not at the person or the thing."""
+    """How many finds in the search are at neither the person nor the thing."""
     return sum(
         find[0] > limit and find[1] > FOUND_WITHIN for forest in forests for find in forest["finds"].get(method, ())
     )
 
 
 def visits(forests, limit, method="A"):
-    """How many such finds there would be on a flight, which is over more forest. Each of them is 40 to 50 seconds in the air."""
+    """How many such finds a flight would have, scaled up to the area that a flight covers. Each costs 40 to 50 seconds
+    in the air."""
     return (
         elsewhere(forests, limit, method)
         / len(forests)
@@ -92,7 +96,7 @@ def visits(forests, limit, method="A"):
 
 
 def few_visits(forests, most=1, method="A"):
-    """The lowest limit in the search with no more of them on a flight than that."""
+    """The lowest limit in the search that gives at most this many empty places to fly back to per flight."""
     return next(step / 100 for step in STEPS if visits(forests, step / 100, method) <= most)
 
 
@@ -128,7 +132,8 @@ def main(old, new, *places):
 
     def show(model, at, sure, bag_limit=np.inf):
         print(
-            f"{model} {at} and {sure}: {reported(persons[model], at, sure, bag_limit)} persons and {reported(things[model], at, sure, bag_limit)} things, "
+            f"{model} {at} and {sure}: {reported(persons[model], at, sure, bag_limit)} persons "
+            f"and {reported(things[model], at, sure, bag_limit)} things, "
             f"and {visits(others[model], at):.1f} places with nothing to fly back to on a flight"
         )
 
@@ -152,7 +157,8 @@ def main(old, new, *places):
         if round(100 * bag_at) == STEPS[0] or round(100 * bag_sure) in (SURE_STEPS[0], SURE_STEPS[-1]):
             print("One of the next two limits is at the end of what was tried.")
         print(
-            f"As a bag {bag_at} and {bag_sure}: {right} rucksacks and {wrong} others, and {visits(others[new], bag_at, 'bag'):.1f} places with nothing to fly back to on a flight"
+            f"As a bag {bag_at} and {bag_sure}: {right} rucksacks and {wrong} others, "
+            f"and {visits(others[new], bag_at, 'bag'):.1f} places with nothing to fly back to on a flight"
         )
         print(
             ", ".join(

@@ -1,8 +1,6 @@
-"""How much of the field the camera has seen, from where the drone really was."""
+"""Tests of how much of the field the camera has seen, from the true poses of the drone."""
 
 import unittest
-
-import numpy as np
 
 from coverage import field_places, seen_share
 from geometry import Camera, Pose
@@ -21,7 +19,7 @@ class Coverage(unittest.TestCase):
     def test_one_picture_covers_what_is_worked_out_by_hand(self):
         """From 40 m a picture is 2 x 40 x tan(25) = 37.3 m across and 28.0 m along.
 
-        Over the middle of 200 x 200 m, that is the middles of 38 x 28 square metres.
+        Over the middle of 200 x 200 m, it contains the centres of 38 x 28 cells of one square metre.
         """
         seen = pictures_of_each_place(CAMERA, [Pose(100, 100, 40)], *field_places(200, 200))
         self.assertEqual(seen.sum(), 38 * 28)

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Checks if the computer is ready for the project. Changes nothing.
+# Checks whether the computer is ready for the project. Changes nothing.
 # bash scripts/check-setup
 
 missing_count=0
@@ -25,15 +25,10 @@ free=$(df -BG --output=avail "$HOME" | tail -1 | tr -dc 0-9)
 if [ "$free" -ge 40 ]; then ok "$free GB free on the disk"; else missing "40 GB free on the disk (this has $free GB)"; fi
 
 if [ -d "$HOME/drone/.git" ]; then ok "the project is in ~/drone"; else missing "the project in ~/drone"; fi
-if [ -n "$(git -C "$HOME/drone" config user.email 2>/dev/null)" ]; then ok "name and address in git"; else missing "name and address in git"; fi
 
 for v in git cmake g++ python3 glxinfo; do
   if has "$v"; then ok "$v"; else missing "$v"; fi
 done
-# The project is sent to GitHub from the computer itself, so the box does not need gh.
-if [ -z "${CONTAINER_ID:-}" ]; then
-  if has gh; then ok gh; else missing gh; fi
-fi
 
 if has gz && gz sim --versions 2>/dev/null | grep -q '^8\.'; then
   ok "Gazebo Harmonic ($(gz sim --versions 2>/dev/null | head -1))"

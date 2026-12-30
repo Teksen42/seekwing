@@ -5,7 +5,7 @@ from sides import quarters, summary
 
 class Quarters(unittest.TestCase):
     def test_nine_pictures(self):
-        """Two in each quarter, and the one that is left over counts in the last."""
+        """Two in each quarter, and the one left over is in the last quarter."""
         self.assertEqual(quarters([0.1, 0.3, 0.9, 0.9, 0, 0, 0.5, 0.4, 0.6]), [0.2, 0.9, 0.0, 0.5])
 
 

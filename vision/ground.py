@@ -1,6 +1,6 @@
-"""Pictures of the ground, drawn from a seed. Nobody else has rights to them.
+"""Pictures of the ground, generated from a seed, so no licence applies.
 
-One picture covers TILE x TILE metres and is laid side by side with itself.
+One picture covers TILE x TILE metres and is repeated side by side.
 """
 
 import numpy as np
@@ -8,7 +8,7 @@ import numpy as np
 TILE = 40.0  # metres
 PIXELS = 2048  # 2 cm each. A pixel of the drone's camera is 2.9 cm from 40 m.
 
-# Dark and light end of each kind, and the colour of what is spread over it.
+# The darkest and the lightest colour of each kind, and the colour of what is scattered over it.
 KINDS = {
     "grass": ((52, 70, 30), (112, 128, 64), (142, 132, 84)),
     "forest floor": ((44, 36, 24), (104, 86, 58), (128, 104, 66)),
@@ -16,10 +16,10 @@ KINDS = {
 
 
 def smooth_noise(rng, pixels, size):
-    """Random patches about this many pixels wide, with middle 0 and spread 1.
+    """Random patches about this many pixels wide, with mean 0 and standard deviation 1.
 
-    White noise is blurred with a Gaussian. It is done on the frequencies, and that
-    makes the blur go round the edges, so the picture fits together with itself.
+    White noise is blurred with a Gaussian. The blur is done on the frequencies, so it wraps around the edges, and the
+    picture can be repeated without a visible seam.
     """
     frequency = np.fft.fftfreq(pixels)
     along, across = np.meshgrid(frequency, np.fft.rfftfreq(pixels), indexing="ij")
@@ -38,7 +38,7 @@ def make_ground(kind, seed, pixels=PIXELS):
     )
     share = 1 / (1 + np.exp(-1.3 * shade))
     picture = dark + share[..., None] * (light - dark)
-    # Withered straw, or leaves on the forest floor: thin, scattered, never a surface.
+    # Withered straw on the grass, or leaves on the forest floor: thin and scattered.
     scattered = np.clip(smooth_noise(rng, pixels, 3) - 1.6, 0, 1)[..., None]
     picture += scattered * (spread - picture)
     return np.clip(picture, 0, 255).astype(np.uint8)

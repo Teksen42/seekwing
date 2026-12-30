@@ -10,7 +10,7 @@ SCALE = 25  # pixels per metre
 
 class Fit(unittest.TestCase):
     def test_a_picture_that_was_moved_and_turned(self):
-        """The corners of the middle must land within a pixel of where they were moved to."""
+        """Four points near the middle must land within a pixel of where they were moved to."""
         rng = np.random.default_rng(1)
         whole = cv2.GaussianBlur(rng.uniform(0, 255, (SIZE, SIZE, 3)).astype(np.float32), (0, 0), 3) * 8 - 900
         moved = np.vstack([cv2.getRotationMatrix2D((512, 512), 2.4, 1.01), [0, 0, 1]])
@@ -24,7 +24,7 @@ class Fit(unittest.TestCase):
 
 class PixelsPerMetre(unittest.TestCase):
     def test_cameras_one_metre_apart(self):
-        """The ground moves 30 to the right and 40 down for each camera, and that is 50 pixels."""
+        """The ground moves 30 right and 40 down for each camera, which is 50 pixels."""
         matrices = [np.array([[1, 0, 30 * i], [0, 1, 40 * i], [0, 0, 1.0]]) for i in range(10)]
         self.assertAlmostEqual(pixels_per_metre(matrices), 50)
 
@@ -36,7 +36,7 @@ class Judge(unittest.TestCase):
         self.assertEqual(judge(score, [(100, 60)], [(250, 150), (42, 150)], SCALE), [(5.0, 0)])
 
     def test_a_person_a_false_alarm_and_the_lamp(self):
-        """One person at (100, 60), found 0.4 m wrong. Something stronger at the lamp does not count."""
+        """One person at (100, 60) is found 0.4 m off. A stronger find at the lamp does not count."""
         score = np.zeros((200, 300)) - np.inf
         for right, down, strength in ((100 + 0.4 * SCALE, 60, 5), (250, 150, 9), (30, 150, 3)):
             score[int(down), int(right)] = strength
@@ -51,7 +51,7 @@ class Judge(unittest.TestCase):
 
 class FoundAt(unittest.TestCase):
     def test_the_threshold_is_the_same_in_all_sets(self):
-        """In order: person, person, false, person, false."""
+        """The finds in falling order: person, person, false, person, false."""
         lines = [{"finds": {"A": [(9, 0), (5, None), (2, None)]}}, {"finds": {"A": [(7, 1), (4, 0)]}}]
         self.assertEqual([found_at(lines, "A", allowed) for allowed in (0, 1, 2)], [2, 3, 3])
 

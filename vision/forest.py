@@ -1,11 +1,10 @@
-"""A forest for the simulator, made from a seed and a density.
+"""Generates a forest for the simulator from a seed and a density.
 
     scripts/make-forest --density 300 --seed 7
 
-The numbers are the same as in simple_forest.py, so that the two can be compared: how tall and
-wide the trees are, how far apart they stand, and how much lies on the ground. The trees are two
-models by OpenRobotics (CC0) that are stretched and turned, so the graphics card only has to hold
-each of them once.
+The size and spacing of the trees and the number of things on the ground are the same as in simple_forest.py, so that
+the two can be compared. The trees are two models by OpenRobotics (CC0) that are scaled and turned, so the graphics card
+has to hold each of them only once.
 """
 
 import argparse
@@ -27,19 +26,18 @@ class Site:
     east: tuple
     person_north: tuple
     person_east: tuple
-    ground: tuple  # the same both ways
+    ground: tuple  # from and to, the same for north and east
     clearing: float = 0  # metres around (0, 0) without trunks, for a drone to take off from
 
 
-# 96 x 60 m is all that the camera sees from a line of 48 m. Where the person can lie, every place
-# is in about 28 pictures.
+# The 96 x 60 m that the camera sees along a line of 48 m. Every place where the person can lie is in about 28 pictures.
 LINE = Site(NORTH, EAST, PERSON_NORTH, PERSON_EAST, ground=(-60, 60))
-# The same field as in worlds.py. The forest goes on for 20 m around it, because the camera sees that far.
+# The same field as in worlds.py. The forest continues for 20 m outside it, because the camera sees that far.
 AROUND = (-20, FIELD + 20)
 SEARCH = Site(AROUND, AROUND, (5, FIELD - 5), (5, FIELD - 5), ground=AROUND, clearing=6)
 
 MODELS = Path.home() / "drone-data/fuel"
-# The size of each model as it comes, in metres: how wide the crown is, and how tall it is.
+# The original size of each model in metres: the width of the crown, and the height.
 SIZES = {"pine": (3.2, 5.1), "oak": (9.5, 6.5)}
 BRANCHES = {"pine": "branch_2_diffuse.png", "oak": "branch_diffuse.png"}
 
@@ -52,11 +50,12 @@ class Tree:
     height: float
     radius: float  # of the crown
     turn: float
-    light: float  # how bright its leaves are, so that not all trees have the same colour. At most 1.
+    light: float  # the brightness of its leaves, at most 1. It varies, so that the trees differ in colour.
 
 
 def plant(rng, number, north, east, keep_free, tallest=20):
-    """Trees at random, 1.5 m apart and from 12 m to tallest. keep_free is the places without a trunk, as in things.is_free."""
+    """Random trees, at least 1.5 m apart and from 12 m to tallest. keep_free is the places without a trunk, as in
+    things.is_free."""
     trees = []
     places = np.full((number, 2), np.inf)
     while len(trees) < number:
@@ -78,6 +77,7 @@ def draw_tree(tree, number):
     scale = f"{2 * tree.radius / width:.3f} {2 * tree.radius / width:.3f} {tree.height / height:.3f}"
     parts = ""
     for part, picture, light in (("Branch", BRANCHES[tree.kind], tree.light), ("Bark", "bark_diffuse.png", 1)):
+        texture = f"{folder}/materials/textures/{picture}"
         parts += f"""
         <visual name="{part}_{number}">
           <pose>{tree.east:.3f} {tree.north:.3f} 0 0 0 {tree.turn:.3f}</pose>
@@ -88,7 +88,7 @@ def draw_tree(tree, number):
             <double_sided>true</double_sided>
             <diffuse>{light:.2f} {light:.2f} {light:.2f} 1</diffuse><specular>0 0 0 1</specular>
             <pbr><metal>
-              <albedo_map>{folder}/materials/textures/{picture}</albedo_map><metalness>0</metalness><roughness>1</roughness>
+              <albedo_map>{texture}</albedo_map><metalness>0</metalness><roughness>1</roughness>
             </metal></pbr>
           </material>
         </visual>"""
@@ -96,11 +96,14 @@ def draw_tree(tree, number):
 
 
 def forest(seed, density, site=LINE, persons=1, glow=False, somebody=person, left=(), beside=False, tallest=20):
-    """What stands in the forest, and where the persons and the things on the ground are. density is trees per hectare.
+    """The models in the forest, and the ground truth: where the people, the things and the trees are.
 
-    left is things that somebody has left behind, such as (tent, chair). Each of them lies in one place, at least 10 m from
-    everybody. With beside the first of them lies 1.5 to 2.5 m from the first person."""
-    # A stream for each part, so that the ground and the person are the same at every density.
+    density: trees per hectare.
+    somebody: the function that makes a person, such as things.person.
+    left: things that somebody has left behind, such as (tent, chair). Each lies in one place, at least 10 m from
+    everybody. beside: puts the first of them 1.5 to 2.5 m from the first person instead.
+    """
+    # Each part has its own random stream, so that the ground and the person are the same at every density.
     for_person, for_things, for_trees = (np.random.default_rng([seed, i]) for i in range(3))
     north, east, hectares = site.north, site.east, np.ptp(site.north) * np.ptp(site.east) / 10_000
     bodies, found = "", []
@@ -139,12 +142,12 @@ def forest(seed, density, site=LINE, persons=1, glow=False, somebody=person, lef
         round(density * hectares),
         north,
         east,
-        # 1 m, though a root may then touch a person. With 2 m there is a clearing around everyone,
-        # and 68 % of a person can be seen among 300 trees per hectare instead of 58 %.
+        # 1 m, although a root may then touch a person. 2 m makes a clearing around everyone, and then 68 % of a person
+        # is visible among 300 trees per hectare instead of 58 %.
         [(0, 0, site.clearing)] + [(*place, 1) for place in places],
         tallest,
     )
-    # All the trees are one link, because Gazebo needs minutes to start with a link for each of 1,728 trees.
+    # All the trees share one link, because Gazebo takes minutes to start with a link for each of 1,728 trees.
     trees = "".join(draw_tree(tree, i) for i, tree in enumerate(planted))
     models = (
         ground_tiles("forest floor", seed, *site.ground)

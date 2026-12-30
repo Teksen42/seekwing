@@ -5,7 +5,8 @@ from unittest import mock
 import numpy as np
 
 import model_pictures
-from model_pictures import LOWER_PICTURES, TILE, around_somebody, as_coco, box_around, one_seed, tile_with
+from detector import TILE
+from model_pictures import LOWER_PICTURES, around_somebody, as_coco, box_around, one_seed, tile_with
 
 
 class BoxAround(unittest.TestCase):
@@ -28,7 +29,8 @@ class TileWith(unittest.TestCase):
 
 
 class OneSeed(unittest.TestCase):
-    """Three pictures of a forest: the thing in the middle of the first, a glimpse of it in the second, and none in the third."""
+    """Three pictures of a forest: the thing is in the middle of the first, partly visible in the second, and missing in
+    the third."""
 
     shown, seed = 20, 701
 
@@ -50,22 +52,24 @@ class OneSeed(unittest.TestCase):
         )
 
     def test_a_thing_is_shown_without_a_box(self):
-        """So that the model learns that it is nobody. The picture with nothing in it is left out: there are enough of those."""
+        """That teaches the model that it is not a person. The picture without the thing is left out, because there are
+        enough of those already."""
         ((name, _, boxes),) = self.take("things")  # a tarpaulin in forest 700 + 1
         self.assertEqual(boxes, [])
         self.assertTrue(name.endswith("-0.jpg"))
 
     def test_a_rucksack_gets_a_box_of_its_own_kind(self):
-        """Because its owner may be near."""
+        """The owner of a rucksack may be nearby, so the model has to report it."""
         self.seed = 700
         for who in ("things", "bags"):  # the first kind of both is a bag
             ((_, kind, ((*_, width, height),)),) = self.take(who)
             self.assertEqual((kind, width, height), ("bag", 20, 20))
 
     def test_someone_on_their_feet_may_show_less_because_only_the_head_and_shoulders_are_seen_from_above(self):
-        """20 x 5 pixels are too few of somebody who lies down. The name is another, because the same forest has a picture with somebody who does."""
+        """20 x 5 pixels are too few for a person lying down. The file name is different, because the same forest has a
+        picture with someone who does."""
         self.shown = 5
-        self.assertEqual([boxes for *_, boxes in self.take("person")], [[]])  # only the picture of nobody
+        self.assertEqual([boxes for *_, boxes in self.take("person")], [[]])  # only the picture without the person
         ((name, _, ((*_, width, height),)),) = self.take("upright")
         self.assertEqual((width, height), (20, 5))
         self.assertTrue(name.startswith("upright-701-"))
@@ -74,12 +78,14 @@ class OneSeed(unittest.TestCase):
         """At 25 m a person is 40 / 25 times as long in the picture, and shows 2.56 times as many pixels."""
         places = []
         self.shown = 10
-        with mock.patch.object(
-            model_pictures, "around_somebody", lambda rng, north, east: places.append((north, east)) or [None] * 3
-        ):
-            self.assertEqual(
-                [boxes for *_, boxes in self.take("person", (25,))], [[]]
-            )  # 200 pixels are too few of the 384 it takes
+
+        def around(rng, north, east):
+            places.append((north, east))
+            return [None] * 3
+
+        with mock.patch.object(model_pictures, "around_somebody", around):
+            # 200 pixels are too few, because it takes 384.
+            self.assertEqual([boxes for *_, boxes in self.take("person", (25,))], [[]])
             self.shown = 20
             (first, *_), _ = self.take("person", (25,))
         self.assertEqual(len(set(places)), 1)

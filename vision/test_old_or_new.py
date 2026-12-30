@@ -4,7 +4,7 @@ from old_or_new import verdict, verdict_upright
 
 
 class Verdict(unittest.TestCase):
-    """The rule of DECISIONS.md number 79, in forests out of 100."""
+    """The rule of docs/decisions.md number 79, in forests out of 100."""
 
     old = {"usual": 98, "person": 97, "sacks": 90, "chair": 60, "tent": 50}
 
@@ -35,7 +35,8 @@ class Verdict(unittest.TestCase):
 
 
 class VerdictUpright(unittest.TestCase):
-    """Parts 1 to 3 of the rule of DECISIONS.md number 95, and number 100. low is the lower end of the interval for the first of them."""
+    """Parts 1 to 3 of the rule of docs/decisions.md number 95, and number 100. low is the lower end of the interval for
+    the first of them."""
 
     old = {
         "usual": 98,

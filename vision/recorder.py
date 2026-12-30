@@ -32,7 +32,7 @@ def main(folder, topic, seed):
             stamp = message.header.stamp
             name = f"frames/{number:06d}.jpg"
             pixels = np.frombuffer(message.data, np.uint8).reshape(message.height, message.width, 3)
-            # Without subsampling, because the methods look at small spots of colour.
+            # No chroma subsampling, because the methods look for small spots of colour.
             Image.fromarray(grain.on(pixels)).save(folder / name, quality=95, subsampling=0)
             index.write(
                 json.dumps({"time": stamp.sec + stamp.nsec / 1e9, "file": name, "wall": round(time.monotonic(), 3)})

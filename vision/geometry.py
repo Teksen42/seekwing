@@ -1,4 +1,4 @@
-"""From a pixel to a place on the ground, and back again.
+"""Converts a pixel to a place on the ground, and back again.
 
 World: metres north, metres east, height above flat ground.
 Drone: forward, right, down. Positive roll is right side down, positive pitch is nose up,

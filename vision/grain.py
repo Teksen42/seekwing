@@ -1,8 +1,8 @@
-"""The noise of a camera. Every real picture has some, and more than you see in poor light.
+"""Camera noise. Every real picture has some, and more of it in poor light.
 
-Gazebo has noise of its own, but in version 8 of its drawing program it is raised to the power of 2.1
-before it is used, and then 0.012 becomes 0.0001, which is nothing:
-https://github.com/gazebosim/gz-rendering/blob/gz-rendering8_8.3.0/ogre2/src/media/materials/programs/GLSL/gaussian_noise_fs.glsl
+It is added here because Gazebo's own noise has almost no effect: gz-rendering 8 raises the standard deviation to the
+power of 2.1, so 0.012 becomes 0.0001 (gaussian_noise_fs.glsl):
+https://github.com/gazebosim/gz-rendering/tree/gz-rendering8_8.3.0/ogre2/src/media/materials/programs/GLSL
 """
 
 import numpy as np
@@ -12,7 +12,7 @@ LARGER = 512  # pixels
 
 
 class Grain:
-    """One large sheet of noise that is laid over each picture in a new place. It is much faster than new noise."""
+    """One large sheet of noise, laid over each picture at a new offset. That is much faster than drawing new noise."""
 
     def __init__(self, seed, height=960, width=1280):
         self.rng = np.random.default_rng([seed, 8])

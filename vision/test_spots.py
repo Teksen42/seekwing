@@ -21,7 +21,7 @@ class Lengths(unittest.TestCase):
 
 class ColourSpread(unittest.TestCase):
     def test_half_red_and_half_blue(self):
-        """The mean is (0.5, 0, 0.5), and both are the square root of 0.5 away from it."""
+        """The mean is (0.5, 0, 0.5), and both colours are the square root of 0.5 away from it."""
         self.assertAlmostEqual(colour_spread(np.array([[200.0, 0, 0], [0, 0, 200]])), 0.7071, places=4)
 
     def test_a_stone_with_a_bright_and_a_dark_side_has_one_colour(self):
@@ -30,7 +30,7 @@ class ColourSpread(unittest.TestCase):
 
 class PersonLike(unittest.TestCase):
     def left(self, rows, columns, colours):
-        """An odd spot on grass. Half of it has the first colour and half the last."""
+        """What is left of an odd spot on grass. Half of it has the first colour, and half the last."""
         odd, picture = np.ones((100, 100)), np.full((100, 100, 3), (70.0, 90, 40))
         odd[20 : 20 + rows, 20 : 20 + columns] = 100
         picture[20 : 20 + rows, 20 : 20 + columns // 2] = colours[0]

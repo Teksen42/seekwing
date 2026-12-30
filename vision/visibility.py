@@ -1,9 +1,9 @@
-"""How much of the person can be seen between the trees.
+"""Measures how much of the person is visible between the trees.
 
     python3 vision/visibility.py --densities 0,100,200,300,400,600 --seeds 0-29 --out visible.jsonl
 
-The person glows in one colour, and the pixels with that colour are counted. The same is done
-without the trees. The share is the one divided by the other, picture by picture.
+The person is drawn in one glowing colour, and the pixels with that colour are counted, with and without the trees. The
+visible share is the first number divided by the second, for each picture.
 """
 
 import argparse
@@ -23,9 +23,8 @@ from worlds import draw_textures, world
 
 
 def for_each_seed(work, seeds, processes):
-    """What work gives for each seed, in order. Gazebo keeps some memory from every world it has shown,
-    about 30 MB, so each seed gets a new process. On a busy computer Gazebo sometimes gives no pictures,
-    and then the seed is tried once more."""
+    """The result of work for each seed, in order. Gazebo leaks about 30 MB for every world it has shown, so each seed
+    gets a new process. On a busy computer Gazebo sometimes sends no pictures, and then the seed is tried once more."""
     with ProcessPoolExecutor(processes, get_context("spawn"), max_tasks_per_child=1) as pool:
         jobs = [pool.submit(work, seed) for seed in seeds]
         for seed, job in zip(seeds, jobs):
@@ -36,12 +35,13 @@ def for_each_seed(work, seeds, processes):
 
 
 def along_the_line(seed, step):
-    """The camera at each picture. The same as over the drawn forests, so that the two can be compared."""
+    """The pose of the camera at each picture, the same as over the drawn forests, so that the two can be compared."""
     return fly(np.random.default_rng([seed, 5]), step, nose_down=0)
 
 
-def pictures_of(models, poses, seed, moved={}, **around):
-    from rig import RIG, STEP, take_pictures  # needs Gazebo
+def pictures_of(models, poses, seed, moved=None, **around):
+    """Pictures of a world with these models. around is passed on to worlds.world."""
+    from rig import RIG, STEP, take_pictures  # imported here because it needs Gazebo
 
     draw_textures(seed)
     with tempfile.TemporaryDirectory() as folder:
@@ -51,19 +51,19 @@ def pictures_of(models, poses, seed, moved={}, **around):
 
 
 def glowing(picture):
-    """The pixels that show a person who glows."""
+    """A mask of the pixels that show the person in the glowing colour."""
     red, green, blue = np.moveaxis(picture.astype(np.int16), 2, 0)
-    # The camera has noise of 3 (grain.py), so a grey pixel never comes this far from grey.
+    # The camera noise has a standard deviation of 3 (grain.py), so a grey pixel never gets this far from grey.
     return (red > 128) & (blue > 128) & (green < 128) & (np.minimum(red, blue) - green > 32)
 
 
 def person_in(seed, density, poses):
-    """How many pixels of the person each picture shows."""
+    """The number of pixels that show the person in each picture."""
     return [int(glowing(picture).sum()) for picture in pictures_of(forest(seed, density, glow=True)[0], poses, seed)]
 
 
 def shares(alone, among_trees):
-    """For each picture the share of the person that is seen, or None if it is half out of the picture."""
+    """The visible share of the person in each picture, or None if half of the person is outside the picture."""
     whole = max(alone)
     return [seen / all_of_it if all_of_it > whole / 2 else None for all_of_it, seen in zip(alone, among_trees)]
 

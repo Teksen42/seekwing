@@ -1,4 +1,4 @@
-"""One flight from start to end: starts the simulator, flies, stops everything, measures.
+"""Runs one flight: starts the simulator, flies, stops everything and measures the result.
 
 scripts/run --mission square --seed 1
 scripts/run --world markers --seed 1
@@ -33,7 +33,7 @@ from worlds import FIELD, draw_textures, field, markers, middle_of, world
 PX4 = Path.home() / "PX4-Autopilot/build/px4_sitl_default"
 FLY = Path.home() / "drone-build/flight/fly"
 RUNS = Path.home() / "drone-data/runs"
-MODEL_PYTHON = Path.home() / "drone-build/venv-model/bin/python"  # with what the trained model needs
+MODEL_PYTHON = Path.home() / "drone-build/venv-model/bin/python"  # has the packages that the trained model needs
 
 CAMERA_TOPIC = "/world/{}/model/search_drone/link/camera_link/sensor/camera/image"
 
@@ -41,27 +41,28 @@ WORLDS = {
     "empty": lambda config: ("", {}),
     "markers": lambda config: markers(config["seed"]),
     "field": lambda config: field(config["seed"]),
-    "forest": lambda config: with_somebody(config),  # it is further down
+    "forest": lambda config: with_somebody(config),  # defined below
 }
 WHO = {"lying": person, "standing": standing, "sitting": sitting, "walking": walking}
-LEFT = rucksack, sacks, chair, tent  # the model has been trained with other rucksacks, and never with the rest
+LEFT = rucksack, sacks, chair, tent  # the model was trained with other rucksacks, and never with the rest
 ROOM = 20e9  # bytes. A flight over the forest takes 2 GB, and a full disk stops every program on the computer.
-LONGEST_SECOND_LOOK = 4000  # metres, which is about 20 finds seen from above and then from lower down
-FASTER = 5  # times real time, when nobody is watching and the computer has nothing else to do
+LONGEST_SECOND_LOOK = 4000  # metres. That is enough for about 20 finds, each circled at both heights.
+FASTER = 5  # times real time, for a flight without the window on a computer that has nothing else to do
 
-DIM = 0.25  # of the light on a clear day
+DIM = 0.25  # the share of the light on a clear day
 WIND = (0, 8)  # metres per second towards north and east, across the search tracks
-# The strength goes up and down by 40 % and the direction by 20 degrees. The rotors feel it as they do
-# in PX4's own windy world. No link has <enable_wind>, because that force is far too large for a drone.
+# The strength varies by 40 % and the direction by 20 degrees. The wind acts on the rotors, as in PX4's own windy world.
+# No link has <enable_wind>, because that force is far too large for a drone.
 GUSTS = """\
-    <plugin entity_name="*" entity_type="world" filename="gz-sim-wind-effects-system" name="gz::sim::systems::WindEffects">
+    <plugin entity_name="*" entity_type="world"
+            filename="gz-sim-wind-effects-system" name="gz::sim::systems::WindEffects">
       <horizontal>
         <magnitude><sin><amplitude_percent>0.4</amplitude_percent><period>8</period></sin></magnitude>
         <direction><sin><amplitude>20</amplitude><period>13</period></sin></direction>
       </horizontal>
     </plugin>
 """
-# Full to empty in ten minutes, and home when 30 % is left. That is after seven minutes of a search
+# The battery lasts ten minutes, and the drone flies home when 30 % is left. That is after seven minutes of a search
 # that takes nine. PX4's own limits are so low that a drone far away would not reach home.
 SMALL_BATTERY = {
     "PX4_PARAM_SIM_BAT_DRAIN": "600",
@@ -71,9 +72,8 @@ SMALL_BATTERY = {
 }
 LOST_AFTER = 250  # seconds in the air
 
-# What PX4 writes in its log: the name, the shortest time between two lines in milliseconds, and
-# which one if there are several. PX4's usual list is much longer, and at five times real time the
-# disk could not always keep up with it.
+# What PX4 writes in its log: the topic, the shortest time between two samples in milliseconds, and which instance if
+# there are several. PX4's usual list is much longer, and at five times real time the disk could not always keep up.
 LOG_TOPICS = """\
 vehicle_local_position_groundtruth 20 0
 vehicle_attitude_groundtruth 20 0
@@ -105,13 +105,16 @@ def with_somebody(config):
     return models, truth
 
 
-# The window looks at the drone from behind and above, and goes where it goes.
-FOLLOW = "track_mode: FOLLOW, follow_target: {name: 'search_drone'}, follow_offset: {x: -3, y: -3, z: 2}, follow_pgain: 1, track_pgain: 1"
+# The Gazebo window follows the drone from behind and above.
+FOLLOW = (
+    "track_mode: FOLLOW, follow_target: {name: 'search_drone'}, follow_offset: {x: -3, y: -3, z: 2}, "
+    "follow_pgain: 1, track_pgain: 1"
+)
 
 
 @contextlib.contextmanager
 def running(command, output, **options):
-    """A program with a process group of its own, so that what it starts is stopped with it."""
+    """Runs a program in a process group of its own, so that everything it starts is stopped with it."""
     with open(output, "w") as file:
         process = subprocess.Popen(
             command, stdout=file, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, start_new_session=True, **options
@@ -127,13 +130,13 @@ def running(command, output, **options):
 
 
 def gazebo_environment():
-    """PX4 writes the paths to its worlds and models in a shell file when it is built."""
+    """The environment for Gazebo, with the paths that PX4's build writes in a shell file."""
     text = subprocess.run(
         ["bash", "-c", f'. "{PX4}/rootfs/gz_env.sh" && env -0'], check=True, capture_output=True, text=True
     ).stdout
     environment = dict(line.split("=", 1) for line in text.split("\0") if "=" in line)
-    # Gazebo's programs find each other by calling out on the network, and a firewall stops
-    # that. This keeps it inside the computer, and apart from the programs of other flights.
+    # Gazebo's processes discover each other by multicast, which a firewall may block. This keeps the traffic on this
+    # computer, and separate from other flights.
     return environment | {"GZ_IP": "127.0.0.1", "GZ_PARTITION": f"run-{os.getpid()}"}
 
 
@@ -149,7 +152,7 @@ def wait_for_topic(name, environment, patience=120):
 
 
 def fly_and_vanish(pilot, folder, patience):
-    """Stops our own program in the middle of the flight, as if the radio went dead. PX4 must land by itself."""
+    """Kills `fly` in the middle of the flight, as if the radio link was lost. PX4 must land by itself."""
     give_up = time.monotonic() + patience
     log, last = Lines(folder / "flight.jsonl"), {"time": 0}
     took_off = np.inf
@@ -175,8 +178,8 @@ def fly(folder, config, window, number):
     world_name, times_real_time = config["world"], config["times_real_time"]
     route_words, route = MISSIONS[config["mission"]]
     environment = gazebo_environment()
-    # Gazebo's compass is mirrored, which PX4 calls "a weird left handed coordinate system", and then
-    # the drone was up to 10 degrees wrong about north. PX4 has a compass of its own (SENS_EN_MAGSIM).
+    # Gazebo's compass is mirrored, which PX4 calls "a weird left handed coordinate system", and it made the drone up to
+    # 10 degrees wrong about north. So it is removed, and PX4 simulates its own (SENS_EN_MAGSIM).
     sensors = Path(environment["GZ_SIM_SERVER_CONFIG_PATH"]).read_text().splitlines(keepends=True)
     sensors = "".join(line for line in sensors if "magnetometer" not in line)
     if config["problem"] == "wind":
@@ -185,10 +188,10 @@ def fly(folder, config, window, number):
     environment["GZ_SIM_SERVER_CONFIG_PATH"] = str(folder / "server.config")
     world_file = folder / "world.sdf"
     latitude, longitude = middle_of(ElementTree.parse(world_file).getroot())
-    # A folder of its own for each flight. PX4 remembers its settings there, and a setting
-    # from an earlier flight must not follow along.
+    # Each flight has its own folder. PX4 saves its settings there, and a setting from an earlier flight must not carry
+    # over.
     px4_folder = folder / "px4"
-    # PX4 reads its start scripts, and our list for the log, from "etc" in the folder it runs in.
+    # PX4 reads its start scripts, and the list of topics to log, from "etc" in the folder it runs in.
     (px4_folder / "etc/logging").mkdir(parents=True)
     (px4_folder / "etc/logging/logger_topics.txt").write_text(LOG_TOPICS)
     for part in (PX4 / "etc").iterdir():
@@ -208,16 +211,17 @@ def fly(folder, config, window, number):
         "PX4_GZ_MODEL_NAME": "search_drone",
         "PX4_GZ_WORLD": world_name,
         "HEADLESS": "1",
-        "PX4_PARAM_SDLOG_PROFILE": "0",  # nothing but our own list
-        # A real GPS is 110 ms late, and PX4 allows for it. The simulated
-        # one is not, and then the drone believed it was 0.4 m ahead.
+        "PX4_PARAM_SDLOG_PROFILE": "0",  # log only what is in LOG_TOPICS
+        # PX4 corrects for the 110 ms delay of a real GPS. The simulated one has no delay, so with the correction the
+        # drone believed it was 0.4 m ahead.
         "PX4_PARAM_SENS_GPS0_DELAY": "0",
         "PX4_PARAM_SENS_EN_MAGSIM": "1",
-        # The way home if something goes wrong is as high as the search, where nothing is in the way.
-        # PX4 has 30 m for a drone of this kind, and trees can be taller.
+        # If something goes wrong the drone flies home at search altitude, which is known to be clear. PX4's default for
+        # this kind of drone is 30 m, and trees can be taller.
         # https://docs.px4.io/main/en/flight_modes/return.html
         "PX4_PARAM_RTL_RETURN_ALT": str(config["altitude_m"]),
-        # PX4 then waits longer, in its own time, for our program.
+        # PX4 multiplies its timeouts for a lost connection by this. They are in simulated time, and `fly` answers in
+        # real time.
         "PX4_SIM_SPEED_FACTOR": str(times_real_time),
     }
     if config["problem"] == "low battery":
@@ -236,9 +240,9 @@ def fly(folder, config, window, number):
     if config["lower_m"]:
         pilot += [str(folder / AGAIN), str(folder / FROM), str(2 * AROUND)]
         metres += LONGEST_SECOND_LOOK
-    # Twice the time it should take, and two minutes to start.
+    # Twice the time the flight should take, and two minutes to start.
     patience = 120 + 2 * metres / SPEED / times_real_time
-    # The finder may fall a little behind, but the simulator may not, so it goes first.
+    # The finder gets a lower priority (nice): it may fall a little behind, and the simulator may not.
     python = MODEL_PYTHON if config["detector"] == "trained" else sys.executable
     finder = ["nice", "-n", "10", str(python), str(Path(__file__).with_name("finder.py")), str(folder)]
     with contextlib.ExitStack() as everything:
@@ -275,7 +279,7 @@ def fly(folder, config, window, number):
                 file.write(json.dumps({"time": last, "event": SIMULATOR_STOPPED}) + "\n")
         if landed:
             time.sleep(2)  # PX4 closes its log just after the motors stop
-            if looking and looking.wait(300) != 0:  # at five times real time it falls behind
+            if looking and looking.wait(300) != 0:  # at five times real time the finder falls behind
                 sys.exit(f"The finder failed. See {folder / 'finder.txt'}")
     logs = sorted(px4_folder.glob("log/**/*.ulg"))
     if not logs:
@@ -319,8 +323,8 @@ def main():
     RUNS.mkdir(parents=True, exist_ok=True)
     if shutil.disk_usage(RUNS).free < ROOM:
         sys.exit(f"Less than {ROOM / 1e9:.0f} GB free on the disk. Old flights are in {RUNS}")
-    # So that everything is stopped when this program is told to stop.
-    for stop in (signal.SIGTERM, signal.SIGHUP):  # HUP comes when its terminal is closed
+    # Exits normally on these signals, so that the simulator is stopped too. HUP comes when the terminal is closed.
+    for stop in (signal.SIGTERM, signal.SIGHUP):
         signal.signal(stop, lambda *_: sys.exit("Stopped"))
 
     folder = RUNS / f"{datetime.now():%Y-%m-%d_%H%M%S}-{arguments.world}-{arguments.mission}-{arguments.seed}"

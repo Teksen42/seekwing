@@ -7,7 +7,7 @@ from ground import make_ground, smooth_noise
 
 class SmoothNoise(unittest.TestCase):
     def test_the_edges_fit_together(self):
-        """The picture is laid side by side with itself, so the step over the edge must be like any other."""
+        """The picture is tiled, so the step across the edge must be like any other."""
         noise = smooth_noise(np.random.default_rng(1), 256, 16)
         inside = np.abs(np.diff(noise, axis=0)).max()
         over_the_edge = np.abs(noise[0] - noise[-1]).max()

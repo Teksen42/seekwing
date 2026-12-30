@@ -1,4 +1,4 @@
-"""From PX4's log to the pose of the camera when a picture was taken."""
+"""Tests of the way from PX4's log to the pose of the camera when a picture was taken."""
 
 import unittest
 
@@ -59,7 +59,7 @@ class CameraPose(unittest.TestCase):
         np.testing.assert_allclose((level.north, level.east, level.altitude), (3, 4, 40.19))
 
     def test_the_offset_turns_with_the_drone(self):
-        """Right side down by 90 degrees: what was above now points east."""
+        """With the right side down by 90 degrees, what was above now points east."""
         q = (HALF, HALF, 0, 0)
         turned = camera_pose((3, 4, 40), q, above=0.5)
         np.testing.assert_allclose((turned.north, turned.east, turned.altitude), (3, 4.5, 40), atol=1e-9)

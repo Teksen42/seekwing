@@ -1,4 +1,4 @@
-"""The worked examples in docs/research/03-search-and-geometry.md and 05-seeing-through-the-trees.md."""
+"""Tests of the worked examples in docs/research/03-search-and-geometry.md and 05-seeing-through-the-trees.md."""
 
 import unittest
 
@@ -64,7 +64,7 @@ class Sizes(unittest.TestCase):
         self.assertAlmostEqual(end - top, 58, delta=0.5)
 
     def test_a_branch_glides_when_the_camera_moves(self):
-        """A branch 10 m up, camera at 40 m moved 28 m: it seems to move 9.3 m on the ground."""
+        """A branch 10 m up and a camera at 40 m that moves 28 m: the branch appears to move 9.3 m on the ground."""
         places = []
         for camera_north in (0, 28):
             pose = Pose(camera_north, 0, 40)
@@ -74,7 +74,7 @@ class Sizes(unittest.TestCase):
 
 
 class WhereErrorsComeFrom(unittest.TestCase):
-    """Believe a slightly wrong pose and see how far off the place is."""
+    """How far off a place is when the pose is slightly wrong."""
 
     def error(self, u, v, true, believed):
         a = pixel_to_place(CAMERA, true, u, v)

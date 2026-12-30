@@ -1,8 +1,8 @@
-"""From the folder of a flight to the numbers in result.json, and whether the flight counts.
+"""Calculates the numbers in result.json from the folder of a flight, and decides whether the flight passed.
 
     python3 vision/measure.py <run folder>      measures an old flight again
 
-Everything comes from PX4's log and the pictures, and not from the program that flew.
+The flight is judged by PX4's log and the pictures, and not by what `fly` says about it.
 """
 
 import json
@@ -27,30 +27,30 @@ from things import walking_at
 from tracks import path_length, pictures_of_each_place
 from worlds import CAMERA_ABOVE_FEET, FIELD, FOV_DEG, HEIGHT, WIDTH, middle_of
 
-ALLOWED = 2.0  # metres: from the lines, from the places on the route, from the right height, and
-# from a marker with the pose that the drone itself believes
+# Metres: from the lines, from the places on the route, from the planned height, and from a marker with the drone's own
+# pose.
+ALLOWED = 2.0
 ALLOWED_TRUE = 0.3  # metres from a marker with the true pose
 FEWEST = 20  # pictures of each marker
 ALLOWED_DELAY = 1.25  # times the planned time, for slowing down and turning
-# Gazebo does not wait for PX4. On a busy computer PX4 gets its measurements late and flies worse,
-# so a flight that fell further behind than this for 25 seconds proves nothing.
+# Gazebo does not wait for PX4. On a busy computer PX4 gets its sensor data late and flies worse. So a flight does not
+# count if the simulator ran slower than this share of the planned speed for 25 seconds.
 KEPT_UP = 0.8
-# A busy computer can also give the drone its measurements late without falling behind. Then it believes
-# it is where it just was. In 18 of the first 20 flights this was under 0.05 s, and in the other two 0.10 s.
+# Seconds. Even without falling behind, a busy computer can deliver sensor data late, and then the drone believes it is
+# where it was a moment ago. In 18 of the first 20 flights this was under 0.05 s, and in the other two 0.10 s.
 LATE = 0.05
-# The first event when "fly" has sent the drone around its finds. The flights from before it looked at the trees first have only the last of them.
+# The first event of the second look. Older flights went straight down and have only the second name.
 LOOKING_AGAIN = "looking from above", "looking again"
-# Two events that run.py writes. The second has the clock on the wall as well.
+# Two events that run.py writes. The second also has the wall-clock time.
 SIMULATOR_STOPPED = "the simulator stopped by itself"
 PROGRAM_ENDED = "the program that flies has ended"
-UP = 0.5  # metres from the right height. Then the climb is over.
-BESIDE = 1  # metres from the leaves of a tree to the middle of the drone. Nearer than this it has to be over it.
+UP = 0.5  # metres. The climb is over when the drone is this close to the planned height.
+BESIDE = 1  # metres from the crown of a tree to the middle of the drone. Closer than this it counts as over the tree.
 
 
 def when_reached(track, route, altitude):
-    """When the drone came to each place after the start, or None. The climb does not count, because
-    the first place may be right beside the start.
-    """
+    """When the drone came to each place after the start, or None. The climb is left out, because the first place may be
+    right beside the start."""
     up = np.flatnonzero(np.abs(track.altitude - altitude) <= UP)
     if len(up) == 0:
         return [None] * (len(route) - 1)
@@ -58,9 +58,9 @@ def when_reached(track, route, altitude):
 
 
 def measure_flight(log, route, altitude, left_route=None):
-    """How well the drone followed the route, from the simulator's own answer.
+    """How well the drone followed the route, by its true position in the simulator.
 
-    left_route is when it left the way home to look at its finds again. The route is judged until then.
+    left_route is when it left the way home for the second look. The route is judged until then.
     """
     up, down = time_in_air(log)
     if up is None:
@@ -83,8 +83,10 @@ def measure_flight(log, route, altitude, left_route=None):
 
 
 def measure_second_look(track, left_route, end, trees=(), went_down=(), heights=()):
-    """How low it came between the finds, how far under the height that it had chosen for each of them, and how near to the top of a
-    tree that it was right above: (north, east, height, radius) of each. Right over the place where it lands it may come all the way down.
+    """The clearances of the second look: the lowest point, how far the drone went below the height chosen for a find,
+    and the smallest gap to a treetop that it flew over.
+
+    trees is (north, east, height, radius) of each. The descent over the landing place is left out.
     """
     after = track.between(left_route, np.inf)
     under_way = np.hypot(after.north - end[0], after.east - end[1]) > ALLOWED
@@ -108,8 +110,8 @@ def measure_second_look(track, left_route, end, trees=(), went_down=(), heights=
 
 
 def kinds_after(finds, answers):
-    """What each find is after the second look: "person", "bag" or None. A find without an answer stays what the search took it
-    for: only a clear no takes it away. The first flights were before there were any bags."""
+    """What each find is after the second look: "person", "bag" or None. A find without an answer stays what the search
+    took it for, because only a clear no removes it. The first flights have no bags."""
     by_find = {
         answer["find"]: "person" if answer["person"] else "bag" if answer.get("bag") else None for answer in answers
     }
@@ -117,7 +119,8 @@ def kinds_after(finds, answers):
 
 
 def answers_after(finds, answers, kind="person"):
-    """The finds of this kind that are left after the second look. Someone who walked was gone, so of the answer only the time counts."""
+    """The finds of this kind that are left after the second look. A person who walks has left by then, so only the time
+    of the answer is used."""
     by_find = {answer["find"]: answer for answer in answers}
 
     def new(answer):
@@ -134,7 +137,7 @@ def answers_after(finds, answers, kind="person"):
 
 
 def own_position(own, truth):
-    """How far the drone was from where it believed it was. Both are a Track."""
+    """How far the drone was from where it believed it was. Both arguments are a Track."""
     north, east = np.interp(own.time, truth.time, truth.north), np.interp(own.time, truth.time, truth.east)
     error = np.column_stack([own.north - north, own.east - east])
     velocity = np.column_stack([np.gradient(north, own.time), np.gradient(east, own.time)])
@@ -146,11 +149,11 @@ def own_position(own, truth):
 
 
 def was_disturbed(result, times_real_time, events=()):
-    """The computer was too busy. That says nothing about the drone, so the flight may be flown again.
+    """Whether the computer was too busy. That says nothing about the drone, so the flight may be flown again.
 
-    Nothing here depends on what was found, and each reason is a sign from the computer itself. A connection
-    that was lost is not enough, because PX4 or our own program may have crashed, and that is a failure.
-    A drone that never took off was disturbed if our program lived to say that PX4 refused.
+    Nothing here depends on what was found, and each reason is a sign from the computer itself. A lost connection is not
+    enough, because PX4 or `fly` may have crashed, and that is a failure. A drone that never took off was disturbed if
+    `fly` was still running and reported that PX4 refused.
     """
     happened = {event.get("event") for event in events}
     if not result["flown"]:
@@ -164,8 +167,8 @@ def was_disturbed(result, times_real_time, events=()):
 
 
 def pace_of(frames, events, landed):
-    """slowest_pace of the pictures. A simulator that stands still sends none, so for a flight that never
-    landed the moment when our program gave up counts too."""
+    """slowest_pace of the pictures. A simulator that has stopped sends none, so for a flight that never landed the
+    moment when `fly` gave up counts too."""
     moments = [(frame["time"], frame["wall"]) for frame in frames]
     if not landed:
         moments += [(event["time"], event["wall"]) for event in events if event.get("event") == PROGRAM_ENDED]
@@ -173,9 +176,9 @@ def pace_of(frames, events, landed):
 
 
 def what_is_wrong(result, times_real_time, altitude, cut_short=False):
-    """Every reason why the flight does not count. An empty list is a good flight.
+    """Every reason why the flight did not pass. The list is empty for a good flight.
 
-    cut_short is for the flights that must give up on the way: then only the landing has to be right.
+    cut_short is for the flights that must end early. Then only the landing has to be right.
     """
     if not result["flown"]:
         return ["it never took off"]
@@ -238,7 +241,7 @@ def measure_search(folder, route):
     start, *_, end, _ = when_reached(track, route, ALTITUDE["field"])
     if start is None:
         return {"seen_share": 0.0, "seconds": None}
-    if end is None:  # it was cut short: until it left the height it searches from
+    if end is None:  # the search was cut short, so it ends when the drone left search altitude
         after = track.between(start, np.inf)
         end = float(after.time[np.argmax(np.abs(after.altitude - ALTITUDE["field"]) > ALLOWED)])
     pictures = pictures_of_each_place(
@@ -256,15 +259,20 @@ def measure_search(folder, route):
 
 
 def metres_from(one, find, times):
-    """From a find to a person or a thing. Someone who walks has to be there when the picture of the find was taken."""
+    """The distance from a find to a person or a thing. For a person who walks it is to where they were when the picture
+    of the find was taken."""
     start = one["north"], one["east"]
     place = walking_at(start, one["walks"], times[find["file"]]) if "walks" in one else start
     return float(np.hypot(find["north"] - place[0], find["east"] - place[1]))
 
 
-def judge_finds(finds, persons, times={}, left=()):
-    """The only place where the finds meet the right answers. finds_of_each has the numbers of the finds of each person, first_find
-    is the first of them, and times has the time of each picture. A find that is nearer to a thing in left is not of a person."""
+def judge_finds(finds, persons, times=None, left=()):
+    """Compares the finds with the ground truth: who was found, and how far off.
+
+    times maps the file name of each picture to its time, and is only needed for people who walk. A find that is closer
+    to a thing in left than to a person is not a find of that person. finds_of_each has the indices of the finds of each
+    person, and first_find the first of them.
+    """
     away = [[metres_from(person, find, times) for find in finds] for person in persons]
     to_thing = [min((metres_from(one, find, times) for one in left), default=np.inf) for find in finds]
     hits = [[i for i, metres in enumerate(row) if metres <= FOUND_WITHIN and metres <= to_thing[i]] for row in away]
@@ -279,7 +287,7 @@ def judge_finds(finds, persons, times={}, left=()):
     }
 
 
-def what_lies_there(finds, truth, times={}):
+def what_lies_there(finds, truth, times=None):
     """The things that were reported as persons, and how many finds are at neither a person nor a thing."""
 
     def at(find, one):
@@ -301,11 +309,11 @@ def measure_finds(folder, took_off, answers=()):
     walks = any("walks" in person for person in truth["persons"])
     times = {frame["file"]: frame["time"] for frame in read_lines(folder / "frames.jsonl")} if walks else {}
     result = judge_finds(finds, truth["persons"], times, truth.get("left", ()))
-    if "left" in truth:  # from where the search found it, because the second look moves a find by up to 1.5 m
+    if "left" in truth:  # by the position from the search, because the second look moves a find by up to 1.5 m
         result |= what_lies_there(
             [find for find, now in zip(searched, kinds_after(searched, answers)) if now == "person"], truth, times
         )
-    # The second look does not answer the finds in the order that they were made.
+    # min, because the second look does not answer the finds in the order they were made.
     result["found_after_s"] = [
         round(min(finds[i]["time"] for i in some) - took_off, 1) if some else None for some in result["finds_of_each"]
     ]
@@ -314,10 +322,11 @@ def measure_finds(folder, took_off, answers=()):
 
 
 def measure_bags(finds, answers, left):
-    """How many rucksacks lay in the forest, how many of them were reported, and how many other places were reported as a bag."""
+    """How many rucksacks lay in the forest, how many of them were reported, and how many other places were reported as
+    a bag."""
     bags = answers_after(finds, answers, "bag")
     lay = [one for one in left if one["kind"] == "rucksack"]
-    near = [[metres_from(one, bag, {}) <= FOUND_WITHIN for bag in bags] for one in lay]
+    near = [[metres_from(one, bag, None) <= FOUND_WITHIN for bag in bags] for one in lay]
     return {
         "lay": len(lay),
         "found": sum(map(any, near)),
@@ -326,8 +335,8 @@ def measure_bags(finds, answers, left):
 
 
 def before_and_after(folder, took_off):
-    """What the second look changed: the finds when the route was flown, and the ones that are left. There are no
-    answers if the drone never went back, and then all the finds are left."""
+    """What the second look changed: the finds when the search was over, and the ones that are left. If the drone never
+    went back there are no answers, and all the finds are left."""
     path = folder / "answers.jsonl"
     answers = read_lines(path) if path.exists() else []
     finds, truth = read_lines(folder / "finds.jsonl"), json.loads((folder / "truth.json").read_text())
@@ -348,7 +357,7 @@ def markers_in(path):
 
 
 def measure_markers(folder):
-    """How far from each marker its pixel lands, with the true pose and with the drone's own."""
+    """The error of each marker when its pixel is converted to a place, with the true pose and with the drone's own."""
     log = read_log(folder / "flight.ulg")
     truth = json.loads((folder / "truth.json").read_text())["markers"]
     origin = middle_of(ElementTree.parse(folder / "world.sdf").getroot())
@@ -393,7 +402,7 @@ def measure_markers(folder):
 
 
 def measure(folder):
-    """All the numbers of one flight. They are written in result.json."""
+    """Calculates all the numbers of one flight and writes them in result.json."""
     config = json.loads((folder / "config.json").read_text())
     route, log = MISSIONS[config["mission"]][1], read_log(folder / "flight.ulg")
     written = read_lines(folder / "flight.jsonl")
@@ -409,7 +418,7 @@ def measure(folder):
         draw_route(folder / "route.png", true_track(log).between(up, down or np.inf), route)
         if result["landed"] and config["world"] == "markers":
             result["markers"] = measure_markers(folder)
-        if config.get("lower_m"):  # also if it did not land, because the finds from the search were good until then
+        if config.get("lower_m"):  # also without a landing, because the finds from the search still count
             look, after = before_and_after(folder, up)
             trees = json.loads((folder / "truth.json").read_text()).get("trees", ())
             heights = (

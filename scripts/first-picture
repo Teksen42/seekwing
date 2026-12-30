@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Takes off with PX4's own camera drone, saves one picture and closes the simulator again.
+# Takes off with PX4's own camera drone, saves one picture and stops the simulator again.
 # bash scripts/first-picture [--window] [world]
 set -euo pipefail
 
@@ -19,15 +19,15 @@ fi
 
 export PX4_GZ_WORLD="$world" PX4_SIM_MODEL=gz_x500_mono_cam_down
 [ -n "$window" ] || export HEADLESS=1
-# PX4 does not take off without a ground station. Here there is none. On the flights of the project its own program
-# is the ground station, and then this check must be on.
+# PX4 refuses to take off without a ground station, and there is none here. On real runs `fly` is the ground station,
+# and the check stays on.
 export PX4_PARAM_NAV_DLL_ACT=0
 
-# The programs of Gazebo find each other by calling out on the network, and the firewall stops that.
-# With this it all stays inside the computer.
+# Gazebo's processes discover each other by multicast, which a firewall may block. This keeps the traffic inside the
+# computer.
 export GZ_IP=127.0.0.1
 
-# setsid gives PX4 and Gazebo a group of their own, so that they can be closed together.
+# setsid gives PX4 and Gazebo a process group of their own, so that they can be stopped together.
 cd "$px4/rootfs"
 setsid "$px4/bin/px4" -d >"$out/px4.txt" 2>&1 &
 group=$!

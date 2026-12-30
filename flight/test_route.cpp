@@ -36,7 +36,7 @@ static void check_route(const std::string& name, const std::vector<Place>& got,
     }
 }
 
-// The field in PLAN.md phase 3. The expected places are what vision/tracks.py gives for it:
+// The test field. The expected places are what vision/tracks.py gives for it:
 // python3 -c "from tracks import *; print(parallel_tracks(200, 200, 28))"
 static void search_covers_the_field_and_goes_home()
 {
@@ -48,8 +48,9 @@ static void search_covers_the_field_and_goes_home()
                 {{0, 10}, {50, 10}, {0, 0}});
 }
 
-// From (0, 198), where the search ends, (94, 56) is the nearest corner around (100, 50), and the round ends in
-// (94, 44). From there the nearest corner around (10, 190) is (16, 184), although that find was nearer at first.
+// From (0, 198), where the search ends, (94, 56) is the nearest corner of the square around (100, 50), and that square
+// ends at (94, 44). From there the nearest corner around (10, 190) is (16, 184), although that find was nearer at
+// first.
 static void finds_are_looked_at_again_in_the_order_given()
 {
     check_route("around two finds", around({0, 198}, {{100, 50}, {10, 190}}, 12),
@@ -68,7 +69,8 @@ static void check_stops(const std::string& name, const std::vector<Stop>& got, c
     }
 }
 
-// Straight down where it is, the same way back, and straight up again, so it is never low over a place that it has not just seen.
+// The descent and the climb are vertical and the route is the same, so the drone is never low over a place that it has
+// not just seen from above.
 static void the_way_back_is_the_same_but_lower()
 {
     const auto there = level({{94, 56}, {106, 56}, {106, 44}}, 40);
@@ -78,7 +80,8 @@ static void the_way_back_is_the_same_but_lower()
     check_stops("back from nowhere", back_lower_down({}, 25), {});
 }
 
-// The finds get their heights one at a time, in the order they are flown to. In any doubt there is no height, and the drone stays up.
+// The heights arrive one at a time, in the order the finds are visited. Whenever a height is missing or implausible the
+// drone stays at search altitude.
 static void each_find_has_its_own_height()
 {
     const struct { std::string name; std::vector<double> heights; std::size_t find; double expected; } table[] = {
@@ -107,7 +110,7 @@ static void a_degree_has_the_known_length()
 
 // On a sphere of 6371 km a circle of latitude at 60 degrees is 6371000 x cos 60 = 3185500 m in radius.
 // On the ellipsoid it is 6378137 / sqrt(1 - 0.00669438 x 0.75) x 0.5 = 3197105 m, which is 0.364 % more.
-// The other way the radius is 6335439 / (1 - 0.00669438 x 0.75)^1.5 = 6383454 m, which is 0.195 % more.
+// From south to north the radius is 6335439 / (1 - 0.00669438 x 0.75)^1.5 = 6383454 m, which is 0.195 % more.
 static void px4_counts_its_metres_on_a_sphere()
 {
     const auto place = from_sphere({60, 8.5}, {100, 200});

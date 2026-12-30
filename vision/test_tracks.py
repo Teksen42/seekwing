@@ -1,4 +1,4 @@
-"""The worked example in docs/research/03-search-and-geometry.md: a field of 200 x 200 m."""
+"""Tests of the worked example in docs/research/03-search-and-geometry.md: a field of 200 x 200 m."""
 
 import unittest
 
@@ -33,7 +33,7 @@ class ParallelTracks(unittest.TestCase):
 
 class Coverage(unittest.TestCase):
     def test_count_for_one_picture(self):
-        """From 40 m a picture covers 14 m forwards and 18.65 m to the side."""
+        """From 40 m a picture reaches 14 m ahead and 18.65 m to the side."""
         north = np.array([0.0, 13.9, 14.1, 0.0, 0.0])
         east = np.array([0.0, 0.0, 0.0, 18.6, 18.7])
         seen = pictures_of_each_place(CAMERA, [Pose(0, 0, 40)], north, east)

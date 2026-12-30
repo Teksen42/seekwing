@@ -1,4 +1,4 @@
-"""Needs Gazebo, so it runs in the box and is skipped everywhere else."""
+"""Tests of the pictures from Gazebo. They need the Distrobox box, and are skipped everywhere else."""
 
 import tempfile
 import unittest
@@ -19,7 +19,8 @@ except ImportError:
 @unittest.skipIf(take_pictures is None, "Gazebo is not installed here")
 class TakePictures(unittest.TestCase):
     def test_every_picture_belongs_to_its_pose(self):
-        """The poses are far apart and tilted all ways, so a picture too early or late is metres wrong."""
+        """The poses are far apart and tilted in all directions, so a picture that is one step early or late would be
+        metres wrong."""
         models, truth = markers(1)
         rng = np.random.default_rng(0)
         poses = [
@@ -39,7 +40,7 @@ class TakePictures(unittest.TestCase):
         self.assertLess(max(errors), 0.05)
 
     def test_the_same_seed_gives_the_same_pictures(self):
-        """Also the noise. The camera hangs still, so with another seed only the noise is different."""
+        """That includes the noise. The camera does not move, so with another seed only the noise is different."""
 
         def pictures(seed):
             with tempfile.TemporaryDirectory() as folder:

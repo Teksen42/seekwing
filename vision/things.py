@@ -1,7 +1,7 @@
-"""What lies on the ground: a person, and things that are not a person. Built from simple shapes.
+"""People and things for the simulated worlds, built from simple shapes.
 
-Every function returns <visual> elements, all in metres north and east from the middle of the
-world. Gazebo calls east x and north y, and turns are measured from east towards north.
+The functions return <visual> elements for a world file. Places are metres north and east of the origin. Gazebo calls
+east x and north y, and angles are measured from east towards north.
 """
 
 import re
@@ -9,10 +9,10 @@ from colorsys import hsv_to_rgb
 
 import numpy as np
 
-# The same clothes as in simple_forest.py, so the drawn forest and the simulator can be compared.
+# The same clothes as in simple_forest.py, so that the drawn forest and the simulator can be compared.
 from simple_forest import JACKETS, SHOES, SKIN, TROUSERS
 
-# Nothing here is on the usual person. No model has seen any of it.
+# Clothes and skin that person() never has. Only stranger() uses them, and no model is trained on it.
 OTHER_JACKETS = {
     "orange": (225, 105, 30),
     "purple": (105, 50, 125),
@@ -23,19 +23,20 @@ OTHER_JACKETS = {
 }
 OTHER_TROUSERS = ((190, 175, 150), (55, 75, 50), (22, 28, 58), (125, 45, 40))
 OTHER_SKIN = ((120, 80, 60), (230, 185, 160), (80, 55, 45))
-HAIR = ((38, 28, 24), (200, 168, 105), (135, 132, 130), (118, 58, 30))
 BAG, OTHER_SHOES = (70, 85, 95), (150, 150, 145)
+# person() has no hair. anybody(), which is used in training, and stranger() have these colours.
+HAIR = ((38, 28, 24), (200, 168, 105), (135, 132, 130), (118, 58, 30))
 
-WALKS = 1.3  # metres in a second
-ROUND = 15  # metres from the middle of the circle to someone who walks in it. In the 7 s the drone sees them it is nearly a line.
+WALKS = 1.3  # metres per second
+# Metres: the radius of the circle that a person walks in. In the 7 s that the drone sees them it is nearly a line.
+ROUND = 15
 
-GLOW = "1 0 1"  # magenta, which nothing else here has. It is the same in the sun and in the shade.
+GLOW = "1 0 1"  # magenta, which nothing else in the worlds has. It looks the same in the sun and in the shade.
 
 
 def as_light(colour):
-    """Gazebo wants the colour of a shape as amounts of light, from 0 to 1, and not as the numbers
-    in a picture. Without this a black jacket is grey. The formula is the one in the sRGB standard.
-    """
+    """Converts sRGB pixel values to the linear light from 0 to 1 that Gazebo expects. Without this a black jacket is
+    grey. The formula is from the sRGB standard."""
     share = np.clip(colour, 0, 255) / 255
     return np.where(share <= 0.04045, share / 12.92, ((share + 0.055) / 1.055) ** 2.4)
 
@@ -46,7 +47,8 @@ def shape(name, geometry, colour, east, north, up, turn=(0, 0, 0), glow=False):
     look = (
         f"<ambient>{rgb} 1</ambient><diffuse>{rgb} 1</diffuse><specular>0 0 0 1</specular>"
         if not glow
-        else f"<ambient>0 0 0 1</ambient><diffuse>0 0 0 1</diffuse><specular>0 0 0 1</specular><emissive>{GLOW} 1</emissive>"
+        else "<ambient>0 0 0 1</ambient><diffuse>0 0 0 1</diffuse><specular>0 0 0 1</specular>"
+        f"<emissive>{GLOW} 1</emissive>"
     )
     return f"""
         <visual name="{name}">
@@ -61,7 +63,7 @@ def box(length, width, height):
 
 
 def capsule(length, radius):
-    """length is the straight part. The two round ends come on top of it."""
+    """length is the straight part. The two round ends are added to it."""
     return f"<capsule><radius>{radius:.3f}</radius><length>{length:.3f}</length></capsule>"
 
 
@@ -74,12 +76,12 @@ def ellipsoid(length, width, height):
 
 
 def body_part(north, east, heading, glow):
-    """A function that puts one part of a body in its place."""
+    """Returns a function that places one part of a body."""
     c, s = np.cos(heading), np.sin(heading)
 
     def part(name, geometry, colour, along, aside, up, turn=0.0, flat=False):
         """along is metres towards the head, aside is metres to the left of the body."""
-        pitch = np.pi / 2 if flat else 0  # a capsule stands up until it is tipped over
+        pitch = np.pi / 2 if flat else 0  # a capsule stands upright by default
         return shape(
             f"person_{name}",
             geometry,
@@ -95,9 +97,9 @@ def body_part(north, east, heading, glow):
 
 
 def person(rng, north, east, jacket=None, glow=False):
-    """A grown person who lies on the ground, 1.7 m from head to shoes. Returns the jacket too.
+    """An adult lying on the ground, 1.7 m from head to shoes. Also returns the colour of the jacket.
 
-    One who glows is easy to count the pixels of, and is only for measuring.
+    With glow the whole person is magenta, so that their pixels can be counted. It is only for measuring.
     """
     chosen = list(JACKETS)[rng.integers(len(JACKETS))]
     jacket = jacket or chosen
@@ -106,7 +108,7 @@ def person(rng, north, east, jacket=None, glow=False):
     text = part("body", ellipsoid(0.72, 0.44, 0.24), JACKETS[jacket], 0.28, 0, 0.12)
     text += part("head", ellipsoid(0.24, 0.17, 0.2), SKIN, 0.74, 0, 0.11)
     for name, side in (("left", 1), ("right", -1)):
-        spread = rng.uniform(0.02, 0.25)  # radians between the leg and the line of the body
+        spread = rng.uniform(0.02, 0.25)  # radians between the leg and the axis of the body
         hip, shoulder = 0.10, 0.18
         text += part(
             f"{name}_leg",
@@ -142,13 +144,15 @@ def person(rng, north, east, jacket=None, glow=False):
 
 
 def dressed(rng):
-    """The same clothes and direction as person() takes from the same numbers."""
+    """Draws clothes and direction from rng in the same order as person(), so that a seed gives the same clothes and
+    direction in every posture."""
     jacket, trousers = list(JACKETS)[rng.integers(len(JACKETS))], TROUSERS[rng.integers(len(TROUSERS))]
     return jacket, trousers, rng.uniform(0, 2 * np.pi)
 
 
 def on_two_feet(rng, north, east, stride, glow):
-    """1.7 m tall. stride is the angle of each leg from straight down, one to the front and one to the back."""
+    """A person on their feet, 1.7 m tall. stride is the angle of each leg from vertical, one forwards and one
+    backwards."""
     jacket, trousers, heading = dressed(rng)
     c, s = np.cos(heading), np.sin(heading)
 
@@ -196,17 +200,16 @@ def standing(rng, north, east, glow=False):
 
 
 def walking(rng, north, east, glow=False):
-    """In the middle of a step. Whoever takes the pictures has to move them."""
+    """A person in mid-step. The figure itself does not move, so the caller has to move it."""
     return on_two_feet(rng, north, east, 0.42, glow)
 
 
 def sitting(rng, north, east, glow=False):
-    """On the ground, with the legs stretched out and the hands on the knees."""
+    """A person sitting on the ground, with the legs stretched out and the hands on the knees."""
     jacket, trousers, heading = dressed(rng)
     part = body_part(north, east, heading, glow)
-    text = part("body", ellipsoid(0.28, 0.44, 0.66), JACKETS[jacket], -0.2, 0, 0.35) + part(
-        "head", ellipsoid(0.2, 0.17, 0.24), SKIN, -0.16, 0, 0.78
-    )
+    text = part("body", ellipsoid(0.28, 0.44, 0.66), JACKETS[jacket], -0.2, 0, 0.35)
+    text += part("head", ellipsoid(0.2, 0.17, 0.24), SKIN, -0.16, 0, 0.78)
     for name, side in (("left", 1), ("right", -1)):
         text += part(f"{name}_leg", capsule(0.68, 0.075), trousers, 0.2, side * 0.11, 0.09, flat=True)
         text += part(f"{name}_shoe", box(0.1, 0.1, 0.24), SHOES, 0.66, side * 0.11, 0.12)
@@ -215,9 +218,9 @@ def sitting(rng, north, east, glow=False):
 
 
 def stranger(rng, north, east, glow=False):
-    """Someone unlike the usual person: from a child of 1.2 m to a tall one of 1.95 m, curled up on one side.
+    """Someone unlike person(): from a child of 1.2 m to an adult of 1.95 m, curled up on one side.
 
-    It is for asking whether a trained model has learned what a person is, or only what person() looks like.
+    Tests whether a trained model has learned what a person is, or only what person() looks like.
     """
     size = rng.uniform(0.7, 1.15)
     jacket = list(OTHER_JACKETS)[rng.integers(len(OTHER_JACKETS))]
@@ -240,7 +243,7 @@ def stranger(rng, north, east, glow=False):
         )
 
     def limb(name, colour, start, angle, length, thick, up):
-        """A stretched part from start, and where it ends. The angle is from the feet towards the front."""
+        """An arm or a leg from start, and where it ends. The angle is measured from the feet towards the front."""
         way = np.array([-np.cos(angle), np.sin(angle)])
         middle, end = start + way * length / 2, start + way * length
         return part(name, capsule, (length - thick, thick / 2), colour, *middle, up, np.arctan2(way[1], way[0])), end
@@ -261,12 +264,12 @@ def stranger(rng, north, east, glow=False):
     return text, jacket
 
 
-# Three things that are not a person. They lie where the person would, in the colours of the jackets, for asking
-# whether a trained model knows a person or takes any smooth thing of that size for one.
+# Three things that are not a person. They lie where the person would, in the colours of the jackets, to test whether a
+# trained model recognises people or takes any smooth thing of that size for one.
 
 
 def heap(rng, north, east, glow=False):
-    """The parts of a person, but thrown about within an arm's length, so that they no longer make a body."""
+    """The parts of a person, scattered within an arm's length, so that they no longer form a body."""
     text, jacket = person(rng, north, east, glow=glow)
 
     def thrown(match):
@@ -281,15 +284,13 @@ def heap(rng, north, east, glow=False):
 
 
 def rucksack(rng, north, east, glow=False):
-    """A large one for hiking, 0.7 m long, that lies on its back with a rolled mat across the top."""
+    """A large hiking rucksack, 0.7 m long, lying on its back with a rolled mat across the top."""
     colour, mat = list(JACKETS)[rng.integers(len(JACKETS))], TROUSERS[rng.integers(len(TROUSERS))]
     part, cloth = body_part(north, east, rng.uniform(0, 2 * np.pi), glow), np.array(JACKETS[colour])
-    text = part("bag", box(0.52, 0.32, 0.22), cloth, 0, 0, 0.11) + part(
-        "front", ellipsoid(0.5, 0.3, 0.2), cloth, 0, 0, 0.22
-    )
-    text += part("lid", ellipsoid(0.24, 0.34, 0.24), 0.8 * cloth, 0.28, 0, 0.16) + part(
-        "mat", capsule(0.4, 0.07), mat, 0.42, 0, 0.1, np.pi / 2, flat=True
-    )
+    text = part("bag", box(0.52, 0.32, 0.22), cloth, 0, 0, 0.11)
+    text += part("front", ellipsoid(0.5, 0.3, 0.2), cloth, 0, 0, 0.22)
+    text += part("lid", ellipsoid(0.24, 0.34, 0.24), 0.8 * cloth, 0.28, 0, 0.16)
+    text += part("mat", capsule(0.4, 0.07), mat, 0.42, 0, 0.1, np.pi / 2, flat=True)
     for name, side in (("left", 1), ("right", -1)):
         text += part(f"{name}_pocket", ellipsoid(0.28, 0.12, 0.18), 0.8 * cloth, -0.08, side * 0.19, 0.1)
         text += part(f"{name}_strap", box(0.4, 0.05, 0.02), SHOES, -0.02, side * 0.1, 0.32)
@@ -297,7 +298,7 @@ def rucksack(rng, north, east, glow=False):
 
 
 def tarpaulin(rng, north, east, glow=False):
-    """Left on the ground with a few folds in it, from 1.2 x 0.8 to 2.2 x 1.5 m."""
+    """A tarpaulin on the ground with a few folds in it, from 1.2 x 0.8 to 2.2 x 1.5 m."""
     colour, length, width = list(JACKETS)[rng.integers(len(JACKETS))], rng.uniform(1.2, 2.2), rng.uniform(0.8, 1.5)
     part, cloth = body_part(north, east, rng.uniform(0, 2 * np.pi), glow), np.array(JACKETS[colour])
     text = part("sheet", box(length, width, 0.03), cloth, 0, 0, 0.02)
@@ -318,8 +319,8 @@ def tarpaulin(rng, north, east, glow=False):
 
 
 def odd_thing(rng, north, east, glow=False):
-    """Two to six shapes on top of each other, never the same twice. Only for training: with these the model has to
-    learn what a person is, because it cannot know everything else by heart."""
+    """Two to six shapes on top of each other, never the same twice. Only for training, so that the model learns what a
+    person is and cannot memorise every other object."""
     colours = [np.array(some) for some in (*JACKETS.values(), *TROUSERS)]
     colour = list(JACKETS)[rng.integers(len(JACKETS))]
     cloth = [np.array(JACKETS[colour]), colours[rng.integers(len(colours))]]
@@ -327,12 +328,10 @@ def odd_thing(rng, north, east, glow=False):
     for i in range(rng.integers(2, 7)):
         long, wide, high = rng.uniform(0.2, 1.1), rng.uniform(0.08, 0.5), rng.uniform(0.05, 0.4)
         kind = rng.integers(4)
-        made = (box(long, wide, high), ellipsoid(long, wide, high), capsule(long, wide / 4), cylinder(long, wide / 4))[
-            kind
-        ]
+        shapes = box(long, wide, high), ellipsoid(long, wide, high), capsule(long, wide / 4), cylinder(long, wide / 4)
         text += part(
             f"part_{i}",
-            made,
+            shapes[kind],
             cloth[int(rng.random() < 0.4)] * rng.uniform(0.8, 1),
             *rng.uniform(-0.45, 0.45, 2),
             high / 2 if kind < 2 else wide / 4,
@@ -342,27 +341,28 @@ def odd_thing(rng, north, east, glow=False):
     return text, colour
 
 
-# For training only. With these a model has to learn what a person is, and not what the few figures above look like.
+# For training only: people and bags that are different every time, so that a model does not just learn the few figures
+# above.
 
 
 def cloth(rng):
-    """Any colour that cloth comes in: from black to white and from grey to bright."""
+    """A random colour of cloth: from black to white, and from grey to bright."""
     return 255 * np.array(hsv_to_rgb(rng.random(), rng.random() ** 1.5, rng.uniform(0.08, 0.95)))
 
 
 def as_turns(along, aside, up):
-    """The turns that Gazebo wants for a shape whose own three directions point these ways."""
+    """The rotation that Gazebo needs (roll, pitch and yaw) for a shape whose own axes point in these directions."""
     return np.arctan2(aside[2], up[2]), -np.arcsin(np.clip(along[2], -1, 1)), np.arctan2(along[1], along[0])
 
 
 def bent(back, front, angle):
-    """Straight down along the body at 0, straight ahead at a quarter of a turn."""
+    """The direction of a limb: towards the feet at angle 0, and straight ahead at a quarter of a turn."""
     return np.cos(angle) * back + np.sin(angle) * front
 
 
 def anybody(rng, north, east, glow=False):
-    """Someone new every time: from 1.1 to 1.95 m tall, thin or stout, lying on any side, sitting, crouching or standing, with
-    any bend in every joint and any clothes. The measures below are for someone of 1.7 m."""
+    """A different person every time: from 1.1 to 1.95 m tall, thin or stout, lying on any side, sitting, crouching or
+    standing, with random joint angles and clothes. The lengths below are for a person of 1.7 m."""
     size, stout = rng.uniform(0.65, 1.15), rng.uniform(0.8, 1.3)
     does = rng.choice(["lies", "sits", "crouches", "stands"], p=[0.55, 0.15, 0.1, 0.2])
     roll, lean = rng.uniform(-np.pi, np.pi), rng.uniform(-0.2, 0.6) if does != "stands" else rng.uniform(-0.05, 0.15)
@@ -392,7 +392,7 @@ def anybody(rng, north, east, glow=False):
     def limb(name, colour, start, way, length, thick):
         end = start + way / np.linalg.norm(way) * length
         if does == "lies":
-            end[2] = max(end[2], thick / 2)  # the ground stops it
+            end[2] = max(end[2], thick / 2)  # not below the ground
         parts.append((name, "limb", colour, start, end, thick))
         return end
 
@@ -444,7 +444,7 @@ def anybody(rng, north, east, glow=False):
     if rng.random() < 0.2:
         parts.append(("bag", "box", cloth(rng), hip + 0.3 * head - 0.24 * front, None, (0.45, 0.3, 0.2)))
 
-    # The lowest part touches the ground, also when someone sits on a stump or lies on their bag.
+    # The lowest part touches the ground, even when the person sits on a stump or lies on their bag.
     low = min(
         min(start[2], start[2] if end is None else end[2]) - (thick if end is not None else min(thick)) / 2
         for *_, start, end, thick in parts
@@ -470,7 +470,8 @@ def anybody(rng, north, east, glow=False):
 
 
 def any_bag(rng, north, east, glow=False):
-    """A rucksack or a sports bag, new every time: from 0.35 to 0.8 m long, lying or on end, with or without a mat, pockets and straps."""
+    """A rucksack or a sports bag, different every time: from 0.35 to 0.8 m long, lying or on end, with or without a
+    mat, pockets and straps."""
     size, colour = rng.uniform(0.35, 0.8), cloth(rng)
     other = cloth(rng) if rng.random() < 0.5 else 0.8 * colour
     wide, deep, stands = rng.uniform(0.5, 0.75) * size, rng.uniform(0.3, 0.5) * size, rng.random() < 0.35
@@ -512,11 +513,11 @@ def any_bag(rng, north, east, glow=False):
     return text, "bag"
 
 
-# Three more that no model is trained on. They are for asking if it has learned more than the things it was shown.
+# Three more things, never used in training, to test whether a model generalises.
 
 
 def sacks(rng, north, east, glow=False):
-    """Two to four full rubbish bags in a pile, each with a knot on top."""
+    """A pile of two to four full rubbish sacks, each with a knot on top."""
     colour = list(JACKETS)[rng.integers(len(JACKETS))]
     part, cloth, text = body_part(north, east, rng.uniform(0, 2 * np.pi), glow), np.array(JACKETS[colour]), ""
     for i in range(rng.integers(2, 5)):
@@ -538,9 +539,8 @@ def chair(rng, north, east, glow=False):
     """A folding chair that has tipped over: a seat and a back of cloth, and a frame of thin tubes."""
     colour, tube = list(JACKETS)[rng.integers(len(JACKETS))], (120, 122, 125)
     part, cloth = body_part(north, east, rng.uniform(0, 2 * np.pi), glow), np.array(JACKETS[colour])
-    text = part("seat", box(0.5, 0.5, 0.03), cloth, -0.25, 0, 0.12) + part(
-        "back", box(0.45, 0.5, 0.03), 0.9 * cloth, 0.27, 0, 0.2
-    )
+    text = part("seat", box(0.5, 0.5, 0.03), cloth, -0.25, 0, 0.12)
+    text += part("back", box(0.45, 0.5, 0.03), 0.9 * cloth, 0.27, 0, 0.2)
     for name, side in (("left", 1), ("right", -1)):
         text += part(f"{name}_side", capsule(1.0, 0.015), tube, 0, side * 0.27, 0.16, flat=True)
         text += part(
@@ -550,13 +550,12 @@ def chair(rng, north, east, glow=False):
 
 
 def tent(rng, north, east, glow=False):
-    """A small one for one person, 2.1 m long, with a porch and four pegs."""
+    """A small one-person tent, 2.1 m long, with a porch and four pegs."""
     colour = list(JACKETS)[rng.integers(len(JACKETS))]
     part, cloth = body_part(north, east, rng.uniform(0, 2 * np.pi), glow), np.array(JACKETS[colour])
     width = rng.uniform(0.8, 1.1)
-    text = part("room", ellipsoid(2.1, width, 1.0), cloth, 0, 0, 0) + part(
-        "porch", ellipsoid(0.7, 0.8 * width, 0.7), 0.8 * cloth, 0.75, 0, 0
-    )
+    text = part("room", ellipsoid(2.1, width, 1.0), cloth, 0, 0, 0)
+    text += part("porch", ellipsoid(0.7, 0.8 * width, 0.7), 0.8 * cloth, 0.75, 0, 0)
     text += part("pole", capsule(1.5, 0.02), (120, 122, 125), 0, 0, 0.49, flat=True)
     for i, (along, aside) in enumerate(((0.9, 0.5), (0.9, -0.5), (-0.9, 0.5), (-0.9, -0.5))):
         text += part(f"peg_{i}", box(0.12, 0.03, 0.03), SHOES, along, aside * width, 0.02)
@@ -564,7 +563,7 @@ def tent(rng, north, east, glow=False):
 
 
 def is_free(place, keep_free):
-    """keep_free is a list of (north, east, metres): the places that nothing may be too close to."""
+    """Whether a place is outside all the circles in keep_free, a list of (north, east, radius in metres)."""
     return all(np.hypot(place[0] - north, place[1] - east) >= metres for north, east, metres in keep_free)
 
 
@@ -578,7 +577,7 @@ def scatter(rng, number, north, east, keep_free):
 
 
 def between(rng, dull, bright):
-    """Most are dull. Few are as pale as the brightest."""
+    """A random colour between the two, usually close to the dull one."""
     return np.array(dull) + rng.random() ** 3 * (np.array(bright) - dull)
 
 
@@ -610,7 +609,7 @@ def log(rng, north, east, name):
 
 
 def bush(rng, north, east, name):
-    """Five round tufts, green or withered."""
+    """A bush of five round tufts, green or withered."""
     colour = between(rng, (62, 84, 38), (150, 112, 52))
     text = ""
     for i in range(5):
@@ -627,7 +626,7 @@ def bush(rng, north, east, name):
 
 
 def bench(rng, north, east, name):
-    """A plank to sit on, one to lean against, and two legs."""
+    """A bench: a seat, a back and two legs."""
     wood, turn = np.array((128, 98, 66)) * rng.uniform(0.8, 1.2), rng.uniform(0, 2 * np.pi)
     c, s = np.cos(turn), np.sin(turn)
     text = ""
@@ -650,13 +649,14 @@ def bench(rng, north, east, name):
 
 
 def walk_around(model, truth, middle):
-    """The person in this forest starts to walk, in a circle, so that they are still in the forest when the drone comes.
-    model is the text of all the models. Returns it, and what walking_at needs to know, for the truth about the person."""
+    """Makes the person in this forest walk in a circle, so that they are still in the forest when the drone comes.
+
+    model is the text of all the models. Returns the new text, and the numbers that walking_at needs, for truth.json.
+    """
     start = truth["north"], truth["east"]
-    heading = float(
-        re.search(r'name="person_body">\s*<pose>(.*?)</pose>', model)[1].split()[-1]
-    )  # from east towards north
-    # Around to the side where the middle of the forest is, so that they stay in it.
+    # Radians from east towards north.
+    heading = float(re.search(r'name="person_body">\s*<pose>(.*?)</pose>', model)[1].split()[-1])
+    # The circle turns towards the middle of the forest, so that they stay in it.
     turn = max((1, -1), key=lambda side: -np.hypot(*np.subtract(middle_of_round(start, heading, side), middle)))
     before, rest = model.split('<model name="person">')
     body, after = rest.split("</model>", 1)
@@ -686,7 +686,7 @@ def middle_of_round(start, heading, turn):
 
 
 def walking_at(start, walks, time):
-    """North and east after some seconds."""
+    """The place north and east of a person who walks, at this time."""
     radius = walks["turn"] * walks["radius"]
     now = walks["heading"] + walks["speed"] / radius * time
     return (

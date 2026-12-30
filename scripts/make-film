@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
-# Makes the film about the project from a flight: distrobox enter drone -- bash ~/drone/scripts/make-film <flight folder> <file.mp4>
-# Gazebo draws the scenes that are seen from outside, on the graphics card. That takes a few minutes. The voice is in docs/pictures/voice.
+# Makes the film about the project from one flight:
+#   distrobox enter drone -- bash ~/drone/scripts/make-film <flight folder> <file.mp4>
+# Gazebo renders the scenes seen from outside on the graphics card, which takes a few minutes. The recorded voice-over
+# is in docs/pictures/voice.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 python="$HOME/drone-build/venv/bin/python"
 flight=$1 out=$2
-scenes="$HOME/drone-data/film/scener"
+scenes="$HOME/drone-data/film/scenes"
 rm -rf "$scenes"
 for scene in take_off:150 follow:90 descend:130 dive:120 land:150; do
     bash scripts/with-lock "$python" vision/outside.py "${scene%:*}" "$flight" "$scenes/${scene%:*}" --number "${scene#*:}"

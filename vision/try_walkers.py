@@ -1,13 +1,15 @@
-"""How often is someone who walks known as one (walkers.py), and who else is?
+"""Measures how often walkers.py recognises a walking person, and how often it takes someone or something else for one.
 
-    ~/drone-build/venv-model/bin/python vision/try_walkers.py take walking standing --seeds 100-129 --out ~/drone-data/walkers
+    ~/drone-build/venv-model/bin/python vision/try_walkers.py take walking standing --seeds 100-129 \\
+        --out ~/drone-data/walkers
     python3 vision/try_walkers.py read docs/results/model/walking/*.jsonl
     python3 vision/try_walkers.py flights ~/drone-data/runs/*
-    ~/drone-build/venv-model/bin/python vision/try_walkers.py again FLIGHT-FOLDER ... --out ~/drone-data/walkers-flights
+    ~/drone-build/venv-model/bin/python vision/try_walkers.py again FLIGHT-FOLDER ... \\
+        --out ~/drone-data/walkers-flights
 
-"take" writes the boxes of the trained model on the ground, picture by picture, while the camera is moved once over a person.
-"again" writes the same from the pictures of flights, so that the weak boxes come along too. "read" judges both.
-"flights" looks for walkers in the boxes that the drone drew on flights where nobody walks, so all it finds are wrong.
+"take" moves the camera once over a person and writes the model's boxes in each picture, as places on the ground.
+"again" writes the same from the pictures of flights, including the low-confidence boxes. "read" judges both.
+"flights" looks for walkers in the boxes that the drone saved on flights where nobody walks, so all it finds are wrong.
 """
 
 import argparse
@@ -15,11 +17,13 @@ import json
 from itertools import batched
 from pathlib import Path
 
-from compare_model import Detector, one_ahead  # before NumPy, because it sets the number of threads
+# Before NumPy, because it sets the number of threads.
+from compare_model import one_ahead
 
 import numpy as np
 from PIL import Image
 
+from detector import Detector
 from evaluate import seeds_in
 from finder import MODEL, TRAINED, Poses, is_searching, middle_on_the_ground
 from geometry import pixel_to_place
@@ -31,12 +35,12 @@ from unfamiliar import CHANGES, forest_with, photograph, walk
 from visibility import along_the_line, for_each_seed
 from walkers import PICTURES, Walkers
 
-WEAKEST = 0.2  # boxes down to here are written
+WEAKEST = 0.2  # the lowest confidence of a box that is written
 IN_MEMORY = 16  # pictures at a time
 
 
 def on_the_ground(pose, boxes, confidences):
-    """The middle of each box that is not too weak: north, east and how sure the model is."""
+    """The middle of each box over WEAKEST: north, east and confidence."""
     return [
         [
             *(round(float(x), 2) for x in pixel_to_place(CAMERA, pose, (left + right) / 2, (top + bottom) / 2)),
@@ -48,19 +52,15 @@ def on_the_ground(pose, boxes, confidences):
 
 
 def again(folders, out):
-    """Every picture of the search on these flights that has a box. Nobody walks on them, and there is one person on each."""
+    """Writes a line for each picture from the search of these flights that has a box. On each flight there must be one
+    person, who does not walk."""
     detector = Detector(MODEL)
     out.mkdir(parents=True)
     with open(out / "flights.jsonl", "a") as file:
         for folder in folders:
-            config, (person,) = (
-                json.loads((folder / "config.json").read_text()),
-                json.loads((folder / "truth.json").read_text())["persons"],
-            )
-            poses = Poses()
-            for line in read_lines(folder / "flight.jsonl"):
-                if "q" in line:
-                    poses.add(line)
+            config = json.loads((folder / "config.json").read_text())
+            (person,) = json.loads((folder / "truth.json").read_text())["persons"]
+            poses = Poses.of_flight(folder)
             frames = [(frame, poses.at(frame["time"])) for frame in read_lines(folder / "frames.jsonl")]
             for some in batched(
                 [(frame, pose) for frame, pose in frames if is_searching(pose, config["altitude_m"])], IN_MEMORY
@@ -106,7 +106,8 @@ def take(changes, seeds, out):
 
 
 def judge(pictures, threshold):
-    """Of one forest: in how many pictures the person has a box, and how many walkers are the person and how many are not."""
+    """For one forest: the number of pictures with a box at the person, the walkers that are the person, and the walkers
+    that are not."""
     walkers, seen = Walkers(), 0
     for picture in pictures:
         boxes = [tuple(box[:2]) for box in picture["boxes"] if box[2] > threshold]
@@ -119,7 +120,8 @@ def judge(pictures, threshold):
 
 def read(paths, threshold):
     print(
-        f"| The person | Forests | In a box at all | In {PICTURES} pictures or more | Known as someone who walks | Wrong walkers |\n|---|---|---|---|---|---|"
+        f"| The person | Forests | In a box at all | In {PICTURES} pictures or more "
+        "| Known as someone who walks | Wrong walkers |\n|---|---|---|---|---|---|"
     )
     for path in paths:
         forests = {}
@@ -127,7 +129,8 @@ def read(paths, threshold):
             forests.setdefault(line["seed"], []).append(line)
         seen, right, wrong = np.array([judge(pictures, threshold) for pictures in forests.values()]).T
         print(
-            f"| {path.stem} | {len(forests)} | {(seen > 0).sum()} | {(seen >= PICTURES).sum()} | {(right > 0).sum()} | {wrong.sum()} |"
+            f"| {path.stem} | {len(forests)} | {(seen > 0).sum()} | {(seen >= PICTURES).sum()} "
+            f"| {(right > 0).sum()} | {wrong.sum()} |"
         )
 
 
@@ -137,10 +140,8 @@ def flights(folders):
         config = json.loads((folder / "config.json").read_text())
         if not (folder / "seen.jsonl").exists() or not config.get("lower_m") or config.get("who") == "walking":
             continue
-        poses, walkers, persons = Poses(), Walkers(), json.loads((folder / "truth.json").read_text())["persons"]
-        for line in read_lines(folder / "flight.jsonl"):
-            if "q" in line:
-                poses.add(line)
+        poses, walkers = Poses.of_flight(folder), Walkers()
+        persons = json.loads((folder / "truth.json").read_text())["persons"]
         for line in read_lines(folder / "seen.jsonl"):
             pose = poses.at(line["time"])
             if abs(pose.altitude - config["altitude_m"]) < 2:
@@ -164,7 +165,9 @@ def main():
     parser.add_argument("--out", type=Path)
     arguments = parser.parse_args()
     if arguments.what == "take":
-        assert set(arguments.which) <= set(CHANGES)
+        unknown = [what for what in arguments.which if what not in CHANGES]
+        if unknown:
+            parser.error(f"take does not know {', '.join(unknown)}. Choose from: {', '.join(CHANGES)}")
         take(arguments.which, arguments.seeds, arguments.out)
     elif arguments.what == "again":
         again(list(map(Path, arguments.which)), arguments.out)

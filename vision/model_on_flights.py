@@ -1,11 +1,12 @@
-"""The pictures of flights once more, with a trained detector in place of RX.
+"""Searches the pictures of recorded flights again, with a trained detector in place of RX.
 
-    ~/drone-build/venv-model/bin/python vision/model_on_flights.py ~/drone-data/model/trained-both/checkpoint_best_total.pth 0.6543 \\
+    ~/drone-build/venv-model/bin/python vision/model_on_flights.py \\
+        ~/drone-data/model/trained-both/checkpoint_best_total.pth 0.6543 \\
         ~/drone-data/runs/*-forest-search-20* --out ~/drone-data/model/flights.jsonl
 
-The number is the threshold of method A for this model, from table.py and the practice forests. Everything
-after the detector is what the drone uses: its own position, the map and the rules for a find. It is done
-after the flight, so it says nothing about whether the model could keep up in the air.
+The number is the threshold of method A for this model, from table.py and the practice forests. Everything after the
+detector is the same as on the drone: its own position, the map and the rules for a find. This runs after the flight, so
+it does not show whether the model can keep up in the air.
 """
 
 import argparse
@@ -13,12 +14,14 @@ import json
 from itertools import batched
 from pathlib import Path
 
-from finder import CAMERA, Poses, Search, is_searching  # before NumPy, because it sets the number of threads
+# Before NumPy, because finder.py sets the number of threads.
+from finder import CAMERA, Poses, Search, is_searching
 
 import numpy as np
 from PIL import Image
 
-from compare_model import Detector, confidence_map, name_of, with_middles
+from compare_model import name_of
+from detector import Detector, confidence_map, with_middles
 from measure import judge_finds, read_lines
 
 IN_MEMORY = 16  # pictures at a time
@@ -26,10 +29,7 @@ IN_MEMORY = 16  # pictures at a time
 
 def finds_in(folder, detector, threshold):
     altitude = json.loads((folder / "config.json").read_text())["altitude_m"]
-    poses, search = Poses(), Search("A", threshold)
-    for line in read_lines(folder / "flight.jsonl"):
-        if "q" in line:
-            poses.add(line)
+    poses, search = Poses.of_flight(folder), Search("A", threshold)
     frames = [(frame["file"], poses.at(frame["time"])) for frame in read_lines(folder / "frames.jsonl")]
     for some in batched([(file, pose) for file, pose in frames if is_searching(pose, altitude)], IN_MEMORY):
         pictures = [np.asarray(Image.open(folder / file).convert("RGB")) for file, _ in some]
@@ -64,7 +64,8 @@ def main():
     judged = [line["finds"] for line in lines]
     metres = [m for finds in judged for m in finds["metres_wrong"] if m is not None]
     print(
-        f"{sum(f['found'] for f in judged)} of {sum(f['persons'] for f in judged)} found, median {np.median(metres):.2f} m wrong, "
+        f"{sum(f['found'] for f in judged)} of {sum(f['persons'] for f in judged)} found, "
+        f"median {np.median(metres):.2f} m wrong, "
         f"{np.mean([f['false_alarms'] for f in judged]):.2f} false alarms per flight, {len(lines)} flights"
     )
 

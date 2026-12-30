@@ -11,7 +11,8 @@ from unfamiliar import CAMERA, FETCHED, LAID, away_from_walker, forest_with, lai
 
 class Walk(unittest.TestCase):
     def test_they_reach_their_place_with_the_drone_and_go_where_their_body_points(self):
-        """The drone flies 4 m in a second and they walk 1.3 m, so when it is 4 m further north they are 1.3 m further on."""
+        """The drone flies 4 m in a second and they walk 1.3 m, so when it is 4 m further north they are 1.3 m further
+        along."""
         models = forest(3, 0, somebody=walking)[0]
         before, there, after = walk(models, [Pose(-4, 0, 40), Pose(0, 0, 40), Pose(4, 0, 40)])
         np.testing.assert_allclose(there, (0, 0))
@@ -21,7 +22,8 @@ class Walk(unittest.TestCase):
 
 class AwayFromWalker(unittest.TestCase):
     def test_they_have_to_be_there_in_the_picture_that_shows_the_find(self):
-        """They walk 5 m to the east from 1 m north and 2 m east. The model sees something at the end of the way, in the first picture or the last."""
+        """They walk 5 m east from 1 m north and 2 m east. The model sees something at the end of the path, in the last
+        picture or already in the first."""
         poses, steps = [Pose(0, 0, 40), Pose(2, 0, 40)], [(0, 0), (0, 5)]
         for clearest, metres in ((1, 0), (0, 5)):
             looks = [np.zeros((CAMERA.height, CAMERA.width)) for _ in poses]
@@ -41,7 +43,7 @@ class Fetched(unittest.TestCase):
             self.assertEqual([mesh in models, models.count("/meshes/")], [True, usual.count("/meshes/") + 1])
 
     def test_the_one_who_sits_is_put_down_on_the_ground(self):
-        """The lowest point of that mesh is 0.618 m up. The other two begin at 0."""
+        """The lowest point of that mesh is 0.618 m above its origin. The other two start at 0."""
         self.assertEqual({who: up for who, (_, up) in FETCHED.items()}, {"woman": 0, "man": 0, "dummy": -0.624})
 
     def test_all_three_are_used(self):
@@ -49,7 +51,8 @@ class Fetched(unittest.TestCase):
 
 
 class Laid(unittest.TestCase):
-    """The woman and the man that others made, lying down. They are 1.7 and 1.9 m, and stand with their feet at 0 and their face to the south."""
+    """The two standing figures by others, lying down. They are 1.7 and 1.9 m tall. As meshes they stand with their feet
+    at 0 and face south."""
 
     def test_the_middle_of_the_body_is_at_the_place_and_the_back_or_the_face_is_up(self):
         seen = set()

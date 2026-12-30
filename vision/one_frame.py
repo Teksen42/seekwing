@@ -1,4 +1,4 @@
-"""Save one picture from the drone's camera and say how fast the simulator runs.
+"""Saves one picture from the drone's camera and prints how fast the simulator runs.
 
 python3 vision/one_frame.py out.png
 """
@@ -19,7 +19,7 @@ def main(path):
     if len(topics) != 1:
         sys.exit(f"Expected one camera, found {topics}")
 
-    frames = []  # (time in the simulator, time on the wall)
+    frames = []  # (simulated time, wall-clock time)
     last = []
 
     def on_image(message):

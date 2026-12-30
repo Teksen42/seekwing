@@ -1,12 +1,15 @@
-"""Do the limits of the second look hold where the trees are tall, and the drone looks from more than 25 m? If not, what is better there?
+"""Checks whether the limits of the second look, set at 25 m, also hold from 33 and 40 m, and finds separate ones if
+not.
 
-    python3 vision/higher.py docs/results/model/both-steps/varied-practice-again docs/results/model/both-steps/clue-practice-high trained-varied:0.61:0.28
+    python3 vision/higher.py docs/results/model/both-steps/varied-practice-again \\
+        docs/results/model/both-steps/clue-practice-high trained-varied:0.61:0.28
 
-The first folder has the finds seen again from 25 m, and the second the same ones from higher up (closer.py --altitudes 33,40).
-After the model come its limits, as in both_looks.py. Only forests in both folders count. The rule was written before the
-numbers were there: DECISIONS.md number 133 and 136. If the limits do not hold, all the greater heights together get their own. For a
-person it is the one that reports most of them, with no more taken for a person by mistake than from 25 m, counted once for each height.
-For a bag it is chosen as in limits.py.
+The first folder has the finds seen again from 25 m, and the second the same finds from higher up (closer.py --altitudes
+33,40). After the name of the model come its limits, as in both_looks.py. Only forests in both folders count.
+
+The rule was fixed before the measurements: docs/decisions.md numbers 133 and 136. If the limits do not hold, the
+greater heights get one separate limit together. For a person it is the one that reports the most people, with no more
+false reports at each height, on average, than from 25 m. For a bag it is chosen as in limits.py.
 """
 
 import json
@@ -19,11 +22,10 @@ from both_looks import THINGS, told, told_bags
 from limits import SURE_STEPS, best_for_bags
 
 PERSONS = "usual", "standing", "sitting"
-FEWER, MORE, FEWER_BAGS = (
-    5,
-    2,
-    5,
-)  # persons of 150, rucksacks of 50 that are taken for a person, and rucksacks of 50 reported as a bag
+# How much worse than from 25 m the results may be.
+FEWER = 5  # people reported, out of 150
+MORE = 2  # rucksacks taken for a person, out of 50
+FEWER_BAGS = 5  # rucksacks reported as a bag, out of 50
 
 
 def as_from(lines, height):
@@ -36,7 +38,7 @@ def as_from(lines, height):
 
 
 def reported(lines, limits):
-    """In how many forests what lay there was reported as a person, and in how many as a bag."""
+    """The number of forests in which the person or thing was reported as a person, and as a bag."""
     limit, sure, *bag = limits
     return len(told(lines, limit, sure, *bag[:1])[0]), len(told_bags(lines, limit, sure, *bag)[0]) if bag else 0
 
@@ -46,8 +48,9 @@ def heights_in(finds):
 
 
 def own_bag_limit(high, limits, sure):
-    """Rucksacks reported as a bag, what else was, and the limit for a bag in the second look from the heights in high together.
-    sure is the limit for a person there."""
+    """The best limit for a bag in the second look, over all the heights in high together. Returns the rucksacks
+    reported as a bag, the other things reported as one, and the limit. sure is the limit for a person at these
+    heights."""
     limit, _, bag_limit, _ = limits
     return best_for_bags(
         [{change: as_from(lines, height) for change, lines in high.items()} for height in heights_in(high)],
@@ -58,7 +61,8 @@ def own_bag_limit(high, limits, sure):
 
 
 def own_limit(low, high, limits):
-    """Persons, what was wrongly taken for one, and the limit for a person in the second look from the heights in high together."""
+    """The best limit for a person in the second look, over all the heights in high together. Returns the people
+    reported, the false reports, and the limit."""
     limit, sure, *bag = limits
     heights = heights_in(high)
 
@@ -96,7 +100,8 @@ def main(low, high, model):
     print(
         "\n| From | "
         + " | ".join(PERSONS)
-        + " | Persons together | Rucksack as a person | Rucksack as a bag | The other things as a person | Good enough |\n|"
+        + " | Persons together | Rucksack as a person | Rucksack as a bag "
+        + "| The other things as a person | Good enough |\n|"
         + "---|" * (len(PERSONS) + 6)
     )
     counts = {
@@ -115,7 +120,8 @@ def main(low, high, model):
     if not all(good.values()):
         persons, wrong, sure = own_limit(*finds, limits)
         print(
-            f"\nFrom higher than 25 m the limit for a person is {sure}: {persons} persons and {wrong} wrong from all these heights together"
+            f"\nFrom higher than 25 m the limit for a person is {sure}: "
+            f"{persons} persons and {wrong} wrong from all these heights together"
         )
         if len(limits) > 2:
             rucksacks, wrong, bag_sure = own_bag_limit(finds[1], limits, sure)

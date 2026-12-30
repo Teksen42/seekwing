@@ -10,7 +10,7 @@ from poses import attitude_at, camera_pose, to_metres
 
 @dataclass(frozen=True)
 class Track:
-    """Where the drone was. Seconds in the simulator, metres from the middle of the world."""
+    """Where the drone was: simulated seconds, and metres from the origin of the world."""
 
     time: np.ndarray
     north: np.ndarray
@@ -27,18 +27,18 @@ def read_log(path):
 
 
 def true_track(log):
-    """The simulator's answer, not what the drone believes."""
+    """The true position from the simulator, not the drone's own estimate."""
     data = log.get_dataset("vehicle_local_position_groundtruth").data
     return Track(data["timestamp"] / 1e6, data["x"], data["y"], -data["z"])
 
 
 def lost_seconds(log):
-    """PX4 leaves holes in its log when the disk cannot keep up."""
+    """The length of the gaps in the log. PX4 leaves them when the disk cannot keep up."""
     return sum(gap.duration for gap in log.dropouts) / 1000
 
 
 def time_in_air(log):
-    """When the drone left the ground and when it was down again. None if it never was."""
+    """When the drone took off and when it was down again. Each is None if it never happened."""
     data = log.get_dataset("vehicle_land_detected").data
     return air_time(data["timestamp"] / 1e6, data["landed"].astype(bool))
 
@@ -73,9 +73,9 @@ def true_poses(log, above):
 
 
 def own_poses(log, origin, above):
-    """What the drone believes: its GPS and its other sensors put together by PX4.
+    """The drone's own estimate, which PX4 calculates from the GPS and the other sensors.
 
-    It knows its height over the place where it took off, and the ground here is flat.
+    The altitude is relative to the take-off point, and the ground here is flat.
     """
     data = log.get_dataset("vehicle_global_position").data
     time = data["timestamp"] / 1e6

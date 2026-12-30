@@ -1,12 +1,13 @@
-"""Someone who walks is in a new place in each picture, and is gone when the drone comes back for a second look.
+"""Recognises people who walk, from the pictures of the search.
 
-So they have to be known from the pictures of the search. The boxes that the model draws are laid out on the ground, and
-if enough of them lie on a line, one after the other and at the pace of someone who walks, it is somebody who does.
-What two things that lie still can explain does not count.
+A person who walks is in a new place in each picture, and has left when the drone comes back for a second look. So they
+have to be recognised during the search. The model's boxes are projected onto the ground. If enough of them lie on a
+line, one after the other and at walking pace, they are a person who walks. Boxes that two stationary objects can
+explain do not count.
 
-A thing high up in a tree does the same as someone who walks against the drone: the place that it hides slides away under
-it as the drone flies past. If the model took it for a person in four pictures, it would be taken for a walker, and the
-second look could not take that back. DECISIONS.md number 97 says how often it has been looked for.
+An object high up in a tree looks like a person who walks towards the drone, because the place it hides on the ground
+moves as the drone flies past. If the model took it for a person in four pictures it would count as a walker, and the
+second look could not reject it. docs/decisions.md number 97 says how many flights have been checked for this.
 """
 
 from collections import deque
@@ -14,20 +15,20 @@ from dataclasses import dataclass
 
 import numpy as np
 
-PACE = 0.6, 2.2  # metres in a second. Slowly through a forest, and fast on a path.
+PACE = 0.6, 2.2  # metres per second: from slow in a forest to fast on a path
 WITHIN = 0.5  # metres from the line to the middle of a box that is on it
-PICTURES = 4  # that show them on the line
-LASTS = 1.5  # seconds from the first of these to the last. In 1.5 seconds someone walks 2 m.
+PICTURES = 4  # the fewest that must show the person on the line
+LASTS = 1.5  # seconds from the first of these to the last. A person walks 2 m in that time.
 WINDOW = 8.0  # seconds. A place is in the picture for about 7.
-STAYS = 0.25  # metres. Two things that lie still fit their boxes this well.
-PASSED = 2.0  # metres from where they were to a find that was them
-AROUND_THEN = 2.0  # seconds before the first or after the last picture of them that the picture of the find may be from
+STAYS = 0.25  # metres. If two stationary objects explain the boxes this closely, nobody walked.
+PASSED = 2.0  # metres from the walker to a find that is the same person
+AROUND_THEN = 2.0  # seconds. The picture of such a find may be this much earlier or later than those of the walker.
 
 
 @dataclass
 class Walker:
-    way: list  # (north, east), from where they were first to where they were last
-    times: list  # when they were at each of these, in seconds
+    way: list  # (north, east), from the first place to the last
+    times: list  # when they were at each of these places, in seconds
     speed: float
     heading: float  # degrees, from north towards east
     pictures: int
@@ -35,7 +36,7 @@ class Walker:
     last: float
 
     def position(self, time):
-        """Where they were at this time. Before and after it is where they were first and last."""
+        """Where they were at this time. Before the first place it is the first, and after the last it is the last."""
         return tuple(float(np.interp(time, self.times, side)) for side in zip(*self.way))
 
 
@@ -50,7 +51,8 @@ def on_the_line(times, places, start, pace, time):
 
 
 def two_that_stay(places):
-    """How far the boxes, in the order of time, are from two places: the first of them at one, and the rest at the other."""
+    """How well two stationary objects explain the boxes: the first ones at one place and the rest at another. Metres
+    (root mean square), with the boxes in the order of time."""
 
     def off(some):
         return ((some - some.mean(axis=0)) ** 2).sum()
@@ -59,14 +61,15 @@ def two_that_stay(places):
 
 
 def moved_on(times, places, line, speed):
-    """The boxes on the line where nothing was seen when the one who walks had not come yet, or was gone. What lies still is seen then too."""
+    """Drops the boxes on the line that have another box in the same place while the walker was elsewhere. Those belong
+    to a stationary object."""
     near = np.linalg.norm(places[line, None] - places[None], axis=2) <= WITHIN
     elsewhere = np.abs(times[line, None] - times[None]) * speed > 2 * WITHIN
     return line[~(near & elsewhere).any(axis=1)]
 
 
 def walker_among(pictures):
-    """The one that shows in most of the pictures and also in the last of them, or None. Each picture is (time, [(north, east)
+    """The walker who is in most of the pictures, including the last one, or None. Each picture is (time, [(north, east)
     of each box])."""
     boxes = np.array([(time, *box) for time, some in pictures for box in some], float)
     if len(boxes) < PICTURES or not pictures[-1][1]:
@@ -103,13 +106,13 @@ def walker_among(pictures):
 
 
 class Walkers:
-    """Those who have been seen to walk so far."""
+    """The people seen walking so far."""
 
     def __init__(self):
         self.pictures, self.found = deque(), []
 
     def add(self, time, boxes):
-        """One more picture, and the place on the ground of each box in it: north and east."""
+        """Adds a picture. boxes is the place on the ground of each box in it: north and east."""
         self.pictures.append((time, boxes))
         while self.pictures[0][0] < time - WINDOW:
             self.pictures.popleft()
@@ -139,11 +142,11 @@ class Walkers:
         self.found.append(walker)
 
     def who_passed(self, place, time):
-        """The one who went past this place at about this time, or None."""
+        """The walker who went past this place at about this time, or None."""
         return next((walker for walker in self.found if went_past(walker, place, time)), None)
 
     def without_a_find(self, finds):
-        """Those that none of the finds is. finds is ((north, east), when its picture was taken) for each."""
+        """The walkers that none of the finds belongs to. Each find is ((north, east), when its picture was taken)."""
         return [walker for walker in self.found if not any(went_past(walker, *find) for find in finds)]
 
 

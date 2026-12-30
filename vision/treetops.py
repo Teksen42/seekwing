@@ -1,17 +1,18 @@
-"""How tall are the trees under the drone? It has to know before it comes down to look at a find again.
+"""Measures how tall the trees under the drone are, before it descends to look at a find again.
 
     ~/drone-build/venv/bin/python vision/treetops.py <run folders>
     ~/drone-build/venv/bin/python vision/treetops.py --show docs/pictures/treetops.jpg <run folder>
 
-When the drone moves 1 m, a treetop moves further in the picture than the ground does, because it is nearer. So small
-corners in one picture are followed to where they are in a picture a little later, and the two rays meet at the height of the
-leaf. It only takes the pictures and where the drone believed it was, no other instrument.
+When the drone moves 1 m, a treetop moves further in the picture than the ground does, because it is nearer. So corners
+are tracked from one picture to the next, and the two rays to a corner meet at the height of the leaf. This needs only
+the pictures and the drone's own position, and no other instrument.
 
-The top of a tall tree is in the picture only when the drone is nearly right above it. From 40 m a top 30 m up is seen no more than
-4.7 m to each side, and the tracks of the search are 28 m apart. So this is only good for the way that the drone has just flown.
+The top of a tall tree is in the picture only when the drone is almost directly above it. From 40 m a top 30 m up is
+seen at most 4.7 m to each side, and the tracks of the search are 28 m apart. So the heights are known only along the
+route that the drone has just flown.
 
-With run folders it measures the trees again from the pictures of those flights, and says how far that is from the truth. --show
-draws the points of two pictures from the middle of a flight on the first of them, with a colour for how high they are.
+With run folders the program measures the trees again from the pictures of those flights and compares them with the
+truth. --show draws the measured points from two pictures in the middle of a flight, coloured by height.
 """
 
 import argparse
@@ -24,28 +25,29 @@ import numpy as np
 
 from geometry import pixel_to_place, place_to_pixel
 
-GUESS = 15.0  # metres up. Where to begin to look for a corner in the next picture: between the ground and the treetops.
-BASE = 0.9  # metres between the two pictures. With 1.8 a top 30 m up moved so far that it was lost, and was measured 5 m too low.
-CORNERS = 1500  # to follow in each picture
-MEET = 0.25  # metres. If the rays pass further from each other than this, it was not the same leaf.
+GUESS = 15.0  # metres up. The search for a corner in the next picture starts here, between the ground and the treetops.
+BASE = 0.9  # metres between the two pictures. With 1.8 tops 30 m up were lost, and measured 5 m too low.
+CORNERS = 1500  # to track in each picture
+MEET = 0.25  # metres. If the two rays pass further apart than this, they do not belong to the same leaf.
 CELL = 4.0  # metres. A crown is 3 to 9 m across.
-AGREE = 4  # points in a cell that must be that high, because a few are always wrong
-UNDER, TALL = 3, 16  # metres. The trees to judge it by: right under the drone, and tall enough to be in its way
+AGREE = 4  # points in a cell that must reach a height before it counts, because a few are always wrong
+# Metres. The method is judged by the trees at most UNDER from the track that are taller than TALL.
+UNDER, TALL = 3, 16
 
 
 def height_of(camera, pose, pixels, later, later_pixels):
-    """How high the two rays come nearest to each other, and how far apart they are there."""
+    """The height at which the two rays are closest, and how far apart they are there."""
     (north, east), (north_up, east_up) = (
         np.subtract(pixel_to_place(camera, pose, *pixels, height), pixel_to_place(camera, later, *later_pixels, height))
         for height in (0.0, 1.0)
     )
-    by_north, by_east = north_up - north, east_up - east  # what the distance between them changes by for each metre up
+    by_north, by_east = north_up - north, east_up - east  # how much the distance between the rays changes per metre up
     height = -(north * by_north + east * by_east) / (by_north**2 + by_east**2)
     return height, np.hypot(north + height * by_north, east + height * by_east)
 
 
 def follow(camera, picture, later_picture, pose, later):
-    """The pixels of some corners in one grey picture, and of the same ones in a later one."""
+    """Tracks corners from one grey picture to a later one. Returns their pixels in both."""
     corners = cv2.goodFeaturesToTrack(picture, CORNERS, 0.01, 5)
     if corners is None:
         return (np.empty(0),) * 2, (np.empty(0),) * 2
@@ -74,7 +76,7 @@ class Treetops:
         self.last, self.heights, self.way = None, {}, set()
 
     def look(self, camera, path, pose):
-        """The same as add, from the file with a picture that is twice as large. It is only read if it is to be used."""
+        """add() from a full-size picture file. The file is only read if the drone has moved far enough."""
         if self.has_moved(pose):
             self.add(camera, cv2.imread(str(path), cv2.IMREAD_REDUCED_GRAYSCALE_2), pose)
 
@@ -82,14 +84,14 @@ class Treetops:
         return self.last is None or np.hypot(self.last[1].north - pose.north, self.last[1].east - pose.east) >= BASE
 
     def add(self, camera, picture, pose):
-        """One more grey picture. It is compared with the last one that was taken far enough away."""
+        """Compares a grey picture with the previous one, if the drone has moved far enough since then."""
         if not self.has_moved(pose):
             return
         if self.last:
             earlier, there = self.last
             pixels, later_pixels = follow(camera, earlier, picture, there, pose)
             height, apart = height_of(camera, there, pixels, pose, later_pixels)
-            good = (apart < MEET) & (height < there.altitude)  # what is higher than the camera cannot be in the picture
+            good = (apart < MEET) & (height < there.altitude)  # nothing above the camera can be in the picture
             self.keep(*pixel_to_place(camera, there, *(some[good] for some in pixels), height[good]), height[good])
         self.last = picture, pose
         self.over(pose)
@@ -110,8 +112,8 @@ class Treetops:
         }
 
     def tallest(self, place=(0.0, 0.0), within=np.inf):
-        """Of all, or in the cells that begin at most this far north, south, east and west of a place. None if the drone was over one of
-        them without measuring anything there, because then it does not know."""
+        """The tallest top of all, or in the cells that begin at most this far north, south, east and west of a place.
+        None if the drone flew over one of those cells without measuring anything there: the height is then unknown."""
 
         def near(cell):
             return np.abs((np.array(cell) + 0.5) * CELL - place).max() <= within + CELL / 2
@@ -123,21 +125,18 @@ class Treetops:
 
 
 def pictures_from_above(folder):
-    """The path and the pose of each picture that was taken at the height of the search."""
-    from finder import Poses, is_searching  # here, because the finder needs this file
+    """The path and the pose of each picture taken at search altitude."""
+    from finder import Poses, is_searching  # imported here because finder.py imports this file
     from measure import read_lines
 
-    poses, altitude = Poses(), json.loads((folder / "config.json").read_text())["altitude_m"]
-    for line in read_lines(folder / "flight.jsonl"):
-        if "q" in line:
-            poses.add(line)
+    poses, altitude = Poses.of_flight(folder), json.loads((folder / "config.json").read_text())["altitude_m"]
     pictures = [(folder / frame["file"], poses.at(frame["time"])) for frame in read_lines(folder / "frames.jsonl")]
     return [(path, pose) for path, pose in pictures if is_searching(pose, altitude) and path.exists()]
 
 
 def measured_again(folder):
-    """The forest, how many pictures there were, how tall the tallest tree is, and for each tree right under the drone how tall it is
-    and what was measured there."""
+    """The seed of the forest, the number of pictures, the tallest tree as measured and as it is, and for each tree
+    right under the drone its height and what was measured there."""
     from finder import CAMERA as camera
     from run import WORLDS
 
@@ -198,8 +197,9 @@ def main():
         return
     middle, *low = np.percentile(tall[:, 1] - tall[:, 0], (50, 5, 1, 0))
     print(
-        f"\n{len(tall)} trees over {TALL} m stood at most {UNDER} m from the way of the drone. They were measured {-middle:.1f} m too low (median), one in 20 "
-        f"more than {-low[0]:.1f} m, one in 100 more than {-low[1]:.1f} m, and the worst {-low[2]:.1f} m."
+        f"\n{len(tall)} trees over {TALL} m stood at most {UNDER} m from the way of the drone. "
+        f"They were measured {-middle:.1f} m too low (median), one in 20 more than {-low[0]:.1f} m, "
+        f"one in 100 more than {-low[1]:.1f} m, and the worst {-low[2]:.1f} m."
     )
 
 

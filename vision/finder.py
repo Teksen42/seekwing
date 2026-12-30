@@ -2,17 +2,17 @@
 
     python3 vision/finder.py <run folder>
 
-seen.jsonl has a line for each picture with a box around everything that looked like a person in it. Only a few
-of those become finds. The ground station draws them on the picture. "weaker" has the boxes that someone who walks is
-known from as well. A find with "kind": "bag" is something that somebody may have left behind.
+seen.jsonl has one line per picture, with a box around everything that looked like a person. The ground station draws
+them, and only a few become finds. "weaker" also has the low-confidence boxes that walkers.py uses. A find with
+"kind": "bag" is something a person may have left behind.
 
-It reads what the drone itself has: the pictures, and where the drone believed it was. The right
-answers in truth.json are never opened here. With "detector": "trained" in config.json it looks with the
-model from train_model.py, and then it needs the packages in ~/drone-build/venv-model.
+The finder reads only what the drone itself has: the pictures, and where the drone believed it was. It never opens
+truth.json, which has the right answers. With "detector": "trained" in config.json it uses the model from
+train_model.py, and then it needs the packages in ~/drone-build/venv-model.
 
-With "lower_m" in config.json the drone looks at each find again after the search. The finder writes the places in again.txt
-when the search is over. At each of them the drone first sees the treetops from above, and gets a line in heights.txt with a
-height that is over them. The answers come in answers.jsonl when the drone has been down there.
+With "lower_m" in config.json the drone returns to each find after the search. The finder writes the places in
+again.txt. At each place it measures the treetops from search altitude and writes a height that clears them in
+heights.txt. The answers after the closer look go in answers.jsonl.
 """
 
 import json
@@ -25,14 +25,15 @@ from functools import partial
 from pathlib import Path
 from typing import NamedTuple
 
-# NumPy starts a thread for every core in each process, and they get in the way of the simulator.
-# It has to be set before NumPy is loaded.
+# NumPy starts one thread per core in every process, and they slow the simulator down. Must be set before NumPy is
+# loaded.
 os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 
 import cv2
 import numpy as np
 from PIL import Image
 
+from detector import Detector, confidence_map, with_middles
 from finding import Grid, look
 from geometry import Camera, pixel_to_place, place_to_pixel
 from ground_map import GroundMap
@@ -43,29 +44,29 @@ from treetops import Treetops
 from walkers import Walkers
 from worlds import CAMERA_ABOVE_FEET, FIELD, FOV_DEG, HEIGHT, WIDTH
 
-SMALLER = 2  # the pictures are halved, which is enough for a person and four times as fast
+SMALLER = 2  # pictures are halved. A person is still large enough, and it is four times as fast.
 CAMERA = Camera(WIDTH // SMALLER, HEIGHT // SMALLER, FOV_DEG)
 GRID = Grid(north=(0, FIELD), east=(0, FIELD), cell=0.1)
-# The method, its threshold, and whether to ask for the length and colours of a person. That takes a
-# whole person, and among trees there is rarely one to see. Chosen with sweep.py.
-# The forest has the method that found most among 300 and 400 trees per hectare, with its threshold at 300.
+# The method, its threshold, and whether to test the length and colours of a spot. That test needs a whole person in
+# view, which is rare among trees. The values for the field were chosen with sweep.py. The forest has the method that
+# found most people among 300 and 400 trees per hectare, with its threshold at 300.
 SETTINGS = {"field": ("B", 35.0, True), "forest": ("A", 65.5, False)}
-# The model that has seen real and simulated people, no two alike in the simulated ones, from both heights, and things that are
-# not people. Its threshold is from the forests in docs/results/model/both-steps (limits.py): with 0.41 it finds two more of
-# 250 persons, but then the drone has to fly back to 20 places on a flight where there is nothing, and now to two. DECISIONS.md
-# number 119.
+# The model trained-varied: trained on real photographs and on simulated people and things in great variety, from 40 and
+# 25 m. limits.py chose the threshold on the forests in docs/results/model/both-steps. 0.41 finds two more of 250
+# people, but sends the drone back to 20 empty places per flight instead of two (docs/decisions.md number 119).
 TRAINED = "A", 0.61
-# The same for a bag, on a map of its own.
+# The same for bags, which have a map of their own.
 BAG = "A", 0.61
-# Someone who walks is known from many boxes on a line, so each of them can be weaker (walkers.py). DECISIONS.md number 120.
+# A person who walks is recognised from many boxes on a line, so each box can be weaker (walkers.py, docs/decisions.md
+# number 120).
 WEAKER = 0.4
 MODEL = Path.home() / "drone-data/model/trained-varied/checkpoint_best_total.pth"
 ROUTE_FLOWN = "route flown"  # the event when the drone turns for home
-SEEN_FROM_ABOVE = "seen from above"  # and when it has been around a find as high as the search
+SEEN_FROM_ABOVE = "seen from above"  # the event when it has flown around a find at search altitude
 AT_ONCE = 3  # pictures looked at in parallel, to keep up with a drone at five times real time
-LEAST = 10  # pictures of a place before it can be a find. A place on the track is in about 28.
-# Metres between two finds. A little more than NEAR in second_look.py, or a person who lies beside a rucksack would belong to
-# neither: no find of their own, and too far from the rucksack to count when the drone looks at it again.
+LEAST = 10  # pictures of a place before it can be a find. A place under the track is in about 28.
+# Metres between two finds. Must be larger than NEAR in second_look.py. Otherwise a person beside a rucksack gets no
+# find of their own, and is too far from the rucksack's find to count in the second look.
 APART = 2.0
 
 
@@ -87,10 +88,19 @@ class Lines:
 
 
 class Poses:
-    """Where the drone believed it was. Lines are added as they come."""
+    """Where the drone believed it was, from the lines of flight.jsonl."""
 
     def __init__(self):
         self.time, self.place, self.attitude = [], [], []
+
+    @classmethod
+    def of_flight(cls, folder):
+        """The poses of a whole flight. During a flight the finder adds the lines as they are written."""
+        poses = cls()
+        for line in Lines(folder / "flight.jsonl").new():
+            if "q" in line:
+                poses.add(line)
+        return poses
 
     def add(self, line):
         self.time.append(line["time"])
@@ -108,8 +118,8 @@ class Poses:
 
 
 def look_for_people(picture, altitude, whole_person=True):
-    """How odd each pixel of a full-size picture is, in half size. 0 where nothing is like a person,
-    if a whole person is what to look for."""
+    """The RX score of each pixel of a full-size picture, in half size. With whole_person it is 0 outside the spots that
+    could be a person."""
     small = np.asarray(picture.reduce(SMALLER))
     odd = look(CAMERA, [small], altitude)[0]
     return person_like(odd, small, altitude / CAMERA.focal) if whole_person else odd
@@ -124,10 +134,8 @@ def only_persons(path, altitude, whole_person):
 
 
 def trained_eyes():
-    """The same for the trained model: how sure it is of a person at each pixel, in half size, and how sure of a bag. And
-    the boxes of both kinds in a tile of a picture, for the second look."""
-    from compare_model import Detector, confidence_map, with_middles
-
+    """Loads the trained model and returns two functions. One gives the confidence maps of a picture, in half size, for
+    people and for bags. The other gives the boxes of both kinds in one tile of a picture, for the second look."""
     detector = Detector(MODEL)
 
     def look_at(path):
@@ -138,15 +146,15 @@ def trained_eyes():
 
     def look_closer(path, corner):
         left, top = corner
-        return detector.found([np.asarray(Image.open(path).convert("RGB").crop((left, top, left + TILE, top + TILE)))])[
-            0
-        ]
+        tile = Image.open(path).convert("RGB").crop((left, top, left + TILE, top + TILE))
+        return detector.found([np.asarray(tile)])[0]
 
     return look_at, look_closer
 
 
 def marks(odd, threshold):
-    """A box around each spot over the threshold: left, top, width and height in shares of the picture, and the highest score."""
+    """A box around each spot over the threshold: left, top, width and height as shares of the picture, and the highest
+    score."""
     number, labels, about, _ = cv2.connectedComponentsWithStats((odd > threshold).astype(np.uint8))
     height, width = odd.shape
     return [
@@ -166,15 +174,15 @@ class Find(NamedTuple):
     score: float
     north: float
     east: float
-    file: str = ""  # the picture where it was clearest. A candidate has none yet
+    file: str = ""  # the picture in which it was clearest. A candidate has none yet
     kind: str = "person"
 
 
 class Search:
     """What has been found so far.
 
-    A place over the threshold is a candidate. It is a find if it is still over the threshold when it has
-    left the picture, because only then have all the pictures had their say.
+    A place over the threshold is a candidate. It becomes a find if it is still over the threshold when it has left the
+    picture, because only then has every picture of it been counted.
     """
 
     def __init__(self, method, threshold, least=LEAST, ground=None):
@@ -182,7 +190,7 @@ class Search:
         self.candidates, self.finds = [], []
 
     def add(self, odd, pose, file):
-        """The new finds after one more picture."""
+        """Adds a picture to the map and returns the new finds."""
         self.ground.add(CAMERA, odd, pose, file)
         return self.after(pose)
 
@@ -195,7 +203,7 @@ class Search:
         return self.decide([place for place in self.candidates if not in_picture(pose, place)])
 
     def decide(self, places):
-        """The candidates that are finds. They move to the highest place nearby."""
+        """Turns the candidates that are still over the threshold into finds, each at the highest place nearby."""
         before = len(self.finds)
         for place in list(places):
             self.candidates.remove(place)
@@ -215,9 +223,9 @@ def middle_on_the_ground(pose, box):
 
 
 def those_who_walked(walkers, finds, taken, drawn):
-    """A find for each one who was seen to walk and has none, from the last picture of them. There is only one find for each
-    place, so somebody who comes by where something was found before gives no new one. taken is when the picture of a find is
-    from, and drawn is the picture and its boxes at each time: (score, north, east)."""
+    """A find for each walker that has none, from the last picture of them. Search makes only one find per place, so a
+    person who walks past an earlier find gets none there. taken maps the file name of a picture to its time. drawn maps
+    the time to the file name and the boxes in it, as (score, north, east)."""
     new = []
     for walker in walkers.without_a_find([((find.north, find.east), taken[find.file]) for find in finds]):
         file, boxes = drawn[walker.last]
@@ -231,7 +239,7 @@ def in_picture(pose, place):
 
 
 def bags_alone(bags, finds):
-    """The bags that lie where nobody was found. A rucksack that somebody has on is no clue."""
+    """The bags that are away from every person found. A rucksack that someone is wearing is not reported on its own."""
     return [
         Find(*bag[:4], kind="bag")
         for bag in bags
@@ -240,22 +248,22 @@ def bags_alone(bags, finds):
 
 
 def write_at_once(path, text):
-    """For "fly", which reads the file as soon as it is there."""
+    """Writes a temporary file and renames it, because `fly` reads the file as soon as it exists."""
     half_done = path.with_suffix(".new")
     half_done.write_text(text)
     half_done.rename(path)
 
 
 def ask_for_a_second_look(path, finds):
-    """The places for "fly", and the order it flies to them in: a person had the highest score on 28 of the 30 flights that this was
-    tried on (order.py). Bags come last."""
+    """Writes the places to look at again, people before bags and the highest score first. On 28 of 30 flights the
+    highest score was the person (order.py). Returns the order."""
     order = sorted(range(len(finds)), key=lambda i: (finds[i].kind == "bag", -finds[i].score))
     write_at_once(path, "".join(f"{round(finds[i].north, 2)} {round(finds[i].east, 2)}\n" for i in order))
     return order
 
 
 def is_searching(pose, altitude):
-    """Not on the way up or down."""
+    """Whether the drone is at search altitude, and not on the way up or down."""
     return abs(pose.altitude - altitude) <= 3
 
 
@@ -267,23 +275,20 @@ def main(folder):
         method, threshold = TRAINED
         (look_at, look_closer), pool = trained_eyes(), ThreadPoolExecutor(1)  # the graphics card does the work
     else:
-        look_at, pool = (
-            partial(only_persons, altitude=altitude, whole_person=whole_person),
-            ProcessPoolExecutor(AT_ONCE),
-        )
+        look_at = partial(only_persons, altitude=altitude, whole_person=whole_person)
+        pool = ProcessPoolExecutor(AT_ONCE)
     flight, frames = Lines(folder / "flight.jsonl"), Lines(folder / "frames.jsonl")
     poses, search, waiting, down, walkers = Poses(), Search(method, threshold), deque(), False, Walkers()
     bags, treetops = Search(*BAG), Treetops()
     taken, drawn = {}, {}  # when each picture of the search was taken, and the boxes in it on the ground
     route_flown, second_look = np.inf, None  # when the search was over, and what comes after it
-    from_above, heights = (
-        deque(),
-        [],
-    )  # when the trees around a find had been seen, and the height for each of these finds
+    # When the trees around each find had been seen from above, and the height chosen for each of these finds.
+    from_above, heights = deque(), []
 
     def write(path, lines, frame):
+        # late_s is how long after the picture the line is ready, in wall-clock time.
         with open(folder / path, "a") as out:
-            for line in lines:  # late_s is how long after the picture the line is ready, on the clock on the wall
+            for line in lines:
                 out.write(
                     json.dumps({"time": frame["time"]} | line | {"late_s": round(time.monotonic() - frame["wall"], 1)})
                     + "\n"
@@ -306,19 +311,14 @@ def main(folder):
         )
 
     def closer(file, corner):
-        from compare_model import confidence_map
-
         found = pool.submit(look_closer, folder / file, corner).result()
         boxes, confidences = found["person"]
-        close.append(
-            confidence_map(
-                (CAMERA.height, CAMERA.width), [np.asarray(box) + np.tile(corner, 2) for box in boxes], confidences
-            )
-        )
+        moved = [np.asarray(box) + np.tile(corner, 2) for box in boxes]
+        close.append(confidence_map((CAMERA.height, CAMERA.width), moved, confidences))
         return found
 
     def the_rest():
-        """What can only be told when the search is over: somebody who walked, and the bags."""
+        """The finds that need the whole search: people who walked, and bags."""
         walked = those_who_walked(walkers, search.finds, taken, drawn)
         bags.decide(bags.candidates)
         return walked + bags_alone(bags.finds, search.finds + walked)
@@ -326,7 +326,7 @@ def main(folder):
     (folder / "finds.jsonl").touch()
     with pool:
         while not down or waiting:
-            for frame in frames.new():  # before the flight log, so that no picture is left when it ends
+            for frame in frames.new():  # read before the flight log, so that no picture is left over when it ends
                 waiting.append(
                     (frame, None if frame["time"] > route_flown else pool.submit(look_at, folder / frame["file"]))
                 )
@@ -383,9 +383,9 @@ def main(folder):
             if not down:
                 time.sleep(0.05)
         if search.candidates:
-            write_finds(search.decide(search.candidates), frame)  # if it never came down
+            write_finds(search.decide(search.candidates), frame)  # the log ended while the drone was still searching
         if second_look is None and (rest := the_rest()):
-            write_finds(rest, frame)  # the flight was broken off, and nobody looks again
+            write_finds(rest, frame)  # the flight ended without a second look
         if second_look:
             write("answers.jsonl", second_look.decide(), frame)
 

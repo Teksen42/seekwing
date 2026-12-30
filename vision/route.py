@@ -1,4 +1,4 @@
-"""How well a flight followed the lines it was sent along. Metres north and east."""
+"""How well a flight followed its planned route. Places are metres north and east."""
 
 import numpy as np
 
@@ -17,9 +17,9 @@ def distance_to_route(north, east, corners):
 
 
 def visits(track, places, within):
-    """When each place was reached, in the order they are given. None from the first one that was missed.
+    """When each place was reached, in the order given. None from the first one that was missed.
 
-    How near the flight came to each place is not enough: it takes off from the last one.
+    The order matters, because the drone takes off from the last place.
     """
     moments, start = [], 0
     for north, east in places:
@@ -32,10 +32,11 @@ def visits(track, places, within):
 
 
 def slowest_pace(time, wall, pictures=100):
-    """Times real time in the slowest stretch, from the two clocks when each picture came.
+    """The speed of the simulator in the slowest stretch, as times real time. time and wall are the simulated and the
+    wall-clock time of each picture.
 
-    A stretch is 25 seconds of the flight, or the whole flight if it was shorter. A hiccup of one second
-    does the drone no harm.
+    A stretch is 100 pictures, which is 25 seconds of the flight, or the whole flight if it was shorter. A pause of one
+    second does the drone no harm.
     """
     time, wall = np.asarray(time), np.asarray(wall)
     pictures = min(pictures, len(time) - 1)

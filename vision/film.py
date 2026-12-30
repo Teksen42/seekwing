@@ -1,9 +1,8 @@
-"""A short film of one or more flights: what the camera sees, where the drone is, and what it finds.
+"""Makes a short film of one or more flights: what the camera sees, where the drone is, and what it finds.
 
     python3 vision/film.py --out film.mp4 ~/drone-data/runs/2026-12-27_055209-field-search-5
 
-Nothing in it is made for the film. It shows the pictures and the finds that the flight left behind,
-and marks where the person is, which the drone never knew.
+It shows the recorded pictures and finds of the flight. It also marks the person, whose position the drone never knew.
 """
 
 import argparse
@@ -21,14 +20,14 @@ from geometry import Camera, place_to_pixel
 from measure import FOUND_WITHIN, judge_finds, read_lines
 from worlds import FIELD, FOV_DEG
 
-# Every place and size below is in a layout of 1280 x 720. The film is SHARP times larger, which is full HD.
+# Every position and size below is in a layout of 1280 x 720. The film is SHARP times larger, which is full HD.
 WIDTH, HEIGHT, SHARP = 1280, 720, 1.5
 VIEW = Camera(960, 720, FOV_DEG)
-RATE = 30  # pictures in a second
-HOLD = 2 * RATE  # how long the film stops at a find
-MAP, LEFT, TOP = 272, 984, 150  # the map of the field, in pixels
-HALF = 40  # pixels in the camera picture, half of a close-up
-ROWS = 5  # the newest finds that have a line of text. A forest can give twice as many.
+RATE = 30  # pictures per second
+HOLD = 2 * RATE  # pictures that the film stops for at a find
+MAP, LEFT, TOP = 272, 984, 150  # the map of the field: its size and its corner
+HALF = 40  # pixels in the camera picture: half the width of a close-up
+ROWS = 5  # only this many of the newest finds have a line of text. A forest can give twice as many.
 LIST = TOP + MAP + 24
 BLUE, ORANGE = "#257de0", "#f47230"
 PROBLEMS = {
@@ -40,7 +39,7 @@ PROBLEMS = {
 
 
 def pixels(*layout):
-    """From the layout to whole pixels in the film."""
+    """Converts from the layout to whole pixels in the film."""
     return tuple(round(number * SHARP) for number in layout)
 
 
@@ -56,7 +55,7 @@ def empty():
 
 
 class Pen:
-    """Draws on a picture of the film, with places and sizes from the layout."""
+    """Draws on a picture of the film, with positions and sizes in the layout."""
 
     def __init__(self, picture):
         self.pen = ImageDraw.Draw(picture)
@@ -79,7 +78,7 @@ def on_map(north, east):
 
 
 def moments(times, finds, every):
-    """The numbers of the pictures to show, each with the finds made since the one before."""
+    """The indices of the pictures to show, each with the finds made since the previous one."""
     chosen, before = [], -np.inf
     for i in range(0, len(times), every):
         chosen.append((i, [k for k, find in enumerate(finds) if before < find["time"] <= times[i]]))
@@ -88,7 +87,7 @@ def moments(times, finds, every):
 
 
 def square_around(size, u, v):
-    """The left, top, right and bottom of the close-up of a place, or None if not all of it is in the picture."""
+    """The left, top, right and bottom of the close-up of a place, or None if part of it is outside the picture."""
     left, top = round(u) - HALF, round(v) - HALF
     if min(left, top) >= 0 and left + 2 * HALF <= size[0] and top + 2 * HALF <= size[1]:
         return left, top, left + 2 * HALF, top + 2 * HALF
@@ -107,21 +106,18 @@ class Film:
             )
             for find in self.finds
         ]
-        self.poses = Poses()
-        for line in read_lines(folder / "flight.jsonl"):
-            if "q" in line:
-                self.poses.add(line)
+        self.poses = Poses.of_flight(folder)
         self.time, self.place = np.array(self.poses.time), np.array(self.poses.place)
         up = np.flatnonzero(self.place[:, 2] > 0.5)
         self.start, end = self.time[up[0]] - 2, self.time[up[-1]] + 2
         self.frames = [frame for frame in read_lines(folder / "frames.jsonl") if self.start <= frame["time"] <= end]
 
     def frame_of(self, k):
-        """The picture with find k in it. When the find is decided, the drone has passed it."""
+        """The picture with find k in it. The drone has already passed the place when the find is made."""
         return next(frame for frame in self.frames if frame["file"] == self.finds[k]["file"])
 
     def nearest_to(self, k):
-        """The picture that was taken nearest to find k. The one the find points at can have it in the very edge."""
+        """The picture that was taken closest to find k. The one named in the find can have it at the very edge."""
 
         def metres(frame):
             pose = self.poses.at(frame["time"])
@@ -204,7 +200,7 @@ class Film:
         pen.text((LEFT, HEIGHT - 40), f"Played {round(self.every * RATE / 4)} times faster", MUTED, 15)
 
     def answer(self, last):
-        """What was right, beside the first person who was found. The drone never sees these answers."""
+        """The final picture: what was right, beside the first person who was found. The drone never sees this."""
         sheet = last.copy()
         result = judge_finds(self.finds, self.persons)
         right = [k for k in result["first_find"] if k is not None]
@@ -225,8 +221,8 @@ class Film:
         return sheet
 
     def pictures(self, hold=lambda right: HOLD, after=lambda k: ()):
-        """hold is how many pictures a find is shown in, and after gives pictures to show right after it.
-        after(None) comes when the flight is over, before the answer."""
+        """All the pictures of the film. hold gives the number of pictures that a find is shown in, and after gives
+        pictures to show right after it. after(None) is called when the flight is over, before the answer."""
         found, last = [], None
         for i, new in moments([frame["time"] for frame in self.frames], self.finds, self.every):
             for k in new:
@@ -241,39 +237,12 @@ class Film:
 
 
 def film_file(out, pictures):
-    # https://trac.ffmpeg.org/wiki/Encode/H.264. A lower crf is a better picture and a larger file.
     width, height = pixels(WIDTH, HEIGHT)
+    raw = ["-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{width}x{height}", "-r", str(RATE), "-i", "-"]
+    # https://trac.ffmpeg.org/wiki/Encode/H.264. A lower crf gives a better picture and a larger file.
+    h264 = ["-c:v", "libx264", "-threads", "2", "-preset", "slow", "-crf", "21", "-pix_fmt", "yuv420p"]
     ffmpeg = subprocess.Popen(
-        [
-            "ffmpeg",
-            "-y",
-            "-loglevel",
-            "error",
-            "-f",
-            "rawvideo",
-            "-pix_fmt",
-            "rgb24",
-            "-s",
-            f"{width}x{height}",
-            "-r",
-            str(RATE),
-            "-i",
-            "-",
-            "-c:v",
-            "libx264",
-            "-threads",
-            "2",
-            "-preset",
-            "slow",
-            "-crf",
-            "21",
-            "-pix_fmt",
-            "yuv420p",
-            "-movflags",
-            "+faststart",
-            str(out),
-        ],
-        stdin=subprocess.PIPE,
+        ["ffmpeg", "-y", "-loglevel", "error", *raw, *h264, "-movflags", "+faststart", str(out)], stdin=subprocess.PIPE
     )
     number = 0
     for picture in pictures:

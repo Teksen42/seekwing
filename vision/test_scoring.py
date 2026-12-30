@@ -1,4 +1,4 @@
-"""Rules from docs/research/04-measurement.md, with numbers small enough to check by hand."""
+"""Tests of the rules in docs/research/04-measurement.md, with numbers small enough to check by hand."""
 
 import unittest
 
@@ -66,7 +66,8 @@ class Difference(unittest.TestCase):
         self.assertEqual(difference(found, found), (0, 0, 0))
 
     def test_size_of_the_uncertainty(self):
-        """15 forests only the first finds and 5 only the second, of 100: 10 points, about 9 either way."""
+        """In 15 of 100 forests only the first method finds the person, and in 5 only the second. The difference is 10
+        points, with an uncertainty of about 9 either way."""
         first = np.array([True] * 15 + [False] * 5 + [True] * 80)
         second = np.array([False] * 15 + [True] * 5 + [True] * 80)
         middle, low, high = difference(first, second)
@@ -76,10 +77,11 @@ class Difference(unittest.TestCase):
 
 
 class DifferenceWithNewThresholds(unittest.TestCase):
-    """Two methods in 100 forests. Each forest has one false alarm, and for most of them one right find."""
+    """Two methods in 100 forests. Each forest has one false alarm, and most of them also a right find."""
 
     def forests(self, rng, number, found):
-        """The person scores 5 where found. The false alarms are spread evenly from 0 to 4, plus a little chance."""
+        """A person who is found scores 5. The false alarms are spread evenly from 0 to 4, with a little random
+        noise."""
         return [[(5.0 if rng.random() < found else -1.0, 0.5), (float(rng.uniform(0, 4)), 20.0)] for _ in range(number)]
 
     def test_the_same_as_before_when_the_threshold_is_far_from_the_people(self):
@@ -93,14 +95,15 @@ class DifferenceWithNewThresholds(unittest.TestCase):
         self.assertAlmostEqual(high, old[2], delta=0.03)
 
     def test_wider_when_the_threshold_could_as_well_have_been_another(self):
-        """Half the people score the same as the strongest false alarm. The threshold decides whether they are found."""
+        """Half of the people score the same as the strongest false alarm, so the threshold decides whether they are
+        found."""
         tuning = [[[[(3.0, 20.0)]] * 6 + [[(1.0, 20.0)]] * 94], [[[(1.0, 20.0)]] * 100]]
         final = [[[[(2.0, 0.5)]] * 100], [[[(2.0, 0.5)]] * 100]]
         middle, low, high = difference_with_new_thresholds(tuning, final, allowed=5)
         self.assertEqual((middle, low, high), (-1, -1, 0))
 
     def test_the_mean_of_two_densities(self):
-        """The first method finds everybody at one density and nobody at the other. The second finds nobody."""
+        """The first method finds everyone at one density and nobody at the other. The second finds nobody."""
         far, near = [[(1.0, 20.0)]] * 50, [[(9.0, 0.5)]] * 50
         self.assertEqual(
             difference_with_new_thresholds([[far, far], [far, far]], [[near, far], [far, far]], allowed=1),

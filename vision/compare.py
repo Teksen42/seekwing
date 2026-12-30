@@ -1,10 +1,10 @@
-"""Fly over many drawn forests and write down what methods A, B and C find.
+"""Runs methods A, B and C on many drawn forests and saves what each of them finds.
 
     python3 vision/compare.py --densities 0,300 --seeds 0-19 --out ~/drone-data/finds.jsonl
 
-Each line in the output is one forest. table.py turns the lines into results.
-The drone flies 48 m north at 40 m and takes a picture for every second metre. The person lies in
-the middle field of 20 x 37 m, where each place is in about 14 pictures.
+The camera moves 48 m north at a height of 40 m and takes a picture every two metres. The person lies in the middle
+field of 20 x 37 m, where each place is in about 14 pictures. Each line in the output is one forest, and table.py turns
+the lines into results.
 """
 
 import argparse
@@ -15,8 +15,8 @@ from dataclasses import replace
 from functools import partial
 from pathlib import Path
 
-# NumPy starts a thread for every core in each process. They got in each other's way and made
-# two processes slower than one. It has to be set before NumPy is loaded.
+# NumPy starts one thread per core in every process, which made two processes slower than one. Must be set before NumPy
+# is loaded.
 os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 
 import numpy as np
@@ -26,14 +26,13 @@ from geometry import Camera, Pose
 from lining_up import line_up
 from simple_forest import draw, make_forest
 
-CAMERA = Camera(width=640, height=480, fov_deg=50)  # half the planned size, for speed
+CAMERA = Camera(width=640, height=480, fov_deg=50)  # half the width and height of the drone's camera, for speed
 FIELD = Grid(north=(-10, 10), east=(-18.5, 18.5), cell=0.06)
 ALTITUDE = 40.0
 APART = 3.0  # metres between two finds
 
-# What the calculation believes about the drone can be wrong in three ways:
-# metres of new error in each picture, degrees of new error in each picture,
-# and metres of error that is the same in all pictures.
+# The errors in the drone's own pose: metres that are new in each picture, degrees that are new in each picture, and
+# metres that are the same in all pictures.
 ERRORS = {
     "none": (0, 0, 0),
     "position 0.1 m": (0.1, 0, 0),
@@ -49,8 +48,8 @@ ERRORS = {
 
 
 def fly(rng, step, nose_down):
-    """Where the drone really was at each picture. It never hangs quite still."""
-    # With its nose down the camera looks backwards, so the line starts further ahead.
+    """The true pose at each picture. A drone is never completely still, so there is some random movement."""
+    # With the nose down the camera looks backwards, so the line starts further ahead.
     ahead = ALTITUDE * np.tan(np.radians(nose_down))
     return [
         Pose(
@@ -82,7 +81,7 @@ def believed(poses, error, rng):
 
 
 def try_methods(pictures, poses, seed, errors, lined_up, person):
-    """What each method finds, for each kind of error. A find is its score, metres from the person, north and east."""
+    """The finds of each method, for each kind of error: score, metres from the person, north and east."""
     looks = look(CAMERA, pictures, ALTITUDE)
     tries = [(name, believed(poses, ERRORS[name], np.random.default_rng([seed, 6]))) for name in errors]
     if lined_up:
@@ -95,7 +94,7 @@ def try_methods(pictures, poses, seed, errors, lined_up, person):
 
 
 def strongest(score, person, digits=2):
-    """The five strongest finds of a map. If nobody is there, person is None and every find is infinitely far away."""
+    """The five highest finds in a map. If nobody is there, person is None and every find is infinitely far away."""
     return [
         (
             round(strength, digits),

@@ -1,11 +1,11 @@
-"""Tries detectors on pictures of real people in a place that none of them was trained on.
+"""Tests detectors on photographs of real people in a place that none of them was trained on.
 
     ~/drone-build/venv-model/bin/python vision/model_on_real.py ~/drone-data/model/downloaded/sard/SARD-fixed.zip \\
         ordinary ~/drone-data/model/trained-real/checkpoint_best_total.pth
 
-"ordinary" is RF-DETR Nano as it comes, trained on ordinary photographs (COCO) and nothing else.
-The place is the quarry in SARD (see sard.py). The pictures are from films and look much alike, so this
-is one place and not hundreds of independent measurements.
+"ordinary" is the pretrained RF-DETR Nano, trained on ordinary photographs (COCO) and nothing else. The place is the
+quarry in SARD (see sard.py). The pictures are frames from films and look much alike, so this is one place and not
+hundreds of independent measurements.
 """
 
 import sys
@@ -15,10 +15,11 @@ from itertools import batched
 import numpy as np
 from PIL import Image
 
-from compare_model import Detector, name_of
+from compare_model import name_of
+from detector import Detector
 from sard import QUARRY, persons_in
 
-FALSE_ALARMS = (0.1, 0.5, 1.0)  # allowed in each picture, on average
+FALSE_ALARMS = (0.1, 0.5, 1.0)  # allowed per picture, on average
 
 
 def middle_in(box, x1, y1, x2, y2):
@@ -27,7 +28,8 @@ def middle_in(box, x1, y1, x2, y2):
 
 
 def once_each(boxes, confidences):
-    """(confidence, box), the surest first. A box with its middle in a surer one is the same person again."""
+    """(confidence, box) in falling order. A box with its middle inside one with higher confidence is the same person,
+    and is dropped."""
     kept = []
     for i in np.argsort(confidences)[::-1]:
         box = tuple(float(x) for x in boxes[i])
@@ -37,7 +39,7 @@ def once_each(boxes, confidences):
 
 
 def judge(finds, persons):
-    """The highest confidence at each person, 0 if there was none, and the confidence of each false alarm."""
+    """The highest confidence at each person, 0 if there is no box, and the confidence of each false alarm."""
     best, wrong = [0.0] * len(persons), []
     for confidence, box in finds:
         hits = [
@@ -53,7 +55,7 @@ def judge(finds, persons):
 
 
 def share_found(best, wrong, allowed):
-    """Of the persons, with the lowest threshold that gives no more than this many false alarms."""
+    """The share of the people found with the lowest threshold that gives at most this many false alarms."""
     wrong = sorted(wrong, reverse=True)
     threshold = wrong[allowed] if allowed < len(wrong) else 0
     return float(np.mean(np.array(best) > threshold))

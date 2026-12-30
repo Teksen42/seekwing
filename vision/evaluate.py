@@ -19,7 +19,7 @@ from run import LEFT, RUNS
 from scoring import wilson
 
 NAMES = {"rucksack": "a rucksack", "sacks": "rubbish sacks", "chair": "a folding chair", "tent": "a tent"}
-TRIES = 3  # only for a flight that was disturbed because the computer was busy
+TRIES = 3  # per seed. Only a flight that was disturbed by a busy computer is flown again.
 
 
 def seeds_in(text):
@@ -29,7 +29,7 @@ def seeds_in(text):
 
 
 def finds_of(flight):
-    """What was found. Nobody, if the flight failed."""
+    """The finds of a flight, or an empty result if it failed."""
     persons = flight.get("config", {}).get("persons", 1)
     return flight.get("finds") or {
         "persons": persons,
@@ -42,33 +42,19 @@ def finds_of(flight):
 
 
 def fly(seed, world, words, numbers):
-    """Flies one seed with a drone number that nobody else uses, and returns each try: its result with what was flown.
+    """Flies one seed with a free PX4 instance number, and returns every try: its result and its configuration.
 
-    words is what run.py must be told besides the world and the seed.
+    words are the extra arguments for run.py.
     """
     number, flown = numbers.get(), []
+    run = [sys.executable, str(Path(__file__).with_name("run.py")), "--world", world, "--mission", "search"]
+    run += ["--seed", str(seed), "--number", str(number), *words]
     try:
         for tries in range(1, TRIES + 1):
             before = set(RUNS.glob(f"*-{world}-search-{seed}"))
-            done = subprocess.run(
-                [
-                    sys.executable,
-                    str(Path(__file__).with_name("run.py")),
-                    "--world",
-                    world,
-                    "--mission",
-                    "search",
-                    "--seed",
-                    str(seed),
-                    "--number",
-                    str(number),
-                    *words,
-                ],
-                capture_output=True,
-                text=True,
-            )
+            done = subprocess.run(run, capture_output=True, text=True)
             new = set(RUNS.glob(f"*-{world}-search-{seed}")) - before
-            if not new:  # an old folder must never be taken for this flight
+            if not new:  # without this, an old folder could be taken for this flight
                 raise RuntimeError(f"Seed {seed} was never flown: {done.stderr[-500:]}")
             (folder,) = new
             path = folder / "result.json"
@@ -83,7 +69,8 @@ def fly(seed, world, words, numbers):
                 }
             )
             print(
-                f"seed {seed}: {'ok' if result['passed'] else 'NOT PASSED ' + str(result.get('wrong'))}, finds {result.get('finds')}",
+                f"seed {seed}: {'ok' if result['passed'] else 'NOT PASSED ' + str(result.get('wrong'))}, "
+                f"finds {result.get('finds')}",
                 flush=True,
             )
             flown.append(
@@ -103,7 +90,7 @@ def fly(seed, world, words, numbers):
 
 
 def summary(results):
-    """The numbers for the documents. A flight that failed counts as a person who was not found."""
+    """The combined numbers of several flights. In a flight that failed, the person counts as not found."""
     finds = [finds_of(result) for result in results]
     persons, found = sum(f["persons"] for f in finds), sum(f["found"] for f in finds)
     metres = [m for f in finds for m in f["metres_wrong"] if m is not None]
@@ -126,8 +113,8 @@ def summary(results):
 
 
 def counted(flights):
-    """The flights that count, in the order of their seeds, and the seeds that have none. A disturbed flight
-    says nothing about the search, so the first one of each seed that was not disturbed is the one that counts."""
+    """The flights that count, in the order of their seeds, and the seeds that have none. A disturbed flight says
+    nothing about the search, so for each seed the first flight that was not disturbed counts."""
     good = {}
     for flight in flights:
         if not flight.get("disturbed"):
@@ -136,8 +123,8 @@ def counted(flights):
 
 
 def before_second_look(flights):
-    """The same flights with the finds from when the route was flown. A flight without a second look goes on
-    searching on its way home, so it is not quite the same."""
+    """The same flights with the finds from when the search was over. They are not quite the same as flights without a
+    second look, which go on searching on the way home."""
     return [
         flight | {"finds": flight["second_look"]["finds_before"]} if "second_look" in flight else flight
         for flight in flights
@@ -157,19 +144,20 @@ def second_look(flights):
             for look, flight in zip(looks, flights)
             if finds_of(flight)["found"] < look["finds_before"]["found"]
         ],
+        # A crashed flight has no finds left, which must not count in favour of the second look.
         "alarms_gone": sum(
             look["finds_before"]["false_alarms"] - flight["finds"]["false_alarms"]
             for look, flight in zip(looks, flights)
             if "finds" in flight
-        ),  # one that crashed has none left, and that is no credit to the second look
+        ),
         "seconds_in_air": float(np.median([flight["seconds_in_air"] for flight in flights])),
     }
 
 
 def left_behind(flights):
-    """For each thing that somebody had left in the forest: how many flights could have taken it for a person, and how
-    many did, first in the search and then after the second look. Under "nothing" is the number of finds at neither
-    a person nor a thing. A flight that never landed is left out, because nobody knows what it would have kept."""
+    """For each kind of thing left in the forest: how many flights could have taken it for a person, and how many did,
+    first in the search and then after the second look. "nothing" has the number of finds at neither a person nor a
+    thing. A flight that never landed is left out, because it is unknown which finds it would have kept."""
     flights = [flight for flight in flights if flight.get("config", {}).get("left") and "finds" in flight]
     versions = [[flight["finds"] for flight in some] for some in (before_second_look(flights), flights)]
     return (
@@ -187,13 +175,15 @@ def left_behind(flights):
 
 
 def bags_of(flights):
-    """How many rucksacks lay in the forests, how many of them were reported as a bag, and how many other places were."""
+    """How many rucksacks lay in the forests, how many of them were reported as a bag, and how many other places were
+    too."""
     each = [flight.get("second_look", {}).get("bags", {}) for flight in flights]
     return {key: sum(one.get(key, 0) for one in each) for key in ("lay", "found", "elsewhere")}
 
 
 def forest_by_forest(rows):
-    """rows is the flights by name. For each seed in more than one of them: the jacket, and found/persons in each."""
+    """For each seed that is in more than one row: the jacket, and "found/people" in each row. rows maps a name to its
+    flights."""
     by_seed = [{flight["seed"]: finds_of(flight) for flight in flights} for flights in rows.values()]
     shared = [seed for seed in sorted(set().union(*by_seed)) if sum(seed in row for row in by_seed) > 1]
     return [
@@ -207,7 +197,7 @@ def forest_by_forest(rows):
 
 
 def walked_or_not(flights):
-    """What to say of the finds that were kept because somebody seemed to walk there."""
+    """The end of the sentence about finds that were kept because of movement."""
     if flights[0]["config"].get("who") != "walking":
         return ", but nobody walked."
     each = [len(some) for flight in flights for some in finds_of(flight).get("finds_of_each", []) if some]
@@ -221,7 +211,8 @@ def table(files):
         return "-" if value is None else f"{value:.{digits}f}"
 
     print(
-        "| Flights | Number | Landed | Found (95 % limits) | Error, median | Error, largest | False alarms per flight | Time to the find, median |"
+        "| Flights | Number | Landed | Found (95 % limits) | Error, median | Error, largest "
+        "| False alarms per flight | Time to the find, median |"
     )
     print("|---|---|---|---|---|---|---|---|")
     rows, missing, disturbed = {}, {}, {}
@@ -239,8 +230,9 @@ def table(files):
         for name, some in versions.items():
             got = summary(some)
             print(
-                f"| {name} | {got['flights']} | {got['landed']} | {got['found']} | {number(got['median_metres_wrong'], 2)} m "
-                f"| {number(got['largest_metres_wrong'], 2)} m | {number(got['false_alarms'] / got['flights'], 2)} "
+                f"| {name} | {got['flights']} | {got['landed']} | {got['found']} "
+                f"| {number(got['median_metres_wrong'], 2)} m | {number(got['largest_metres_wrong'], 2)} m "
+                f"| {number(got['false_alarms'] / got['flights'], 2)} "
                 f"| {number(got['median_seconds_to_find'], 0)} s |"
             )
     print()
@@ -248,8 +240,10 @@ def table(files):
         if any("second_look" in flight for flight in flights):
             got = second_look(flights)
             print(
-                f"{name}: {got['answers']} of {got['asked']} finds were seen again, and {got['alarms_gone']} false alarms were turned down. Persons lost "
-                f"by it: {', '.join(f'seed {seed}' for seed in got['persons_lost']) or 'none'}. The flights took {got['seconds_in_air']:.0f} s (median)."
+                f"{name}: {got['answers']} of {got['asked']} finds were seen again, "
+                f"and {got['alarms_gone']} false alarms were turned down. "
+                f"Persons lost by it: {', '.join(f'seed {seed}' for seed in got['persons_lost']) or 'none'}. "
+                f"The flights took {got['seconds_in_air']:.0f} s (median)."
                 + (
                     f" {got['walked']} finds were kept because somebody seemed to walk there{walked_or_not(flights)}"
                     if got["walked"]
@@ -260,18 +254,19 @@ def table(files):
         for kind, (lay, before, after) in left_behind(flights).items():
             if kind == "nothing":
                 print(
-                    f"{name}: {before} other false alarms in the {lay} forests after the search and {after} after the second look."
+                    f"{name}: {before} other false alarms in the {lay} forests after the search "
+                    f"and {after} after the second look."
                 )
             else:
                 print(
-                    f"{name}: {NAMES[kind]} lay in {lay} forests and was taken for a person in {before} by the search and in {after} after the second look."
+                    f"{name}: {NAMES[kind]} lay in {lay} forests and was taken for a person in {before} by the search "
+                    f"and in {after} after the second look."
                 )
     for name, flights in rows.items():
         if any(bags := bags_of(flights).values()):
             print(
-                "{}: {} rucksacks lay in the forests, {} were reported as a bag, and {} other places were reported as a bag too.".format(
-                    name, *bags
-                )
+                "{}: {} rucksacks lay in the forests, {} were reported as a bag, "
+                "and {} other places were reported as a bag too.".format(name, *bags)
             )
         room = [
             flight["second_look"]["over_the_trees_m"]
@@ -286,7 +281,8 @@ def table(files):
                 for end in ("lower_m", "highest_m")
             ]
             print(
-                f"{name}: the drone chose to look again from {number(min(heights), 1)}-{number(max(heights), 1)} m and was at least {number(min(room), 1)} m over every tree on the way."
+                f"{name}: the drone chose to look again from {number(min(heights), 1)}-{number(max(heights), 1)} m "
+                f"and was at least {number(min(room), 1)} m over every tree on the way."
             )
     for name, seeds in disturbed.items():
         if seeds:
@@ -317,6 +313,8 @@ def main():
     if arguments.read:
         table(arguments.read)
         return
+    if not arguments.world or not arguments.seeds:
+        parser.error("flying needs both --world and --seeds. Use --read to count flights that are already in a file")
     numbers = Queue()
     for number in range(arguments.at_once):
         numbers.put(number)
@@ -325,7 +323,8 @@ def main():
         for flown in pool.map(lambda seed: fly(seed, arguments.world, words, numbers), seeds_in(arguments.seeds)):
             results += flown
             if arguments.out:
-                with open(arguments.out, "a") as out:  # at once, so that nothing is lost if the rest is stopped
+                # After every seed, so that nothing is lost if the rest is stopped.
+                with open(arguments.out, "a") as out:
                     out.writelines(json.dumps(result) + "\n" for result in flown)
     print(json.dumps(summary(counted(results)[0]), indent=2))
 

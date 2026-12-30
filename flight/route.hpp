@@ -1,4 +1,4 @@
-// The routes the drone flies, and the step from metres to latitude and longitude.
+// The routes the drone flies, and the conversion from metres to latitude and longitude.
 #pragma once
 
 #include <cstddef>
@@ -16,33 +16,34 @@ struct GlobalPlace {
     double longitude;
 };
 
-// Where the drone has to be, and how high over the place where it took off.
+// A waypoint. The altitude is metres above the take-off point.
 struct Stop {
     Place place;
     double altitude;
 };
 
-// The four corners in the order they are flown. The last one is where the drone took off.
+// The four corners in flying order. The last one is the take-off point.
 std::vector<Place> square(double side);
 
-// Back and forth over a field that begins at the start and goes north and east, and home again.
-// vision/tracks.py is the same calculation, and the two are compared in the tests.
+// Parallel tracks back and forth over a field, and home again. The field extends north and east from the take-off
+// point. vision/tracks.py does the same calculation, and test_route.cpp checks that the two agree.
 std::vector<Place> search(double width, double length, double spacing);
 
-// Around each of the finds in a square with this side, in the order they are given, each from its nearest corner.
+// A square with this side around each find, in the order given. Each square begins at its nearest corner.
 std::vector<Place> around(Place start, const std::vector<Place>& finds, double side);
 
 // The whole route at one altitude.
 std::vector<Stop> level(const std::vector<Place>& route, double altitude);
 
-// The same way back, lower down: straight down where that route ended, and straight up again where it began.
+// The route flown backwards at a lower altitude, with a vertical descent where it ended and a vertical climb where it
+// began.
 std::vector<Stop> back_lower_down(const std::vector<Stop>& there, double altitude);
 
-// How high to be over the find with this number, when these are the heights that have been measured so far. Nothing if it has
-// not been measured, or if the height is not from lowest to highest.
+// The altitude for find number `find`, from the heights measured so far. Empty if it has not been measured yet or lies
+// outside lowest..highest.
 std::optional<double> height_for(const std::vector<double>& heights, std::size_t find, double lowest, double highest);
 
 GlobalPlace to_global(GlobalPlace origin, Place place);
 
-// PX4 counts its metres on a sphere. This gives the metres on the real shape of the earth.
+// PX4 converts to metres on a spherical earth. This corrects them to the WGS84 ellipsoid.
 Place from_sphere(GlobalPlace origin, Place place);

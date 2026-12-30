@@ -1,19 +1,19 @@
-"""Turn the finds from compare.py into results.
+"""Turns the finds from compare.py, compare_simulator.py and compare_model.py into tables.
 
     python3 vision/table.py tuning.jsonl final.jsonl
     python3 vision/table.py tuning.jsonl final.jsonl --within 8
     python3 vision/table.py tuning.jsonl final.jsonl --leave-out bush
 
-The threshold of each method is set on the first file and used on the second. It is the lowest
-one that gives at most one false alarm per hectare searched. Each density and each kind of error
-gets its own threshold, so the methods are always compared at the same rate of false alarms.
+The threshold of each method is set on the first file and used on the second. It is the lowest one that gives at most
+one false alarm per hectare searched. Each density and each kind of error has its own threshold, so the methods are
+always compared at the same rate of false alarms.
 
-The rule is that a find is right within 3 m of the person. When the drone is wrong about its own
-position, the same person is reported in several places, and the ones further away count as false
-alarms. --within shows what is left of the result with a wider limit.
+A find is right if it is within 3 m of the person. When the drone's own position is wrong, the same person is reported
+in several places, and the ones further away count as false alarms. --within shows how the result changes with a wider
+limit.
 
---leave-out drops every find at one kind of thing, as if a person had looked and said that it is only
-a bush. It shows how much of the result comes from the things we put in the forest ourselves.
+--leave-out drops every find at one kind of thing, as if someone had looked at the picture and rejected it. That shows
+how much of the result depends on the things that were put in the simulated forest.
 """
 
 import argparse
@@ -32,7 +32,7 @@ MAIN = (300, 400)  # trees per hectare. The mean of these two decides which meth
 
 
 def without(kind, lines):
-    """The same lines, but without the finds at this kind of thing. The kind is the last part of a find."""
+    """The same lines without the finds at this kind of thing. The kind is the last part of a find."""
     return [
         line
         | {"finds": {method: [find for find in finds if find[-1] != kind] for method, finds in line["finds"].items()}}
@@ -41,7 +41,7 @@ def without(kind, lines):
 
 
 def read(path, leave_out=None):
-    """Lines grouped by (density, error)."""
+    """The lines of a file, grouped by (density, error)."""
     with open(path, encoding="utf-8") as file:
         lines = [json.loads(line) for line in file]
     groups = {}
@@ -51,12 +51,12 @@ def read(path, leave_out=None):
 
 
 def allowed_in(forests):
-    """How many false alarms a method may give in all of these forests."""
+    """How many false alarms a method may give in all these forests together."""
     return int(ALLOWED_PER_HECTARE * HECTARES * len(forests))
 
 
 def main_comparison(tuning, final, within):
-    """The mean of the densities in MAIN. The interval also holds the uncertainty about the thresholds."""
+    """Prints the mean over the densities in MAIN. The interval includes the uncertainty of the thresholds."""
 
     def of(groups, method):
         return [
@@ -91,13 +91,13 @@ def main_comparison(tuning, final, within):
 
 
 def thresholds(lines, within):
-    """The threshold of each method after these practice forests."""
+    """The threshold of each method, set on these practice forests."""
     forests = {method: [line["finds"][method] for line in lines] for method in METHODS}
     return {method: threshold_for(finds, allowed_in(finds), within) for method, finds in forests.items()}
 
 
 def false_alarms_by_kind(lines, method, threshold, within):
-    """How many false alarms lie at each kind of thing on the ground. "" is where there is nothing."""
+    """The number of false alarms at each kind of thing on the ground. "" is where there is nothing."""
     return dict(
         Counter(
             kind
@@ -109,7 +109,7 @@ def false_alarms_by_kind(lines, method, threshold, within):
 
 
 def use(tuning, final, within=FOUND_WITHIN):
-    """For each group: which forests each method solved, and its false alarms per hectare."""
+    """For each group and method: in which forests the person was found, and the false alarms per hectare."""
     results = {}
     for key, lines in final.items():
         results[key] = {}
@@ -137,8 +137,8 @@ def main():
     print("| Trees | Error | Forests | Ground hidden | A | B | C | False alarms A / B / C |")
     print("|---|---|---|---|---|---|---|---|")
     for key, lines in final.items():
-        # In the simulator only the person is measured. The person lies in a random place, so the
-        # mean over many forests is how much can be seen of the ground.
+        # In the simulator only the visible share of the person is measured. The person lies in a random place, so the
+        # mean over many forests is also the visible share of the ground.
         visible = [line.get("ground_visible", line["person_visible_mean"]) for line in lines]
         hidden = "-" if None in visible else f"{100 - 100 * np.mean(visible):.0f} %"
         shares = [
@@ -171,7 +171,8 @@ def main():
     ):
         print("\nThe threshold of each method, and what its false alarms were\n")
         print(
-            "| Trees | Error | Method | Threshold | Bush | Stone | Log | Nothing there |\n|---|---|---|---|---|---|---|---|"
+            "| Trees | Error | Method | Threshold | Bush | Stone | Log | Nothing there |\n"
+            "|---|---|---|---|---|---|---|---|"
         )
         for key, lines in final.items():
             for method, threshold in thresholds(tuning[key], arguments.within).items():
@@ -210,9 +211,8 @@ def main():
     print("| Jacket | Persons | Forests | A | B | C |\n|---|---|---|---|---|---|")
     for clothes in sorted({line["clothes"] for line, _ in in_forest}):
         rows = [found for line, found in in_forest if line["clothes"] == clothes]
-        persons = len(
-            {line["seed"] for line, _ in in_forest if line["clothes"] == clothes}
-        )  # the same one at each density
+        # A seed gives the same person at each density.
+        persons = len({line["seed"] for line, _ in in_forest if line["clothes"] == clothes})
         print(
             f"| {clothes} | {persons} | {len(rows)} | "
             + " | ".join(f"{100 * share:.0f} %" for share in np.mean(rows, axis=0))

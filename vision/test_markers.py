@@ -15,7 +15,7 @@ def picture_with(squares, ground=(120, 130, 90)):
 
 class FindMarkers(unittest.TestCase):
     def test_centre_in_pixels_from_the_outer_corner(self):
-        """Pixels 10 to 19 have their middle at 15.0, because pixel i goes from i to i + 1."""
+        """Pixels 10 to 19 have their centre at 15.0, because pixel i goes from i to i + 1."""
         found = find_markers(picture_with({"red": (10, 30, 10), "blue": (60, 50, 8)}))
         self.assertEqual(found, {"red": (15.0, 35.0), "blue": (64.0, 54.0)})
 
@@ -36,7 +36,8 @@ class FindMarkers(unittest.TestCase):
 
 class TimeShift(unittest.TestCase):
     def test_an_error_that_grows_with_speed_is_a_shift_in_time(self):
-        """At 4 m/s north and an error of 0.2 m north, the clock is 0.05 s off. Standing still it is 0."""
+        """At 4 m/s north, an error of 0.2 m north means that the clock is 0.05 s off. At a standstill there is no
+        error."""
         velocity = np.array([[4, 0], [0, 2], [0, 0]], dtype=float)
         error = np.array([[0.2, 0], [0, 0.1], [0, 0]])
         self.assertAlmostEqual(time_shift(error, velocity), 0.05)

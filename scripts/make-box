@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Only for a Linux that is not Ubuntu 24.04: makes a box called "drone" with Ubuntu 24.04 inside
-# and runs install-tools in it. It asks for your password at the beginning.
+# Only needed on a Linux other than Ubuntu 24.04: makes a Distrobox box called "drone" with Ubuntu 24.04 inside and runs
+# install-tools in it. Asks for your password at the beginning.
 set -euo pipefail
 
 if [ -n "${CONTAINER_ID:-}" ]; then
@@ -8,11 +8,7 @@ if [ -n "${CONTAINER_ID:-}" ]; then
   exit 1
 fi
 
-sudo apt-get install -y distrobox podman uidmap gh
-
-# Without a login the project can be neither downloaded from GitHub nor saved there.
-gh auth status >/dev/null 2>&1 || gh auth login --hostname github.com --git-protocol https --web
-gh auth setup-git
+sudo apt-get install -y distrobox podman uidmap
 
 echo
 echo "It does the rest by itself. That takes about 5 to 10 minutes."
@@ -21,8 +17,8 @@ echo
 nvidia=
 if command -v nvidia-smi >/dev/null; then nvidia=--nvidia; fi
 if ! podman container exists drone; then
-  # Distrobox asks for "no limit" on the number of processes. runc 1.5, which comes with Docker,
-  # reads that as a limit of 0, and then the box cannot start. That is why there is a real number.
+  # Distrobox asks for an unlimited number of processes. runc 1.5, which comes with Docker, reads that as a limit of 0,
+  # and the box cannot start. An explicit number avoids it.
   distrobox create --yes --image docker.io/library/ubuntu:24.04 --name drone $nvidia \
     --additional-flags "--pids-limit=32768"
 fi

@@ -1,11 +1,11 @@
-"""The pictures of a flight once more, with other beliefs about where the drone was.
+"""Searches the pictures of recorded flights again, with a realistic GPS and compass error added to the drone's
+position.
 
     python3 vision/again.py --out ~/drone-data/again.jsonl ~/drone-data/runs/*-forest-search-20*
 
-The simulated GPS is 2 cm wrong and the simulated compass half a degree. Real ones are much worse, so
-here an error is added to what the drone believed. The pictures are the same every time, so a
-difference in the finds can only come from the pose. The drone would also have flown a metre or two
-beside its track with such a GPS. That is left out.
+The simulated GPS is 2 cm wrong and the simulated compass half a degree. Real ones are much worse. The pictures are the
+same every time, so a difference in the finds can only come from the pose. With such a GPS the drone would also have
+flown a metre or two beside its track, which is left out here.
 """
 
 import argparse
@@ -15,14 +15,8 @@ from dataclasses import replace
 from functools import partial
 from pathlib import Path
 
-from finder import (
-    AT_ONCE,
-    SETTINGS,
-    Poses,
-    Search,
-    is_searching,
-    look_at_file,
-)  # before NumPy, because it sets the number of threads
+# Before NumPy, because finder.py sets the number of threads.
+from finder import AT_ONCE, SETTINGS, Poses, Search, is_searching, look_at_file
 
 import numpy as np
 
@@ -30,17 +24,17 @@ from flight_log import read_log, true_poses
 from measure import judge_finds, read_lines
 from worlds import CAMERA_ABOVE_FEET
 
-# The maker of a common GPS for drones writes 2.0 m CEP: half of all positions are within that. It is
-# 2.0 / 1.18 = 1.7 m each way.
+# The u-blox NEO-M9N, a common GPS for drones, has 2.0 m CEP: half of all positions are within that. That is
+# 2.0 / 1.18 = 1.7 m on each axis.
 # https://content.u-blox.com/sites/default/files/NEO-M9N-00B_DataSheet_UBX-19014285.pdf
-# How fast the error wanders is our own guess.
-GPS, MEMORY = 1.7, 120  # metres, and seconds before an error is mostly forgotten
-COMPASS = 5  # degrees, the same all the way
+GPS = 1.7
+MEMORY = 120  # seconds before an error has mostly faded. This is an assumption, not a measurement.
+COMPASS = 5  # degrees, the same during the whole flight
 BELIEFS = ("true", "own", "gps", "compass", "gps and compass")
 
 
 def drift(rng, time, spread, memory):
-    """An error that wanders slowly around 0, as that of a GPS does. One number for each time."""
+    """An error that drifts slowly around 0, like that of a GPS. One number for each time."""
     kept = np.exp(-np.diff(time) / memory)
     fresh = spread * np.sqrt(1 - kept**2)
     error = [rng.normal(0, spread)]
@@ -50,11 +44,8 @@ def drift(rng, time, spread, memory):
 
 
 def believed(folder, frames, seed):
-    """For each belief one pose for each picture."""
-    own, truth = Poses(), true_poses(read_log(folder / "flight.ulg"), CAMERA_ABOVE_FEET)
-    for line in read_lines(folder / "flight.jsonl"):
-        if "q" in line:
-            own.add(line)
+    """The pose of each picture, for each of BELIEFS."""
+    own, truth = Poses.of_flight(folder), true_poses(read_log(folder / "flight.ulg"), CAMERA_ABOVE_FEET)
     time = np.array([frame["time"] for frame in frames])
     rng = np.random.default_rng([seed, 7])
     north, east = drift(rng, time, GPS, MEMORY), drift(rng, time, GPS, MEMORY)
@@ -91,7 +82,8 @@ def table(lines):
         metres = [m for line in some for m in line["metres_wrong"] if m is not None]
         print(
             f"| {name} | {sum(line['found'] for line in some)} of {sum(line['persons'] for line in some)} | "
-            f"{np.median(metres) if metres else float('nan'):.2f} m | {np.mean([line['false_alarms'] for line in some]):.2f} |"
+            f"{np.median(metres) if metres else float('nan'):.2f} m | "
+            f"{np.mean([line['false_alarms'] for line in some]):.2f} |"
         )
 
 

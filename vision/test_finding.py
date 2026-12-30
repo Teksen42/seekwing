@@ -1,4 +1,4 @@
-"""The RX detector and the three ways of using it, on pictures made by hand."""
+"""Tests of the RX detector and the three ways of using it, on pictures made by hand."""
 
 import unittest
 
@@ -10,17 +10,16 @@ from geometry import Camera, Pose, pixel_to_place
 
 class Rx(unittest.TestCase):
     def test_distance_by_hand(self):
-        """One colour channel does the work: values 0,0,0,0,10 have mean 2 and variance 16.
+        """Only one colour channel varies: the values 0, 0, 0, 0, 10 have mean 2 and variance 16.
 
-        10 lies 8 above the mean: 8 * 8 / 16 = 4. The zeros: 2 * 2 / 16 = 0.25.
-        The other two channels never vary, so they say nothing.
+        10 is 8 above the mean: 8 * 8 / 16 = 4. The zeros: 2 * 2 / 16 = 0.25.
         """
         picture = np.zeros((1, 5, 3))
         picture[0, 4, 0] = 10
         np.testing.assert_allclose(rx(picture)[0], [0.25, 0.25, 0.25, 0.25, 4], rtol=1e-3)
 
     def test_a_difference_against_the_usual_pattern_counts_more(self):
-        """Red and green follow each other. Breaking that is odder than being bright."""
+        """Red and green vary together. A pixel that breaks that pattern is odder than a bright one."""
         rng = np.random.default_rng(1)
         light = rng.normal(0.5, 0.1, (50, 50))
         picture = np.stack([light, light + rng.normal(0, 0.01, (50, 50)), light], axis=2)
@@ -53,7 +52,7 @@ class Peaks(unittest.TestCase):
 
 
 class Search(unittest.TestCase):
-    """A red spot on noisy grey ground, seen from five places, twice behind something."""
+    """A red spot on noisy grey ground, seen from five places, and hidden in two of the pictures."""
 
     CAMERA = Camera(width=160, height=120, fov_deg=50)
     SPOT = (1.5, -3.0)

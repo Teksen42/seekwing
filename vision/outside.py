@@ -1,9 +1,9 @@
-"""A flight seen from outside, for the film.
+"""Renders a recorded flight as seen from outside, for the film.
 
     python3 vision/outside.py take_off ~/drone-data/runs/2026-12-27_091456-forest-search-2006 pictures/
 
-The flight is over. The same forest is made again from its seed, a drone without motors is moved along
-the track that was flown, and another camera follows it. So nothing here can change a measurement.
+This runs after the flight. The same forest is generated again from its seed, a model of the drone is moved along the
+recorded track, and a second camera follows it. So nothing here can affect a measurement.
 """
 
 import argparse
@@ -22,23 +22,20 @@ from measure import judge_finds, read_lines
 from run import with_somebody
 from worlds import CAMERA, CAMERA_ABOVE_FEET, FOV_DEG, HEIGHT, WIDTH, draw_textures, world
 
-WIDE = (
-    2560,
-    1440,
-    65,
-)  # width and height in pixels, and degrees across. The film has fewer, which makes the edges smooth.
+# Width and height in pixels, and the field of view in degrees. The film has fewer pixels, which makes the edges smooth.
+WIDE = 2560, 1440, 65
 BASE = Path.home() / "PX4-Autopilot/Tools/simulation/gz/models/x500_base"
 BODY = 0.24  # metres from the drone's feet to its middle
-FLOOR = -2.4, -2.6, 1.5  # a place on the forest floor near the start: north, east and height
+FLOOR = -2.4, -2.6, 1.5  # a place near the forest floor by the take-off point: north, east and height
 
 
 def soft(share):
-    """From 0 to 1, slowly at both ends."""
+    """Eases a share from 0 to 1, slowly at both ends."""
     return share * share * (3 - 2 * share)
 
 
 def look_at(eye, target):
-    """The pose of a camera at eye with target in the middle of its picture. North, east and height."""
+    """The pose of a camera at eye that points at target. Both are (north, east, height)."""
     north, east, up = np.subtract(target, eye)
     return Pose(
         *eye, pitch=90 + np.degrees(np.arctan2(up, np.hypot(north, east))), yaw=np.degrees(np.arctan2(east, north))
@@ -46,13 +43,15 @@ def look_at(eye, target):
 
 
 def smooth(values, width):
-    """The mean of the width values around each one. width is odd. The first and the last go on outside the ends."""
+    """The moving average over width values, which must be odd. The first and the last value are repeated at the
+    ends."""
     padded = np.pad(values, ((width // 2, width // 2), (0, 0)), "edge")
     return np.stack([np.convolve(column, np.full(width, 1 / width), "valid") for column in padded.T], axis=1)
 
 
 def behind(track, back, up, width):
-    """A camera that follows the drone. It is calmer than the drone, so that you can see it lean and turn."""
+    """A camera that follows the drone. It moves more smoothly than the drone, so that the drone can be seen to lean and
+    turn."""
     place = smooth(np.array([(pose.north, pose.east, pose.altitude) for pose in track]), width)
     yaw = np.radians([pose.yaw for pose in track])
     nose = smooth(np.stack([np.cos(yaw), np.sin(yaw)], axis=1), width)
@@ -62,7 +61,7 @@ def behind(track, back, up, width):
 
 
 def rotors():
-    """Forward, left and up from the middle of the drone, in metres."""
+    """The places of the rotors: metres forward, left and up from the middle of the drone."""
     links = ET.parse(BASE / "model.sdf").findall("model/link")
     return [
         tuple(map(float, link.findtext("pose").split()[:3])) for link in links if link.get("name").startswith("rotor_")
@@ -70,7 +69,8 @@ def rotors():
 
 
 def drone():
-    """How PX4's x500 looks, and nothing else of it. A rotor that turns is a thin shadow of a disc."""
+    """A model with the shape of PX4's x500, but without motors and sensors. A spinning rotor is a thin transparent
+    disc."""
     base = ET.parse(BASE / "model.sdf").find("model/link[@name='base_link']")
     visuals = "".join(ET.tostring(visual, "unicode") for visual in base.findall("visual")).replace(
         "model://x500_base", str(BASE)
@@ -91,8 +91,8 @@ def drone():
 
 
 def seen_from_outside(folder, track, eyes):
-    """One picture for each pose of the drone and of the camera."""
-    from rig import RIG, STEP, take_pictures  # needs Gazebo
+    """One picture for each pose of the drone in track and of the camera in eyes."""
+    from rig import RIG, STEP, take_pictures  # imported here because it needs Gazebo
 
     config = json.loads((folder / "config.json").read_text())
     if config.get("who") == "walking":
@@ -111,18 +111,15 @@ def seen_from_outside(folder, track, eyes):
 
 
 class Flown:
-    """The track of a flight, and the ways to look at it."""
+    """The track of a flight, and the shots of it. Each shot returns the poses of the drone and of the camera."""
 
     def __init__(self, folder):
-        self.folder, self.poses = folder, Poses()
-        for line in read_lines(folder / "flight.jsonl"):
-            if "q" in line:
-                self.poses.add(line)
+        self.folder, self.poses = folder, Poses.of_flight(folder)
         in_the_air = [time for time, place in zip(self.poses.time, self.poses.place) if place[2] > 0.3]
-        self.up, self.down = in_the_air[0], in_the_air[-1]  # on the simulator's clock
+        self.up, self.down = in_the_air[0], in_the_air[-1]  # in simulated time
 
     def track(self, start, seconds, number):
-        """The middle of the drone at each picture."""
+        """The pose of the middle of the drone at each picture."""
         poses = [self.poses.at(start + seconds * i / number) for i in range(number)]
         lift = BODY - CAMERA_ABOVE_FEET
         return [Pose(pose.north, pose.east, pose.altitude + lift, pose.roll, pose.pitch, pose.yaw) for pose in poses]
@@ -138,13 +135,13 @@ class Flown:
         return self.from_the_ground(self.down - 12, number)
 
     def follow(self, number, start=250):
-        """After start seconds it is over the middle of the forest."""
+        """Follows the drone from start seconds after take-off, when it is over the middle of the forest."""
         track = self.track(self.up + start, 12, number)
         return track, behind(track, back=2.4, up=1.1, width=2 * (number // 8) + 1)
 
     def descend(self, number):
-        """From the height of the search down to just above the trees, on the way to the first place it looks at again. Seen from
-        so far above that the edge of the forest is not in the picture, and not from the start, because it begins over that edge."""
+        """The descent from search altitude to just above the trees, on the way to the first second look. The camera is
+        high above the drone and starts late, because otherwise the edge of the forest would be in the picture."""
         searched = next(
             line["time"] for line in read_lines(self.folder / "flight.jsonl") if line.get("event") == ROUTE_FLOWN
         )
@@ -156,7 +153,7 @@ class Flown:
         return track, behind(track, back=2.4, up=3.4, width=2 * (number // 8) + 1)
 
     def dive(self, number):
-        """From the drone and down to the first person it found."""
+        """Moves from the drone down to the first person it found."""
         persons = json.loads((self.folder / "truth.json").read_text())["persons"]
         finds = read_lines(self.folder / "finds.jsonl")
         person, find = next(

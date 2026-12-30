@@ -26,7 +26,8 @@ class Chosen(unittest.TestCase):
 
 class AsFromTheDrone(unittest.TestCase):
     def test_a_metre_is_as_many_pixels_as_in_the_camera(self):
-        """The left half of the laid picture is white. A metre is focal / 25 pixels, and the picture is 2 * AROUND metres across."""
+        """The left half of the laid-out picture is white. A metre is focal / 25 pixels, and the picture is 2 * AROUND
+        metres wide."""
         laid = np.zeros((200, 200, 3), np.uint8)
         laid[:, :100] = 255
         tile = as_from_the_drone(laid)

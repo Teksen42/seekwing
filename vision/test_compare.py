@@ -8,7 +8,7 @@ from compare import FIELD, strongest
 
 class Strongest(unittest.TestCase):
     def score(self):
-        """Two spots: 9 in the middle of the field and 5 at 6 m further north."""
+        """Two spots: 9 in the middle of the field, and 5 another 6 m north."""
         score = np.zeros(FIELD.shape)
         north, east = FIELD.places()
         score[(np.hypot(north, east) < 0.3)] = 9
@@ -24,7 +24,7 @@ class Strongest(unittest.TestCase):
         self.assertAlmostEqual(second[2], 6, delta=0.4)
 
     def test_nobody_there(self):
-        """Then every find is a false alarm, also after it has been in a file."""
+        """Every find is then a false alarm, also after a round trip through a file."""
         finds = json.loads(json.dumps(strongest(self.score(), None)))
         self.assertTrue(all(metres > 1000 for _, metres, *_ in finds))
 

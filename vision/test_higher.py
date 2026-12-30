@@ -4,7 +4,7 @@ from higher import as_from, good_enough, own_bag_limit, own_limit, reported
 
 
 def find(seed, metres, again, as_bag=0.0):
-    """again and as_bag are how sure the model was from each height."""
+    """again has the confidence in a person from each height, and as_bag is the confidence in a bag."""
     return {
         "seed": seed,
         "find": [0.7, metres, 0, 0, ""],
@@ -23,17 +23,18 @@ class Higher(unittest.TestCase):
     def test_a_rucksack_can_be_a_person_or_a_bag(self):
         lines = [find(1, 0.5, {"25": 0.4}, 0.9), find(2, 0.5, {"25": 0.1}, 0.9), find(3, 0.5, {"25": 0.1}, 0.2)]
         self.assertEqual(reported(as_from(lines, "25"), self.limits), (1, 1))
-        self.assertEqual(reported(as_from(lines, "25"), self.limits[:2]), (1, 0))  # a model that knows no bags
+        self.assertEqual(reported(as_from(lines, "25"), self.limits[:2]), (1, 0))  # a model without bags
 
-    def test_the_rule_of_number_133(self):
-        """Persons, rucksacks as a person and rucksacks as a bag, from 25 m and from higher up."""
+    def test_when_the_limits_from_25_m_hold_from_higher_up(self):
+        """The rule of docs/decisions.md number 133: people, rucksacks taken for a person and rucksacks reported as a
+        bag."""
         low = 140, 2, 45
         self.assertTrue(good_enough(low, (135, 4, 40)))
         self.assertEqual([good_enough(low, high) for high in ((134, 2, 45), (140, 5, 45), (140, 2, 39))], [False] * 3)
 
     def test_a_limit_of_its_own(self):
-        """From 25 m one chair is taken for a person, so from 33 and 40 m together two may be. The third chair is at 0.12, and one
-        person is only over 0.1."""
+        """From 25 m one chair is taken for a person, so two may be from 33 and 40 m together. The third chair is at
+        0.12. The person has only 0.1 from 40 m and is lost, but with 0.13 they are kept."""
         low = {"usual": [find(1, 0.5, {"25": 0.6})], "chair": [find(1, 0.5, {"25": 0.4}), find(2, 0.5, {"25": 0.2})]}
         high = {
             "usual": [find(1, 0.5, {"33": 0.25, "40": 0.1})],
@@ -44,7 +45,8 @@ class Higher(unittest.TestCase):
         self.assertEqual(own_limit(low, high, self.limits), (2, 2, 0.12))
 
     def test_a_bag_gets_a_limit_of_its_own_too(self):
-        """The rucksack is at 0.8 from 33 m and 0.6 from 40 m, and the chair at 0.5. What is over the new limit for a person is no bag."""
+        """The rucksack is at 0.8 from 33 m and 0.6 from 40 m, and the chair at 0.5. A thing over the new limit for a
+        person is not counted as a bag."""
 
         def seen(bag, person=0.1):
             return find(1, 0.5, {"33": person, "40": person}) | {"as_bag": {"33": [bag[0]] * 9, "40": [bag[1]] * 9}}

@@ -1,9 +1,9 @@
-"""Four coloured squares on known places, to measure how well a pixel is turned into a place."""
+"""Four coloured squares at known places, to measure how accurately a pixel is converted to a place."""
 
 import numpy as np
 
 COLOURS = {"red": (255, 0, 0), "blue": (0, 0, 255), "yellow": (255, 255, 0), "magenta": (255, 0, 255)}
-SMALLEST = 20  # pixels
+SMALLEST = 20  # pixels in a marker
 
 
 def find_markers(picture):
@@ -13,7 +13,7 @@ def find_markers(picture):
     colourful = brightest - picture.min(axis=2) > 80
     found = {}
     for name, colour in COLOURS.items():
-        # Each channel must be clearly on or clearly off, however bright the light is.
+        # Each channel must be clearly on or clearly off, relative to the brightest one.
         fits = colourful.copy()
         for channel, value in enumerate(colour):
             share = picture[:, :, channel] / np.maximum(brightest, 1)
@@ -31,7 +31,7 @@ def find_markers(picture):
 def time_shift(error, velocity):
     """Seconds between the clock of the pictures and the clock of the log.
 
-    If the two differ, the place is wrong by speed times the difference. This is the
-    difference that explains the errors best (least squares).
+    If the two differ, a place is wrong by the speed times the difference. This is the difference that explains the
+    errors best (least squares).
     """
     return float((error * velocity).sum() / (velocity**2).sum())

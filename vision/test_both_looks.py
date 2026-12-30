@@ -4,7 +4,8 @@ from both_looks import not_looked_at, together, told, verdict, verdict_varied, t
 
 
 def find(seed, score, metres, again):
-    """One line from closer.py. again is how sure the model was in the eight pictures around the find. The one over it is 1 and must not count."""
+    """One line from closer.py. again is the confidence in the eight pictures around the find. The one from directly
+    above is 1, and must not count."""
     around = [[again, None]] * 4 + [[1.0, None]] + [[again, None]] * 4
     return {"seed": seed, "find": [score, metres, 0, 0, ""], "again": {"25": around}}
 
@@ -29,7 +30,7 @@ class Told(unittest.TestCase):
 
 
 class Bags(unittest.TestCase):
-    """The search found the rucksack of forest 1 when it looked for people and that of forest 2 when it looked for bags."""
+    """The search took the rucksack in forest 1 for a person, and the one in forest 2 for a bag."""
 
     lines = [
         find(1, 0.7, 0.5, 0.1) | {"as_bag": {"25": [0.8] * 9}},
@@ -38,13 +39,12 @@ class Bags(unittest.TestCase):
 
     def test_the_drone_goes_back_to_what_it_took_for_a_bag_too(self):
         self.assertEqual(told_bags(self.lines, 0.5, 0.3, 0.5, 0.7), ({1, 2}, 0))
-        self.assertEqual(
-            told_bags(self.lines, 0.5, 0.3, 0.65, 0.7), ({1}, 0)
-        )  # less sure of the second than the search has to be
+        # The confidence in the second is below this limit for the search.
+        self.assertEqual(told_bags(self.lines, 0.5, 0.3, 0.65, 0.7), ({1}, 0))
         self.assertEqual(told_bags(self.lines, 0.5, 0.3, 0.5, 0.9), (set(), 0))
 
     def test_the_two_clearest_of_the_eight_count_for_a_bag(self):
-        """Leaves hide it from the rest. The picture in the middle is from right above, where the drone does not come."""
+        """Leaves hide it in the others. The middle one is from directly above, where the drone does not fly."""
         seen = [0.0, 0.9, 0.0, 0.0, 1.0, 0.0, 0.7, 0.1, 0.0]
         line = find(1, 0.7, 0.5, 0.1) | {"as_bag": {"25": seen}}
         self.assertEqual([told_bags([line], 0.5, 0.3, 0.5, sure) for sure in (0.79, 0.81)], [({1}, 0), (set(), 0)])
@@ -52,7 +52,7 @@ class Bags(unittest.TestCase):
     def test_a_person_is_never_a_bag(self):
         self.assertEqual(told_bags(self.lines, 0.5, 0.05, 0.5, 0.7), (set(), 0))
         self.assertEqual(told(self.lines, 0.5, 0.05, 0.5), ({1, 2}, 0))
-        self.assertEqual(told(self.lines, 0.5, 0.05), ({1}, 0))  # a model that knows no bags only goes back to people
+        self.assertEqual(told(self.lines, 0.5, 0.05), ({1}, 0))  # without bags, only finds of people are checked
 
     def test_a_bag_right_beside_a_person_is_no_find_of_its_own(self):
         bag = {"kind": "bag", "as_bag": {"25": [0.8] * 9}}
@@ -66,12 +66,12 @@ class Bags(unittest.TestCase):
         self.assertEqual(
             [told_bags(lines(north), 0.5, 0.3, 0.5, 0.7) for north in (11.9, 12.1)], [(set(), 0), ({1}, 0)]
         )
-        self.assertEqual(
-            told_bags(lines(11.9), 0.75, 0.3, 0.5, 0.7), ({1}, 0)
-        )  # the search was not sure enough of the person
+        # With this limit the search does not report the person.
+        self.assertEqual(told_bags(lines(11.9), 0.75, 0.3, 0.5, 0.7), ({1}, 0))
 
     def test_and_cannot_be_reported_as_a_person_either(self):
-        """The model has 0.2 for a person at the rucksack when it goes back to the first find, and 0.4 when it goes back to the second."""
+        """The confidence in a person at the rucksack is 0.2 in the second look at the first find, and 0.4 at the
+        second."""
 
         def lines(north):
             return [
@@ -81,8 +81,9 @@ class Bags(unittest.TestCase):
 
         self.assertEqual([told(lines(north), 0.5, 0.3, 0.5) for north in (10.1, 12.1)], [(set(), 0), ({1}, 0)])
 
-    def test_the_rule_of_number_125(self):
-        """Out of 100 forests each. The bags are what the new model reports as a bag."""
+    def test_the_rule_for_a_model_that_knows_bags(self):
+        """The rule of docs/decisions.md number 125, in forests out of 100. bag is how many rucksacks are reported as
+        bags."""
         old = {
             "usual": 98,
             "person": 97,
@@ -113,7 +114,7 @@ class Bags(unittest.TestCase):
 
 
 class NotLookedAt(unittest.TestCase):
-    """If closer.py stops halfway, its file is short, and the finds it never came to must not count as turned down."""
+    """If closer.py is interrupted, its file is short. The finds it did not reach must not count as rejected."""
 
     forests = [
         {"seed": 1, "finds": {"A": [[0.6, 0.5, 0, 0, ""], [0.4, 9, 0, 0, ""]]}},
@@ -140,7 +141,8 @@ class NotLookedAt(unittest.TestCase):
 
 
 class Verdict(unittest.TestCase):
-    """The rule of DECISIONS.md number 105, in forests out of 100. low is the lower end of the interval for those who stand and sit."""
+    """The rule of docs/decisions.md number 105, in forests out of 100. low is the lower end of the interval for
+    standing and sitting people."""
 
     old = {
         "usual": 98,
@@ -182,7 +184,7 @@ class Verdict(unittest.TestCase):
             self.assertEqual(verdict(self.old, self.old | change, low=1), [part != i for part in range(6)])
 
     def test_those_who_lie_may_count_together(self):
-        # 3 + 2 + 0 fewer is the most, and it does not matter who they are.
+        # 3 + 2 + 0 = 5 fewer are allowed in total, no matter which of the three groups they are in.
         self.assertTrue(
             together(self.old, self.old | {"usual": self.old["usual"] - 3, "person": self.old["person"] - 2})
         )
@@ -193,7 +195,8 @@ class Verdict(unittest.TestCase):
 
 
 class Varied(unittest.TestCase):
-    """The rule of DECISIONS.md number 113, in forests out of 100. low is the lower end of the interval for the stranger."""
+    """The rule of docs/decisions.md number 113, in forests out of 100. low is the lower end of the interval for the
+    stranger."""
 
     old = {
         "usual": 100,

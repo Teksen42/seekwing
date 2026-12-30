@@ -13,7 +13,7 @@ class OnceEach(unittest.TestCase):
 
 class Judge(unittest.TestCase):
     def test_two_boxes_on_one_person_and_one_on_a_stone(self):
-        """The persons are given as left, top, width and height, the boxes as two corners."""
+        """The people are given as left, top, width and height, and the boxes as two corners."""
         finds = [(0.9, (100, 100, 140, 180)), (0.6, (105, 120, 130, 170)), (0.4, (400, 100, 440, 180))]
         self.assertEqual(judge(finds, [(98, 101, 42, 80), (700, 700, 40, 40)]), ([0.9, 0.0], [0.4]))
 
@@ -24,7 +24,7 @@ class ShareFound(unittest.TestCase):
         self.assertEqual(share_found(persons, wrong, allowed=0), 0.25)
         self.assertEqual(share_found(persons, wrong, allowed=1), 0.5)
         self.assertEqual(share_found(persons, wrong, allowed=2), 0.75)
-        self.assertEqual(share_found(persons, wrong, allowed=9), 0.75)  # a person nobody pointed at is never found
+        self.assertEqual(share_found(persons, wrong, allowed=9), 0.75)  # a person without a box is never found
 
 
 if __name__ == "__main__":

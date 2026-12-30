@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Step 2 of 3: installs Gazebo, MAVSDK and the tools. It asks for the password of the computer.
+# Step 2 of 3: installs Gazebo, MAVSDK and the build tools. Asks for your password.
 set -euo pipefail
 
 . /etc/os-release
@@ -15,8 +15,8 @@ if [ ! -f "$setup" ] || [ ! -f "$package" ]; then
   exit 1
 fi
 
-# With --nvidia the box borrows every file on the computer with "nvidia" in its name, also some that the
-# packages below want to write themselves. Those must go. The files of the driver itself stay.
+# distrobox --nvidia mounts every host file with "nvidia" in its name, including some that the packages below must
+# write. Those are unmounted here. The driver's own files stay.
 if [ -n "${CONTAINER_ID:-}" ]; then
   awk 'tolower($5) ~ /nvidia/ && $5 ~ "cmake|directfb|/etc/apt/" {print $5}' \
     /proc/self/mountinfo | xargs -r sudo umount

@@ -64,7 +64,7 @@ class Draw(unittest.TestCase):
         camera = Camera(1280, 960, 50)
         pose = Pose(1, 2, 40, roll=4, pitch=-6)
         shot = draw(forest, camera, pose, np.random.default_rng(0), noise=0).picture
-        # The middle of a cell of 5 cm: half a cell further than its corner.
+        # The centre of a cell of 5 cm is half a cell from its corner.
         for colour, place in ((0, (6.0, -9.0, 0)), (2, (-5.0, 7.0, height))):
             other = shot[..., 0] if colour == 2 else np.zeros(shot.shape[:2])
             rows, columns = np.nonzero((shot[..., colour] == 255) & (other == 0))

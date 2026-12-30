@@ -1,4 +1,4 @@
-"""How far a flight strays from the lines it should follow. A square of 40 x 40 m."""
+"""Tests of how far a flight strays from the lines it should follow, on a square of 40 x 40 m."""
 
 import unittest
 
@@ -17,7 +17,7 @@ class DistanceToRoute(unittest.TestCase):
                 (20, 0),  # on the first line
                 (20, -1.5),  # beside it
                 (20, 20),  # the middle, equally far from all four
-                (-3, -4),  # outside a corner: 3-4-5
+                (-3, -4),  # outside a corner, a 3-4-5 triangle
                 (43, 44),  # outside the opposite corner
                 (39, 20),  # one metre inside the second line
             ],
@@ -42,7 +42,7 @@ class Visits(unittest.TestCase):
         )
 
     def test_a_drone_that_only_goes_up_and_down(self):
-        """Its distance to the lines is 0, so that number alone does not prove a flight."""
+        """Its distance to the lines is 0, so that number alone does not show that the route was flown."""
         up = self.track([(0, 0)] * 3)
         np.testing.assert_allclose(distance_to_route(up.north, up.east, SQUARE), 0)
         self.assertEqual(visits(up, SQUARE[1:], within=2), [None] * 4)
@@ -53,19 +53,19 @@ class Visits(unittest.TestCase):
 
 class SlowestPace(unittest.TestCase):
     def test_a_slow_stretch_is_not_hidden_by_the_rest(self):
-        """Pictures 0.25 s apart. They arrive 5 times as fast, but only 2.5 times for a while."""
+        """The pictures are 0.25 s apart. They arrive 5 times as fast, but for a while only 2.5 times."""
         time = np.arange(400) * 0.25
         wall = np.cumsum([0.05] * 150 + [0.1] * 100 + [0.05] * 150)
         self.assertAlmostEqual(slowest_pace(time, wall), 2.5)
 
     def test_a_hiccup_of_a_second(self):
-        """One picture comes a second late: 100 pictures take 6 s instead of 5."""
+        """One picture arrives a second late, so 100 pictures take 6 s instead of 5."""
         time = np.arange(400) * 0.25
         wall = np.cumsum([0.05] * 200 + [1.05] + [0.05] * 199)
         self.assertAlmostEqual(slowest_pace(time, wall), 25 / 6)
 
     def test_a_flight_that_ended_before_a_whole_stretch(self):
-        """45 pictures, 0.25 s apart, that came every 0.2 s."""
+        """45 pictures, 0.25 s apart, that arrived every 0.2 s."""
         time = np.arange(45) * 0.25
         self.assertAlmostEqual(slowest_pace(time, time * 0.8), 1.25)
 

@@ -1,14 +1,13 @@
-"""A simple drawing of a forest seen from above, made from one number (the seed).
+"""Draws a simple forest seen from above, generated from a seed.
 
-This is our own drawing. It is not Gazebo and not a photograph. It exists so the methods in
-finding.py can be tried before any simulator is installed.
+It uses neither Gazebo nor photographs, so the methods in finding.py can be tried without a simulator.
 
-How it works: the ground is one big picture. The tree crowns are cut into flat sheets two metres
-apart, and each sheet has leaves and holes. To draw a pixel, follow its ray down through the
-sheets. The first leaf it meets gives the colour. If it meets none, it reaches the ground.
+The ground is one large picture. The tree crowns are cut into flat sheets two metres apart, and each sheet has leaves
+and holes. The ray of each pixel is followed down through the sheets. The first leaf it meets gives the colour, and if
+it meets none it reaches the ground.
 
-Left out: trunks and branches, bushes, hills, lens errors, blur, haze, leaves that move, light
-that is scattered between the trees. Every leaf is a flat patch with a sharp edge.
+Left out: trunks and branches, bushes, hills, lens distortion, blur, haze, moving leaves, and light scattered between
+the trees. Every leaf is a flat patch with a sharp edge.
 """
 
 from dataclasses import dataclass
@@ -23,7 +22,7 @@ NORTH, EAST = (-48.0, 48.0), (-30.0, 30.0)
 SHAPE = (round((NORTH[1] - NORTH[0]) / CELL), round((EAST[1] - EAST[0]) / CELL))
 HECTARES = (NORTH[1] - NORTH[0]) * (EAST[1] - EAST[0]) / 10_000
 HEIGHTS = np.arange(4.0, 20.0, 2.0)  # one sheet of leaves at each height
-PERSON_NORTH, PERSON_EAST = (-9.0, 9.0), (-17.5, 17.5)  # the person lies in here
+PERSON_NORTH, PERSON_EAST = (-9.0, 9.0), (-17.5, 17.5)  # the area where the person can lie
 SHADE = 0.45  # light in the shade compared with light in the sun
 
 JACKETS = {
@@ -40,9 +39,9 @@ TROUSERS = ((45, 55, 85), (30, 30, 32), (85, 65, 48), (100, 100, 100))
 SKIN, SHOES = (190, 145, 120), (40, 35, 32)
 
 SOIL, DRY_LEAVES, MOSS = (98, 78, 56), (126, 98, 62), (78, 92, 48)
-STONES, LOGS, FERNS = 40, 30, 60  # per hectare: things that are not a person
+STONES, LOGS, FERNS = 40, 30, 60  # per hectare
 PINE, OAK, YELLOWING = (48, 68, 42), (82, 104, 48), (122, 116, 52)
-PALE = 255  # its number in the palette
+PALE = 255  # the index of the pale leaves in the palette
 
 
 @dataclass
@@ -60,19 +59,19 @@ class Tree:
 class Forest:
     ground: np.ndarray  # colours with sun and shade, rows go north and columns go east
     person: np.ndarray  # True where the person is
-    sheets: list  # (height, leaves): 0 is a hole, other numbers are palette colours
+    sheets: list  # (height, leaves). In leaves, 0 is a hole and other numbers are indices in the palette.
     palette: np.ndarray
     trees: list
-    person_place: tuple  # the answer. Only the program that gives points may read it.
+    person_place: tuple  # ground truth. Only the scoring may read it.
     clothes: str
 
 
 @dataclass
 class Shot:
     picture: np.ndarray
-    person_pixels: int  # that the person would fill if there were no trees
-    person_visible: int  # that show the person
-    ground_visible: float  # share of the picture that shows the ground
+    person_pixels: int  # the pixels that the person would fill if there were no trees
+    person_visible: int  # the pixels that show the person
+    ground_visible: float  # the share of the picture that shows the ground
 
 
 def to_cell(north, east):
@@ -82,7 +81,7 @@ def to_cell(north, east):
 
 
 def blotches(rng, shape, size):
-    """Soft random spots about this many cells wide, spread evenly between 0 and 1."""
+    """Soft random spots about this many cells wide, with values spread evenly between 0 and 1."""
     small = rng.random((shape[0] // size + 2, shape[1] // size + 2)).astype(np.float32)
     large = np.asarray(Image.fromarray(small).resize((shape[1], shape[0]), Image.BICUBIC))
     order = np.empty(large.size, dtype=np.float32)
@@ -91,7 +90,7 @@ def blotches(rng, shape, size):
 
 
 def around(north, east, reach):
-    """The cells within reach of a place, and how far north and east of it each one lies."""
+    """The cells within reach of a place, and how far north and east of it each one is."""
     (row, column), far = to_cell(north, east), int(reach / CELL) + 1
     part = (
         slice(max(row - far, 0), min(row + far + 1, SHAPE[0])),
@@ -102,10 +101,10 @@ def around(north, east, reach):
 
 
 def paint(ground, north, east, reach, colour, inside):
-    """Colour the cells around a place where inside(metres north, metres east) is true."""
+    """Colours the cells around a place where inside(metres north, metres east) is true."""
     part, metres_north, metres_east = around(north, east, reach)
     mask = inside(metres_north, metres_east)
-    # Keep the roughness of the ground, so nothing is a perfectly even patch.
+    # Keeps the texture of the ground, so that nothing is a perfectly even patch.
     rough = ground[part].mean(axis=2, keepdims=True) / ground[part].mean()
     ground[part] = np.where(mask[..., None], np.array(colour) * (0.7 + 0.3 * rough), ground[part])
     return part, mask
@@ -143,7 +142,7 @@ def make_ground(rng):
 
 
 def lay_person(rng, ground, place):
-    """A lying person, 1.7 m from head to shoes. Returns the clothes and the cells covered."""
+    """Draws a person lying down, 1.7 m from head to shoes. Returns the clothes and the cells covered."""
     clothes = list(JACKETS)[rng.integers(len(JACKETS))]
     trousers = TROUSERS[rng.integers(len(TROUSERS))]
     angle = rng.uniform(0, 2 * np.pi)
@@ -170,7 +169,7 @@ def lay_person(rng, ground, place):
 
 
 def plant(rng, number, person_place):
-    """Trees at random, 1.5 m apart, and no trunk within a metre of the person."""
+    """Random trees, at least 1.5 m apart, with no trunk within a metre of the person."""
     trees = []
     while len(trees) < number:
         north, east = rng.uniform(*NORTH), rng.uniform(*EAST)
@@ -186,7 +185,7 @@ def plant(rng, number, person_place):
 
 
 def make_palette():
-    """Numbers 1 to 240 are 3 leaf colours x 5 tints x 16 steps from dark to light."""
+    """The colours of the leaves. Indices 1 to 240 are 3 leaf colours x 5 tints x 16 steps from dark to light."""
     palette = np.zeros((256, 3), dtype=np.uint8)
     for i, colour in enumerate((PINE, OAK, YELLOWING)):
         for tint in range(5):
@@ -197,10 +196,10 @@ def make_palette():
 
 
 def grow_leaves(rng, trees, leaf_share, pale_share):
-    """One sheet for each height, lowest first. leaf_share is the share of a crown that is leaf.
+    """One sheet of leaves for each height, lowest first. leaf_share is the share of a crown that is leaves.
 
-    pale_share of the clumps are nearly white, as when the sun is mirrored in the leaves or a
-    branch is dead. They are the only things in the crowns that do not have the colour of leaves.
+    pale_share of the clumps are nearly white, like leaves that reflect the sun, or a dead branch. They are the only
+    things in the crowns that do not have the colour of leaves.
     """
     leaves = np.zeros((len(HEIGHTS), *SHAPE), dtype=np.uint8)
     pattern = blotches(rng, (600, 600), 8)  # clumps of leaves about 40 cm wide
@@ -232,7 +231,7 @@ def sunlight(rng, sheets):
         away = height / np.tan(elevation) / CELL
         shift = (round(away * np.cos(direction)), round(away * np.sin(direction)))
         sun &= np.roll(sheet, shift, axis=(0, 1)) == 0
-    # The sun is not a point, so a shadow from 15 m up has an edge about 15 cm wide.
+    # The sun is not a point, so a shadow cast from 15 m up has an edge about 15 cm wide.
     soft = (
         np.asarray(Image.fromarray((sun * 255).astype(np.uint8)).reduce(3).resize((SHAPE[1], SHAPE[0]), Image.BILINEAR))
         / 255
@@ -241,7 +240,7 @@ def sunlight(rng, sheets):
 
 
 def make_forest(seed, trees_per_hectare, leaf_share=0.4, pale_share=0.0, person=True):
-    # Separate streams, so the ground and the person are the same at every density.
+    # Separate random streams, so that the ground and the person are the same at every density.
     for_ground, for_person, for_trees, for_leaves, for_sun = (np.random.default_rng([seed, i]) for i in range(5))
     ground = make_ground(for_ground)
     place = for_person.uniform(*PERSON_NORTH), for_person.uniform(*PERSON_EAST)
@@ -252,17 +251,17 @@ def make_forest(seed, trees_per_hectare, leaf_share=0.4, pale_share=0.0, person=
     sheets = grow_leaves(for_leaves, trees, leaf_share, pale_share)
     ground = np.clip(ground * sunlight(for_sun, sheets)[..., None], 0, 255).astype(np.uint8)
     if not person:
-        place = np.inf, np.inf  # nobody is near any find
+        place = np.inf, np.inf  # infinitely far from every find
     return Forest(ground, covered, sheets, make_palette(), trees, place, clothes)
 
 
 def draw(forest, camera, pose, rng, noise=3.0):
-    """The picture the camera takes. noise is in steps of 255."""
+    """The picture that the camera takes. noise is the standard deviation in pixel values, from 0 to 255."""
     u, v = np.meshgrid(np.arange(camera.width) + 0.5, np.arange(camera.height) + 0.5)
     north, east = pixel_to_place(camera, pose, u.ravel(), v.ravel())
     if north.min() < NORTH[0] or north.max() >= NORTH[1] or east.min() < EAST[0] or east.max() >= EAST[1]:
         raise ValueError("the picture reaches outside the drawn forest")
-    # From here on in cells and 32-bit numbers, because this is the slow part.
+    # From here on in cells and 32-bit floats, because this is the slow part.
     below_row, below_column = (pose.north - NORTH[0]) / CELL, (pose.east - EAST[0]) / CELL
     rows = ((north - pose.north) / CELL).astype(np.float32)
     columns = ((east - pose.east) / CELL).astype(np.float32)
@@ -275,7 +274,7 @@ def draw(forest, camera, pose, rng, noise=3.0):
 
     on_ground = cells_at(0)
     leaf = np.zeros(len(rows), dtype=np.uint8)
-    # From the lowest sheet and up, so the highest leaf is the one that stays.
+    # From the lowest sheet upwards, so that the highest leaf is the one that remains.
     for height, sheet in forest.sheets:
         here = sheet.ravel().take(cells_at(height))
         np.copyto(leaf, here, where=here > 0)

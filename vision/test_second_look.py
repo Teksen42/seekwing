@@ -21,7 +21,7 @@ class Around(unittest.TestCase):
         self.assertEqual({pose.altitude for pose in poses}, {25})
 
     def test_the_find_is_in_every_picture(self):
-        """From 25 m the picture is 23.3 x 17.5 m, so a place 6 m to the side is 2.7 m inside its nearest edge."""
+        """From 25 m the picture is 23.3 x 17.5 m, so a place 6 m away is still 2.7 m inside the nearest edge."""
         for pose in around(0, 0, 25):
             self.assertTrue(sees(pose, 0, 0))
             u, v = place_to_pixel(CAMERA, pose, 0, 0)
@@ -47,31 +47,25 @@ class Sees(unittest.TestCase):
 
 class HowLow(unittest.TestCase):
     def test_a_little_over_the_tallest_tree_but_never_under_25_metres_or_over_the_search(self):
-        for tallest, metres in (
-            (19.0, 25.0),
-            (12.0, 25.0),
-            (27.3, 33.3),
-            (30.0, 36.0),
-            (30.1, 40.0),
-            (None, 40.0),
-        ):  # None: it never saw how tall they are
+        for tallest, metres in ((19.0, 25.0), (12.0, 25.0), (27.3, 33.3), (30.0, 36.0), (30.1, 40.0)):
             self.assertEqual(how_low(tallest, 40.0), metres)
+        self.assertEqual(how_low(None, 40.0), 40.0)  # the trees could not be measured
 
     def test_the_flights_from_before_always_looked_from_25_metres(self):
         with tempfile.TemporaryDirectory() as folder:
             self.assertEqual(looked_from(Path(folder), 10, 20), 25)
             (Path(folder) / "again.txt").write_text("30.12 40\n10 20\n50 60\n")
             self.assertEqual(looked_from(Path(folder), 10, 20), 25)
-            (Path(folder) / "heights.txt").write_text("31.5\n26.0\n")  # it never came to the last one
+            (Path(folder) / "heights.txt").write_text("31.5\n26.0\n")  # it did not reach the last one
             self.assertEqual([looked_from(Path(folder), *place) for place in ((30.4, 39), (10.5, 20))], [31.5, 26])
 
 
 class TheSecondLook(unittest.TestCase):
-    """A picture for each metre around a find on (0, 0), on a square with 12 m to each side, and then away."""
+    """A picture for each metre round a find at (0, 0), on a square with sides of 12 m, and then away."""
 
     ROUND = [(-6, -20), (-6, 6), (6, 6), (6, -20)]
-    PAST = [(-7, -20), (-7, 20)]  # straight past, 7 m to the side
-    BESIDE = [(-6, -20), (-6, -1), (6, -1), (6, -20)]  # around another find 7 m to the west
+    PAST = [(-7, -20), (-7, 20)]  # a straight line, 7 m from the find
+    BESIDE = [(-6, -20), (-6, -1), (6, -1), (6, -20)]  # round another find 7 m to the west
 
     def fly(
         self,
@@ -85,7 +79,7 @@ class TheSecondLook(unittest.TestCase):
         bag=lambda i: 0.0,
         lower=LOWER,
     ):
-        """leaning is how many degrees the camera is turned away from the find just after each corner."""
+        """leaning is how many degrees the camera is tilted away from the find just after each corner."""
         look, answers, number = SecondLook([(0.0, 0.0)], [when], walkers, [lower]), [], 0
         for (north, east), (to_north, to_east) in zip(route, route[1:]):
             steps = abs(to_north - north) + abs(to_east - east)
@@ -113,8 +107,8 @@ class TheSecondLook(unittest.TestCase):
         self.assertEqual(answer["pictures"], 16 + 12 + 17)  # in from -10, across, and out to -10
 
     def test_a_find_that_is_out_of_the_picture_in_a_corner_is_not_decided_there(self):
-        """The drone brakes and leans in each corner, and for a moment the camera looks beside the find. In the
-        trial flight every find was decided there, after one side of the square and half of the pictures."""
+        """The drone brakes and leans in each corner, and for a moment the find is outside the picture. In the trial
+        flight every find was decided there, after one side of the square and half of the pictures."""
         leaning = 12  # degrees, which moves the picture 5 m on the ground
         self.assertFalse(sees(Pose(6, 6, LOWER, pitch=leaning), 0, 0))
         _, ((east, answer),) = self.fly(lambda _: 0.9, leaning=leaning)
@@ -122,7 +116,7 @@ class TheSecondLook(unittest.TestCase):
         self.assertEqual(answer["pictures"], 45 - 2 * 3)
 
     def test_the_way_around_it_as_high_as_the_search_does_not_count(self):
-        """First at 40 m, before the height is known, then at 33, and away again at 40."""
+        """First at 40 m, before the height is chosen, then at 33, and away again at 40."""
         look, answers = SecondLook([(0.0, 0.0)], lower=[None]), []
 
         def fly(route, altitude):
@@ -144,8 +138,8 @@ class TheSecondLook(unittest.TestCase):
         self.assertFalse(answer["person"])
 
     def test_someone_who_walked_is_gone_and_still_a_person(self):
-        """They walked past the find at 1.3 m/s, and then to 9 m north of it. Another one walked 20 m away from it, and a third
-        a minute before the picture of the find."""
+        """They walked past the find at 1.3 m/s, and on to 9 m north of it. Another one walked 20 m away from it, and a
+        third one passed a minute before the picture of the find."""
         for east, when, person in ((0, 1.0, True), (20, 1.0, False), (0, 60.0, False)):
             walkers = Walkers()
             for i in range(28):
@@ -155,7 +149,8 @@ class TheSecondLook(unittest.TestCase):
         self.assertEqual(len(walkers.found), 1)
 
     def test_a_bag_that_somebody_walked_past_is_still_a_bag(self):
-        """The one who walked has a find of their own (those_who_walked in finder.py). A find without a time is one from the search for bags."""
+        """The person who walked has a find of their own (those_who_walked in finder.py). A find without a time is from
+        the search for bags."""
         walkers = Walkers()
         for i in range(28):
             walkers.add(i / 4, [(1.3 * i / 4, 0)])
@@ -167,7 +162,7 @@ class TheSecondLook(unittest.TestCase):
         self.assertEqual((answer["person"], answer["score"]), (False, 0))
 
     def test_the_place_is_corrected(self):
-        """The find was 0.8 m wrong, and the boxes say where the person is."""
+        """The find was 0.8 m off, and the boxes show where the person is."""
         _, ((_, answer),) = self.fly(lambda _: 0.9, box_at=(0.8, 0.0))
         self.assertEqual((answer["north"], answer["east"]), (0.8, 0.0))
 
@@ -180,7 +175,7 @@ class TheSecondLook(unittest.TestCase):
         self.assertEqual((answer["person"], answer["bag"], answer["as_bag"]), (False, True, 0.9))
 
     def test_a_bag_that_is_seen_clearly_from_a_quarter_of_the_way_around_is_a_bag(self):
-        """Leaves hide it from everywhere else. A person has to be seen well on average."""
+        """Leaves hide it from everywhere else. A person must instead be clear on average."""
 
         def clear(pictures):  # number 10 is the first where the find is seen
             return lambda number: 0.9 if number < 10 + pictures else 0.0
@@ -199,7 +194,7 @@ class TheSecondLook(unittest.TestCase):
         self.assertEqual(len(answers), 1)
 
     def test_from_higher_up_less_is_enough_for_a_person(self):
-        """A person is smaller in the picture there, and the model is less sure of everything."""
+        """People are smaller in the picture from there, and the model has less confidence in everything."""
         persons = [
             answer["person"]
             for height in (25, 33)
@@ -221,13 +216,13 @@ class TheSecondLook(unittest.TestCase):
         self.assertEqual((answers, look.decide()), ([], []))
 
     def test_straight_past_is_not_enough(self):
-        """The drone is on its way to another find, and comes back to this one later."""
+        """The drone is on its way to another find, and will come back to this one later."""
         look, answers = self.fly(lambda _: 0.9, route=self.PAST)
         self.assertEqual((answers, look.decide()), ([], []))
 
     def test_around_the_find_beside_it_is_not_enough(self):
-        """In practice forest 11 a find was judged by 53 pictures from one side, on the way around its neighbour.
-        A person can be hidden from that side. It has to wait for its own round."""
+        """In practice forest 11 a find was judged by 53 pictures from one side, on the way round its neighbour. A
+        person can be hidden from that side, so a find has to wait for its own round."""
         look, answers = self.fly(lambda _: 0.9, route=self.BESIDE)
         self.assertEqual(answers, [])
         self.assertEqual(len(look.seen[0]), 9 + 12 + 10)
@@ -235,8 +230,8 @@ class TheSecondLook(unittest.TestCase):
         self.assertEqual(answer["pictures"], 31 + 45)
 
     def test_past_on_both_sides_is_not_a_round(self):
-        """The drone has been at all four corners, but on two ways past to other finds. In forest 2098 a find was judged like that
-        from 36 pictures, four minutes before its own round."""
+        """The drone has been at all four corners, but while passing on the way to other finds. In forest 2098 a find
+        was judged like that from 36 pictures, four minutes before its own round."""
         both = [(-6, -20), (-6, 20), (6, 20), (6, -20)]
         look, answers = self.fly(lambda _: 0.9, route=both)
         self.assertEqual((answers, look.decide()), ([], []))
@@ -244,7 +239,7 @@ class TheSecondLook(unittest.TestCase):
         self.assertGreater(answer["pictures"], 45)
 
     def test_a_find_that_never_got_its_round_gets_no_answer(self):
-        """The search reported it, and pictures from one side are not enough to take it away again."""
+        """The search reported it, and pictures from one side are not enough to reject it."""
         look, _ = self.fly(lambda _: 0, route=self.BESIDE)
         self.assertEqual(look.decide(), [])
 

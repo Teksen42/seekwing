@@ -1,18 +1,20 @@
-"""The second look once more from the saved pictures: how sure the model was from each side of a find.
+"""Repeats the second look on saved pictures, and measures the confidence from each side of a find.
 
     python3 vision/sides.py --out docs/results/second-look/sides.jsonl ~/drone-data/runs/*-forest-search-20[345]?
     python3 vision/sides.py --limit 0.2 --read docs/results/second-look/sides.jsonl
 
-It checks two things. The same pictures should give the same answers as in the air. And the first rule we had,
-which decided as soon as a find was out of the picture, saw it from little more than one side (DECISIONS.md, 77).
-Most pictures far from the finds are deleted, so a find can have a few pictures less here than it had in the air.
+It checks two things. The same pictures should give the same answers as in the air. And the first version of the rule
+gave an answer as soon as a find was out of the picture, when it had been seen from little more than one side
+(docs/decisions.md number 77). Most pictures far from the finds have been deleted, so a find can have a few pictures
+fewer here than in the air.
 """
 
 import argparse
 import json
 from pathlib import Path
 
-from finder import ROUTE_FLOWN, Poses, trained_eyes  # before NumPy, because it sets the number of threads
+# Before NumPy, because finder.py sets the number of threads.
+from finder import ROUTE_FLOWN, Poses, trained_eyes
 
 import numpy as np
 
@@ -20,21 +22,18 @@ from measure import read_lines
 from scoring import FOUND_WITHIN
 from second_look import SURE, SecondLook, looked_from, sees
 
-ONE_SIDE = 25  # pictures. The first rule was content with that many.
+ONE_SIDE = 25  # pictures. The first version of the rule gave an answer after this many.
 
 
 def quarters(scores):
-    """The mean of each quarter of the pictures, in the order they were taken."""
+    """The mean score of each quarter of the pictures, in the order they were taken."""
     size = len(scores) // 4
     return [round(float(np.mean(scores[i * size : (i + 1) * size if i < 3 else None])), 2) for i in range(4)]
 
 
 def judge_again(folder, look_closer):
-    """One row for each find that was seen again."""
-    poses, lines = Poses(), read_lines(folder / "flight.jsonl")
-    for line in lines:
-        if "q" in line:
-            poses.add(line)
+    """One row for each find that got a second look."""
+    poses, lines = Poses.of_flight(folder), read_lines(folder / "flight.jsonl")
     start = next(line["time"] for line in lines if line.get("event") == ROUTE_FLOWN)
     finds = read_lines(folder / "finds.jsonl")
     person = json.loads((folder / "truth.json").read_text())["persons"][0]
@@ -102,7 +101,8 @@ def main():
     print(json.dumps(summary(rows, arguments.limit), indent=1))
     for row in sorted((row for row in rows if row["is_person"]), key=lambda row: row["in_the_air"])[:5]:
         print(
-            f"seed {row['seed']}: {row['in_the_air']:.2f} in the air, {row['one_side']:.2f} from one side, quarters {row['quarters']}"
+            f"seed {row['seed']}: {row['in_the_air']:.2f} in the air, {row['one_side']:.2f} from one side, "
+            f"quarters {row['quarters']}"
         )
 
 

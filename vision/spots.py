@@ -1,11 +1,10 @@
-"""Leaves out what does not look like a whole person lying in the open.
+"""Rejects spots that do not look like a whole person lying in the open.
 
-An odd spot in a picture has a length in metres, because the height is known. Stones are shorter
-than a person and tree trunks are longer. A bush has the right length, but only one colour, and a
-person has a jacket, trousers and skin. In a forest only parts of a person show, so there these
-rules say nothing.
+The length of a spot in metres is known, because the height of the camera is. Stones are shorter than a person and tree
+trunks are longer. A bush has the right length but only one colour, while a person has a jacket, trousers and skin. In a
+forest only parts of a person are visible, so these rules are not used there.
 
-The limits were chosen on fields 120-128 with 17 people on each. See DECISIONS.md.
+The limits were chosen on fields 120-128 with 17 people on each (docs/decisions.md number 43).
 """
 
 import cv2
@@ -16,8 +15,8 @@ from finding import average_nearby
 cv2.setNumThreads(1)  # the finder already looks at several pictures at a time
 
 SPOT = 12.0  # a pixel this odd belongs to a spot
-SHORTEST, LONGEST = 1.45, 2.25  # metres, with the shadow beside the person
-SEVERAL_COLOURS = 0.07
+SHORTEST, LONGEST = 1.45, 2.25  # metres, including the shadow beside the person
+SEVERAL_COLOURS = 0.07  # the least colour_spread of a person
 
 
 def lengths(spots, cell):
@@ -28,14 +27,14 @@ def lengths(spots, cell):
     for spot in range(1, number):
         left, top, width, height = boxes[spot, :4]
         rows, columns = np.nonzero(labels[top : top + height, left : left + width] == spot)
-        # The smallest box that may be turned. It goes between the middles of the pixels.
+        # The smallest box at any angle. Its sides run between the middles of the pixels, hence the + 1.
         _, sides, _ = cv2.minAreaRect(np.column_stack([columns, rows]).astype(np.float32))
         metres[spot] = (max(sides) + 1) * cell
     return labels, metres
 
 
 def colour_spread(colours):
-    """How far the colours are from their mean. Light and shadow on one colour count as the same."""
+    """How far the colours are from their mean. The same colour in light and in shadow counts as one."""
     brightness = np.maximum(colours.sum(axis=1), 1)
     share = colours / brightness[:, None]  # of red, green and blue
     mean = np.average(share, axis=0, weights=brightness)  # a dark pixel has more noise and counts less
@@ -43,7 +42,7 @@ def colour_spread(colours):
 
 
 def person_like(odd, picture, cell):
-    """The same oddness, but 0 outside the spots that could be a person."""
+    """The scores in odd, but 0 outside the spots that could be a person."""
     labels, metres = lengths(average_nearby(odd, 3) > SPOT, cell)
     keep = (metres >= SHORTEST) & (metres <= LONGEST)
     for spot in np.flatnonzero(keep):

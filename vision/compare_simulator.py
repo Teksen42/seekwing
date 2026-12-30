@@ -1,11 +1,11 @@
-"""Methods A, B and C over forests in the simulator. The same rules as compare.py has for drawn forests.
+"""Compares methods A, B and C on forests in the simulator, with the same rules as compare.py uses for drawn forests.
 
     scripts/compare --densities 0,100,200,300,400,600 --seeds 1000-1099 --out ~/drone-data/final.jsonl
     scripts/compare --densities 300 --seeds 7-7 --show docs/pictures/forest.png
 
-The camera is moved along a line of 48 m, 40 m up, and takes a picture for every metre. The person
-lies in the middle field of 20 x 37 m, where each place is in about 28 pictures. Each line in the
-output is one forest and one kind of error, and table.py turns the lines into results.
+The camera is moved along a line of 48 m at a height of 40 m and takes a picture every metre. The person lies in the
+middle field of 20 x 37 m, where each place is in about 28 pictures. Each line in the output is one forest and one kind
+of error, and table.py turns the lines into results.
 """
 
 import argparse
@@ -13,7 +13,8 @@ import json
 from functools import partial
 from pathlib import Path
 
-from compare import ALTITUDE, CAMERA, ERRORS, FIELD, try_methods  # before NumPy, because it sets the number of threads
+# Before NumPy, because compare.py sets the number of threads.
+from compare import ALTITUDE, CAMERA, ERRORS, FIELD, try_methods
 
 import numpy as np
 from PIL import Image
@@ -24,18 +25,18 @@ from forest import forest
 from visibility import along_the_line, for_each_seed, person_in, pictures_of, shares
 from worlds import WIDTH
 
-# Metres from the middle of a thing to where a find still belongs to it.
+# Metres from the middle of a thing to a find that still belongs to it.
 REACH = {"stone": 1.0, "bush": 1.3, "log": 2.6}
-LOOK_AT = 4  # how much of the person is seen is measured in every fourth picture, to save time
+LOOK_AT = 4  # the visible share of the person is measured only in every fourth picture, to save time
 
 
 def in_half_size(picture):
-    """What the finder does with a picture from a flight. It makes compare.CAMERA right for it."""
+    """Halves a picture as finder.py does, so that it matches compare.CAMERA."""
     return np.asarray(Image.fromarray(picture).reduce(WIDTH // CAMERA.width))
 
 
 def what_is_there(things, north, east):
-    """The kind of the nearest thing on the ground at this place, or nothing. It explains the false alarms."""
+    """The kind of the nearest thing on the ground at this place, or "". It explains the false alarms."""
     away = [(float(np.hypot(thing["north"] - north, thing["east"] - east)), thing["kind"]) for thing in things]
     return min(((metres, kind) for metres, kind in away if metres <= REACH[kind]), default=(0, ""))[1]
 
@@ -71,7 +72,7 @@ def one_seed(seed, densities, errors, step, lined_up, persons=1):
 
 
 def show(path, seed, density):
-    """A typical picture of the person, all the pictures laid together, and the same place without trees."""
+    """Draws a typical picture of the person, all the pictures combined, and the same place without trees."""
     poses = along_the_line(seed, 1.0)
     models, truth = forest(seed, density)
     person = truth["persons"][0]

@@ -6,7 +6,8 @@ from see_through import without_leaves
 
 
 def under_leaves(rng, ground, number, covered):
-    """The same ground in every picture, under square branches of 0.6 m in all shades of green, never in the same places twice."""
+    """The same ground in every picture, under square branches of 0.6 m in different shades of green, at new places each
+    time."""
     pictures = []
     for _ in range(number):
         picture, hidden = ground.copy(), np.zeros(ground.shape[:2], bool)
@@ -26,16 +27,16 @@ class WithoutLeaves(unittest.TestCase):
         self.ground[50:106, 62:98] = 200, 30, 30  # a red jacket, 0.7 x 0.45 m, because a pixel is 0.0125 m
 
     def wrong(self, picture):
-        """How far the colours of the person are from the right ones, on average."""
+        """The mean error in the colours of the person."""
         return float(np.abs(picture[54:102, 66:94] - self.ground[54:102, 66:94]).mean())
 
     def test_a_person_who_is_hidden_in_two_of_three_pictures_is_seen(self):
         pictures = under_leaves(self.rng, self.ground, 60, covered=0.67)
-        self.assertGreater(self.wrong(pictures.mean(axis=0)), 25)  # what the mean of them all shows
+        self.assertGreater(self.wrong(pictures.mean(axis=0)), 25)  # the plain mean, for comparison
         self.assertLess(self.wrong(without_leaves(pictures)), 8)
 
     def test_nothing_is_seen_that_no_picture_shows(self):
-        """If the leaves are always there, they stay. It must not make up a ground."""
+        """Leaves that cover a place in every picture must stay. The method must not invent any ground."""
         pictures = np.repeat(under_leaves(self.rng, self.ground, 1, covered=0.99), 20, axis=0)
         np.testing.assert_allclose(without_leaves(pictures), pictures[0], atol=6)
 

@@ -13,7 +13,7 @@ class Without(unittest.TestCase):
 
 class FalseAlarmsByKind(unittest.TestCase):
     def test_only_those_over_the_threshold_and_not_the_person(self):
-        """The first is the person, who lies beside a bush. The last is too weak."""
+        """The first find is the person, who lies beside a bush. The last one is too weak."""
         lines = [
             {"finds": {"A": [[9, 0.4, 1, 2, "bush"], [8, 20, 1, 2, "bush"], [7, 9, 1, 1, ""]]}},
             {"finds": {"A": [[8, 12, 1, 2, "bush"], [3, 14, 0, 0, "log"]]}},

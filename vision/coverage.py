@@ -4,7 +4,7 @@ import numpy as np
 
 
 def field_places(length, width):
-    """The middle of every square metre of a field that begins in (0, 0) and goes north and east."""
+    """The middle of every square metre of a field that extends north and east from (0, 0)."""
     return np.meshgrid(np.arange(length) + 0.5, np.arange(width) + 0.5, indexing="ij")
 
 

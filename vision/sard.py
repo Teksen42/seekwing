@@ -1,10 +1,10 @@
-"""Pictures of real people seen from a drone, cut in the same way as those from model_pictures.py.
+"""Cuts photographs of real people seen from a drone into tiles like those from model_pictures.py.
 
     python3 vision/sard.py ~/drone-data/model/downloaded/sard/SARD-fixed.zip ~/drone-data/model/real
 
 SARD by Sasa Sambolek and Marina Ivasic-Kos, CC BY 4.0: https://zenodo.org/records/24034563
-Actors lie, sit, stand and walk on roads, in grass and in the shade of trees. The pictures come from
-films, so two after each other are nearly the same. They are therefore divided in whole stretches.
+Actors lie, sit, stand and walk on roads, in grass and in the shade of trees. The pictures are frames from films, so
+neighbouring ones are almost identical. They are therefore divided into training and validation in whole stretches.
 """
 
 import json
@@ -16,16 +16,17 @@ from xml.etree import ElementTree
 import numpy as np
 from PIL import Image
 
-from model_pictures import TILE, as_coco, tile_with
+from detector import TILE
+from model_pictures import as_coco, tile_with
 
-# The numbers of the pictures from two of the places, found by looking at them. No picture from the
-# quarry is ever trained on, so that the model can be tried in a place it has not seen.
+# The numbers of the pictures from two of the places, found by looking at them. No picture from the quarry is used in
+# training, so that the model can be tested in a place it has not seen.
 QUARRY, BY_THE_ROAD = range(1, 288), range(1882, 2105)
-SHOWS = 1 / 3  # of a person who is cut by the edge of the tile, for the person to count
+SHOWS = 1 / 3  # the least share of a person that must be inside the tile for them to count
 
 
 def persons_in(xml):
-    """Left, top, width and height of each person."""
+    """Left, top, width and height of the box around each person."""
     sides = [
         [int(float(box.findtext(side))) for side in ("xmin", "ymin", "xmax", "ymax")]
         for box in ElementTree.fromstring(xml).iter("bndbox")
@@ -34,7 +35,7 @@ def persons_in(xml):
 
 
 def boxes_in(left, top, boxes):
-    """The boxes as seen in the tile that starts here, cut at its edges."""
+    """The boxes inside the tile with this corner, relative to it and cut at its edges."""
     seen = []
     for x, y, width, height in boxes:
         x1, y1, x2, y2 = max(x - left, 0), max(y - top, 0), min(x - left + width, TILE), min(y - top + height, TILE)
@@ -44,7 +45,7 @@ def boxes_in(left, top, boxes):
 
 
 def tiles_from(picture, boxes, rng, empty):
-    """One tile with a random person, and if empty is true also one where nobody is, if there is such a place."""
+    """The corner of one tile with a random person. With empty also one without anybody, if 20 tries find one."""
     tiles = [tile_with(rng, boxes[rng.integers(len(boxes))], picture.size)]
     if empty:
         for _ in range(20):

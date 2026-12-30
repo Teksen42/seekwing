@@ -18,7 +18,7 @@ class LineUp(unittest.TestCase):
         wrong = [replace(p, north=p.north + rng.normal(0, 0.5), east=p.east + rng.normal(0, 0.5)) for p in true]
 
         def apart(poses):
-            """Metres between where a picture is laid and where it belongs, seen from the group."""
+            """Metres between where a picture is laid and where it belongs, relative to the group."""
             error = np.array([(p.north - t.north, p.east - t.east) for p, t in zip(poses, true)])
             return np.hypot(*(error - error.mean(axis=0)).T).max()
 

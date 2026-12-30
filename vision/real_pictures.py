@@ -1,16 +1,15 @@
-"""Methods A, B and C on real pictures over a real forest.
+"""Compares methods A, B and C on real pictures of a real forest.
 
     python3 vision/real_pictures.py --out ~/drone-data/real.jsonl
     python3 vision/real_pictures.py --show SET8 docs/pictures/real-forest.png
 
-The pictures are by Nathan, Kurmi, Schedl and Bimber (https://zenodo.org/records/5680949, CC BY,
-article: https://arxiv.org/abs/2111.06959). Each of the 20 sets is ten pictures taken at the same
-moment by ten cameras 1 m apart, and one combined picture made by the authors. It does not say
-where the cameras were, so each picture is moved until it fits the authors' combined picture.
-Everything after that is our own.
+The pictures are by Nathan, Kurmi, Schedl and Bimber (https://zenodo.org/records/5680949, CC BY, article:
+https://arxiv.org/abs/2111.06959). Each of the 20 sets has ten pictures taken at the same moment by ten cameras 1 m
+apart, and one combined picture made by the authors. The camera positions are not published, so each picture is aligned
+with the authors' combined picture. Everything after that is done by this program.
 
-The people were marked by hand (docs/results/real-persons.json), and so was a lamp that the
-authors put on the ground. The lamp is left out: a search has none.
+The people were marked by hand (docs/results/real-persons.json), and so was a lamp that the authors put on the ground.
+The lamp is ignored, because there would be none in a search.
 """
 
 import argparse
@@ -30,17 +29,18 @@ SETS = Path.home() / "drone-data/aos/sets/data"
 MARKED = Path(__file__).parents[1] / "docs/results/real-persons.json"
 SIZE = 1024  # pixels, both ways
 SMALLER = 2  # as in finder.py
-DARK = 80  # mean brightness. The sets are either 40-47 or 113-133, so nothing is near the limit.
-# Degrees each camera is turned from the middle one, C4. The same in all sets, found by trying every
-# second degree from -14 to 14.
+DARK = 80  # mean brightness. The sets are either 40-47 or 113-133, so none is near the limit.
+# Degrees that each camera is turned relative to the middle one, C4. They are the same in all sets, and were found by
+# trying every second degree from -14 to 14.
 TURNED = (-2, 0, -2, 0, 0, -4, 0, -2, -2, -2)
-LEAST = 4  # pictures that must reach a place
+LEAST = 4  # pictures that must cover a place for it to count
 FOUND_WITHIN, APART = 1.0, 1.5  # metres
-MOST = 25  # finds in each set
+MOST = 25  # finds saved for each set
 
 
 def read(path):
-    """A few sets were cut by hand and are a little smaller. They are stretched back."""
+    """Reads a picture. A few sets were cropped by hand and are a little smaller, so they are scaled to the full
+    size."""
     picture = cv2.imread(str(path))
     if picture.shape[:2] != (SIZE, SIZE):
         picture = cv2.resize(picture, (SIZE, SIZE), interpolation=cv2.INTER_CUBIC)
@@ -48,7 +48,7 @@ def read(path):
 
 
 def details(picture):
-    """Only the fine pattern, equally strong everywhere, so that light and shade do not decide the fit."""
+    """The fine texture, with the same contrast everywhere, so that light and shade do not decide the fit."""
     grey = cv2.cvtColor(picture, cv2.COLOR_BGR2GRAY)
     grey = grey - cv2.GaussianBlur(grey, (0, 0), 8)
     return grey / (np.sqrt(cv2.GaussianBlur(grey * grey, (0, 0), 20)) + 3)
@@ -57,8 +57,8 @@ def details(picture):
 def fit(picture, combined, turned):
     """The 3 x 3 matrix from a pixel in the combined picture to the same place in this one.
 
-    First the shift where the two patterns agree best, for all shifts at once with a Fourier
-    transform. Then OpenCV adjusts all eight numbers from there.
+    A Fourier transform first gives the shift with the best match, over all shifts at once. OpenCV then adjusts all
+    eight parameters from there.
     """
     turn = cv2.getRotationMatrix2D((SIZE / 2, SIZE / 2), turned, 1)
     straight = cv2.warpAffine(picture, turn, (SIZE, SIZE), borderValue=picture.mean(axis=(0, 1)).tolist())
@@ -68,7 +68,7 @@ def fit(picture, combined, turned):
     forwards = np.vstack([turn, [0, 0, 1]])
     forwards[:2, 2] += right, down
 
-    half = np.diag([0.5, 0.5, 1])  # half size is enough, and faster
+    half = np.diag([0.5, 0.5, 1])  # converts to half size, which is accurate enough and faster
     small = [cv2.resize(details(p), None, fx=0.5, fy=0.5, interpolation=cv2.INTER_AREA) for p in (combined, picture)]
     guess = np.linalg.inv(half @ forwards @ np.linalg.inv(half)).astype(np.float32)
     enough = (cv2.TERM_CRITERIA_EPS | cv2.TERM_CRITERIA_COUNT, 60, 1e-6)
@@ -81,7 +81,8 @@ def seen_from_the_middle(values, matrix, size):
 
 
 def score_maps(pictures, matrices, scale):
-    """The same three methods as finding.search, with a matrix for each picture instead of a pose. scale is pixels per metre."""
+    """The same three methods as finding.search, with a matrix for each picture instead of a pose. scale is in pixels
+    per metre."""
     size, window = pictures[0].shape[0], round(PERSON_WIDTH * scale)
     strongest, total, times = (np.zeros((size, size)) for _ in range(3))
     colours = np.zeros((size, size, 3))
@@ -103,9 +104,10 @@ def score_maps(pictures, matrices, scale):
 
 
 def judge(score, people, leave_out, scale):
-    """The finds from the strongest: (score, number of the person or None). Pixels and people are (right, down).
+    """The finds in falling order: (score, index of the person or None). Positions are (right, down) in pixels.
 
-    leave_out is places that count neither way: the lamp, and people whom too few pictures reach.
+    leave_out has the places that count neither as found nor as a false alarm: the lamp, and people who are in too few
+    pictures.
     """
     left, finds, seen = score.copy(), [], set()
     down, right = np.indices(score.shape)
@@ -131,7 +133,7 @@ def judge(score, people, leave_out, scale):
 
 
 def pixels_per_metre(matrices):
-    """How far the ground moves in the picture from one camera to the next. They are 1 m apart."""
+    """The scale, from how far the ground moves in the picture between neighbouring cameras, which are 1 m apart."""
     middle = np.array([matrix @ [SIZE / 2, SIZE / 2, 1] for matrix in matrices])
     right, down = (np.polyfit(range(len(matrices)), middle[:, i] / middle[:, 2], 1)[0] for i in (0, 1))
     return float(np.hypot(right, down))
@@ -142,7 +144,7 @@ def smaller(picture):
 
 
 def prepare(name):
-    """The ten pictures and the authors' combined one in half size, their matrices, and pixels per metre."""
+    """The ten pictures and the authors' combined one in half size, the matrices, and pixels per metre."""
     folder = SETS / name
     combined = read(next(path for path in folder.iterdir() if path.stem.lower() == "integral"))
     pictures = [read(folder / f"C{i}.png") for i in range(10)]
@@ -157,14 +159,15 @@ def prepare(name):
 
 
 def lamp_moves(pictures, matrices, lamp, scale):
-    """Metres from where each picture shows the lamp to the middle of them all. Pictures where it is hidden are left out."""
+    """The error of the alignment: metres from the lamp in each picture to the median of them all. Pictures in which it
+    is hidden are left out."""
     places, half = [], round(scale)
     x, y = (max(round(float(value)), half) for value in lamp)
     for picture, matrix in zip(pictures, matrices):
         light = seen_from_the_middle(picture, matrix, len(picture)).min(axis=2)[
             y - half : y + half, x - half : x + half
         ]
-        if light.max() > 150:  # white. Nothing else in the forest is
+        if light.max() > 150:  # the lamp is white, and nothing else in the forest is
             down, right = np.nonzero(light > 0.8 * light.max())
             places.append((right.mean(), down.mean()))
     if len(places) < 3:
@@ -195,7 +198,7 @@ def one_set(name, marked):
 
 
 def found_at(lines, method, false_alarms):
-    """How many people are found with the lowest threshold that lets at most this many false alarms through."""
+    """The number of people found with the lowest threshold that gives at most this many false alarms."""
     finds = sorted(((score, who is not None) for line in lines for score, who in line["finds"][method]), reverse=True)
     wrong = found = 0
     for _, right in finds:
@@ -209,10 +212,12 @@ def found_at(lines, method, false_alarms):
 def table(lines):
     moves = [metres for line in lines for metres in line["lamp_moves_m"]]
     print(
-        f"Pixels per metre: {min(line['pixels_per_metre'] for line in lines)} to {max(line['pixels_per_metre'] for line in lines)}"
+        f"Pixels per metre: {min(line['pixels_per_metre'] for line in lines)} "
+        f"to {max(line['pixels_per_metre'] for line in lines)}"
     )
     print(
-        f"The lamp moves {np.median(moves):.2f} m in the middle and {np.percentile(moves, 90):.2f} m at 90 % ({len(moves)} pictures)"
+        f"The lamp moves {np.median(moves):.2f} m in the middle and {np.percentile(moves, 90):.2f} m at 90 % "
+        f"({len(moves)} pictures)"
     )
     for name, some in (
         ("all", lines),
@@ -230,7 +235,7 @@ def table(lines):
 
 
 def show(name, marked, path):
-    """The middle picture beside all ten laid together, with a ring around each person. A little brighter."""
+    """Draws the middle picture beside all ten combined, a little brighter, with a ring around each person."""
     from PIL import Image, ImageDraw
 
     from figures import INK, PAPER, font

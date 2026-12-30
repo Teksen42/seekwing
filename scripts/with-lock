@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
 # Waits until nothing else uses the graphics card, locks it, runs the command and unlocks it again.
-# bash scripts/with-lock <command> [arguments]
-# The lock is the file ~/.gpu-laas with one line: "<name> <pid> <start time>". Any program on the computer can use it.
-# Whoever waits writes the same in ~/.gpu-venter and gets the card before the next job of another name.
-# Otherwise many short jobs in a row could keep a long one out.
+#   bash scripts/with-lock <command> [arguments]
+# The lock is the file ~/.gpu-laas with one line, and other programs that use the card can use the same file. The line
+# is "<name> <pid> <start time>". A waiting job writes the same line in ~/.gpu-venter and gets the card before the next
+# job with another name. Otherwise many short jobs in a row could keep a long one out.
 set -euo pipefail
 
 lock="$HOME/.gpu-laas"
 queue="$HOME/.gpu-venter"
 
-# With noclobber only one of them can make the file.
+# With noclobber only one job can create the file.
 take() { (set -o noclobber; echo "drone $$ $(date -Iseconds)" >"$1") 2>/dev/null; }
 # Reads a file into who, pid and since. A file from a job that no longer runs is removed.
 look() {

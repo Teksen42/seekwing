@@ -89,7 +89,8 @@ class Caption(unittest.TestCase):
 
 class Leaves(unittest.TestCase):
     def test_the_pictures_where_most_is_hidden_come_first(self):
-        """The middle of the picture is what counts. In the first, half of it is hidden, in the second nothing, and in the third all of it."""
+        """Only the middle of the picture counts. In the first picture half of it is hidden, in the second nothing, and
+        in the third all of it."""
         ground = np.full((40, 40, 3), 100, np.uint8)
         half, none, whole = ground.copy(), ground.copy(), ground.copy()
         half[10:30, 10:20], whole[10:30, 10:30], none[:13] = 0, 0, 0
@@ -98,14 +99,16 @@ class Leaves(unittest.TestCase):
         )
 
     def test_each_picture_stays_long_enough_to_be_seen(self):
-        """The first 33 pictures of a row, in 4 seconds with 3 a second: 12 of them, 10 pictures of the film each, from the first to the last."""
+        """33 pictures in 4 seconds, with 3 per second: 12 of them are shown, from the first to the last, for 10 film
+        frames each."""
         shown = one_by_one(33, 4 * RATE, 3)
         self.assertEqual((len(shown), shown[0], shown[-1]), (4 * RATE, 0, 32))
         self.assertEqual([shown.count(i) for i in sorted(set(shown))], [10] * 12)
         self.assertEqual(shown, sorted(shown))
 
     def test_the_number_grows_all_the_way(self):
-        """65 pictures, 3 seconds to the half and 2 more to the last one, and never still for more than four pictures of the film."""
+        """65 pictures, with 3 seconds to half of them and 2 more to the last. The number never stands still for more
+        than four film frames."""
         numbers = built_up(65, 3 * RATE, 2 * RATE)
         self.assertEqual((numbers[0], numbers[3 * RATE], numbers[-1], len(numbers)), (1, 33, 65, 5 * RATE + 1))
         self.assertTrue(all(0 <= b - a <= 1 for a, b in zip(numbers, numbers[1:])))
@@ -114,7 +117,7 @@ class Leaves(unittest.TestCase):
 
 class Dots(unittest.TestCase):
     def test_a_place_is_crossed_out_when_the_drone_has_said_no_to_it(self):
-        """Three places, asked in the order 2, 0, 1. Only number 2 is a person."""
+        """Three places, checked in the order 2, 0, 1. Only number 2 is a person."""
         answers = [{"find": 2, "person": True}, {"find": 0, "person": False}, {"find": 1, "person": False}]
         self.assertEqual(
             [dots(3, answers, given) for given in range(4)],
@@ -124,13 +127,14 @@ class Dots(unittest.TestCase):
 
 class OnTheWay(unittest.TestCase):
     def test_until_the_drone_is_at_the_square_around_the_place(self):
-        """Straight east past a place 100 m away. The corners of the square are 8.5 m from it, so it is there after 92 m."""
+        """Straight east past a place 100 m away. The corners of the square are 8.5 m from it, so the drone is there
+        after 92 m."""
         track = np.array([(0, east, 25) for east in range(0, 200, 4)])
         np.testing.assert_array_equal(on_the_way(track, (0, 100))[[0, -1]], [(0, 0, 25), (0, 92, 25)])
 
 
 class TheEye(unittest.TestCase):
-    """A flight north at 4 m/s and 40 m. The camera has 34.3 pixels for a metre on the ground there."""
+    """A flight north at 4 m/s and 40 m, where the camera has 34.3 pixels per metre on the ground."""
 
     def eye(self):
         photo = Image.new("RGB", (CAMERA.width, CAMERA.height))
@@ -139,12 +143,8 @@ class TheEye(unittest.TestCase):
         poses = SimpleNamespace(at=lambda time: Pose(4 * time, 0, 40))
         eye = Eye.__new__(Eye)
         eye.film = SimpleNamespace(frames=[{"time": 0.0, "file": "a"}, {"time": 10.0, "file": "b"}], poses=poses)
-        eye.times, eye.boxes, eye.name, eye.photo = (
-            np.array([0.0, 10.0]),
-            {"a": [[620 / 1280, 470 / 960, 40 / 1280, 20 / 960, 0.9]]},
-            "a",
-            photo,
-        )
+        eye.times, eye.name, eye.photo = np.array([0.0, 10.0]), "a", photo
+        eye.boxes = {"a": [[620 / 1280, 470 / 960, 40 / 1280, 20 / 960, 0.9]]}
         return eye
 
     def white(self, picture):
@@ -152,13 +152,15 @@ class TheEye(unittest.TestCase):
         return rows.mean() / picture.height, columns.mean() / picture.width
 
     def test_between_two_pictures_the_ground_slides_down_the_film(self):
-        """After a quarter of a second the drone is 1 m further north, and what was in the middle is 34 of 720 pixels lower."""
+        """After a quarter of a second the drone is 1 m further north, and what was in the middle is 34 of 720 pixels
+        lower."""
         eye = self.eye()
         np.testing.assert_allclose(self.white(eye.at(0.0)), (0.5, 0.5), atol=0.002)
         np.testing.assert_allclose(self.white(eye.at(0.25)), (0.5 + 34.3 / 720, 0.5), atol=0.003)
 
     def test_a_box_is_shown_when_all_of_it_is_above_the_words(self):
-        """The film shows the rows from 120 to 840 of the camera's picture, and the band begins 584 below the first of them, at 704."""
+        """The film shows rows 120 to 840 of the camera's picture, and the band behind the caption begins 584 rows below
+        the first of them, at 704."""
         eye = self.eye()
         for top, shown in ((470, True), (670, True), (690, False), (110, False)):
             eye.boxes = {"a": [[620 / 1280, top / 960, 40 / 1280, 20 / 960, 0.9]]}
@@ -166,7 +168,8 @@ class TheEye(unittest.TestCase):
             self.assertEqual(eye.shown, shown, top)
 
     def test_the_box_goes_straight_to_the_middle_when_the_film_goes_closer(self):
-        """It begins 320 pixels left of the middle and 180 under it. Half way it is 160 and 90 from it, and never lower than where it began."""
+        """It begins 320 pixels left of the middle and 180 below it. Halfway it is 160 and 90 from it, on the straight
+        line."""
         eye = self.eye()
         eye.photo = Image.new("RGB", (CAMERA.width, CAMERA.height))
         eye.photo.paste((255, 255, 255), (310, 650, 330, 670))

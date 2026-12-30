@@ -35,7 +35,7 @@ std::vector<Place> around(Place start, const std::vector<Place>& finds, double s
     std::vector<Place> route;
     for (const auto find : finds) {
         const auto nearer = [&start](Place a, Place b) { return metres_between(start, a) < metres_between(start, b); };
-        // In the order they are flown, beginning at any of them.
+        // In flying order. The rotation below puts the nearest corner first.
         std::vector<Place> corners{{find.north - half, find.east - half}, {find.north - half, find.east + half},
                                    {find.north + half, find.east + half}, {find.north + half, find.east - half}};
         std::rotate(corners.begin(), std::min_element(corners.begin(), corners.end(), nearer), corners.end());
@@ -82,8 +82,8 @@ struct Radii {
     double east;  // of the ellipsoid itself. The circle of latitude is cos(latitude) times this.
 };
 
-// The simulator turns metres into latitude and longitude on the WGS84 ellipsoid. MAVSDK and PX4
-// use a sphere, and the two differ by 0.3 % to the east: 0.6 m on a field of 200 m.
+// The simulator converts metres to latitude and longitude on the WGS84 ellipsoid. MAVSDK and PX4 use a sphere, and the
+// two differ by 0.3 % to the east: 0.6 m on a field of 200 m.
 static Radii wgs84(GlobalPlace origin)
 {
     constexpr double equator = 6378137.0;

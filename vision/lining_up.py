@@ -1,11 +1,11 @@
-"""Move the pictures into place after each other before they are put together.
+"""Aligns the pictures with each other before method C combines them.
 
-When the drone is wrong about where it was, the same stone lands in a new place on the ground in
-each picture, and the combined picture of method C is blurred. Here each picture is slid north,
-south, east and west until it fits the mean of the others best.
+When the drone's own position is wrong, the same stone lands in a different place on the ground in each picture, and the
+combined picture is blurred. Here each picture is shifted north, south, east and west to where it fits the mean of the
+others best.
 
-It only slides. It does not turn or stretch, so an error in tilt is only mostly removed. It cannot
-see an error that is the same in all pictures either.
+There is no rotation or scaling, so an error in tilt is only partly corrected. An error that is the same in all pictures
+cannot be detected.
 """
 
 from dataclasses import replace
@@ -21,10 +21,10 @@ ROUNDS = 4
 
 
 def line_up(camera, pictures, poses, altitude, area=AREA):
-    """The same poses, with north and east moved so that the pictures fit each other."""
+    """The same poses, with north and east shifted so that the pictures fit each other."""
     places = area.places()
     size = round(SURROUNDINGS * camera.focal / altitude)
-    # What differs from its surroundings, and no single colour may count for too much.
+    # Local contrast, clipped so that no single colour dominates.
     details = [np.clip(p - average_nearby(p, size), -40, 40).astype(np.float32) for p in pictures]
     reach = int(REACH / area.cell)
     steps = np.arange(-reach, reach + 1)
@@ -43,14 +43,14 @@ def line_up(camera, pictures, poses, altitude, area=AREA):
         moves = []
         for ground, inside in zip(laid, seen):
             others = (total - ground) / np.maximum(times - inside, 1)[..., None]
-            # The product of the two spectra gives the fit for every move at once.
+            # The product of the two spectra gives the correlation for every shift at once.
             fit = np.fft.irfft2(
                 (np.conj(np.fft.rfft2(ground, axes=(0, 1))) * np.fft.rfft2(others, axes=(0, 1))).sum(axis=2),
                 s=area.shape,
             )
             best = np.unravel_index(np.argmax(fit[window]), (len(steps), len(steps)))
             moves.append(steps[list(best)] * area.cell)
-        moves = np.array(moves) - np.mean(moves, axis=0)  # the group as a whole stays where it was
+        moves = np.array(moves) - np.mean(moves, axis=0)  # the pictures as a group are not shifted
         poses = [
             replace(pose, north=pose.north + north, east=pose.east + east) for pose, (north, east) in zip(poses, moves)
         ]

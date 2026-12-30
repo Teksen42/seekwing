@@ -1,6 +1,8 @@
+import io
 import json
 import tempfile
 import unittest
+from contextlib import redirect_stdout
 from pathlib import Path
 from queue import Queue
 from types import SimpleNamespace
@@ -50,7 +52,7 @@ class Counted(unittest.TestCase):
 
 
 class SecondLook(unittest.TestCase):
-    """Two flights that saw their finds again. The first lost its person by that, and the second lost two false alarms."""
+    """Two flights with a second look. In the first it rejected the person, and in the second two false alarms."""
 
     def setUp(self):
         def seen_again(before, after, asked, alarms):
@@ -97,9 +99,8 @@ class SecondLook(unittest.TestCase):
             "nothing": (2, 6, 2),
         }
         self.assertEqual(left_behind(flights), expected)
-        crashed = {
-            key: value for key, value in flights[0].items() if key != "finds"
-        }  # says nothing about what the second look would keep
+        # A flight without finds says nothing about what the second look would keep.
+        crashed = {key: value for key, value in flights[0].items() if key != "finds"}
         self.assertEqual(left_behind([*flights, crashed, {"config": {"left": True}}]), expected)
         self.assertEqual(left_behind(self.flights), {})
 
@@ -111,9 +112,8 @@ class SecondLook(unittest.TestCase):
             )
         ]
         self.assertEqual(bags_of(flights), {"lay": 2, "found": 1, "elsewhere": 2})
-        self.assertEqual(
-            bags_of(self.flights), {"lay": 0, "found": 0, "elsewhere": 0}
-        )  # they were flown before a bag was a find
+        # These are like the flights from before bags were reported.
+        self.assertEqual(bags_of(self.flights), {"lay": 0, "found": 0, "elsewhere": 0})
 
     def test_what_the_search_alone_had_found(self):
         self.assertEqual([one["finds"]["metres_wrong"] for one in before_second_look(self.flights)], [[0.3], [0.5]])
@@ -133,11 +133,11 @@ class ForestByForest(unittest.TestCase):
 
 
 class Fly(unittest.TestCase):
-    """run.py is replaced by a stand-in that only leaves the folder of a flight, or nothing."""
+    """run.py is replaced by a fake that only leaves the folder of a flight, or nothing."""
 
     def fly(self, flights):
-        """flights is the result of each try. None is a try that stopped before it made a folder, and
-        "stopped" is one that made a folder and no result."""
+        """flights has the result of each try. None is a try that stopped before it made a folder, and "stopped" is one
+        that made a folder but no result."""
         numbers, flights = Queue(), iter(enumerate(flights, 1))
         numbers.put(0)
         with tempfile.TemporaryDirectory() as runs:
@@ -156,7 +156,11 @@ class Fly(unittest.TestCase):
                 return SimpleNamespace(stderr="unknown word", returncode=result is None)
 
             leave(0, {"passed": True, "landed": True, "finds": "old"})
-            with mock.patch.object(evaluate, "RUNS", Path(runs)), mock.patch.object(evaluate.subprocess, "run", run):
+            with (
+                mock.patch.object(evaluate, "RUNS", Path(runs)),
+                mock.patch.object(evaluate.subprocess, "run", run),
+                redirect_stdout(io.StringIO()),
+            ):
                 return fly(7, "field", [], numbers)
 
     def test_an_old_flight_is_never_taken_for_a_new_one(self):
@@ -171,7 +175,7 @@ class Fly(unittest.TestCase):
         self.assertEqual(len(self.fly([disturbed] * 5)), 3)
 
     def test_a_flight_without_a_result_has_failed_and_is_not_flown_again(self):
-        """Our own program may have crashed, and that must be seen in the numbers."""
+        """The program that flies the drone may have crashed, and that must show in the results."""
         (got,) = self.fly(["stopped", {"passed": True, "disturbed": False}])
         self.assertEqual(
             (got["tries"], got["passed"], got["landed"], got["wrong"]), (1, False, False, ["no result: unknown word"])

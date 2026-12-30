@@ -1,7 +1,7 @@
-"""Worlds for the simulator, written from a seed. Metres north and east from the middle.
+"""Generates worlds for the simulator from a seed. Places are metres north and east of the origin.
 
-markers() and field() give what stands in a world, and the right answers. world() puts the sun,
-the ground and a camera around it. Gazebo calls east x and north y.
+markers() and field() return what stands in a world, and the ground truth. world() adds the sun, the ground and a
+camera. Gazebo calls east x and north y.
 """
 
 from pathlib import Path
@@ -21,11 +21,11 @@ ON_THE_FIELD = ((stone, 60), (log, 12), (bush, 25), (bench, 4))
 
 # The camera of the search drone. geometry.Camera needs the same numbers.
 WIDTH, HEIGHT, FOV_DEG, PICTURES_PER_SECOND = 1280, 960, 50, 4
-# PX4 and Gazebo give the place of the drone's feet. Its body is 0.24 m above them, and the camera
-# hangs 0.05 m under the body, so that no part of the drone is in the picture.
+# PX4 and Gazebo give the position of the drone's feet. Its body is 0.24 m above them, and the camera hangs 0.05 m under
+# the body, so that no part of the drone is in the picture.
 CAMERA_ABOVE_FEET = 0.19
 
-# The noise is not from here. See grain.py.
+# Without Gazebo's own camera noise. grain.py says why.
 CAMERA = f"""
         <sensor name="camera" type="camera">
           <update_rate>{PICTURES_PER_SECOND}</update_rate>
@@ -37,8 +37,8 @@ CAMERA = f"""
           </camera>
         </sensor>"""
 
-# PX4's x500 with our own camera, which looks straight down with the top of the picture
-# towards the nose. PX4's own camera is too wide: see decision 8.
+# PX4's x500 with a different camera, which looks straight down with the top of the picture towards the nose. PX4's own
+# camera is too wide (docs/decisions.md number 8).
 DRONE = f"""
     <model name="search_drone">
       <pose>0 0 0 0 0 0</pose>
@@ -55,11 +55,13 @@ DRONE = f"""
 
 
 def world(name, models="", times_real_time=1, step=0.004, eye=DRONE, light=1, wind=(0, 0), sun_to=(0.3, 0.5, -0.8)):
-    """The parts that every world has. The middle is the place PX4 uses in its own worlds.
+    """A complete world file with these models in it. The origin has the coordinates that PX4 uses in its own worlds.
 
-    eye is what carries the camera: the drone, or the RIG in rig.py. step is in seconds. light is
-    how much of a clear day there is, and wind is where the air moves to: metres per second north and east.
-    sun_to is the way the light goes: east, north and up.
+    step: the time step of the simulation in seconds.
+    eye: the model that carries the camera, either the drone or RIG in rig.py.
+    light: the brightness, as a share of a clear day.
+    wind: metres per second towards north and east.
+    sun_to: the direction the sunlight travels in: east, north and up.
     """
     sky, sun = (f"{part * light:.4g}" for part in (0.4, 0.9))
     return f"""<?xml version="1.0"?>
@@ -122,7 +124,7 @@ def texture(kind, seed):
 
 
 def draw_textures(seed):
-    """The pictures that the worlds of this seed point to. They are drawn once and kept."""
+    """Makes the ground pictures that the worlds of this seed refer to. They are made once and kept."""
     TEXTURES.mkdir(parents=True, exist_ok=True)
     for kind in KINDS:
         path = texture(kind, seed)
@@ -131,7 +133,7 @@ def draw_textures(seed):
 
 
 def ground_tiles(kind, seed, start, end):
-    """The ground from start to end, both north and east, laid with the same picture again and again."""
+    """The ground from start to end, both north and east, covered with copies of one picture."""
     picture = texture(kind, seed)
     middles = np.arange(start + TILE / 2, end, TILE)
     visuals = "".join(
@@ -152,7 +154,7 @@ def ground_tiles(kind, seed, start, end):
 def field(seed, jacket=None):
     """An open field of grass with one person, and things that could be mistaken for one.
 
-    The grass goes on for 20 m around it, because the camera sees that far.
+    The grass continues for 20 m outside the field, because the camera sees that far.
     """
     rng = np.random.default_rng(seed)
     north, east = (round(float(value), 2) for value in rng.uniform(5, FIELD - 5, 2))

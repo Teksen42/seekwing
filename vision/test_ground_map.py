@@ -12,7 +12,7 @@ SIZE = 2  # cells that the scores are averaged over: PERSON_WIDTH / cell
 
 
 def flight(seed=0):
-    """Pictures of noise from eight places along a line, none of them level."""
+    """Pictures of noise from eight places along a line, all of them tilted."""
     rng = np.random.default_rng(seed)
     poses = [Pose(n, rng.normal(0, 1), 40, *rng.normal(0, 3, 2), rng.normal(0, 5)) for n in range(0, 16, 2)]
     return [rng.uniform(0, 255, (120, 160, 3)) for _ in poses], poses
@@ -20,7 +20,8 @@ def flight(seed=0):
 
 class SameAsSearch(unittest.TestCase):
     def test_picture_by_picture_gives_the_same_as_all_at_once(self):
-        """search() looks at the whole grid for every picture. This only looks where the picture is."""
+        """search() goes through the whole grid for every picture. The map only uses the part that the picture
+        covers."""
         pictures, poses = flight()
         looks = look(CAMERA, pictures, 40)
         wanted, _ = search(CAMERA, pictures, looks, poses, GRID)
@@ -39,7 +40,7 @@ class SameAsSearch(unittest.TestCase):
 
 class ClearestPicture(unittest.TestCase):
     def test_the_one_with_the_highest_score_of_the_place(self):
-        """The drone stands still over (0, 0). The middle of the picture is most odd in the second picture."""
+        """The drone hovers over (0, 0). The middle has its highest score in the second picture."""
         ground, pose = GroundMap(GRID), Pose(0, 0, 40)
         for score, file in ((50, "a.jpg"), (90, "b.jpg"), (70, "c.jpg")):
             odd = np.zeros((CAMERA.height, CAMERA.width))

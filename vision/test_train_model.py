@@ -35,7 +35,7 @@ class Together(unittest.TestCase):
             self.assertEqual((folder / "all/valid/d.jpg").read_text(), "d.jpg")
 
     def test_pictures_from_before_there_were_bags_can_still_be_used(self):
-        """Their file names only one kind."""
+        """Their file has only one kind."""
         with tempfile.TemporaryDirectory() as folder:
             folder = Path(folder)
             for part in ("train", "valid"):

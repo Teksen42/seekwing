@@ -1,7 +1,7 @@
-"""Turning finds into numbers. The rules are in docs/research/04-measurement.md.
+"""Scores the finds. The rules are in docs/research/04-measurement.md.
 
-A forest is one measurement. Its finds are a list of (score, metres from the person), and maybe more
-about each find that is not used here.
+Each forest is one measurement. Its finds are a list of (score, metres from the person). A find may have more fields,
+which are not used here.
 """
 
 import numpy as np
@@ -10,7 +10,7 @@ FOUND_WITHIN = 3.0  # metres
 
 
 def wilson(k, n, z=1.96):
-    """95 % interval for the share k of n."""
+    """The 95 % confidence interval (Wilson) for the share k of n."""
     p = k / n
     middle = (p + z * z / (2 * n)) / (1 + z * z / n)
     half = z * np.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / (1 + z * z / n)
@@ -28,15 +28,15 @@ def count(forests, threshold, within=FOUND_WITHIN):
 
 
 def threshold_for(forests, allowed, within=FOUND_WITHIN):
-    """The lowest threshold that leaves no more than this many false alarms in all forests."""
+    """The lowest threshold that gives at most this many false alarms in all the forests together."""
     wrong = sorted((score for finds in forests for score, metres, *_ in finds if metres > within), reverse=True)
     return wrong[allowed] if allowed < len(wrong) else -np.inf
 
 
 def difference(first, second, draws=10_000):
-    """Share found by the first minus the second on the same forests, with a 95 % interval.
+    """The share found by the first method minus the second on the same forests, with a 95 % interval.
 
-    Whole forests are drawn again with replacement (bootstrap), so a pair is never split.
+    Whole forests are resampled with replacement (bootstrap), so the two results of a forest always stay together.
     """
     each = first.astype(float) - second.astype(float)
     rng = np.random.default_rng(0)
@@ -46,16 +46,16 @@ def difference(first, second, draws=10_000):
 
 
 def difference_with_new_thresholds(tuning, final, allowed, draws=2000, within=FOUND_WITHIN):
-    """The same difference, but where the threshold is also set again in each draw, on new tuning forests.
+    """The same difference, but the tuning forests are resampled too, and the threshold is set again in each draw.
 
-    With other tuning forests the threshold would have been a little different, and that uncertainty is
-    part of the answer. tuning and final are [first method, second method], and each of those is one
-    list of forests for each density. The answer is the mean over the densities, and the same seeds are
-    drawn at all of them, because one seed is the same person on the same ground.
+    Other tuning forests would have given a slightly different threshold, and that uncertainty is part of the answer.
+    tuning and final are [first method, second method], each with one list of forests per density. The answer is the
+    mean over the densities. The same seeds are drawn at all of them, because one seed is the same person on the same
+    ground.
     """
 
     def best(forests, right):
-        """The strongest finds of each forest, either of the person or of anything else. -inf where there are none."""
+        """The highest score in each forest, either at the person or anywhere else. -inf if there is none."""
         rows = [
             sorted((score for score, metres, *_ in finds if (metres <= within) == right), reverse=True)
             for finds in forests

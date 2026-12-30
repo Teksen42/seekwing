@@ -1,11 +1,11 @@
-"""Is the picture without leaves (see_through.py) any better than the pictures it is made of?
+"""Tests whether the model finds people better in the pictures without leaves (see_through.py) than in the originals.
 
     python3 vision/clearer.py lay <folder> <run folders>       the persons, without leaves and as the plain mean
     ~/drone-build/venv-model/bin/python vision/clearer.py look <folder> --out clearer.jsonl
     python3 vision/clearer.py read docs/results/second-look/without-leaves.jsonl
 
-Of each flight it takes the person, and the find that was surest of those that were no person. Then the trained model looks at every
-picture from the second look, at the mean of them and at the one without leaves, all in the same scale.
+From each flight it uses the person, and the highest-scoring find that was not a person. The trained model looks at
+every picture from the second look, at their mean and at the one without leaves, all at the same scale.
 """
 
 import argparse
@@ -16,6 +16,7 @@ import cv2
 import numpy as np
 from PIL import Image
 
+from detector import Detector
 from finder import MODEL, Poses
 from measure import read_lines
 from scoring import FOUND_WITHIN
@@ -24,7 +25,8 @@ from see_through import AROUND, of_a_find, without_leaves
 
 
 def chosen(folder):
-    """The answers to try: the one at the person, and the surest of the others."""
+    """The finds to compare, and whether each is the person: the one at the person, and the highest-scoring other
+    one."""
     persons = json.loads((folder / "truth.json").read_text())["persons"]
     right, others = [], []
     for answer in read_lines(folder / "answers.jsonl"):
@@ -32,23 +34,16 @@ def chosen(folder):
             np.hypot(answer["north"] - one["north"], answer["east"] - one["east"]) <= FOUND_WITHIN for one in persons
         )
         (right if near else others).append(answer)
-    return [(answer, True) for answer in right[:1]] + [(max(others, key=lambda one: one["score"]), False)] * bool(
-        others
-    )
-
-
-def poses_of(folder):
-    poses = Poses()
-    for line in read_lines(folder / "flight.jsonl"):
-        if "q" in line:
-            poses.add(line)
-    return poses
+    finds = [(answer, True) for answer in right[:1]]
+    if others:
+        finds.append((max(others, key=lambda one: one["score"]), False))
+    return finds
 
 
 def lay(out, folders):
     out.mkdir(parents=True, exist_ok=True)
     for folder in folders:
-        poses, frames = poses_of(folder), read_lines(folder / "frames.jsonl")
+        poses, frames = Poses.of_flight(folder), read_lines(folder / "frames.jsonl")
         for answer, person in chosen(folder):
             laid = of_a_find(folder, poses, frames, answer["north"], answer["east"])
             name = f"{folder.name}-{answer['find']}"
@@ -64,7 +59,8 @@ def lay(out, folders):
 
 
 def as_from_the_drone(picture):
-    """In the scale the camera has at LOWER, in the middle of a tile. Around it is its own edge, mirrored."""
+    """The picture at the scale of the camera at LOWER, in the middle of a tile. The rest of the tile is filled by
+    mirroring the picture at its edges."""
     side = round(2 * AROUND * CAMERA.focal / LOWER)
     small = cv2.resize(picture, (side, side), interpolation=cv2.INTER_AREA)
     before = (TILE - side) // 2
@@ -72,7 +68,7 @@ def as_from_the_drone(picture):
 
 
 def in_the_middle(boxes, confidences):
-    """The surest box within 1.5 m of the middle."""
+    """The highest confidence of a box within 1.5 m of the middle."""
     near = 1.5 * CAMERA.focal / LOWER
     return max(
         (
@@ -85,14 +81,12 @@ def in_the_middle(boxes, confidences):
 
 
 def look(folder, out):
-    from compare_model import Detector
-
     detector = Detector(MODEL)
     with open(out, "w") as file:
         for path in sorted(folder.glob("*.json")):
             about = json.loads(path.read_text())
             run, place = Path(about["folder"]), (about["north"], about["east"])
-            poses, singles = poses_of(run), []
+            poses, singles = Poses.of_flight(run), []
             for frame in read_lines(run / "frames.jsonl"):
                 pose = poses.at(frame["time"])
                 if (
@@ -138,19 +132,21 @@ def look(folder, out):
 
 
 def table(lines):
-    """How sure the model is of the persons and of the other finds, and how many persons come out above every other find."""
+    """The confidence in the people and in the other finds, and how many people score higher than every other find."""
     ways = (
         ("each picture, and the mean of the answers", lambda line: float(np.mean(line["pictures"]))),
         ("the mean of the pictures", lambda line: line["mean"]),
         ("without leaves", lambda line: line["clear"]),
     )
     print(
-        "| Looked at | Lowest person | Median person | Highest other find | Persons above every other find |\n|---|---|---|---|---|"
+        "| Looked at | Lowest person | Median person | Highest other find | Persons above every other find |\n"
+        "|---|---|---|---|---|"
     )
     for name, sure in ways:
         persons, others = (sorted(sure(line) for line in lines if line["person"] == which) for which in (True, False))
         print(
-            f"| {name} | {persons[0]:.2f} | {np.median(persons):.2f} | {others[-1]:.2f} | {sum(one > others[-1] for one in persons)} of {len(persons)} |"
+            f"| {name} | {persons[0]:.2f} | {np.median(persons):.2f} | {others[-1]:.2f} "
+            f"| {sum(one > others[-1] for one in persons)} of {len(persons)} |"
         )
 
 

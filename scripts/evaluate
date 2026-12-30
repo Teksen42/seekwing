@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Many flights and one table: scripts/evaluate --world field --seeds 0-19 [--at-once 3]
+# Flies the search over many seeds and sums up the results: scripts/evaluate --world field --seeds 0-19 [--at-once 3]
 set -euo pipefail
 
 project=$(cd "$(dirname "$0")/.." && pwd)

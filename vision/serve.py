@@ -1,9 +1,9 @@
-"""Shows the runs to the ground station, at http://localhost:8130.
+"""Serves the ground station and the run folders at http://localhost:8130.
 
     scripts/ground
 
-It only reads, and it only listens on this computer. The page asks for the new lines of a file once
-a second, by saying how many bytes it has already.
+It only reads the runs, and only listens on this computer. Once a second the page asks for the new lines of a file, by
+sending the number of bytes it already has.
 """
 
 import argparse
@@ -30,8 +30,8 @@ from see_through import of_a_find, without_leaves
 RUNS = Path.home() / "drone-data/runs"
 SITE = Path.home() / "drone-build/ground"
 PORT = 8130
-STILL_FLYING = 20  # seconds since something was written
-CLOSED = 330  # after so long nobody writes any more. run.py waits up to 300 s for the finder.
+STILL_FLYING = 20  # seconds. A run counts as flying if something was written this recently.
+CLOSED = 330  # seconds without changes before a run counts as finished. run.py waits up to 300 s for the finder.
 
 WRITTEN = ("config.json", "flight.jsonl", "frames.jsonl", "finds.jsonl", "answers.jsonl", "seen.jsonl")
 RUN = r"/api/runs/([\w-]+)"
@@ -46,7 +46,8 @@ CELL = 0.03
 
 
 def lines_from(path, start):
-    """The whole lines of a file after its first start bytes. The last one may be half written."""
+    """The complete lines of a file after its first start bytes. The last line may be only half written, and is then
+    left out."""
     if not path.exists():
         return b""
     with open(path, "rb") as file:
@@ -56,7 +57,7 @@ def lines_from(path, start):
 
 
 def describe(folder, now):
-    """What the page needs to know about a run before it reads the long files."""
+    """The summary of a run that the page needs before it reads the long files."""
     config, result = folder / "config.json", folder / "result.json"
     if not config.exists():
         return None
@@ -83,7 +84,7 @@ def describe(folder, now):
 
 
 def on_the_ground(pictures, poses, grid):
-    """The mean colour of each place on the ground, north up, over the pictures that see it."""
+    """The mean colour of each place on the ground, north up, over the pictures that show it."""
     total, times = np.zeros((*grid.shape, 3)), np.zeros(grid.shape)
     for picture, pose in zip(pictures, poses):
         u, v = place_to_pixel(CAMERA, pose, *grid.places())
@@ -100,20 +101,17 @@ def png(picture):
 
 
 def place_of(folder, number, find):
-    """Where the second look says that it is, which is nearer than what the search said."""
+    """The place of a find according to the second look, which is more accurate than the search, if it had one."""
     answers = read_lines(folder / "answers.jsonl") if (folder / "answers.jsonl").exists() else []
     best = next((answer for answer in answers if answer["find"] == number), find)
     return best["north"], best["east"]
 
 
 def picture_of_find(folder, number, which):
-    """A find seen in one picture, or in all the pictures of the place laid on top of each other, or without the leaves above
-    it. The last one takes the pictures from the second look. None if the pictures it needs are not there."""
+    """A PNG of a find. "one" is the picture with the place closest to its middle, "clear" is the place without leaves,
+    from the pictures of the second look, and otherwise it is the mean of all the pictures. None if there are none."""
     find = json.loads((folder / "finds.jsonl").read_text().splitlines()[number])
-    poses = Poses()
-    for line in map(json.loads, lines_from(folder / "flight.jsonl", 0).splitlines()):
-        if "q" in line:
-            poses.add(line)
+    poses = Poses.of_flight(folder)
     frames = [json.loads(line) for line in lines_from(folder / "frames.jsonl", 0).splitlines()]
     if which == "clear":
         laid = of_a_find(folder, poses, frames, *place_of(folder, number, find))
@@ -127,13 +125,13 @@ def picture_of_find(folder, number, which):
     if not chosen:
         return None
     if which == "one":
-        chosen = [min(chosen, key=lambda one: one[0])]  # the picture where the place is nearest to the middle
+        chosen = [min(chosen, key=lambda one: one[0])]
     pictures = (np.asarray(Image.open(folder / file).reduce(SMALLER)) for _, file, _ in chosen)
     grid = Grid((find["north"] - AROUND, find["north"] + AROUND), (find["east"] - AROUND, find["east"] + AROUND), CELL)
     return png(on_the_ground(pictures, [pose for *_, pose in chosen], grid))
 
 
-# While the drone flies, more pictures of the place may come, so only a finished run is remembered.
+# Only for finished runs, because during a flight there may be more pictures of the place later.
 finished_picture_of_find = lru_cache(maxsize=64)(picture_of_find)
 
 
@@ -174,7 +172,7 @@ class Handler(SimpleHTTPRequestHandler):
         self.answer(None, "")
 
     def answer(self, content, kind, keep=False):
-        """None is a page that does not exist. keep is for what never changes."""
+        """Sends the response. None as content gives a 404. keep lets the browser cache what never changes."""
         self.send_response(404 if content is None else 200)
         self.send_header("Content-Type", kind or "text/plain")
         self.send_header("Content-Length", str(len(content or b"")))

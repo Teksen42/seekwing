@@ -9,7 +9,7 @@ class OnAPicture(unittest.TestCase):
     GREY = np.full((960, 1280, 3), 100, np.uint8)
 
     def test_how_much(self):
-        """3 of 255, and not the same in red, green and blue."""
+        """A standard deviation of 3 out of 255, different in red, green and blue."""
         noise = Grain(1).on(self.GREY).astype(float) - 100
         self.assertAlmostEqual(noise.std(), 3, delta=0.1)
         self.assertAlmostEqual(noise.mean(), 0, delta=0.05)

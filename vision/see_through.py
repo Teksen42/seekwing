@@ -1,11 +1,11 @@
-"""One picture of a place without the leaves above it, from all the pictures of the second look.
+"""Makes a picture of a place without the leaves above it, from all the pictures of the second look.
 
     python3 vision/see_through.py <run folder>                          a picture of each find, in <run folder>/clear
-    python3 vision/see_through.py <run folder> --beside pictures.jpg    the first person, beside what it is made of
+    python3 vision/see_through.py <run folder> --beside pictures.jpg    the first person, beside some of the originals
 
-The drone flies around a find, so a leaf is in a new place on the ground in each picture, but the ground is where
-it was. So for each point on the ground, the colour that most pictures agree about is the ground, and the rest is
-leaves. The mean of the pictures is method C, and there the leaves are left as a green fog.
+The drone flies around a find, so a leaf covers a different place on the ground in each picture, while the ground itself
+stays in place. For each point, the colour that most pictures agree on is therefore the ground, and the rest is leaves.
+The plain mean of the pictures is method C, in which the leaves remain as a green haze.
 """
 
 import argparse
@@ -23,19 +23,17 @@ from measure import read_lines
 from second_look import CAMERA, looked_from
 
 AROUND = 2.0  # metres to each side of the find
-CELL = 0.0125  # metres in a pixel. From 25 m the camera has 0.018, and in many pictures there is a little more to see.
-ABOVE = 0.15  # metres. The top of somebody who lies down is that high, and it is what should be sharp.
-SAME = 8.0  # two pictures agree about a point if their colours there are this near each other
-NEAR = (
-    9  # pixels in half size. They have to agree about a square of this size, because one leaf can look like the next.
-)
-FIRM = 4  # the higher, the less those who are nearly outvoted count
-LIGHTER = 1.7  # the forest floor lies in the shade, and in the film and the documents it is shown this much lighter
+CELL = 0.0125  # metres per pixel. The camera has 0.018 from 25 m, but many pictures together show a little more detail.
+ABOVE = 0.15  # metres. A person lying down is about this high, so the pictures are aligned at this height.
+SAME = 8.0  # the largest difference in colour at a point between two pictures that agree about it
+NEAR = 9  # pixels in half size. The agreement is over a square of this size, because one leaf can look like another.
+FIRM = 4  # the exponent on the votes. A higher value gives the majority more weight.
+LIGHTER = 1.7  # the brightness factor in the film and the documents, because the forest floor lies in the shade
 
 
 def laid_out(folder, pictures, north, east):
-    """Each picture as seen from straight above the place, with north up. pictures is (file, pose), and one that does not
-    show all of it is left out."""
+    """Each picture as seen from directly above the place, with north up. pictures is (file, pose) for each. A picture
+    that does not show the whole place is left out."""
     grid = Grid((north - AROUND, north + AROUND), (east - AROUND, east + AROUND), CELL)
     places, laid = grid.places(), []
     for file, pose in pictures:
@@ -47,11 +45,11 @@ def laid_out(folder, pictures, north, east):
 
 
 def votes(laid):
-    """For each point in each picture: how many of the others show the same there. In half size."""
+    """For each point in each picture: how many pictures agree with it. In half size."""
     small = [
         cv2.resize(picture, None, fx=0.5, fy=0.5, interpolation=cv2.INTER_AREA).astype(np.float32) for picture in laid
     ]
-    total = np.ones((len(small), *small[0].shape[:2]), np.float32)  # everyone agrees with themselves
+    total = np.ones((len(small), *small[0].shape[:2]), np.float32)  # starts at 1: each picture agrees with itself
     for i, one in enumerate(small):
         for j in range(i):
             apart = cv2.blur(((one - small[j]) ** 2).sum(axis=2), (NEAR, NEAR))
@@ -62,7 +60,7 @@ def votes(laid):
 
 
 def blend(laid, total):
-    """The colour that most of the pictures agree about at each point."""
+    """The colour that most of the pictures agree on at each point."""
     share = (total / total.max(axis=0)) ** FIRM
     height, width = laid[0].shape[:2]
     colours, weights = np.zeros((height, width, 3)), np.zeros((height, width, 1))
@@ -78,7 +76,7 @@ def without_leaves(laid):
 
 
 def of_a_find(folder, poses, frames, north, east):
-    """The pictures from the second look that show this place, laid out."""
+    """The pictures from the second look that show this place, as laid_out gives them."""
     seen = [(frame["file"], poses.at(frame["time"])) for frame in frames]
     height = looked_from(folder, north, east)
     return laid_out(
@@ -90,12 +88,12 @@ def of_a_find(folder, poses, frames, north, east):
 
 
 def lighter(picture, times=LIGHTER):
-    """All of it by the same amount, so that nothing stands out that did not before."""
+    """Brightens the whole picture by the same factor, so that nothing stands out more than before."""
     return Image.fromarray(np.clip(np.asarray(picture, float) * times, 0, 255).astype(np.uint8))
 
 
 def beside(laid, side=300, gap=8, above=30):
-    """Three of the pictures, their mean and the one without leaves."""
+    """Three of the pictures, their mean and the one without leaves, side by side."""
     from figures import INK, PAPER, font
 
     one, two, three = (i * len(laid) // 3 for i in range(3))
@@ -115,10 +113,7 @@ def main():
     parser.add_argument("--beside", type=Path)
     arguments = parser.parse_args()
     folder = arguments.folder
-    poses = Poses()
-    for line in read_lines(folder / "flight.jsonl"):
-        if "q" in line:
-            poses.add(line)
+    poses = Poses.of_flight(folder)
     answers, frames = read_lines(folder / "answers.jsonl"), read_lines(folder / "frames.jsonl")
     if arguments.beside:
         person = next(answer for answer in answers if answer["person"])

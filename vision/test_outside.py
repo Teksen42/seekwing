@@ -17,7 +17,8 @@ class LookAt(unittest.TestCase):
             np.testing.assert_allclose((u, v), (640, 360), atol=1e-6)
 
     def test_up_is_up(self):
-        """8 m south of the target: something above it is above the middle, and something east of it is to the right."""
+        """From 8 m south of the target, a point above it is above the middle, and a point east of it is to the
+        right."""
         pose = look_at((-8, 0, 10), (0, 0, 10))
         u, v = place_to_pixel(VIEW, pose, 0, 1, 11)
         self.assertGreater(u, 640)
@@ -26,7 +27,7 @@ class LookAt(unittest.TestCase):
 
 class Behind(unittest.TestCase):
     def test_a_drone_that_flies_straight_is_followed_from_the_same_distance(self):
-        """It flies east. In the middle of the track nothing of the start or the end is in the mean."""
+        """It flies east. In the middle of the track the moving average contains neither the start nor the end."""
         track = [Pose(5, east, 40, yaw=90) for east in range(41)]
         pose = behind(track, back=6, up=2, width=9)[20]
         np.testing.assert_allclose((pose.north, pose.east, pose.altitude), (5, 14, 42), atol=1e-9)

@@ -33,7 +33,7 @@ class MarkerWorld(unittest.TestCase):
 
 class FieldWorld(unittest.TestCase):
     def test_the_grass_reaches_as_far_as_the_camera_sees(self):
-        """From 40 m the camera sees 18.7 m to each side of the drone."""
+        """From 40 m the picture reaches 18.7 m to each side of the drone."""
         root = ElementTree.fromstring(world("field", field(1)[0]))
         middles = [
             [float(value) for value in visual.findtext("pose").split()[:2]]

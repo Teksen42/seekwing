@@ -1,4 +1,4 @@
-"""What it takes for a flight to count, tried on a small made-up log of a flight round a square."""
+"""Tests of what it takes for a flight to pass, on a small invented log of a flight round a square."""
 
 import json
 import tempfile
@@ -34,7 +34,7 @@ LEVEL_NOSE_EAST = (np.sqrt(0.5), 0, 0, np.sqrt(0.5))
 
 
 class FakeLog:
-    """The same two things that pyulog gives: datasets by name, and the holes."""
+    """The two things from pyulog that are used: datasets by name, and the dropouts."""
 
     def __init__(self, route, height=10.0, lands=True, holes=()):
         self.dropouts = [SimpleNamespace(duration=milliseconds) for milliseconds in holes]
@@ -53,7 +53,7 @@ class FakeLog:
         stamp = time * 1e6
         q = {f"q[{i}]": np.full(len(time), value) for i, value in enumerate(LEVEL_NOSE_EAST)}
         landed = np.array([1] + [0] * (len(time) - 2) + [int(lands)])
-        # The drone believes that it is 1 m further north and 2 m further east, with its nose north.
+        # The drone's own estimate is 1 m too far north and 2 m too far east. It points north.
         self.data = {
             "vehicle_local_position_groundtruth": {"timestamp": stamp, "x": north, "y": east, "z": -altitude},
             "vehicle_attitude_groundtruth": {"timestamp": stamp} | q,
@@ -90,7 +90,7 @@ class ReadingTheLog(unittest.TestCase):
         np.testing.assert_allclose((own.north, own.east, own.altitude, own.yaw), (1, 2, 10.19, 0), atol=1e-3)
 
     def test_what_the_drone_believes_against_the_truth(self):
-        """The belief is 0.1 s late and 0.3 % short to the east, on the way out and back at 4 m/s."""
+        """The estimate is 0.1 s late and 0.3 % short to the east, on the way out and back at 4 m/s."""
         time = np.arange(0, 100, 0.1)
         east = 4 * np.minimum(time, 100 - time)
         truth = Track(time, np.zeros(1000), east, np.full(1000, 40.0))
@@ -135,7 +135,7 @@ class WhatIsWrong(unittest.TestCase):
         self.assertIn("place 1 of the route was never reached", self.wrong(FakeLog([(0, 0), (0, 0)])))
 
     def test_landing_at_the_third_corner(self):
-        """It has been near every corner, the last one because that is where it took off."""
+        """It has been near every corner, but near the last one only because it took off there."""
         self.assertIn("place 4 of the route was never reached", self.wrong(FakeLog(SQUARE[:4])))
 
     def test_the_corners_in_the_wrong_order(self):
@@ -175,13 +175,13 @@ class WhatIsWrong(unittest.TestCase):
             )
 
     def test_a_drone_that_never_took_off(self):
-        """PX4 said no because a sensor was late, or our own program crashed first. Only the last is a failure."""
+        """PX4 refused because a sensor was late, or the flight program crashed first. Only the crash is a failure."""
         refused = [{"time": 9, "event": "failed", "text": "still on the ground after 60 seconds"}]
         self.assertTrue(was_disturbed({"flown": False}, 5, refused))
         self.assertFalse(was_disturbed({"flown": False}, 5, [{"time": 9, "event": "armed"}]))
 
     def test_a_simulator_that_stands_still_sends_no_pictures(self):
-        """Ten seconds at five times real time, and then nothing for four seconds before the program gave up."""
+        """Ten seconds at five times real time, and then nothing for four seconds until the program gave up."""
         frames = [{"time": i / 4, "wall": 100 + i / 20} for i in range(41)]
         gave_up = {"time": 10.1, "event": PROGRAM_ENDED, "wall": 106.0}
         self.assertAlmostEqual(pace_of(frames, [gave_up], landed=False), 10.1 / 6)
@@ -189,7 +189,7 @@ class WhatIsWrong(unittest.TestCase):
         self.assertAlmostEqual(pace_of(frames, [], landed=False), 5)
 
     def test_a_lost_connection_counts_against_the_drone_unless_the_simulator_stopped(self):
-        """PX4 or our own program may have crashed, and then the flight has failed."""
+        """PX4 or the flight program may have crashed, and then the flight has failed."""
         good = {"flown": True, "lost_from_log_s": 0, "slowest_pace": 5.0, "own_late_s": 0.01}
         lost = [
             {"time": 1, "event": "in the air"},
@@ -205,7 +205,7 @@ class WhatIsWrong(unittest.TestCase):
         self.assertEqual(self.wrong(log), ["it never took off"])
 
     def test_a_flight_that_must_come_home_early(self):
-        """It turns back at the third corner, so nothing but the landing is as planned."""
+        """It turns back at the third corner, so only the landing is as planned."""
         early = measure_flight(FakeLog([*SQUARE[:3], (0, 0)]), SQUARE, 10) | {"slowest_pace": 5.0, "own_late_s": 0.01}
         self.assertEqual(what_is_wrong(early, 5, 10, cut_short=True), [])
         self.assertIn("place 3 of the route was never reached", what_is_wrong(early, 5, 10))
@@ -252,7 +252,7 @@ class Finds(unittest.TestCase):
         )
 
     def test_a_find_is_of_the_nearest_when_a_thing_lies_beside_the_person(self):
-        """A rucksack 2 m from the person. A find on it is within 3 m of both, and it is still a false alarm."""
+        """A rucksack lies 2 m from the person. A find on it is within 3 m of both, but is still a false alarm."""
         person, bag = (
             {"north": 50, "east": 50, "jacket": "red"},
             {"kind": "rucksack", "north": 52, "east": 50, "colour": "blue"},
@@ -271,7 +271,8 @@ class Finds(unittest.TestCase):
         self.assertEqual((result["found"], result["false_alarms"]), (0, 1))
 
     def test_someone_who_walks_has_to_be_there_when_the_picture_is_taken(self):
-        """They walk towards north at 1.3 m/s in a circle with a radius of 15 m, and are half way around after 36 s, 30 m to the west."""
+        """They start north at 1.3 m/s on a circle with a radius of 15 m. After 36 s they are halfway round, 30 m to the
+        west."""
         walks = [
             {
                 "north": 50,
@@ -301,7 +302,7 @@ class Finds(unittest.TestCase):
 
 
 class SecondLook(unittest.TestCase):
-    """Round the square at 10 m, and then lower past two finds on the way home."""
+    """A flight round the square at 10 m, and then lower past two finds on the way home."""
 
     ROUTE = [*SQUARE[:4], (10, 40), (10, 0), (0, 0)]
     LEFT = 5 + 40 * 3 * 0.25  # seconds, when it left the third corner
@@ -322,7 +323,7 @@ class SecondLook(unittest.TestCase):
         self.assertEqual(measure_second_look(true_track(self.log(lower=6)), self.LEFT, end=(0, 0)), {"lowest_m": 6})
 
     def test_each_find_is_held_up_to_its_own_height(self):
-        """It goes down twice, and both times to 6 m. The heights were 6 and 8, so the second time it was 2 m too low."""
+        """It descends to 6 m twice. The heights should have been 6 and 8, so the second time it is 2 m too low."""
         track, middle = true_track(self.log(lower=6)), self.LEFT + 9
         for heights, under in (((6, 6), 0), ((6, 8), 2), ((8, 6), 2)):
             self.assertEqual(
@@ -333,7 +334,8 @@ class SecondLook(unittest.TestCase):
             )
 
     def test_the_room_over_the_trees_is_measured_to_those_that_it_flew_over(self):
-        """At 6 m past (10, 20). The first tree is right there, the taller one is 5 m from it, and the last one is where it was still at 10 m."""
+        """It passes (10, 20) at 6 m. The first tree is right there, the taller one is 5 m away, and the drone was still
+        at 10 m when it passed the last one."""
         trees = [(10, 20, 3.5, 2), (17, 20, 5.5, 2), (40, 20, 7, 2)]
         self.assertEqual(
             measure_second_look(true_track(self.log(lower=6)), self.LEFT, (0, 0), trees)["over_the_trees_m"], 2.5
@@ -368,7 +370,7 @@ class SecondLook(unittest.TestCase):
         return folder
 
     def test_a_person_is_found_when_the_first_of_their_finds_is_confirmed(self):
-        """Two finds of the same person. The second look answers the second of them first."""
+        """There are two finds of the same person, and the second look answers the second of them first."""
         folder = self.folder(
             [
                 {
@@ -402,7 +404,7 @@ class SecondLook(unittest.TestCase):
         folder = self.folder(None)
         truth = json.loads((folder / "truth.json").read_text())
         self.assertNotIn("taken", measure_finds(folder, took_off=0))
-        # The find at 10 m is 2 m from the tent, and the one at 30 m is at nothing.
+        # The find at 10 m is 2 m from the tent, and there is nothing at the one at 30 m.
         (folder / "truth.json").write_text(
             json.dumps(
                 truth | {"left": [{"kind": "tent", "north": 10, "east": 2}, {"kind": "chair", "north": 60, "east": 0}]}
@@ -412,7 +414,7 @@ class SecondLook(unittest.TestCase):
         self.assertEqual(
             (found["taken"], found["at_nothing"], found["found"], found["false_alarms"]), (["tent"], 1, 1, 2)
         )
-        # The second look moves a find a little. That must not look as if the tent was not taken any more.
+        # The second look moves a find a little, and it must still count as the tent.
         moved = [
             {"find": 0, "person": True, "north": 8.8, "east": -1, "time": 8, "file": "c", "score": 0.8, "late_s": 0}
         ]
@@ -437,7 +439,8 @@ class SecondLook(unittest.TestCase):
         return folder
 
     def test_a_bag_is_no_false_alarm(self):
-        """The search found the person, the rucksack, and two places where it took something else for a bag. The last was never answered."""
+        """The search found the person, the rucksack, and two other things that it took for bags. The last of them got
+        no second look."""
 
         def answer(find, person, bag, north):
             return {
@@ -520,7 +523,7 @@ class SecondLook(unittest.TestCase):
 
 
 class TheSearch(unittest.TestCase):
-    """The route over the field, flown at 4 m/s in 40 m height with a picture four times a second."""
+    """The route over the field, flown at 4 m/s and 40 m with four pictures per second."""
 
     ROUTE = MISSIONS["search"][1]
 

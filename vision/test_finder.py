@@ -37,7 +37,7 @@ class PoseBetweenLines(unittest.TestCase):
         np.testing.assert_allclose((pose.north, pose.east, pose.altitude), (12, 1, 40.5 + CAMERA_ABOVE_FEET))
 
     def test_only_one_line_so_far(self):
-        """The first picture can come before the second line. Nothing may be divided by zero then."""
+        """The first picture can arrive before the second line, and that must not cause a division by zero."""
         poses = Poses()
         poses.add({"time": 1.0, "north": 10, "east": 0, "altitude": 40, "q": [1, 0, 0, 0]})
         for moment in (0.5, 1.0):
@@ -63,11 +63,11 @@ class DecidedWhenPassed(unittest.TestCase):
         return search, found
 
     def test_a_find_comes_when_the_spot_has_left_the_picture(self):
-        """The picture reaches 14 m to each side of the drone, so a spot on 60 is out of it at 74."""
+        """The picture reaches 14 m ahead of and behind the drone, so a spot at 60 leaves it at 74."""
         _, ((position, find),) = self.fly(odd_until=99)
         self.assertEqual(position, 74)
         self.assertLess(np.hypot(find.north - 60, find.east - 50), 0.3)
-        self.assertEqual(find.file, "20.jpg")  # the only one where it is most odd
+        self.assertEqual(find.file, "20.jpg")  # the only one with the highest score
 
     def test_a_spot_that_was_only_odd_at_first_is_no_find(self):
         search, found = self.fly(odd_until=17)  # 11 of 28 pictures, so the mean ends at 79
@@ -81,8 +81,8 @@ class DecidedWhenPassed(unittest.TestCase):
 
 class SideBySide(unittest.TestCase):
     def test_a_person_beside_something_else_has_a_find_of_their_own(self):
-        """A rucksack on (60, 50) and a person 2.3 m from it. The second look only counts what is within 1.5 m of a find,
-        so if they shared one the person would be thrown away with the rucksack."""
+        """A rucksack at (60, 50) and a person 2.3 m from it. The second look only counts what is within 1.5 m of a
+        find, so if they shared one, the person would be rejected together with the rucksack."""
         search, (north, east), found = Search("A", 100.0), GRID.places(), []
         for i, position in enumerate(range(40, 90)):
             pose, odd = Pose(position, 50, 40), np.zeros((CAMERA.height, CAMERA.width))
@@ -96,10 +96,10 @@ class SideBySide(unittest.TestCase):
 
 
 class Marks(unittest.TestCase):
-    """What the drone itself points at in a picture, for the ground station to draw."""
+    """The boxes that the drone saves for each picture, for the ground station to draw."""
 
     def test_a_box_around_each_thing_over_the_threshold(self):
-        """In shares of the picture: from the left, from the top, how wide, how high. And then how sure."""
+        """As shares of the picture: left, top, width and height, and then the confidence."""
         odd = np.zeros((CAMERA.height, CAMERA.width))
         odd[120:240, 320:480] = 0.7
         odd[150, 400] = 0.94
@@ -112,7 +112,7 @@ class Marks(unittest.TestCase):
 
 
 class ThoseWhoWalked(unittest.TestCase):
-    """Someone goes 1.3 m/s to the east, 3 m north, from 70 s and on. A stone lies at (9, 9)."""
+    """Someone walks east at 1.3 m/s, 3 m north of the start, from 70 s on. A stone lies at (9, 9)."""
 
     def setUp(self):
         self.walkers, self.drawn = Walkers(), {}
@@ -141,7 +141,7 @@ def only_persons(seen):
 class WholeFlight(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        """Fifteen pictures of noisy grass along a line. The person is 1.7 m of red and blue on (60, 50)."""
+        """Fifteen pictures of noisy grass along a line. The person is 1.7 m of red and blue at (60, 50)."""
         cls.pictures = Path(cls.enterClassContext(tempfile.TemporaryDirectory()))
         rng = np.random.default_rng(1)
         u, v = np.meshgrid(np.arange(CAMERA.width) + 0.5, np.arange(CAMERA.height) + 0.5)
@@ -164,7 +164,7 @@ class WholeFlight(unittest.TestCase):
         self.assertGreaterEqual(find["late_s"], 0)
 
     def test_the_trained_model_has_its_own_threshold(self):
-        """A stand-in for the model sees something at the middle of the picture, with less confidence each time."""
+        """The fake model sees something in the middle of the picture, with lower confidence each time."""
 
         def eyes(confidence):
             def look_at(path):
@@ -181,7 +181,7 @@ class WholeFlight(unittest.TestCase):
             self.assertEqual([len(line["boxes"]) for line in self.seen], [number if i == 2 else 0 for i in range(15)])
 
     def test_a_find_is_looked_at_again_when_the_route_is_flown(self):
-        """The stand-in for the model sees something on (60, 50) from 40 m, and says what it is from lower down."""
+        """The fake model sees something at (60, 50) from 40 m, and says what it is from lower down."""
 
         def eyes(confidence):
             def look_at(path):
@@ -202,8 +202,8 @@ class WholeFlight(unittest.TestCase):
             self.assertEqual((answer["find"], answer["person"], answer["pictures"]), (0, person, 50))
             self.assertGreater(answer["time"], find["time"])
             self.assertEqual([len(line["boxes"]) for line in self.seen[15:]], [0] * 4 + [int(person)] * 50 + [0])
-            if person:  # the stand-in points at the middle of the tile, and that is where the find is
-                ((left, top, wide, high, sure),) = self.seen[23]["boxes"]  # after the eight from the corners
+            if person:  # the fake model puts its box in the middle of the tile, which is where the find is
+                ((left, top, wide, high, sure),) = self.seen[23]["boxes"]  # after the eight at the corners
                 u, v = place_to_pixel(CAMERA, Pose(60, 50, 25), find["north"], find["east"])
                 np.testing.assert_allclose(
                     (left + wide / 2, top + high / 2), (u / CAMERA.width, v / CAMERA.height), atol=0.003
@@ -211,8 +211,8 @@ class WholeFlight(unittest.TestCase):
                 self.assertEqual(sure, 0.9)
 
     def test_the_drone_comes_down_to_a_height_that_fits_the_trees_at_each_find(self):
-        """There are two, and the last one that the search finds is the surest, so it comes first. Without any trees the drone stays
-        as high as the search."""
+        """There are two finds, and the last one has the highest confidence, so it is checked first. When the trees
+        could not be measured, the drone stays at search altitude."""
 
         def eyes():
             def look_at(path):
@@ -220,15 +220,14 @@ class WholeFlight(unittest.TestCase):
                 for i, (north, east), sure in ((3, (60, 36), 0.8), (12, (60, 50), 0.9)):
                     if path.stem == str(i):
                         u, v = place_to_pixel(CAMERA, Pose(53 + i, 48, 40), north, east)
-                        seen[
-                            round(float(v)) - 13 : round(float(v)) + 13, round(float(u)) - 13 : round(float(u)) + 13
-                        ] = sure
+                        row, column = round(float(v)), round(float(u))
+                        seen[row - 13 : row + 13, column - 13 : column + 13] = sure
                 return only_persons(seen)
 
             return look_at, lambda path, corner: {"person": ([], []), "bag": ([], [])}
 
-        # The pictures that had been taken as high as the search when each height was chosen: from four corners and on the way there. In the
-        # second case the drone also stayed up there around the first find.
+        # seen: how many pictures had been taken at search altitude when each height was chosen. They are from the four
+        # corners and the way there, and in the second case also from the second look at the first find.
         for tallest, heights, seen in (((17.0, 27.0), (25, 33), (4, 9)), ((None, 17.0), (40, 25), (4, 59))):
             with mock.patch.object(finder, "trained_eyes", eyes):
                 finds, answers, places = self.finds("trained", lower=True, tallest=tallest, around=[(60, 50), (60, 36)])
@@ -254,7 +253,7 @@ class WholeFlight(unittest.TestCase):
         self.assertEqual((len(finds), answers, self.heights), (1, [], None))
 
     def test_a_bag_is_a_find_of_its_own_unless_a_person_was_found_there(self):
-        """The stand-in sees a bag on (60, 50), and in the second case also a person there, with the bag on."""
+        """The fake model sees a bag at (60, 50), and in the second case also a person there, who wears it."""
 
         def eyes(person_too):
             def look_at(path):
@@ -279,7 +278,7 @@ class WholeFlight(unittest.TestCase):
             self.assertEqual(find["kind"], kind)
 
     def test_someone_who_walks_is_a_find_when_the_flight_is_broken_off(self):
-        """The battery is low or the link is lost, so the route is never flown to the end and nobody looks again."""
+        """The battery is low or the link is lost, so the route is not completed and there is no second look."""
         blind = lambda: (lambda path: only_persons(np.zeros((CAMERA.height, CAMERA.width))), None)
         walked = [Find(0.8, 61.0, 51.0, "frames/3.png")]
         with (
@@ -290,16 +289,15 @@ class WholeFlight(unittest.TestCase):
         self.assertEqual((find["north"], find["east"], find["file"]), (61.0, 51.0, "frames/3.png"))
 
     def test_someone_who_walks_is_known_from_boxes_that_are_too_weak_for_a_find(self):
-        """1.3 m/s to the east, 62 m north. What is even weaker does not count."""
+        """They walk east at 1.3 m/s, 62 m north. Boxes that are even weaker do not count."""
 
         def eyes(confidence):
             def look_at(path):
                 seen, i = np.zeros((CAMERA.height, CAMERA.width)), int(path.stem)
                 if 3 <= i <= 8:
                     u, v = place_to_pixel(CAMERA, Pose(53 + i, 48, 40), 62, 44 + 1.3 * i)
-                    seen[round(float(v)) - 5 : round(float(v)) + 5, round(float(u)) - 5 : round(float(u)) + 5] = (
-                        confidence
-                    )
+                    row, column = round(float(v)), round(float(u))
+                    seen[row - 5 : row + 5, column - 5 : column + 5] = confidence
                 return only_persons(seen)
 
             return lambda: (look_at, None)
@@ -308,9 +306,8 @@ class WholeFlight(unittest.TestCase):
             with mock.patch.object(finder, "trained_eyes", eyes(confidence)):
                 finds = self.finds("trained", lower=True, broken_off=True)
             self.assertEqual(len(finds), number)
-            self.assertTrue(
-                all(line["boxes"] == [] for line in self.seen)
-            )  # the ones that count as a find are the ones to draw
+            # Only boxes that are strong enough for a find are drawn.
+            self.assertTrue(all(line["boxes"] == [] for line in self.seen))
             self.assertEqual(
                 [len(line["weaker"]) for line in self.seen], [number if 3 <= i <= 8 else 0 for i in range(15)]
             )
@@ -322,13 +319,13 @@ class WholeFlight(unittest.TestCase):
         self.assertEqual(finder.bags_alone(bags, [Find(0.7, 10, 11)]), [Find(0.9, 10, 13, "2.png", "bag")])
 
     def test_the_surest_find_is_looked_at_first(self):
-        finds = [Find(0.6, 10, 20), Find(0.9, 30.123, 40), Find(0.95, 50, 60, kind="bag")]  # a person before every bag
+        finds = [Find(0.6, 10, 20), Find(0.9, 30.123, 40), Find(0.95, 50, 60, kind="bag")]  # people come before bags
         with tempfile.TemporaryDirectory() as folder:
             finder.ask_for_a_second_look(Path(folder) / "again.txt", finds)
             self.assertEqual((Path(folder) / "again.txt").read_text(), "30.12 40\n10 20\n50 60\n")
 
     def finds(self, detector, lower=False, broken_off=False, tallest=(17.0,), around=((60, 50),)):
-        """What the finder wrote on a flight past the person."""
+        """What the finder writes on a flight past the person."""
         with tempfile.TemporaryDirectory() as folder:
             folder = Path(folder)
             (folder / "config.json").write_text(
@@ -336,48 +333,26 @@ class WholeFlight(unittest.TestCase):
             )
             (folder / "frames").symlink_to(self.pictures)
             flight, frames = [], []
-            for i in range(15):
-                north = 53 + i
-                flight.append(
-                    {
-                        "time": float(i),
-                        "north": north,
-                        "east": 48,
-                        "altitude": 40 - CAMERA_ABOVE_FEET,
-                        "q": [1, 0, 0, 0],
-                    }
-                )
-                frames.append({"time": float(i), "wall": 0.0, "file": f"frames/{i}.png"})
 
-            def picture(north, east, metres):  # what it shows does not matter to the stand-in
-                flight.append(
-                    {
-                        "time": float(len(frames)),
-                        "north": north,
-                        "east": east,
-                        "altitude": metres - CAMERA_ABOVE_FEET,
-                        "q": [1, 0, 0, 0],
-                    }
-                )
-                frames.append({"time": float(len(frames)), "wall": 0.0, "file": "frames/14.png"})
+            def picture(north, east, metres, file="frames/14.png"):
+                time, altitude = float(len(frames)), metres - CAMERA_ABOVE_FEET
+                flight.append({"time": time, "north": north, "east": east, "altitude": altitude, "q": [1, 0, 0, 0]})
+                frames.append({"time": time, "wall": 0.0, "file": file})
 
             def event(name):
                 flight.append({"time": len(frames) - 0.5, "event": name})
 
+            for i in range(15):
+                picture(53 + i, 48, 40, f"frames/{i}.png")
             if lower and not broken_off:
                 event("route flown")
-                for i, (north, east) in enumerate(
-                    around
-                ):  # to the four corners, first at 40 m and then lower down, over the find and away
-                    corners = [
-                        (north - 6, east - 6),
-                        (north - 6, east + 6),
-                        (north + 6, east + 6),
-                        (north + 6, east - 6),
-                    ]
+                # To the four corners at 40 m, again lower down, over the find, and away. The later pictures all show
+                # the same file, because the fake model does not look at them.
+                for i, (north, east) in enumerate(around):
+                    corners = [(north + n, east + e) for n, e in ((-6, -6), (-6, 6), (6, 6), (6, -6))]
                     for corner in corners:
                         picture(*corner, 40)
-                    if not tallest:  # it goes home before the trees are measured
+                    if not tallest:  # the drone goes home before the trees are measured
                         break
                     event("seen from above")
                     for place in [*corners, *[(north, east)] * 46]:
@@ -388,7 +363,7 @@ class WholeFlight(unittest.TestCase):
             (folder / "frames.jsonl").write_text("".join(json.dumps(line) + "\n" for line in frames))
             self.looked_at, self.asked = looked_at, asked = [], []
 
-            class Trees:  # the grass is new in each picture, so nothing can be followed
+            class Trees:  # the grass is different in each picture, so the real Treetops could not follow any points
                 def look(self, camera, path, pose):
                     looked_at.append(pose)
 

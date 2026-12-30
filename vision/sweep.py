@@ -1,11 +1,11 @@
-"""Tries the finder on whole fields or forests without flying, to choose its method and threshold.
+"""Runs the finder on whole fields or forests without flying, to choose its method and threshold.
 
     python3 vision/sweep.py --seeds 100-119 --out ~/drone-data/sweep.jsonl      (in the box)
     python3 vision/sweep.py --density 300 --seeds 200-219 --out ~/drone-data/sweep-300.jsonl
     python3 vision/sweep.py --read ~/drone-data/sweep.jsonl
 
-The movable camera goes along the search tracks of a flight. Every threshold is tried on the same
-pictures. One line in the file is one field, one method and one threshold.
+The camera in rig.py is moved along the search tracks of a flight. Every threshold is tried on the same pictures. Each
+line in the file is one field, one method and one threshold.
 """
 
 import argparse
@@ -30,12 +30,12 @@ from tracks import parallel_tracks
 from worlds import FIELD, draw_textures, field, world
 
 ALTITUDE, SPACING = 40, 28
-SAFE = get_context("spawn")  # a copy of a program where Gazebo's threads already run can get stuck
+SAFE = get_context("spawn")  # fork can deadlock once Gazebo's threads are running
 THRESHOLDS = (10, 15, 25, 35, 50, 70, 100, 140, 200, 280, 400)
 
 
 def along_the_tracks(rng, step):
-    """A picture for every step metres. A drone never hangs quite still, so neither does this."""
+    """The pose of a picture every step metres. A drone is never completely still, so there is some random movement."""
     turns = parallel_tracks(FIELD, FIELD, SPACING)
     return [
         Pose(north, east + rng.normal(0, 0.2), ALTITUDE + rng.normal(0, 0.2), *rng.normal(0, 1, 3))
@@ -45,20 +45,20 @@ def along_the_tracks(rng, step):
 
 
 def look_at(picture, whole_person):
-    """The same as the finder does with a picture from a flight."""
+    """Does the same as the finder does with a picture from a flight."""
     return look_for_people(Image.fromarray(picture), ALTITUDE, whole_person)
 
 
 def one_field(seed, density, step, jacket, pool):
-    """density is None for the open field."""
-    from rig import RIG, STEP, take_pictures  # needs Gazebo, and --read does not
+    """One line for each method and threshold on one field or forest. density is None for the open field."""
+    from rig import RIG, STEP, take_pictures  # imported here because it needs Gazebo, and --read does not
 
     models, truth = field(seed, jacket) if density is None else forest(seed, density, SEARCH)
     *_, whole_person = SETTINGS["field" if density is None else "forest"]
     draw_textures(seed)
     poses = along_the_tracks(np.random.default_rng([seed, 1]), step)
     ground = GroundMap(GRID)
-    # LEAST is for a picture per metre.
+    # LEAST assumes a picture every metre.
     searches = [Search(method, threshold, LEAST / step, ground) for method in "AB" for threshold in THRESHOLDS]
     with tempfile.TemporaryDirectory() as folder:
         path = Path(folder) / "field.sdf"

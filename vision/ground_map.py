@@ -1,7 +1,7 @@
-"""What all the pictures so far say about each place on the ground.
+"""The score of each place on the ground after all the pictures so far.
 
-These are methods A and B from finding.py, but one picture at a time and only where the picture
-looks. That way it keeps up with a flight over a large field.
+These are methods A and B from finding.py, but updated one picture at a time and only in the area that the picture
+covers. That is fast enough to keep up with a flight over a large field.
 """
 
 import numpy as np
@@ -14,8 +14,8 @@ class GroundMap:
     def __init__(self, grid):
         self.grid = grid
         self.strongest, self.total, self.times = (np.zeros(grid.shape) for _ in range(3))
-        self.files, self.strongest_in = [], np.zeros(grid.shape, np.int32)  # a number in files for each place
-        # The rows and columns that the last picture looked at. From the start it is all of them.
+        self.files, self.strongest_in = [], np.zeros(grid.shape, np.int32)  # for each place, an index into files
+        # The rows and columns that the last picture covered. At the start it is all of them.
         self.changed = tuple(slice(0, number) for number in grid.shape)
 
     def add(self, camera, odd, pose, file=""):
@@ -43,7 +43,7 @@ class GroundMap:
         self.strongest_in[self.changed][higher] = len(self.files) - 1
 
     def window(self, camera, pose, margin):
-        """The rows and columns that hold the four corners of the picture, and a little more."""
+        """The rows and columns that hold the four corners of the picture, with a margin in cells."""
         corners = pixel_to_place(
             camera, pose, np.array([0, camera.width, 0, camera.width]), np.array([0, 0, camera.height, camera.height])
         )
@@ -79,7 +79,7 @@ class GroundMap:
     def new_finds(self, method, threshold, least, apart, earlier, part):
         """Places over the threshold in one part of the map, as (score, north, east), highest first.
 
-        They must have been in at least this many pictures and lie this far from every earlier find.
+        They must have been in at least `least` pictures and lie at least `apart` metres from every earlier find.
         """
         score = np.where(self.times[part] >= least, self.score(method, part), -np.inf)
         south = self.grid.north[0] + (part[0].start + 0.5) * self.grid.cell
@@ -88,7 +88,7 @@ class GroundMap:
         east = west + self.grid.cell * np.arange(score.shape[1])[None]
 
         def leave_out(find):
-            # Only the rows near the find, because most of the map is far away.
+            # Only the rows near the find, to save time on a large map.
             rows = np.flatnonzero(np.abs(north[:, 0] - find[1]) < apart)
             if len(rows):
                 near = slice(rows[0], rows[-1] + 1)

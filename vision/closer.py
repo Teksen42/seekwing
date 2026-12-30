@@ -1,37 +1,40 @@
-"""Does it help to go back and look at a find again from lower down?
+"""Measures whether a second look from lower altitude separates people from false alarms.
 
     ~/drone-build/venv-model/bin/python vision/closer.py --like docs/results/model/tuning/trained-things.jsonl \\
         --density 300 --altitudes 25,32,40 --out ~/drone-data/model/closer.jsonl
     python3 vision/closer.py --read docs/results/second-look/practice-forests-things.jsonl
     python3 vision/closer.py --show ~/drone-data/runs/2026-12-27_221452-forest-search-3 docs/pictures/second-look.jpg
-    python3 vision/closer.py --sides docs/results/model/both-steps/clue-practice-again/rucksack-trained-bags.jsonl 2200 docs/pictures/rucksack-from-eight-sides.jpg
+    python3 vision/closer.py --sides docs/results/model/both-steps/clue-practice-again/rucksack-trained-bags.jsonl \\
+        2200 ~/drone-data/rucksack-from-eight-sides.jpg
 
---like has the finds of the model in some forests, right and wrong. Each find is photographed again from nine
-places around it, without flying, and the model that has seen both real and simulated people looks at every
-picture. A line in the output is one find with how sure the model was in each of them, and where it saw it.
---show draws the finds of a flight that looked at them again: above as the search saw them, and below as they
-were clearest from lower down.
---sides draws the rucksack of one forest from the eight places around it, with how sure the model was of a bag.
-A model that knows bags also goes back to what it took for a bag, and "as_bag" is how sure it was of that.
---change is for finds from unfamiliar.py, where something else lies in the forest than the usual person.
+--like has the finds of the model in some forests, right and wrong. Each find is photographed again from nine places
+over and around it, without flying, and the model looks at every picture. Each line in the output is one find, with the
+confidence in each picture and the position of the box. For a model that knows bags the finds include possible bags, and
+"as_bag" is the confidence in a bag.
+
+--change is for finds from unfamiliar.py, where something other than the usual person lies in the forest.
+--show draws the finds of a flight with a second look: above the best picture from the search, and below the clearest
+one from lower down. --sides draws the rucksack of one forest from the eight places around it, with the confidence in a
+bag.
 """
 
 import argparse
 import json
 from pathlib import Path
 
-from compare_model import Detector, one_ahead  # before NumPy, because it sets the number of threads
+# Before NumPy, because it sets the number of threads.
+from compare_model import one_ahead
 
 import numpy as np
 
 from PIL import Image, ImageDraw
 
+from detector import KINDS, Detector
 from figures import INK, PAPER, font
 from finder import MODEL, TRAINED, Poses
 from forest import forest
 from geometry import Pose, place_to_pixel
 from measure import read_lines
-from model_pictures import KINDS
 from scoring import FOUND_WITHIN
 from second_look import AROUND, CAMERA, TILE, looked_from, surest, tile_at
 from see_through import lighter
@@ -39,7 +42,7 @@ from things import person
 from unfamiliar import CHANGES
 from visibility import for_each_seed, pictures_of
 
-# The order that around() gives, without the middle.
+# The order of the places in around(), without the middle one.
 SIDES = {
     0: "south-west",
     1: "south",
@@ -50,7 +53,7 @@ SIDES = {
     7: "north",
     8: "north-east",
 }
-WEAKEST = 0.3  # finds down to here, because the practice forests have only 7 false alarms over the threshold
+WEAKEST = 0.3  # the lowest score of a find. The practice forests have only 7 false alarms over the threshold itself.
 
 
 def around(north, east, altitude):
@@ -63,7 +66,8 @@ def photograph(job):
 
 
 def look_again(detector, pictures, poses, finds):
-    """For each find how sure the model is of each of KINDS in each of its pictures. The pictures lie find after find."""
+    """For each find the confidence in each of KINDS in each of its pictures. The pictures are in the order of the
+    finds."""
     each = len(poses) // len(finds)
     places = [find[2:4] for find in finds for _ in range(each)]
     corners = [tile_at(CAMERA, pose, *place) for pose, place in zip(poses, places)]
@@ -80,59 +84,37 @@ def look_again(detector, pictures, poses, finds):
 
 
 def table(lines, threshold):
-    """How well each altitude parts the persons from the rest. The drone flies around a find and not over it, so
-    the middle picture does not count."""
+    """How well each altitude separates the people from the rest. The picture from directly above is left out, because
+    the drone flies around a find and not over it."""
     print("| Altitude | Finds | Persons | Lowest person | Other finds | Highest of them |\n|---|---|---|---|---|---|")
     for altitude in sorted({altitude for line in lines for altitude in line["again"]}):
         for name, least in (("all", WEAKEST), ("over the threshold", threshold)):
-            means = [
-                (
-                    float(
-                        np.mean(
-                            [
-                                one[0] if isinstance(one, list) else one
-                                for i, one in enumerate(line["again"][altitude])
-                                if i != 4
-                            ]
-                        )
-                    ),
-                    line["find"][1] <= FOUND_WITHIN,
-                )
-                for line in lines
-                if altitude in line["again"] and line["find"][0] > least
-            ]
+            means = []
+            for line in lines:
+                if altitude in line["again"] and line["find"][0] > least:
+                    looks = [one[0] if isinstance(one, list) else one for one in line["again"][altitude]]
+                    means.append((float(np.mean(looks[:4] + looks[5:])), line["find"][1] <= FOUND_WITHIN))
             person, other = (sorted(mean for mean, right in means if right == which) for which in (True, False))
             print(f"| {altitude} m | {name} | {len(person)} | {person[0]:.2f} | {len(other)} | {other[-1]:.2f} |")
 
 
 def show(folder, path):
-    poses, side, head, gap = Poses(), 230, 30, 8
-    for line in read_lines(folder / "flight.jsonl"):
-        if "q" in line:
-            poses.add(line)
+    poses, side, head, gap = Poses.of_flight(folder), 230, 30, 8
     taken = {frame["file"]: frame["time"] for frame in read_lines(folder / "frames.jsonl")}
-    finds, answers = (
-        read_lines(folder / "finds.jsonl"),
-        sorted(read_lines(folder / "answers.jsonl"), key=lambda answer: answer["find"]),
-    )
+    finds = read_lines(folder / "finds.jsonl")
+    answers = sorted(read_lines(folder / "answers.jsonl"), key=lambda answer: answer["find"])
     sheet = Image.new("RGB", (len(answers) * (side + gap) - gap, 2 * (side + head)), PAPER)
     pen = ImageDraw.Draw(sheet)
     for column, answer in enumerate(answers):
         find = finds[answer["find"]]
-        for row, (seen, words) in enumerate(
-            (
-                (find, f"40 m: {find['score']:.2f}"),
-                (
-                    answer,
-                    f"{looked_from(folder, find['north'], find['east']):.0f} m: {answer['score']:.2f}, {'person' if answer['person'] else 'bag' if answer.get('bag') else 'no'}",
-                ),
-            )
-        ):
+        height = looked_from(folder, find["north"], find["east"])
+        verdict = "person" if answer["person"] else "bag" if answer.get("bag") else "no"
+        rows = (find, f"40 m: {find['score']:.2f}"), (answer, f"{height:.0f} m: {answer['score']:.2f}, {verdict}")
+        for row, (seen, words) in enumerate(rows):
             pose = poses.at(taken[seen["file"]])
             u, v = map(float, place_to_pixel(CAMERA, pose, find["north"], find["east"]))
-            across = (
-                4.4 * CAMERA.focal / pose.altitude
-            )  # metres. At the edge of the picture the find is not in the middle
+            across = 4.4 * CAMERA.focal / pose.altitude  # 4.4 m in pixels
+            # Near the edge of the picture the find is not in the middle of the cut.
             left, top = np.clip((u - across / 2, v - across / 2), 0, (CAMERA.width - across, CAMERA.height - across))
             cut = lighter(Image.open(folder / seen["file"]).convert("RGB")).crop(
                 tuple(round(x) for x in (left, top, left + across, top + across))

@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Step 3 of 3: builds PX4 and makes the virtual Python environment. Needs no password.
+# Step 3 of 3: builds PX4 and creates the virtual Python environment. Needs no password.
 set -euo pipefail
 
-# 8 threads: on all 20 the build can use more memory than there is.
+# 8 threads, because a build on all 20 can run out of memory on a computer with 16 GB.
 make -C "$HOME/PX4-Autopilot" px4_sitl_default -j8
 
 # Without --system-site-packages the environment cannot see Gazebo's Python packages.

@@ -1,17 +1,22 @@
 #!/usr/bin/env bash
-# Every table in README.md. Run it in the box.
-#   scripts/reproduce         counts them again from the raw results in docs/results, in seconds
+# Prints every table behind README.md. Run it in the box.
+#   scripts/reproduce         recalculates them from the raw results in docs/results, in seconds
 #   scripts/reproduce --all   flies and measures everything again first, which takes many hours.
 #                             The new raw results go in ~/drone-data/reproduce
-# The trained models are only counted again. docs/results/trained-model.md says how they were made.
+# The results of the trained models are only recalculated. docs/results/trained-model.md says how they were made.
 set -euo pipefail
 
 project=$(cd "$(dirname "$0")/.." && pwd)
 python="$HOME/drone-build/venv/bin/python"
 raw="$project/docs/results"
-flights=(things-new beside standing-new walking-new wind-model dim-light-model three-persons-model  # the drone as it is now
-         standing walking second-look things forest-model                                             # with a rule or a model before it
-         open-field forest wind dim-light two-persons three-persons low-battery lost-connection)
+flights=(
+  # The current version
+  things-new beside standing-new walking-new wind-model dim-light-model three-persons-model
+  # Earlier rules and models
+  standing walking second-look things forest-model
+  # RX instead of a trained model
+  open-field forest wind dim-light two-persons three-persons low-battery lost-connection
+)
 cd "$project"
 
 search() {  # <name of the row> <words for evaluate>
@@ -29,8 +34,8 @@ if [ "${1:-}" = --all ]; then
   fi
   mkdir -p "$raw/flights"
   search open-field --world field --at-once 2 --seeds 0-19
-  forests skov-justering 0-199
-  forests skov-maaling 1000-1099
+  forests forest-tuning 0-199
+  forests forest-final 1000-1099
   bash scripts/with-lock bash scripts/compare --densities 300,400 --seeds 400-499 --no-person --out "$raw/forest-nobody.jsonl" >&2
   # One at a time: a forest takes 3.6 GB, and the box has 6.
   wood=(--world forest --density 300 --at-once 1 --seeds)
@@ -42,8 +47,9 @@ if [ "${1:-}" = --all ]; then
   search wind-model "${wood[@]}" 2000-2009 "${now[@]}" --problem wind
   search dim-light-model "${wood[@]}" 2000-2009 "${now[@]}" --problem "dim light"
   search three-persons-model "${wood[@]}" 2000-2009 "${now[@]}" --persons 3
-  # The next five were flown before the drone was as it is now, so they will not come out quite the same: standing and walking
-  # with an earlier rule for walking, forest-model and second-look with trained-both and things with trained-things, nearest find first.
+  # Five of the rest were flown with an earlier version of the drone and will not come out quite the same. standing and
+  # walking had an earlier rule for walking, forest-model and second-look the model trained-both, and things the model
+  # trained-things. In second-look and things the drone went to the nearest find first.
   search standing "${wood[@]}" 2501-2509,2550 "${now[@]}" --left --who standing
   search walking "${wood[@]}" 2501-2509,2550 "${now[@]}" --left --who walking
   search forest "${wood[@]}" 2000-2029
@@ -81,10 +87,10 @@ echo
 echo "The detector trained-things against trained-upright, which has also seen people who stand, sit and walk: the search"
 "$python" vision/old_or_new.py "$project/docs/results/model/"{tuning/trained-things.jsonl,tuning/trained-upright.jsonl,upright}
 echo
-echo "The same two after the second look too, with the limits of DECISIONS.md number 105"
+echo "The same two after the second look too, with the limits of docs/decisions.md number 105"
 "$python" vision/both_looks.py "$project/docs/results/model/both-steps/"{new-search,new-again} trained-things:0.5229:0.1 trained-upright:0.4661:0.14
 echo
-echo "The same in 100 other forests, with the limits of DECISIONS.md number 110"
+echo "The same in 100 other forests, with the limits of docs/decisions.md number 110"
 "$python" vision/both_looks.py "$project/docs/results/model/both-steps/"{third-search,third-again} trained-things:0.5229:0.1 trained-upright:0.6:0.16
 echo
 echo "The two limits for trained-varied, from forests that no verdict rests on"

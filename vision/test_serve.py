@@ -71,7 +71,7 @@ class OverHttp(unittest.TestCase):
             self.assertEqual(self.get(path)[0], 404, path)
 
     def test_nobody_has_written_for_a_while(self):
-        """The finder may still be busy a while after the landing, so the run is not closed at once."""
+        """The finder may still be busy for a while after the landing, so the run is not closed at once."""
         written = (self.run_folder / "finds.jsonl").stat().st_mtime
         got = [describe(self.run_folder, written + seconds) for seconds in (5, 60, 400)]
         self.assertEqual(
@@ -89,7 +89,7 @@ class OverHttp(unittest.TestCase):
         self.assertEqual(self.get(""), (200, b"[]"))
 
     def test_the_picture_of_a_find_grows_while_the_drone_flies(self):
-        """The first picture is black. The second is white, and comes later."""
+        """The first picture is black. The second is white, and arrives later."""
 
         def add(number, light):
             (self.run_folder / "frames").mkdir(exist_ok=True)
@@ -109,14 +109,15 @@ class OverHttp(unittest.TestCase):
         add(2, 255)
         second = self.get(address)[1]
         self.assertEqual([int(np.asarray(Image.open(io.BytesIO(png))).max()) for png in (first, second)], [0, 128])
-        # Most of the pictures of an old flight are deleted to get room.
+        # Most of the pictures of an old flight are deleted to save space.
         (self.run_folder / "frames/000001.jpg").unlink()
         self.assertEqual(int(np.asarray(Image.open(io.BytesIO(self.get(address)[1]))).max()), 255)
         (self.run_folder / "frames/000002.jpg").unlink()
         self.assertEqual([self.get(address.replace("all", which))[0] for which in ("one", "all", "clear")], [404] * 3)
 
     def test_the_picture_without_leaves_is_from_the_second_look_and_where_that_put_the_find(self):
-        """From 40 m there is no such picture. From 25 m the ground is grey, and in one picture of three all is under a green leaf."""
+        """There is no such picture from 40 m. From 25 m the ground is grey, and in one of three pictures a green leaf
+        covers everything."""
         (self.run_folder / "frames").mkdir()
         (self.run_folder / "flight.jsonl").write_text(
             "".join(
@@ -144,7 +145,7 @@ class OverHttp(unittest.TestCase):
 
 class OnTheGround(unittest.TestCase):
     def test_a_red_place_in_the_north_east(self):
-        """Seen from two poses, it is in the same corner, and north is up."""
+        """It is in the same corner from both poses, and north is up."""
         u, v = np.meshgrid(np.arange(CAMERA.width) + 0.5, np.arange(CAMERA.height) + 0.5)
         poses, pictures = [Pose(8, 2, 40), Pose(12, -1, 40, yaw=30)], []
         for pose in poses:

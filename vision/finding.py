@@ -1,11 +1,11 @@
-"""Finding what does not look like the forest floor, in three ways.
+"""Three ways to find what does not look like the forest floor.
 
-A: look in each picture, keep the strongest find at each place on the ground.
-B: look in each picture, add the finds up at each place on the ground.
-C: add the pictures up on the ground, then look once.
+A: look in each picture, and keep the strongest score at each place on the ground.
+B: look in each picture, and add up the scores at each place on the ground.
+C: add up the pictures on the ground, and then look once.
 
-All three use the same detector (RX) and the same grid on the ground, so the only difference
-is when the pictures are put together.
+All three use the same detector (RX) and the same grid on the ground, so the only difference is when the pictures are
+combined.
 """
 
 from dataclasses import dataclass
@@ -40,14 +40,14 @@ class Grid:
 
 
 def rx(picture):
-    """How odd each colour is: squared distance from the mean, measured in the usual variation.
+    """How unusual each colour is: its squared distance from the mean, relative to the variation in the picture.
 
-    This is the Mahalanobis distance. Reed and Yu described the detector in 1990.
+    This is the squared Mahalanobis distance. The detector was described by Reed and Yu in 1990.
     """
     colours = picture.reshape(-1, 3).astype(np.float64)
     away = colours - colours.mean(axis=0)
     covariance = away.T @ away / len(away)
-    # A channel that never varies would make the matrix impossible to invert.
+    # The small addition makes the matrix invertible even if a channel never varies.
     inverse = np.linalg.inv(covariance + 1e-9 * np.eye(3))
     return np.einsum("ij,ij->i", away @ inverse, away).reshape(picture.shape[:2])
 
@@ -58,7 +58,7 @@ def average_nearby(values, size):
         number = values.shape[axis]
         first = np.maximum(np.arange(number) - size // 2, 0)
         after = np.minimum(np.arange(number) - size // 2 + size, number)
-        # The sum of a stretch is the running total at its end minus the one at its start.
+        # The sum over a window is the running total at its end minus the one at its start.
         start = np.zeros_like(np.take(values, [0], axis=axis), dtype=np.float64)
         total = np.concatenate([start, np.cumsum(values, axis=axis, dtype=np.float64)], axis=axis)
         cells = (after - first).reshape([-1 if i == axis else 1 for i in range(values.ndim)])
@@ -72,7 +72,7 @@ def oddness(picture, cell):
 
 
 def look(camera, pictures, altitude):
-    """What A and B do first. It needs no position, so a wrong position cannot spoil it."""
+    """The first step of A and B: RX in each picture. It uses no positions, so an error in them cannot affect it."""
     return [oddness(picture, altitude / camera.focal) for picture in pictures]
 
 
@@ -83,7 +83,7 @@ def search(camera, pictures, looks, poses, grid):
     strongest, total, times = np.zeros(grid.shape), np.zeros(grid.shape), np.zeros(grid.shape)
     colours = np.zeros((*grid.shape, 3))
     for picture, odd, pose in zip(pictures, looks, poses, strict=True):
-        # Which pixel sees each place on the ground?
+        # The pixel that sees each place on the ground.
         u, v = place_to_pixel(camera, pose, *places)
         inside = (u >= 0) & (u < camera.width) & (v >= 0) & (v < camera.height)
         pixel = v[inside].astype(np.int32), u[inside].astype(np.int32)
