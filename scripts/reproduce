@@ -137,6 +137,9 @@ echo
 echo "The second look: the nearest find first against the surest first"
 "$python" vision/order.py "$project/docs/results/second-look/"{finds,finds-things,finds-varied}.jsonl
 echo
+echo "A hundred flights counted again with the limits in the drone now"
+"$python" vision/count_again.py "$project/docs/results/second-look/answers-bags.jsonl"
+echo
 echo "The chance that a find is a person"
 "$python" vision/chance.py --read "$project/docs/results/second-look/finds-bags.jsonl" --fit 2700-2729
 echo
