@@ -10,7 +10,7 @@ from PIL import Image
 import finder
 from finder import CAMERA, GRID, TRAINED, WEAKER, Find, Lines, Poses, Search, main, marks, those_who_walked
 from geometry import Pose, pixel_to_place, place_to_pixel
-from second_look import OVER, how_low
+from second_look import OVER, corners, how_low
 from walkers import Walkers
 from worlds import CAMERA_ABOVE_FEET
 
@@ -228,7 +228,7 @@ class WholeFlight(unittest.TestCase):
 
         # seen: how many pictures had been taken at search altitude when each height was chosen. They are from the four
         # corners and the way there, and in the second case also from the second look at the first find.
-        for tallest, heights, seen in (((17.0, 27.0), (25, 33), (4, 9)), ((None, 17.0), (40, 25), (4, 59))):
+        for tallest, heights, seen in (((17.0, 27.0), (25, 40), (4, 9)), ((None, 17.0), (40, 25), (4, 59))):
             with mock.patch.object(finder, "trained_eyes", eyes):
                 finds, answers, places = self.finds("trained", lower=True, tallest=tallest, around=[(60, 50), (60, 36)])
             np.testing.assert_allclose([find["east"] for find in finds], [36, 50], atol=1)
@@ -349,14 +349,14 @@ class WholeFlight(unittest.TestCase):
                 # To the four corners at 40 m, again lower down, over the find, and away. The later pictures all show
                 # the same file, because the fake model does not look at them.
                 for i, (north, east) in enumerate(around):
-                    corners = [(north + n, east + e) for n, e in ((-6, -6), (-6, 6), (6, 6), (6, -6))]
-                    for corner in corners:
+                    for corner in corners(north, east, 25):
                         picture(*corner, 40)
                     if not tallest:  # the drone goes home before the trees are measured
                         break
                     event("seen from above")
-                    for place in [*corners, *[(north, east)] * 46]:
-                        picture(*place, how_low(tallest[i], 40))
+                    height = how_low(tallest[i], 40)
+                    for place in [*corners(north, east, height), *[(north, east)] * 46]:
+                        picture(*place, height)
                     picture(20, east, 40)
             event("landed")
             (folder / "flight.jsonl").write_text("".join(json.dumps(line) + "\n" for line in flight))

@@ -105,8 +105,8 @@ echo
 echo "trained-varied against trained-bags, the model in the drone, in 100 new forests"
 "$python" vision/both_looks.py "$project/docs/results/model/both-steps/"{clue-search,clue-again} trained-varied:0.61:0.28 trained-bags:0.58:0.28:0.61:0.78
 echo
-echo "How much a bag counts against a person in the second look, from the forests above"
-"$python" vision/against.py "$project/docs/results/model/both-steps/clue-practice-again,$project/docs/results/model/both-steps/clue-again" "$project/docs/results/model/both-steps/clue-practice-high" trained-bags:0.58:0.28:0.61 0.26
+echo "How much a bag counts against a person in the second look, and the limits from 40 m, from the forests above"
+"$python" vision/against.py "$project/docs/results/model/both-steps/clue-practice-again,$project/docs/results/model/both-steps/clue-again" "$project/docs/results/model/both-steps/"{clue-practice-high,clue-practice-wide} trained-bags:0.58:0.28:0.61 0.26
 echo
 echo "How often someone who walks is known as one in the practice forests, and how often on ten flights where nobody walks"
 "$python" vision/try_walkers.py read "$project/docs/results/model/walking/"*-trained-varied.jsonl --threshold 0.4

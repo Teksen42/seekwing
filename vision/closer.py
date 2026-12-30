@@ -36,7 +36,7 @@ from forest import forest
 from geometry import Pose, place_to_pixel
 from measure import read_lines
 from scoring import FOUND_WITHIN
-from second_look import AROUND, CAMERA, TILE, looked_from, surest, tile_at
+from second_look import CAMERA, TILE, aside, looked_from, surest, tile_at
 from see_through import lighter
 from things import person
 from unfamiliar import CHANGES
@@ -57,7 +57,8 @@ WEAKEST = 0.3  # the lowest score of a find. The practice forests have only 7 fa
 
 
 def around(north, east, altitude):
-    return [Pose(north + a, east + b, altitude) for a in (-AROUND, 0, AROUND) for b in (-AROUND, 0, AROUND)]
+    side = aside(altitude)
+    return [Pose(north + a, east + b, altitude) for a in (-side, 0, side) for b in (-side, 0, side)]
 
 
 def photograph(job):

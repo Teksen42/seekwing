@@ -59,13 +59,13 @@ def best(persons, things, allowed, bag_limit=np.inf):
     return found, wrong, limit, sure
 
 
-def best_for_bags(seen, limit, sure, bag_limit):
+def best_for_bags(seen, limit, sure, bag_limit, against=0.0):
     """The best limit for a bag in the second look. Returns the rucksacks reported as a bag, the other things and people
     reported as one, and the limit. seen has the lines for each kind of person or thing, once for each height."""
 
     def counts(bag_sure):
         there = [
-            (change, told_bags(some, limit, sure, bag_limit, bag_sure))
+            (change, told_bags(some, limit, sure, bag_limit, bag_sure, against))
             for lines in seen
             for change, some in lines.items()
         ]

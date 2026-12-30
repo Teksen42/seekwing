@@ -10,7 +10,8 @@
 // FINDS and HEIGHTS are written by vision/finder.py. FINDS appears when the search is over, with one line per find:
 // metres north and east. At each find the drone first flies a square with this SIDE at search altitude, so that the
 // camera sees every tree on the way from directly above. finder.py then adds a line to HEIGHTS, an altitude that clears
-// those trees. The drone descends vertically to it, flies the square backwards and climbs again.
+// those trees. The drone descends vertically to it, flies the square backwards and climbs again. If the altitude is that
+// of the search, the trees are too tall for that, and it flies a wider square where it is.
 
 #include "route.hpp"
 
@@ -200,7 +201,6 @@ struct AfterTheSearch {
                 return false;
             }
             there = level(around(at, {finds[done]}, look.side), altitude);
-            at = there.front().place;  // the way back ends where this one begins
             return send(there, "looking from above");
         }
         log.event("seen from above");
@@ -209,8 +209,10 @@ struct AfterTheSearch {
             log.event("not looking again", "no safe altitude for this find");
             return false;
         }
+        const auto route = second_round(std::exchange(there, {}), finds[done], look.side, LOWEST, *height);
+        at = route.back().place;
         ++done;
-        return send(back_lower_down(std::exchange(there, {}), *height), "looking again",
+        return send(route, "looking again",
                     "from " + std::to_string(std::lround(*height)) + " m");
     }
 
