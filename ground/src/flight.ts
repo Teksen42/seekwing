@@ -109,20 +109,20 @@ export function speed(moments: Moment[], at: number): number {
   return Math.hypot(now.north - before.north, now.east - before.east) / (now.time - before.time)
 }
 
-export type Phase = 'Afbrudt' | 'Gør klar' | 'Stiger' | 'Søger' | 'Flyver ruten' | 'Ser fundene igen' | 'Lander' | 'Landet'
+export type Phase = 'Stopped' | 'Getting ready' | 'Climbing' | 'Searching' | 'Flying the route' | 'Looking at the finds again' | 'Landing' | 'Landed'
 
 const BELOW_THE_TREETOPS = 20 // metres. The second look is above them.
 const NEARLY_UP = 3 // metres below the planned height. The drone dips a little when it turns.
 
 export function phase(run: Run, flight: Flight, at: number): Phase {
   const now = flight.moments[at]
-  if (flight.failed && (now?.time ?? 0) >= flight.failed.time - 1) return 'Afbrudt'
-  if (!now || flight.armed === null || now.time < flight.armed) return 'Gør klar'
-  if (flight.landed !== null && now.time >= flight.landed - 1) return 'Landet'
-  if (flight.lookingAgain !== null && now.time >= flight.lookingAgain) return now.altitude > BELOW_THE_TREETOPS ? 'Ser fundene igen' : 'Lander'
+  if (flight.failed && (now?.time ?? 0) >= flight.failed.time - 1) return 'Stopped'
+  if (!now || flight.armed === null || now.time < flight.armed) return 'Getting ready'
+  if (flight.landed !== null && now.time >= flight.landed - 1) return 'Landed'
+  if (flight.lookingAgain !== null && now.time >= flight.lookingAgain) return now.altitude > BELOW_THE_TREETOPS ? 'Looking at the finds again' : 'Landing'
   const up = (moment: Moment) => moment.altitude > run.altitude - NEARLY_UP
-  if (up(now)) return run.mission === 'search' ? 'Søger' : 'Flyver ruten'
-  return flight.moments.slice(0, at).some(up) ? 'Lander' : 'Stiger'
+  if (up(now)) return run.mission === 'search' ? 'Searching' : 'Flying the route'
+  return flight.moments.slice(0, at).some(up) ? 'Landing' : 'Climbing'
 }
 
 // The camera: 50 degrees wide, 4:3, looking straight down. The same numbers as in vision/worlds.py.

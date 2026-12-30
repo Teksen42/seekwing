@@ -35,9 +35,9 @@ export function App() {
   return (
     <>
       <header className="top">
-        <h1>Jordstation</h1>
+        <h1>Ground station</h1>
         <label>
-          <span>Tur</span>
+          <span>Flight</span>
           <select value={name ?? ''} onChange={(event) => setName(event.target.value)}>
             {runs?.map((run) => (
               <option key={run.name} value={run.name}>
@@ -47,7 +47,7 @@ export function App() {
           </select>
         </label>
       </header>
-      {runs?.length === 0 && <p className="empty">Der er ingen ture endnu. Flyv en med <code>bash scripts/run --world field --mission search --seed 1</code>.</p>}
+      {runs?.length === 0 && <p className="empty">There are no flights yet. Fly one with <code>bash scripts/run --world field --mission search --seed 1</code>.</p>}
       {name && <Flight key={name} name={name} answer={answer} onAnswer={setAnswer} />}
     </>
   )
@@ -104,7 +104,7 @@ function Flight({ name, answer, onAnswer }: Props) {
   })
 
   const at = useMemo(() => lastBefore(moments, now), [moments, now])
-  if (!recording) return <p className="empty">{trouble ? 'Turen kan ikke læses. Prøver igen.' : 'Henter turen'}</p>
+  if (!recording) return <p className="empty">{trouble ? 'The flight cannot be read. Trying again.' : 'Loading the flight'}</p>
   const { run, flight, frames, finds } = recording
   const persons = answer ? recording.persons.map((person) => personAt(person, now)) : []
   const known = finds.filter((find) => find.time <= now)
@@ -121,31 +121,31 @@ function Flight({ name, answer, onAnswer }: Props) {
 
   return (
     <main>
-      <section className="where" aria-label="Kort">
+      <section className="where" aria-label="Map">
         <Map run={run} moments={moments} at={at} finds={known} kinds={kinds} persons={persons} onFind={setChosen} />
       </section>
 
-      <section className="what" aria-label="Kamera og fund">
+      <section className="what" aria-label="Camera and finds">
         <p className="phase" role="status">{doing}</p>
-        {flight.failed && <p className="none">Programmet skrev: <span lang="en">{flight.failed.text}</span></p>}
-        {trouble && <p className="none">Ingen kontakt til serveren. Prøver igen.</p>}
-        {run.closed && moments.length === 0 && <p className="none">Der er ingen positioner fra turen.</p>}
+        {flight.failed && <p className="none">The program wrote: <span lang="en">{flight.failed.text}</span></p>}
+        {trouble && <p className="none">No contact with the server. Trying again.</p>}
+        {run.closed && moments.length === 0 && <p className="none">There are no positions from the flight.</p>}
         <dl>
-          <div><dt>Højde</dt><dd>{number(moment?.altitude ?? 0)} m</dd></div>
-          <div><dt>Fart</dt><dd>{number(speed(moments, at))} m/s</dd></div>
-          <div><dt>Nord</dt><dd>{number(moment?.north ?? 0)} m</dd></div>
-          <div><dt>Øst</dt><dd>{number(moment?.east ?? 0)} m</dd></div>
+          <div><dt>Height</dt><dd>{number(moment?.altitude ?? 0)} m</dd></div>
+          <div><dt>Speed</dt><dd>{number(speed(moments, at))} m/s</dd></div>
+          <div><dt>North</dt><dd>{number(moment?.north ?? 0)} m</dd></div>
+          <div><dt>East</dt><dd>{number(moment?.east ?? 0)} m</dd></div>
         </dl>
         <figure className="camera">
           {frame && frame.file !== deleted ? (
-            <img src={`/api/runs/${name}/files/${frame.file}`} alt="Det, kameraet ser lige nu" onError={() => setDeleted(frame.file)} />
+            <img src={`/api/runs/${name}/files/${frame.file}`} alt="What the camera sees right now" onError={() => setDeleted(frame.file)} />
           ) : (
-            <div>{frame && 'Billedet er slettet'}</div>
+            <div>{frame && 'The picture has been deleted'}</div>
           )}
           {looked?.file === frame?.file && looked?.boxes.map(([left, top, width, height], i) => (
             // The words stay inside the picture: under a box at the top, and to the left of one at the right.
             <b key={i} className={`${top < 0.12 ? 'low' : ''} ${left > 0.6 ? 'left' : ''}`} style={{ left: `${left * 100}%`, top: `${top * 100}%`, width: `${width * 100}%`, height: `${height * 100}%` }}>
-              <small>Menneske?</small>
+              <small>Person?</small>
             </b>
           ))}
           {taken && answer && recording.persons.map((person, i) => {
@@ -153,16 +153,16 @@ function Flight({ name, answer, onAnswer }: Props) {
             return place && <span key={i} style={{ left: `${place[0] * 100}%`, top: `${place[1] * 100}%` }}>person</span>
           })}
         </figure>
-        {seen.length > 0 && <p className="none">Den orange ramme er dronens eget gæt på, hvor der er et menneske, i det ene billede. Den kan tage fejl. Når stedet er ude af billedet, kommer det på listen herunder.</p>}
+        {seen.length > 0 && <p className="none">The orange box is the drone's own guess at where there is a person, in this one picture. It can be wrong. When the place is out of the picture, it goes on the list below.</p>}
         {recording.persons.length > 0 && (
           <label className="answer">
             <input type="checkbox" checked={answer} onChange={(event) => onAnswer(event.target.checked)} />
-            Vis, hvor {recording.persons.length === 1 ? 'personen' : 'personerne'} er. Dronen ved det ikke.
+            Show where the {recording.persons.length === 1 ? 'person is' : 'people are'}. The drone does not know.
           </label>
         )}
-        <h2>Fund</h2>
+        <h2>Finds</h2>
         {known.length === 0 ? (
-          <p className="none">{now < end || !run.closed ? 'Ingen endnu' : 'Ingen'}</p>
+          <p className="none">{now < end || !run.closed ? 'None yet' : 'None'}</p>
         ) : (
           <ol className="finds">
             {known.map((find, i) => {
@@ -171,11 +171,11 @@ function Flight({ name, answer, onAnswer }: Props) {
                 <button type="button" onClick={() => setChosen(i)}>
                   <b>{i + 1}</b>
                   <span>
-                    {number(find.north)} m nord, {number(find.east)} m øst
-                    {share !== null && !answers[i] && <small>Chance for et menneske: {percent(share)}</small>}
+                    {number(find.north)} m north, {number(find.east)} m east
+                    {share !== null && !answers[i] && <small>Chance of a person: {percent(share)}</small>}
                     {find.kind === 'bag' && !answers[i] && <small>{A_BAG}</small>}
                     {answers[i] && <small>{secondLook(answers[i]!, find.kind)}</small>}
-                    {answer && kinds[i] !== 'bag' && <small>{isPerson(find, recording.persons.map((person) => personAt(person, takenAt(find.file)))) ? 'Person' : 'Falsk alarm'}</small>}
+                    {answer && kinds[i] !== 'bag' && <small>{isPerson(find, recording.persons.map((person) => personAt(person, takenAt(find.file)))) ? 'Person' : 'False alarm'}</small>}
                   </span>
                   <span>{clock(find.time - start)}</span>
                 </button>
@@ -185,10 +185,10 @@ function Flight({ name, answer, onAnswer }: Props) {
         )}
       </section>
 
-      <section className="when" aria-label="Tid">
-        <button type="button" className="play" onClick={play}>{playing ? 'Pause' : 'Afspil'}</button>
+      <section className="when" aria-label="Time">
+        <button type="button" className="play" onClick={play}>{playing ? 'Pause' : 'Play'}</button>
         <div className="line">
-          <input type="range" min={start} max={end} step={1} value={now} aria-label="Tid på turen"
+          <input type="range" min={start} max={end} step={1} value={now} aria-label="Time in the flight"
             aria-valuetext={clock(now - start)} onChange={(event) => { setTime(+event.target.value) }} />
           <div className="ticks" aria-hidden="true">
             {finds.map((find, i) => <i key={i} style={{ left: `${((find.time - start) / Math.max(end - start, 1)) * 100}%` }} />)}
@@ -196,7 +196,7 @@ function Flight({ name, answer, onAnswer }: Props) {
         </div>
         <output>{clock(now - start)} / {clock(end - start)}</output>
         <fieldset>
-          <legend>Hastighed</legend>
+          <legend>Playback speed</legend>
           {SPEEDS.map((value) => (
             <label key={value}>
               <input type="radio" name="speed" checked={times === value} onChange={() => setTimes(value)} />
@@ -205,7 +205,7 @@ function Flight({ name, answer, onAnswer }: Props) {
           ))}
         </fieldset>
         {flying && time !== null && (
-          <button type="button" onClick={() => { setPlaying(false); setTime(null) }}>Følg med live</button>
+          <button type="button" onClick={() => { setPlaying(false); setTime(null) }}>Follow live</button>
         )}
       </section>
 

@@ -62,7 +62,8 @@ main { flex: 1; min-height: 0; display: grid; grid-template: minmax(0, 1fr) auto
 dl { display: grid; grid-template-columns: repeat(4, 1fr); }
 dt { font-size: 13px; color: var(--muted); }
 dd { margin: 0; white-space: nowrap; }
-.camera { position: relative; margin: 0; overflow: hidden; border-radius: 6px; }
+/* It must not shrink when the list below is long: the boxes are placed in per cent of its height. */
+.camera { flex: none; position: relative; margin: 0; overflow: hidden; border-radius: 6px; }
 .camera img, .camera div { display: block; width: 100%; aspect-ratio: 4 / 3; background: var(--quiet); }
 .camera div { display: grid; place-items: center; color: var(--muted); }
 .camera span { position: absolute; width: 0; height: 0; display: flex; justify-content: center; line-height: 1; padding-top: 28px; font-size: 13px; font-weight: 600; color: #fff; text-shadow: 0 0 3px #000, 0 0 3px #000; }

@@ -41,7 +41,7 @@ export function Map({ run, moments, at, finds, kinds, persons, onFind }: Props) 
   const drone = moments[at]
 
   return (
-    <svg className="map" viewBox={`${west} ${-(south + height)} ${width} ${height}`} role="group" aria-label="Kort over turen, set oppefra med nord op">
+    <svg className="map" viewBox={`${west} ${-(south + height)} ${width} ${height}`} role="group" aria-label="Map of the flight, seen from above with north up">
       {seen && <path d={seen} className="seen" />}
       <g className="grid" strokeWidth={size * 0.12} fontSize={size * 1.9}>
         {lines.map((east) => (
@@ -69,7 +69,7 @@ export function Map({ run, moments, at, finds, kinds, persons, onFind }: Props) 
         <path className="drone" strokeWidth={0.35} transform={`translate(${drone.east} ${-drone.north}) rotate(${drone.heading}) scale(${size})`} d="M0 -2.2L1.7 1.8L0 0.9L-1.7 1.8Z" />
       )}
       {finds.map((find, i) => (
-        <g key={i} className={`find ${kinds[i]}`} tabIndex={0} role="button" aria-label={`Vis fund ${i + 1}`}
+        <g key={i} className={`find ${kinds[i]}`} tabIndex={0} role="button" aria-label={`Show find ${i + 1}`}
           onClick={() => onFind(i)}
           onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); event.stopPropagation(); onFind(i) } }}>
           <circle cx={find.east} cy={-find.north} r={size * 1.7} strokeWidth={size * 0.3} />

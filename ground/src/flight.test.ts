@@ -41,7 +41,7 @@ test('up, along the route and down', () => {
     moments: [0, 5, 10, 30, 40, 45, 50].map((time, i) => ({ time, north: 0, east: 0, heading: 0, q: NORTH, altitude: [0, 20, 40, 38, 40, 20, 0][i]! })),
   }
   expect(flight.moments.map((_, i) => phase(RUN, flight, i)))
-    .toEqual(['Gør klar', 'Stiger', 'Søger', 'Søger', 'Søger', 'Lander', 'Landet'])
+    .toEqual(['Getting ready', 'Climbing', 'Searching', 'Searching', 'Searching', 'Landing', 'Landed'])
 })
 
 test('back to the finds, lower down', () => {
@@ -49,16 +49,16 @@ test('back to the finds, lower down', () => {
     { time: 1, event: 'armed' }, { time: 9, altitude: 40, q: NORTH }, { time: 10, event: 'looking from above' }, { time: 15, altitude: 40, q: NORTH },
     { time: 19, event: 'looking again' }, { time: 20, altitude: 25, q: NORTH }, { time: 90, altitude: 12, q: NORTH },
   ])
-  expect([0, 1, 2, 3].map((at) => phase(RUN, flight, at))).toEqual(['Søger', 'Ser fundene igen', 'Ser fundene igen', 'Lander'])
+  expect([0, 1, 2, 3].map((at) => phase(RUN, flight, at))).toEqual(['Searching', 'Looking at the finds again', 'Looking at the finds again', 'Landing'])
 })
 
 test('a flight that stopped says so, also when there is no place to show', () => {
-  expect(phase(RUN, addLines(EMPTY, [{ time: 0, event: 'failed', text: 'no drone' }]), -1)).toBe('Afbrudt')
+  expect(phase(RUN, addLines(EMPTY, [{ time: 0, event: 'failed', text: 'no drone' }]), -1)).toBe('Stopped')
   const lost = addLines(EMPTY, [
     { time: 1, event: 'armed' }, { time: 9, altitude: 40, q: NORTH }, { time: 20, altitude: 40, q: NORTH },
     { time: 20, event: 'failed', text: 'lost the connection' },
   ])
-  expect([0, 1].map((at) => phase(RUN, lost, at))).toEqual(['Søger', 'Afbrudt'])
+  expect([0, 1].map((at) => phase(RUN, lost, at))).toEqual(['Searching', 'Stopped'])
 })
 
 test('from 40 m the camera sees 37.3 by 28 m, and the wide side turns with the drone', () => {
