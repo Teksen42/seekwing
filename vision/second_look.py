@@ -180,6 +180,11 @@ class SecondLook:
                     "north": round(float(north), 2),
                     "east": round(float(east), 2),
                     "file": max(it, key=lambda one: one[0])[2],
+                    # Person, bag and the place of the person in each picture, so that another rule can be tried later.
+                    "each": [
+                        [round(person, 3), round(bag, 3), *(round(metres, 2) for metres in place or ())]
+                        for (person, place, _), (bag, _, _) in zip(self.seen[i], self.bags[i])
+                    ],
                 }
                 | (
                     {

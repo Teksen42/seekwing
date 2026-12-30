@@ -161,6 +161,13 @@ class TheSecondLook(unittest.TestCase):
         _, ((_, answer),) = self.fly(lambda _: 0.9, box_at=(3.0, 0.0))
         self.assertEqual((answer["person"], answer["score"]), (False, 0))
 
+    def test_every_picture_is_written_down_so_that_another_rule_can_be_tried_later(self):
+        look, ((_, answer),) = self.fly(lambda i: 0.9 if i % 2 else 0.1, bag=lambda i: 0.4)
+        self.assertEqual(len(answer["each"]), len(look.seen[0]))
+        self.assertEqual(sorted({(person, bag) for person, bag, *_ in answer["each"]}), [(0.1, 0.4), (0.9, 0.4)])
+        for _, _, north, east in answer["each"]:
+            self.assertLess(np.hypot(north, east), 0.01)
+
     def test_the_place_is_corrected(self):
         """The find was 0.8 m off, and the boxes show where the person is."""
         _, ((_, answer),) = self.fly(lambda _: 0.9, box_at=(0.8, 0.0))
