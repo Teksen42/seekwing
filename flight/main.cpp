@@ -11,8 +11,8 @@
 // metres north and east. At each find the drone first flies a square with this SIDE at search altitude, so that the
 // camera sees every tree on the way from directly above. finder.py then adds a line to HEIGHTS, an altitude that clears
 // those trees. The drone descends vertically to it, flies the square backwards and climbs again.
-// ANSWERED has two numbers: how many finds have been answered, and how many of them are people. If all are answered and
-// nobody was found, the drone searches once more, midway between the first tracks, and goes back to what is in FINDS_2.
+// ANSWERED has two numbers: how many finds have been answered, and how many of them are people. If nobody was found, the
+// drone searches once more, midway between the first tracks, and goes back to what is in FINDS_2.
 
 #include "route.hpp"
 
@@ -202,7 +202,7 @@ struct AfterTheSearch {
         }
     }
 
-    // Whether every find has been answered and none was a person. Without the file the answer is no.
+    // Waits up to 5 s for the last answer. Without the file it is not known, and the drone goes home.
     bool nobody_was_found() const
     {
         std::vector<double> numbers;

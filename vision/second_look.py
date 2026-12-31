@@ -122,23 +122,17 @@ class SecondLook:
     """
 
     def __init__(self, places, times=None, walkers=None, lower=None):
-        self.times = times or [0.0] * len(places)
         self.walkers = walkers or Walkers()
-        self.lower = lower or [LOWER] * len(places)
-        self.places, self.seen, self.bags, self.decided = (
-            list(places),
-            [[] for _ in places],
-            [[] for _ in places],
-            set(),
-        )
-        self.corners_left = [corners(*place) for place in places]
-        self.last_corner = [None] * len(places)  # that the drone was at
+        self.places, self.times, self.lower, self.seen, self.bags = [], [], [], [], []
+        self.corners_left, self.decided = [], set()
+        self.last_corner = []  # that the drone was at, for each find
+        self.ask(places, times or [0.0] * len(places), lower or [LOWER] * len(places))
 
-    def ask(self, places, times):
-        """Adds finds. Their heights are not known yet."""
+    def ask(self, places, times, lower=None):
+        """Adds finds."""
         self.places += places
         self.times += times
-        self.lower += [None] * len(places)
+        self.lower += lower or [None] * len(places)
         self.seen += [[] for _ in places]
         self.bags += [[] for _ in places]
         self.corners_left += [corners(*place) for place in places]

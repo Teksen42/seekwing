@@ -279,7 +279,7 @@ class Finder:
         self.walkers, self.treetops = Walkers(), Treetops()
         self.taken, self.drawn = {}, {}  # when each picture of the search was taken, and the boxes in it on the ground
         self.route_flown, self.second_search, self.down = np.inf, [np.inf, np.inf], False
-        self.second_look, self.persons = SecondLook([], [], self.walkers, []), 0
+        self.second_look, self.persons = SecondLook([], walkers=self.walkers), 0
         self.asked, self.order = [], []  # how many finds after each search, and the order they are looked at in
         # When the trees around each find had been seen from above, and the height chosen for each of these finds.
         self.from_above, self.heights = deque(), []
