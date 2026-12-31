@@ -7,7 +7,7 @@ Five programs run side by side during a flight: the simulator Gazebo, the flight
 | Folder | What is in it |
 |---|---|
 | `flight/` | the pilot program `fly`: plans the route, flies it and brings the drone home |
-| `vision/drone/` | what runs while the drone is in the air: `recorder.py`, `finder.py` and what they use. This is the part that would go on a real drone |
+| `vision/drone/` | what runs while the drone is in the air: `recorder.py`, `finder.py` and what they use. On a real drone this part would come along, with a real camera in the place of `recorder.py` |
 | `vision/simulator/` | makes the forests, the people and the things in them |
 | `vision/flights/` | starts a flight, measures what came of it and shows it |
 | `vision/training/` | makes the training pictures and trains the detector |
