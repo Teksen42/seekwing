@@ -151,6 +151,16 @@ def wait_for_topic(name, environment, patience=120):
         time.sleep(0.2)
 
 
+def wait_for_finder(finder, folder, patience=120):
+    """Waits for the file that finder.py makes when its model is loaded, usually after 3 seconds. Without the finder the
+    drone would search the whole forest and see nothing."""
+    give_up = time.monotonic() + patience
+    while not (folder / "finds.jsonl").exists():
+        if finder.poll() is not None or time.monotonic() > give_up:
+            sys.exit(f"The finder did not start, so the drone stays on the ground. See {folder / 'finder.txt'}")
+        time.sleep(0.2)
+
+
 def fly_and_vanish(pilot, folder, patience):
     """Kills `fly` in the middle of the flight, as if the radio link was lost. PX4 must land by itself."""
     give_up = time.monotonic() + patience
@@ -255,6 +265,8 @@ def fly(folder, config, window, number):
             looking = everything.enter_context(running(finder, folder / "finder.txt"))
         # A large forest takes some seconds to load. If PX4 finds no world by then, it starts one of its own.
         wait_for_topic(f"/world/{world_name}/clock", environment)
+        if looking:
+            wait_for_finder(looking, folder)
         if window:
             wait_for_topic("/gui/track", environment)
             subprocess.run(

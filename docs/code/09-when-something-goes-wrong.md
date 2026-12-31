@@ -6,6 +6,7 @@ The whole flight over the forest, with one problem at a time.
 |---|---|
 | [`missions.py`](../../vision/missions.py) `PROBLEMS` | the problems that can be chosen with `--problem` |
 | [`run.py`](../../vision/run.py) `main` `fly` | sets the light, the wind and the battery |
+| [`run.py`](../../vision/run.py) `wait_for_finder` | keeps the drone on the ground until the program that looks at the pictures is ready |
 | [`run.py`](../../vision/run.py) `fly_and_vanish` | stops the project's own flight program in the middle of the flight, as if the connection was lost |
 | [`measure.py`](../../vision/measure.py) `what_is_wrong` `was_disturbed` | whether the flight counts, or whether the computer was too busy |
 | [`evaluate.py`](../../vision/evaluate.py) `fly` `summary` | flies one seed, up to three times if the flight is disturbed, and adds up the results |
@@ -76,7 +77,7 @@ During the second look the drone is down at 25 m and far from the corner where i
 | The battery is at 30 % | in the middle of the search, after 418 s | 1 | 0.03 m | 38.1 m | yes |
 | The connection is lost | in the middle of the search, after 250 s | 1 | under 0.01 m | 38.2 m | yes |
 
-PX4 takes over by itself: it waits 5 seconds, climbs straight up, flies directly home and lands. On the six flights it climbed to at least 30 m. Now it climbs to the search height of 40 m, so that it is above tall trees as well (`RTL_RETURN_ALT` in `run.py`). The finds that the drone did not have time to look at again are in `finds.jsonl` without an answer, so whoever reads them can see where someone still has to look.
+PX4 takes over by itself: it waits 5 seconds, climbs straight up, flies directly home and lands. On the six flights it climbed to at least 30 m. Now it climbs to the search height of 40 m, so that it is above tall trees as well (`RTL_RETURN_ALT` in `run.py`), and on a later practice flight with low battery it did (seed 6). The finds that the drone did not have time to look at again are in `finds.jsonl` without an answer, so whoever reads them can see where someone still has to look.
 
 ## The result with the first detector, RX
 
