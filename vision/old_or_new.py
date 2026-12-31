@@ -3,7 +3,7 @@
     python3 vision/old_or_new.py OLD-TUNING NEW-TUNING FOLDER ...
 
 The tuning files are from compare_model.py and set the thresholds. Each FOLDER is from unfamiliar.py. The rules were
-fixed before the new model was trained: docs/decisions.md number 79, and numbers 95 and 100 if some of the people do not
+fixed before the new model was trained: docs/decision-log.md number 79, and numbers 95 and 100 if some of the people do not
 lie down. The last part of 79 and 95 is about real photographs and is measured by model_on_real.py.
 """
 

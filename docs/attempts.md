@@ -33,7 +33,7 @@ I had expected the opposite. A small calculation in `docs/research/05-seeing-thr
 
 **Tried in order to help C:**
 
-- *Compare with the nearest 3 metres instead of the whole picture.* It helped C in three of four kinds of forest and did not harm A and B. Kept for all three (`docs/decisions.md` number 22).
+- *Compare with the nearest 3 metres instead of the whole picture.* It helped C in three of four kinds of forest and did not harm A and B. Kept for all three (`docs/decision-log.md` number 22).
 - *The median of the colours instead of the average.* Worse: 40 % against 42 % at 300 trees and 15 % against 22 % at 600. When the person is hidden in more than half of the pictures, they disappear completely.
 - *Thinner crowns (600 trees, 15 % leaves in each layer) and many more trees (1,000 trees, 25 % leaves).* 40 forests of each. A was still at least as good as C.
 - *A picture for every metre instead of every second metre.* No difference above 2 percentage points for any of the methods.
@@ -125,7 +125,7 @@ At 600 trees three quarters of the ground is covered, so it is the leaves that a
 
 **Gaps in the log (04:38, seed 4).** The log lacked 2.0 seconds, and that was the landing. The flight failed even though the drone had landed. A flight of 29 MB lost 3.8 seconds. PX4 now writes only ten kinds of lines, and a flight with gaps does not count.
 
-**The drone was 0.4 m ahead of itself** (`docs/decisions.md` number 36). This was found by moving the drone's own position back and forth in time until it fitted the true one best.
+**The drone was 0.4 m ahead of itself** (`docs/decision-log.md` number 36). This was found by moving the drone's own position back and forth in time until it fitted the true one best.
 
 **Learned:** All four first looked like errors in the flying, and none of them was. Look in the log before you change anything on the drone.
 
@@ -149,7 +149,7 @@ At 600 trees three quarters of the ground is covered, so it is the leaves that a
 
 The reason is that Gazebo gives the magnetic field in a mirrored coordinate system. When the drone is level, the difference between magnetic north and true north is calculated with the wrong sign. When it tilts, the vertical field is subtracted instead of added.
 
-**Changed:** PX4's own model of the compass is used instead (`docs/decisions.md` number 40). The error fell to at most 0.6 degrees and 0.31 m.
+**Changed:** PX4's own model of the compass is used instead (`docs/decision-log.md` number 40). The error fell to at most 0.6 degrees and 0.31 m.
 
 **Learned:** It almost went wrong in the opposite way. The error before was mostly under the limit, and then I would have believed that A, B and C were being tested with an ordinary drone. When an error has a pattern, it is not noise.
 
@@ -213,7 +213,7 @@ That was not enough. With two flights the finder still competed with the simulat
 
 **Happened:** A review calculated the numbers again. They were right, but it found four errors behind them:
 
-- The position towards the east was 0.29 % too short (`docs/decisions.md` number 51).
+- The position towards the east was 0.29 % too short (`docs/decision-log.md` number 51).
 - Two flights had received their measurements too late (number 52).
 - The finder decided on a find too early (number 53).
 - The flights had been flown in two groups at different speeds, without this being written anywhere.
@@ -317,7 +317,7 @@ The drone probably finished the flight and landed, because `run.py` only waits f
 
 From the 72 flights there is still the picture in which each find was seen, and all positions, finds, logs, right answers and results. Eight of the disturbed flights, over forests 2000, 2021, 2022 and 2024, had already lost all their pictures before this (the table above has only those that were not written down). The pictures from the 30 flights without problems, the 30 with the model and the flights with two and three people are all there.
 
-**How the flight counts:** `was_disturbed` does not look at the disk, so the flight stood as "no result", and that counts as a failure. I have marked it as disturbed by hand, because the log shows that the cause was the computer (`recorder.txt` and `px4.txt` report 0 free space). I did not know whether the person would have been found: the pictures stop after 284 seconds, and on the new flight the person was found after 310 (`docs/decisions.md` number 72). Forest 2020 has been flown again, and both lines are in `docs/results/flights/forest-model.jsonl`.
+**How the flight counts:** `was_disturbed` does not look at the disk, so the flight stood as "no result", and that counts as a failure. I have marked it as disturbed by hand, because the log shows that the cause was the computer (`recorder.txt` and `px4.txt` report 0 free space). I did not know whether the person would have been found: the pictures stop after 284 seconds, and on the new flight the person was found after 310 (`docs/decision-log.md` number 72). Forest 2020 has been flown again, and both lines are in `docs/results/flights/forest-model.jsonl`.
 
 **Learned:** The space must be checked before a long job starts, in the same way as the graphics card and the memory.
 
@@ -343,7 +343,7 @@ For the 30 people that the model found, the right picture has been found afterwa
 
 **Why:** The drone brakes and tilts in each corner, and then for a moment the camera points beside the find. That was taken to mean that the drone had flown away. The test always flew straight and at the same speed, so it could not see this.
 
-**Changed:** A find is now decided only when the drone is more than 12 m away (`docs/decisions.md` number 77). The test now tilts in the corners, and it fails with the old rule. This was corrected before the 30 flights with the second look were flown. Calculated again afterwards, the old rule would have rejected 2 of the 30 people (`python3 vision/sides.py --limit 0.2 --read docs/results/second-look/sides.jsonl`).
+**Changed:** A find is now decided only when the drone is more than 12 m away (`docs/decision-log.md` number 77). The test now tilts in the corners, and it fails with the old rule. This was corrected before the 30 flights with the second look were flown. Calculated again afterwards, the old rule would have rejected 2 of the 30 people (`python3 vision/sides.py --limit 0.2 --read docs/results/second-look/sides.jsonl`).
 
 **Learned:** A right answer does not prove that it was calculated in the right way. I could have seen for myself that the number of pictures was less than half of what was expected.
 
@@ -355,7 +355,7 @@ For the 30 people that the model found, the right picture has been found afterwa
 
 **Why:** The rule was at least 30 pictures and more than 12 m away. I had assumed that 30 pictures can only come from a whole round, but a round around the neighbour gives that many too. The error is older than the new order. On the 60 flights with the nearest find first it happened once, in forest 2085 with 30 pictures, because there the neighbour was almost always the next one.
 
-**Changed:** A find is now decided only when the drone has also been at all four corners of the square around it (`docs/decisions.md` number 89). The test flies around a neighbour 7 m away and fails with the old rule.
+**Changed:** A find is now decided only when the drone has also been at all four corners of the square around it (`docs/decision-log.md` number 89). The test flies around a neighbour 7 m away and fails with the old rule.
 
 Afterwards forests 11 and 2085 were flown again, and all nine finds got 76-89 pictures. But the search did not find the same spots, and none of the nine lay close to each other. So the case itself has been tried only in the test, and by judging the pictures from the first flight again (128 pictures instead of 53, and the same answer).
 
@@ -389,13 +389,13 @@ Afterwards forests 11 and 2085 were flown again, and all nine finds got 76-89 pi
 
 **Tried:** `trained-upright` is trained on 1,514 more pictures with people who stand, sit and walk. The limit was set as always: at most one false alarm per hectare in 100 practice forests. Then both models looked at 100 new forests.
 
-**Happened:** The new one found more people, but it also took rucksacks, tarpaulins, sacks, folding chairs and tents for people 189 times out of 500, against 92. The rule allowed 15 more and said no (`docs/decisions.md` number 104).
+**Happened:** The new one found more people, but it also took rucksacks, tarpaulins, sacks, folding chairs and tents for people 189 times out of 500, against 92. The rule allowed 15 more and said no (`docs/decision-log.md` number 104).
 
 **Why:** The practice forests have no things that somebody left behind. There the new model gives almost no false alarms, so the limit had to go all the way down to 0.47 before there was one per hectare. At 0.63 it is better at both things in the same forests. So the error was mostly in the limit.
 
 The rule also measured only the search, and the drone does not report until after the second look. When I measured both steps, it turned out that the old model would reject 5 of 39 standing and 6 of 43 sitting people that it had found itself.
 
-**Changed:** A new rule counts what is left after both steps, and the limit in the second look is set in forests with things in them (`vision/both_looks.py`, `docs/decisions.md` number 105). The forests that have been seen are now practice forests, and the final test is on 100 others.
+**Changed:** A new rule counts what is left after both steps, and the limit in the second look is set in forests with things in them (`vision/both_looks.py`, `docs/decision-log.md` number 105). The forests that have been seen are now practice forests, and the final test is on 100 others.
 
 **Learned:** The practice forests must contain what can fool the model, also when it is only a limit that is being set. And measure what the drone says in the end, not only the first step.
 
@@ -403,11 +403,11 @@ The rule also measured only the search, and the drone does not report until afte
 
 **Tried:** The same model with a new rule and a limit of 0.14 in the second look. In 50 practice forests with each thing both models reported 17 things, so they looked equal.
 
-**Happened:** In the 100 new forests the new one reported 38 things and the old one 18. It also found more standing people (94 against 71 of 100) and sitting people (96 against 74), but the rule said no (`docs/decisions.md` number 109).
+**Happened:** In the 100 new forests the new one reported 38 things and the old one 18. It also found more standing people (94 against 71 of 100) and sitting people (96 against 74), but the rule said no (`docs/decision-log.md` number 109).
 
 **Why:** 17 things of 250 is a small number to set a limit by. On all 150 forests the limit must be 0.16 before the two report equally many. Two hundredths does not sound like much, but many rucksacks lie right there: of 150, 38 are reported at 0.14 and 27 at 0.16.
 
-**Changed:** The limits have been set again on all 150 forests, 0.60 in the search and 0.16 in the second look, and were then tried in 100 others (`docs/decisions.md` number 110). Number 105 had promised that there was only one more attempt, so it is written next to the result that this is the third.
+**Changed:** The limits have been set again on all 150 forests, 0.60 in the search and 0.16 in the second look, and were then tried in 100 others (`docs/decision-log.md` number 110). Number 105 had promised that there was only one more attempt, so it is written next to the result that this is the third.
 
 **Learned:** Before a limit is set, calculate how much it could have moved by chance. If there are few of what is being counted, more forests are needed.
 
@@ -419,7 +419,7 @@ The rule also measured only the search, and the drone does not report until afte
 
 **Why:** In forest 2090 the person walks in a circle and after 72 seconds came back to a place where the drone had a find. There is only one find for each place, so the new sighting gave no find, even though 13 pictures in a row showed someone who walked. The old find was from only 5 pictures and was rejected. In forest 2098 the person was seen in 7 pictures between two trees, but only for 1.7 seconds, and the rule required 2.
 
-**Changed:** A walking person who is recognised always gets a find, and 1.5 seconds is enough (`docs/decisions.md` number 116).
+**Changed:** A walking person who is recognised always gets a find, and 1.5 seconds is enough (`docs/decision-log.md` number 116).
 
 **Learned:** When two parts of a program each know something different, ask what happens when one says yes and the other has nothing to say yes to.
 
@@ -437,7 +437,7 @@ The rule also measured only the search, and the drone does not report until afte
 
 **Why:** `forest.py` places things at least 10 m from the person, so no flight had shown it.
 
-**Changed:** Finds must now be 2 m from each other to be two, and the rest is corrected in `vision/walkers.py` and `vision/second_look.py` with a test for each. On 32 old flights all 137 finds still get an answer, and two of the answers now come later. There is now also a forest where the rucksack lies right beside the person (`--beside`, `docs/decisions.md` number 117).
+**Changed:** Finds must now be 2 m from each other to be two, and the rest is corrected in `vision/walkers.py` and `vision/second_look.py` with a test for each. On 32 old flights all 137 finds still get an answer, and two of the answers now come later. There is now also a forest where the rucksack lies right beside the person (`--beside`, `docs/decision-log.md` number 117).
 
 **Learned:** The same as with the two still things on 28 December: the forests show only the errors that they are made to be able to show.
 
@@ -449,7 +449,7 @@ The rule also measured only the search, and the drone does not report until afte
 
 **Why:** The rule for the limit looked at people and things and counted "295 finds in other places in 800 practice forests". That did not sound like much. But a practice forest is 740 m², and a flight covers more than 40,000 m². Converted, that is 20 places per flight.
 
-**Changed:** `vision/limits.py` converts the number to a whole flight, and the limit is the lowest one that gives at most one place with nothing there per flight. It became 0.61, and the five requirements for the model are still met (`docs/decisions.md` number 119).
+**Changed:** `vision/limits.py` converts the number to a whole flight, and the limit is the lowest one that gives at most one place with nothing there per flight. It became 0.61, and the five requirements for the model are still met (`docs/decision-log.md` number 119).
 
 **Learned:** A number from a small practice forest only says something when it has been converted to a whole flight.
 
@@ -485,7 +485,7 @@ The rule also measured only the search, and the drone does not report until afte
 
 **Happened:** On 130 flights over trees of up to 20 m it was never closer than 5.0 m to a top. On 20 flights over trees of up to 30 m the smallest gap was 1.8 m. There, a tree of 30.0 m had been measured to 25.9 m.
 
-**Changed:** 8 m of air when the tallest tree is measured to more than 22 m (`docs/decisions.md` number 147).
+**Changed:** 8 m of air when the tallest tree is measured to more than 22 m (`docs/decision-log.md` number 147).
 
 **Learned:** Look at the smallest gap on every flight, and not only at whether the flight passed. The first ten flights over tall trees all passed, and their smallest gap of 2.6 m already showed that the measurement was too low.
 
@@ -495,7 +495,7 @@ The rule also measured only the search, and the drone does not report until afte
 
 **Happened:** In forest 2934 the person lay 2.3 m from their rucksack. Weak boxes jumped between the two, and the program saw somebody walking. In the second look the rucksack got 0.94 as a bag and 0.06 as a person, and was still reported as a person.
 
-**Changed:** What is clearly a bag in the second look is reported as a bag (`docs/decisions.md` number 148).
+**Changed:** What is clearly a bag in the second look is reported as a bag (`docs/decision-log.md` number 148).
 
 **Learned:** When two rules answer the same question, the order matters. The rule for walkers was tested before the drone knew bags, and nobody had tried the two together.
 
@@ -505,6 +505,6 @@ The rule also measured only the search, and the drone does not report until afte
 
 **Happened:** On flight 2967 the finder hung while it started. The drone flew the whole route, landed and had seen nothing. The program waited five minutes for the finder and then stopped without a result.
 
-**Changed:** The drone waits on the ground until the finder is ready (`docs/decisions.md` number 149).
+**Changed:** The drone waits on the ground until the finder is ready (`docs/decision-log.md` number 149).
 
 **Learned:** A part that is needed must say that it is ready. That it had been ready in time on every earlier flight was luck and not a check.

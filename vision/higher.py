@@ -7,7 +7,7 @@ not.
 The first folder has the finds seen again from 25 m, and the second the same finds from higher up (closer.py --altitudes
 33,40). After the name of the model come its limits, as in both_looks.py. Only forests in both folders count.
 
-The rule was fixed before the measurements: docs/decisions.md numbers 133 and 136. If the limits do not hold, the
+The rule was fixed before the measurements: docs/decision-log.md numbers 133 and 136. If the limits do not hold, the
 greater heights get one separate limit together. For a person it is the one that reports the most people, with no more
 false reports at each height, on average, than from 25 m. For a bag it is chosen as in limits.py.
 """

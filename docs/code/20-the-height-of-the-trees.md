@@ -58,7 +58,7 @@ The drone looks at the finds again from 6 m above the tree that it measured as t
 | more than 30 m | 40 m |
 | it does not know | 40 m |
 
-From higher up a person covers fewer pixels, and the model is less sure. So from more than 29 m the second look has its own limits: 0.17 for a person and 0.85 for a bag, against 0.21 and 0.78 (`docs/decisions.md` numbers 139 and 142).
+From higher up a person covers fewer pixels, and the model is less sure. So from more than 29 m the second look has its own limits: 0.17 for a person and 0.85 for a bag, against 0.21 and 0.78 (`docs/decision-log.md` numbers 139 and 142).
 
 If the drone stays at 40 m, it is at the same height on the way around the next find. So the pictures of a find only count until its own round is over (`is_round` in `second_look.py`). A wider square from 40 m, which sees in under the crowns at a better angle, was tried and gave more false reports (`docs/attempts.md`, 30 December).
 
@@ -85,7 +85,7 @@ The drone's true distance to the treetops on the measured flights (`over_the_tre
 | trees of up to 30 m, 6 m of air | 20 | 1.8 m |
 | trees of up to 30 m, 8 m of air | 10 | 4.2 m |
 
-The 1.8 m came from a tree of 30.0 m that was measured to 25.9 m, on flight 2949, and is the reason for the 8 m (`docs/decisions.md` number 147).
+The 1.8 m came from a tree of 30.0 m that was measured to 25.9 m, on flight 2949, and is the reason for the 8 m (`docs/decision-log.md` number 147).
 
 The tallest tree in each of the ten forests is 20.0 m, and it was measured to between 19.7 and 21.3 m.
 

@@ -55,7 +55,7 @@ From 25 m a person is 40 / 25 = 1.6 times as long in the picture as from 40 m, a
 
 ## The final test
 
-The limits were chosen because they look good in exactly those forests, so the numbers above do not count as a result. The final test was made in 100 other forests that nobody had opened, and the rule for it was in `docs/decisions.md` no. 113 before the training began. With 0.61 and 0.28:
+The limits were chosen because they look good in exactly those forests, so the numbers above do not count as a result. The final test was made in 100 other forests that nobody had opened, and the rule for it was in `docs/decision-log.md` no. 113 before the training began. With 0.61 and 0.28:
 
 | Requirement | Old | New | Answer |
 |---|---|---|---|
@@ -67,4 +67,4 @@ The limits were chosen because they look good in exactly those forests, so the n
 
 `python3 vision/both_looks.py docs/results/model/both-steps/fourth-search docs/results/model/both-steps/fourth-again trained-upright:0.6:0.16 trained-varied:0.61:0.28`
 
-The model was first judged in these forests with 0.41 in the search, and met all the requirements with that limit too. But the first flight with 0.41 gave 38 finds, and the drone has to go back to each of them. The practice forests had given 295 finds with nothing there in 800 forests. That did not sound like much, but a practice forest is 20 × 37 m, and a flight covers 200 × 200 m, 54 times as much. `visits` now converts the number to a whole flight, so that this mistake can be seen beforehand. The limit was raised for that reason, and not because of the numbers in the final test (`docs/decisions.md` no. 119).
+The model was first judged in these forests with 0.41 in the search, and met all the requirements with that limit too. But the first flight with 0.41 gave 38 finds, and the drone has to go back to each of them. The practice forests had given 295 finds with nothing there in 800 forests. That did not sound like much, but a practice forest is 20 × 37 m, and a flight covers 200 × 200 m, 54 times as much. `visits` now converts the number to a whole flight, so that this mistake can be seen beforehand. The limit was raised for that reason, and not because of the numbers in the final test (`docs/decision-log.md` no. 119).

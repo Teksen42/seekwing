@@ -12,7 +12,7 @@ raw="$project/docs/results"
 flights=(
   # The drone as it is now
   lying-final beside-final tall-trees-final
-  # Just before the last two changes (docs/decisions.md numbers 147 and 148)
+  # Just before the last two changes (docs/decision-log.md numbers 147 and 148)
   beside-2930 tall-trees-2940
   # With the trees measured and bags as an answer of their own
   lying-bags beside-bags standing-bags walking-bags tall-trees-bags wind-bags dim-light-bags three-persons-bags
@@ -66,7 +66,7 @@ if [ "${1:-}" = --all ]; then
   search wind-model "${wood[@]}" 2000-2009 "${now[@]}" --problem wind
   search dim-light-model "${wood[@]}" 2000-2009 "${now[@]}" --problem "dim light"
   search three-persons-model "${wood[@]}" 2000-2009 "${now[@]}" --persons 3
-  # beside-2930 and tall-trees-2940 were flown before the corrections in docs/decisions.md numbers 147 and 148, and the
+  # beside-2930 and tall-trees-2940 were flown before the corrections in docs/decision-log.md numbers 147 and 148, and the
   # flights called -bags before numbers 142-148. They will not come out quite the same.
   # Five of the rest were flown with an earlier version of the drone and will not come out quite the same. standing and
   # walking had an earlier rule for walking, forest-model and second-look the model trained-both, and things the model
@@ -108,10 +108,10 @@ echo
 echo "The detector trained-things against trained-upright, which has also seen people who stand, sit and walk: the search"
 "$python" vision/old_or_new.py "$project/docs/results/model/"{tuning/trained-things.jsonl,tuning/trained-upright.jsonl,upright}
 echo
-echo "The same two after the second look too, with the limits of docs/decisions.md number 105"
+echo "The same two after the second look too, with the limits of docs/decision-log.md number 105"
 "$python" vision/both_looks.py "$project/docs/results/model/both-steps/"{new-search,new-again} trained-things:0.5229:0.1 trained-upright:0.4661:0.14
 echo
-echo "The same in 100 other forests, with the limits of docs/decisions.md number 110"
+echo "The same in 100 other forests, with the limits of docs/decision-log.md number 110"
 "$python" vision/both_looks.py "$project/docs/results/model/both-steps/"{third-search,third-again} trained-things:0.5229:0.1 trained-upright:0.6:0.16
 echo
 echo "The two limits for trained-varied, from forests that no verdict rests on"

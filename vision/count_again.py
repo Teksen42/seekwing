@@ -4,7 +4,7 @@
     python3 vision/count_again.py docs/results/second-look/answers-bags.jsonl
 
 The limits only decide the last answer about a find, and not where the drone flies. So the answers can be worked out
-again without flying (docs/decisions.md number 142).
+again without flying (docs/decision-log.md number 142).
 """
 
 import argparse

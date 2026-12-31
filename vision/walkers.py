@@ -7,7 +7,7 @@ explain do not count.
 
 An object high up in a tree looks like a person who walks towards the drone, because the place it hides on the ground
 moves as the drone flies past. If the model took it for a person in four pictures it would count as a walker, and the
-second look could not reject it. docs/decisions.md number 97 says how many flights have been checked for this.
+second look could not reject it. docs/decision-log.md number 97 says how many flights have been checked for this.
 """
 
 from collections import deque

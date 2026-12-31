@@ -4,7 +4,7 @@ Looking in each picture alone (A) found the most: 41 % of the people on average 
 
 All three use RX here, a calculation that finds colours that are rare in the picture. With a model trained on simulated forests they find far more (`trained-model.md`).
 
-Measured on 2026-12-27 in the simulator Gazebo. No drone flies: the camera is moved along a line at a height of 40 m, with one picture for each metre. The rules are in `docs/research/04-measurement.md`, and what counts as the answer was written down beforehand in `docs/decisions.md` number 55.
+Measured on 2026-12-27 in the simulator Gazebo. No drone flies: the camera is moved along a line at a height of 40 m, with one picture for each metre. The rules are in `docs/research/04-measurement.md`, and what counts as the answer was written down beforehand in `docs/decision-log.md` number 55.
 
 ## The answer in more detail
 

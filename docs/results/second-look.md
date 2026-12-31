@@ -2,7 +2,7 @@
 
 On 30 flights over new forests, the second look removed all 100 false alarms from the search and kept all 30 people. It took about 2½ minutes per flight. When the drone starts with the find it is most sure of, the person is looked at about 40 seconds sooner, and the whole flight gets 40-55 seconds longer.
 
-After the search, the drone flies back to each find, goes down from 40 to 25 m and looks at it again from all sides. Only then is the find reported as a person or rejected. Everything is simulated. The numbers were measured on 2026-12-27 and 28 with the model `trained-both`, except in the section about the order. The drone now uses `trained-bags` (`trained-model.md`) with the limits in `docs/decisions.md` numbers 142 and 146, and the flights with the newer models are in `flights-over-the-forest.md`.
+After the search, the drone flies back to each find, goes down from 40 to 25 m and looks at it again from all sides. Only then is the find reported as a person or rejected. Everything is simulated. The numbers were measured on 2026-12-27 and 28 with the model `trained-both`, except in the section about the order. The drone now uses `trained-bags` (`trained-model.md`) with the limits in `docs/decision-log.md` numbers 142 and 146, and the flights with the newer models are in `flights-over-the-forest.md`.
 
 ![The six finds from the flight over forest 2039, first from the search and then from the second look](../pictures/second-look.jpg)
 
@@ -27,7 +27,7 @@ All 30 flights landed, none was disturbed or flown again, and all 130 finds were
 
 **How close was it?** The limit is 0.2: a find stays if the model is at least that sure on average. The person it was least sure of got 0.31 (forest 2039, a white jacket in shadow with leaves over it from several sides), and the next one 0.41. The highest of the 100 other finds got 0.11. In the practice forests the lowest person got 0.45, so the margin was smaller on the flights than I had expected. I have looked at the pictures of the eight least certain people and the eight strongest of the other finds. The first eight were people, and the others were orange bushes behind leaves and branches.
 
-**The whole round was necessary.** The first rule decided about a find after a little more than one side of the square (`docs/decisions.md` number 77). Calculated again from the saved pictures, it would have rejected 2 of the 30 people: the one in forest 2031 (0.09 from the one side, 0.41 all the way round) and the one in forest 2039 (0.02 against 0.31). With the rule that was used, the same calculation gave the same answer as in the air for all 130 finds.
+**The whole round was necessary.** The first rule decided about a find after a little more than one side of the square (`docs/decision-log.md` number 77). Calculated again from the saved pictures, it would have rejected 2 of the 30 people: the one in forest 2031 (0.09 from the one side, 0.41 all the way round) and the one in forest 2039 (0.02 against 0.31). With the rule that was used, the same calculation gave the same answer as in the air for all 130 finds.
 
 `python3 vision/sides.py --limit 0.2 --read docs/results/second-look/sides.jsonl`
 
@@ -55,12 +55,12 @@ The limit was therefore set to 0.2, before the 30 flights were flown. The two we
 7 false alarms are few to build on. That all 7 were rejected would also fit with up to 35 % of such false alarms getting through.
 
 - **25 m**, because the tallest trees in the simulated forest are 20 m, and the drone could not measure them itself when these flights were flown. From 32 and 40 m, people and other things are harder to tell apart: the lowest person got 0.28 and 0.19 (the first 49 forests).
-- **The whole round:** a find is decided when the drone is more than 12 m away, and only if it has been seen in at least 30 pictures. After the 60 flights in the next section, one more condition was added: the drone must have been at all four corners (`docs/decisions.md` number 89).
+- **The whole round:** a find is decided when the drone is more than 12 m away, and only if it has been seen in at least 30 pictures. After the 60 flights in the next section, one more condition was added: the drone must have been at all four corners (`docs/decision-log.md` number 89).
 - **A find that does not get its round stays.** Only a clear no takes it away, and it is not deleted: the ground station shows it in a pale colour.
 
 ## Which find first?
 
-On the flights above, the drone always flew to the nearest find. Now it starts with the one that the search was most sure of, and then takes the next (`docs/decisions.md` number 86). It still looks at them all.
+On the flights above, the drone always flew to the nearest find. Now it starts with the one that the search was most sure of, and then takes the next (`docs/decision-log.md` number 86). It still looks at them all.
 
 A flight can only try one order, so both are calculated from where the finds lay. One more find took 21.1 s on the old flights, and 0.267 s for each metre to it. The choice was made on the 30 old flights, and the 30 new ones (seeds 2060-2089, with things in the forest) are the test of it:
 
@@ -79,7 +79,7 @@ So the person is looked at about 40 s sooner, and the flight gets about 40-55 s 
 
 **On 30 later flights, with the model `trained-varied`** (seeds 2510-2539), the person was the first place every time. The answer came after 63 s on average and at most 83. With the nearest first it would have been 99 s on average and at most 246 (calculated). `python3 vision/order.py docs/results/second-look/finds.jsonl docs/results/second-look/finds-varied.jsonl`
 
-**Before that, the new order had been flown five times:** over practice forests 11 and 12 and forest 2064, and after a correction (`docs/decisions.md` number 89) over forests 11 and 2085. All five flights landed, the person was looked at first every time, and the answer came after 36-71 s. This shows that it works in the air, but not how much is gained. The flights cannot be compared with the old ones over the same forests either, because the search does not find the same places every time: forest 2064 gave 6 finds one time and 2 the other.
+**Before that, the new order had been flown five times:** over practice forests 11 and 12 and forest 2064, and after a correction (`docs/decision-log.md` number 89) over forests 11 and 2085. All five flights landed, the person was looked at first every time, and the answer came after 36-71 s. This shows that it works in the air, but not how much is gained. The flights cannot be compared with the old ones over the same forests either, because the search does not find the same places every time: forest 2064 gave 6 finds one time and 2 the other.
 
 `python3 vision/evaluate.py --read docs/results/second-look/surest-first.jsonl`
 

@@ -40,7 +40,7 @@ ENOUGH = 30  # pictures. Passing a find on the way to another gives about 21, an
 
 # Mean confidence needed for a person, after AGAINST below. against.py set it on forests that had been seen, where it
 # keeps most people without reporting more things than before. For a bag it is the mean of the clearest quarter of the
-# pictures (docs/decisions.md numbers 135 and 142).
+# pictures (docs/decision-log.md numbers 135 and 142).
 SURE = 0.21
 SURE_BAG = 0.78
 HIGH = 29  # metres. Above this height a person covers fewer pixels, and these two apply instead (numbers 139 and 142).
@@ -98,7 +98,7 @@ def surest(camera, pose, north, east, boxes, confidences):
 
 
 def clearest(sure):
-    """The mean confidence in the clearest quarter of the pictures (docs/decisions.md number 135)."""
+    """The mean confidence in the clearest quarter of the pictures (docs/decision-log.md number 135)."""
     return float(np.mean(sorted(sure)[-max(1, round(len(sure) / 4)) :]))
 
 

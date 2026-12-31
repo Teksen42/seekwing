@@ -106,7 +106,7 @@ These are all the forests with trees (100-600 per hectare). The same person lies
 
 100 forests in each row. The uncertainty of each number is about ±10 percentage points. `python3 vision/table.py docs/results/position-error-tuning.jsonl docs/results/position-error-final.jsonl` gives the columns with 3 m, and with `--within 8` after it the columns with 8 m.
 
-**How to read this.** The rule is that a find must lie at most 3 m from the person. With an error of 2 m, all three fall to almost nothing. They can still *see* the person, but they report the person in several places, and the reports further away than 3 m count as false alarms. If everything within 8 m is counted as right, A and B are almost as they were. C is roughly halved, because there the picture itself has become blurred. (The 8 m was chosen on the practice forests, before the final ones had been looked at: `docs/decisions.md` number 25.)
+**How to read this.** The rule is that a find must lie at most 3 m from the person. With an error of 2 m, all three fall to almost nothing. They can still *see* the person, but they report the person in several places, and the reports further away than 3 m count as false alarms. If everything within 8 m is counted as right, A and B are almost as they were. C is roughly halved, because there the picture itself has become blurred. (The 8 m was chosen on the practice forests, before the final ones had been looked at: `docs/decision-log.md` number 25.)
 
 If all pictures are wrong in the same way, almost nothing happens. They still fit each other, and the place is only shifted.
 

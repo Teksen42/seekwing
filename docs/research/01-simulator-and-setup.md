@@ -59,7 +59,7 @@ With a new camera, check that the drone's own legs are not in the picture. In Py
 
 ## Time
 
-Gazebo controls the clock. At every step PX4 sets its clock by Gazebo's (`GZBridge::clockCallback` in v1.18.0), so the time on a picture and the time in PX4's log should be the same. This was checked later: the drone's own position was 0.1 seconds too far ahead, and this was corrected (decision 36 in [`decisions.md`](../decisions.md)).
+Gazebo controls the clock. At every step PX4 sets its clock by Gazebo's (`GZBridge::clockCallback` in v1.18.0), so the time on a picture and the time in PX4's log should be the same. This was checked later: the drone's own position was 0.1 seconds too far ahead, and this was corrected (decision 36 in [`decision-log.md`](../decision-log.md)).
 
 The simulator can only run faster than real time as long as the processor can keep up. When it cannot, the height suffers: on ten search flights where it kept up, the furthest that the drone got from 40 m was 0.44-0.92 m, and on 14 flights where it did not, 0.75-3.94 m (`slowest_pace` and `height_wrong_m` in the `result.json` of the flights). `scripts/run` therefore measures the speed through the whole flight and says so when it falls below 80 % of the wanted speed.
 

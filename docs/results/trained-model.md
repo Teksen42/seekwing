@@ -140,7 +140,7 @@ The table shows how often the thing was reported as a person, so here low is goo
 | RX | rucksack | 34 % (25-44) | 26 % (18-35) | 25 % (18-34) |
 | RX | tarpaulin | 48 % (38-58) | 42 % (33-52) | 27 % (19-36) |
 
-`python3 vision/table.py docs/results/model/tuning/NAME.jsonl docs/results/model/unfamiliar/rucksack-NAME.jsonl` (`heap-` and `tarpaulin-` for the others, and for RX the first file is `docs/results/forest-tuning.jsonl`). 100 forests in each row, measured once with `vision/unfamiliar.py --changes heap rucksack tarpaulin` and the old limits (`docs/decisions.md` number 74). The measurement was stopped after a minute and started from the beginning again, so that it could run from a frozen copy of the code. The first numbers were not used. The false alarms elsewhere in the forest are about as before, and with `trained-both` and A they are exactly the same.
+`python3 vision/table.py docs/results/model/tuning/NAME.jsonl docs/results/model/unfamiliar/rucksack-NAME.jsonl` (`heap-` and `tarpaulin-` for the others, and for RX the first file is `docs/results/forest-tuning.jsonl`). 100 forests in each row, measured once with `vision/unfamiliar.py --changes heap rucksack tarpaulin` and the old limits (`docs/decision-log.md` number 74). The measurement was stopped after a minute and started from the beginning again, so that it could run from a frozen copy of the code. The first numbers were not used. The false alarms elsewhere in the forest are about as before, and with `trained-both` and A they are exactly the same.
 
 **The model has mostly learned "something smooth and coloured that does not belong in the forest".** It reports a rucksack almost as often as a person, but a tarpaulin less often (it almost always passed over the green ones: 17 of 20). So the 98 % here, and the 30 of 30 people on whole flights, say that it finds what is foreign to the forest. They do not say that it can see whether it is a person.
 
@@ -152,7 +152,7 @@ The table shows how often the thing was reported as a person, so here low is goo
 
 Measured 2026-12-28. Yes, for the most part, but not when the thing is blue. `trained-things` is trained on the same pictures as `trained-both` and on 1,485 more from 300 new forests. In those there is no person, but a rucksack, a tarpaulin or a random lump of two to six shapes in the colours of the jackets (`odd_thing` in `vision/things.py`). The pictures have no box, so the model is told that there is nobody.
 
-Both models were tried on the same 100 new forests (seeds 1100-1199, 300 trees per hectare). The rule for when the new one was allowed to replace the old one was written before the training (`docs/decisions.md` number 79). Rubbish sacks, folding chair and tent are shapes that neither of the models is trained on. The table shows how often what lies there was reported as a person:
+Both models were tried on the same 100 new forests (seeds 1100-1199, 300 trees per hectare). The rule for when the new one was allowed to replace the old one was written before the training (`docs/decision-log.md` number 79). Rubbish sacks, folding chair and tent are shapes that neither of the models is trained on. The table shows how often what lies there was reported as a person:
 
 | What lies there | `trained-both` | `trained-things` | Difference |
 |---|---|---|---|
@@ -223,7 +223,7 @@ Measured 2026-12-28. `trained-upright` is trained on the same as `trained-things
 
 | Forests | Limits for the new one | Standing and sitting reported | Things reported, of 500 | Answer |
 |---|---|---|---|---|
-| 2100-2199, only the search | 0.4661 | 10 points more often, those who walk included | 189 against 92 | no, `docs/decisions.md` number 104 |
+| 2100-2199, only the search | 0.4661 | 10 points more often, those who walk included | 189 against 92 | no, `docs/decision-log.md` number 104 |
 | 2200-2299, both steps | 0.4661 and 0.14 | 190 against 145 of 200 | 38 against 18 | no, number 109 |
 | 2300-2399, both steps | 0.60 and 0.16 | 191 against 149 of 200 | 16 against 15 | yes, number 111 |
 
@@ -248,11 +248,11 @@ Measured 2026-12-29. `trained-varied` was in the drone on the flights from 29 De
 | folding chair | 2 % | 1 % | −1 (−5 to +2) |
 | tent | 0 % | 0 % | 0 |
 
-`python3 vision/both_looks.py docs/results/model/both-steps/fourth-search docs/results/model/both-steps/fourth-again trained-upright:0.6:0.16 trained-varied:0.61:0.28`. 100 forests in each row, and the rule was in `docs/decisions.md` number 113 before the training began. For the things, low is good.
+`python3 vision/both_looks.py docs/results/model/both-steps/fourth-search docs/results/model/both-steps/fourth-again trained-upright:0.6:0.16 trained-varied:0.61:0.28`. 100 forests in each row, and the rule was in `docs/decision-log.md` number 113 before the training began. For the things, low is good.
 
 **It finds more and makes fewer mistakes.** Of six kinds of people who do not walk, 590 of 600 are reported, against 574. Of the five kinds of things, 9 of 500 are taken for a person, against 20.
 
-**The limit in the search is set by the flying time.** The final test was first judged with 0.41, and there too all the requirements were met: 596 of 600 people and the same 9 things. But with 0.41 the drone would have to go back to 20 places per flight, on average, where there is nothing, and on the first flight there were 38 finds. With 0.61 it is 0.7 per flight in the practice forests, and that costs 6 of the 600. The limit was moved because of the practice forests and that one flight, and not because of the numbers here (`docs/decisions.md` number 119).
+**The limit in the search is set by the flying time.** The final test was first judged with 0.41, and there too all the requirements were met: 596 of 600 people and the same 9 things. But with 0.41 the drone would have to go back to 20 places per flight, on average, where there is nothing, and on the first flight there were 38 finds. With 0.61 it is 0.7 per flight in the practice forests, and that costs 6 of the 600. The limit was moved because of the practice forests and that one flight, and not because of the numbers here (`docs/decision-log.md` number 119).
 
 **On real photographs it is as good as before.** In the quarry it finds 91.1 % of the 548 people at one false alarm for every ten pictures, against 91.6 % for `trained-upright`. At one for every picture it is 97.3 against 96.4 % (`vision/model_on_real.py`).
 
@@ -277,7 +277,7 @@ Measured 2026-12-30. `trained-bags` is the model in the drone now. It can give t
 | folding chair | 1 % | 0 % | −1 (−3 to 0) |
 | tent | 0 % | 0 % | 0 |
 
-`python3 vision/both_looks.py docs/results/model/both-steps/clue-search docs/results/model/both-steps/clue-again trained-varied:0.61:0.28 trained-bags:0.58:0.28:0.61:0.78`. 100 forests in each row, and the rule was in `docs/decisions.md` number 125 before the training began.
+`python3 vision/both_looks.py docs/results/model/both-steps/clue-search docs/results/model/both-steps/clue-again trained-varied:0.61:0.28 trained-bags:0.58:0.28:0.61:0.78`. 100 forests in each row, and the rule was in `docs/decision-log.md` number 125 before the training began.
 
 **88 of 100 rucksacks are reported as a bag.** So are 13 of the 100 heaps of rubbish sacks and 4 of the 100 tents, but no person, tarpaulin or chair.
 
@@ -293,7 +293,7 @@ Measured 2026-12-30 in 100 forests that nothing had seen before (seeds 2800-2899
 | the five kinds of things, as a person, of 500 | 6 | 7 |
 | rucksacks as a bag, of 100 | 87 | 87 |
 
-`python3 vision/both_looks.py docs/results/model/both-steps/rule-search docs/results/model/both-steps/rule-again trained-bags:0.58:0.28:0.61:0.78 trained-bags:0.58:0.21:0.61:0.78:0.2`. The rule for keeping it was written first (`docs/decisions.md` number 142): at least as many people, and at most two more false reports. All six kinds of people are reported as often as before or more often.
+`python3 vision/both_looks.py docs/results/model/both-steps/rule-search docs/results/model/both-steps/rule-again trained-bags:0.58:0.28:0.61:0.78 trained-bags:0.58:0.21:0.61:0.78:0.2`. The rule for keeping it was written first (`docs/decision-log.md` number 142): at least as many people, and at most two more false reports. All six kinds of people are reported as often as before or more often.
 
 ## What the numbers do not say
 

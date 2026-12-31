@@ -5,7 +5,7 @@
 
 It checks two things. The same pictures should give the same answers as in the air. And the first version of the rule
 gave an answer as soon as a find was out of the picture, when it had been seen from little more than one side
-(docs/decisions.md number 77). Most pictures far from the finds have been deleted, so a find can have a few pictures
+(docs/decision-log.md number 77). Most pictures far from the finds have been deleted, so a find can have a few pictures
 fewer here than in the air.
 """
 

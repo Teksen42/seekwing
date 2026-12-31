@@ -38,7 +38,7 @@ CAMERA = f"""
         </sensor>"""
 
 # PX4's x500 with a different camera, which looks straight down with the top of the picture towards the nose. PX4's own
-# camera is too wide (docs/decisions.md number 8).
+# camera is too wide (docs/decision-log.md number 8).
 DRONE = f"""
     <model name="search_drone">
       <pose>0 0 0 0 0 0</pose>

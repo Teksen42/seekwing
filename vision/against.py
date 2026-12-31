@@ -9,7 +9,7 @@ number is its limit in the second look from higher up.
 
 For each weight the limit for a person is the lowest that gives no more false reports than before. The weight is the one
 that then reports the most people from 25 m, and the middle one if several are equally good. It is kept from higher up,
-where only the limit is found again (docs/decisions.md number 142).
+where only the limit is found again (docs/decision-log.md number 142).
 """
 
 import json

@@ -47,7 +47,7 @@ The drone assumes that everything in the picture lies on the ground, but a branc
 
 That is exactly walking speed. So a thing 10 m up that looked like a person all the way would be reported as someone who walks straight towards the drone, and the second look cannot take that back. The program could reject all boxes that a branch can explain, but then those who really walked that way would disappear too.
 
-Instead it has been tested. On all the search pictures from 10 flights where nobody walked, the model drew 706 boxes of at least 0.4 in other places than on the person. None of them formed such a line (forests 2010-2019, `python3 vision/try_walkers.py read docs/results/model/walking/*varied.jsonl --threshold 0.4`, which also gives the numbers from the practice forests). Nor did any on 57 older flights with the two models before this one and their own limits, 0.52 and 0.60 (`docs/decisions.md` no. 117).
+Instead it has been tested. On all the search pictures from 10 flights where nobody walked, the model drew 706 boxes of at least 0.4 in other places than on the person. None of them formed such a line (forests 2010-2019, `python3 vision/try_walkers.py read docs/results/model/walking/*varied.jsonl --threshold 0.4`, which also gives the numbers from the practice forests). Nor did any on 57 older flights with the two models before this one and their own limits, 0.52 and 0.60 (`docs/decision-log.md` no. 117).
 
 ## When the drone came back
 

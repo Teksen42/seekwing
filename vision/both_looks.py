@@ -8,7 +8,7 @@ that knows bags the same two for a bag. A fifth number is how much of the confid
 (against.py). AGAIN:40 takes the second looks from 40 m, if the files have them, and not from 25 m. A person who walks
 has left by the second look, so for them only the search counts, and walkers.py is responsible for the rest.
 
-The rules for replacing a model were fixed before the measurements, in docs/decisions.md. Number 105 is the first one.
+The rules for replacing a model were fixed before the measurements, in docs/decision-log.md. Number 105 is the first one.
 Number 110 counts three of its requirements together. Number 113 is used when "laid" has been measured, and number 125
 when the second model knows bags.
 """

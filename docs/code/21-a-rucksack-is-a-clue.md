@@ -44,7 +44,7 @@ From four of the places it is almost or completely hidden. The average is 0.38, 
 
 ## How good are the answers?
 
-Tried once in 100 new forests (seeds 2600-2699, simulated, 300 trees per hectare), with the rule written down before the training (`docs/decisions.md` number 125). The table shows what the drone reports in the end, after the second look:
+Tried once in 100 new forests (seeds 2600-2699, simulated, 300 trees per hectare), with the rule written down before the training (`docs/decision-log.md` number 125). The table shows what the drone reports in the end, after the second look:
 
 | In the forest | `trained-varied` | `trained-bags`, in the drone now |
 |---|---|---|

@@ -26,7 +26,7 @@ class Higher(unittest.TestCase):
         self.assertEqual(reported(as_from(lines, "25"), self.limits[:2]), (1, 0))  # a model without bags
 
     def test_when_the_limits_from_25_m_hold_from_higher_up(self):
-        """The rule of docs/decisions.md number 133: people, rucksacks taken for a person and rucksacks reported as a
+        """The rule of docs/decision-log.md number 133: people, rucksacks taken for a person and rucksacks reported as a
         bag."""
         low = 140, 2, 45
         self.assertTrue(good_enough(low, (135, 4, 40)))

@@ -92,7 +92,7 @@ class Bags(unittest.TestCase):
         self.assertEqual([told(lines(north), 0.5, 0.3, 0.5) for north in (10.1, 12.1)], [(set(), 0), ({1}, 0)])
 
     def test_the_rule_for_a_model_that_knows_bags(self):
-        """The rule of docs/decisions.md number 125, in forests out of 100. bag is how many rucksacks are reported as
+        """The rule of docs/decision-log.md number 125, in forests out of 100. bag is how many rucksacks are reported as
         bags."""
         old = {
             "usual": 98,
@@ -151,7 +151,7 @@ class NotLookedAt(unittest.TestCase):
 
 
 class Verdict(unittest.TestCase):
-    """The rule of docs/decisions.md number 105, in forests out of 100. low is the lower end of the interval for
+    """The rule of docs/decision-log.md number 105, in forests out of 100. low is the lower end of the interval for
     standing and sitting people."""
 
     old = {
@@ -205,7 +205,7 @@ class Verdict(unittest.TestCase):
 
 
 class Varied(unittest.TestCase):
-    """The rule of docs/decisions.md number 113, in forests out of 100. low is the lower end of the interval for the
+    """The rule of docs/decision-log.md number 113, in forests out of 100. low is the lower end of the interval for the
     stranger."""
 
     old = {

@@ -1,6 +1,6 @@
 # How the measuring is done
 
-The rules for how the methods are compared. Written 2026-12-25, before there were any results. A change to them must be written in [`decisions.md`](../decisions.md) with a reason.
+The rules for how the methods are compared. Written 2026-12-25, before there were any results. A change to them must be written in [`decision-log.md`](../decision-log.md) with a reason.
 
 ## What is measured
 

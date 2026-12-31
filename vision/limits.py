@@ -7,7 +7,7 @@ The last arguments are result folders without their endings: -search has the fin
 Only forests that both models have seen are used. The limits are the two that report the most people without reporting
 more things than the old model does. Ties go to the highest limit in the second look, and then to the highest in the
 search. The limit in the search is then raised until a flight has at most one empty place to fly back to
-(docs/decisions.md numbers 113, 114 and 119).
+(docs/decision-log.md numbers 113, 114 and 119).
 
 A model that knows bags has two more limits (numbers 127 and 135). The one in the search is the lowest that gives at
 most one empty place per flight. The one in the second look maximises the rucksacks reported as a bag minus everything

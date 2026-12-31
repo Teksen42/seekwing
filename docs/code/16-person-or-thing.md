@@ -37,7 +37,7 @@ The three at the bottom have fallen as much as the rucksack, but it is still abo
 
 ## The rule came before the numbers
 
-A model can always look better in one way and worse in another. With the numbers in hand, it is easy to choose the rule that gives the answer one hoped for. To avoid that, the rule was written in `docs/decisions.md` no. 79 before the training began, and `verdict` is the same rule as code:
+A model can always look better in one way and worse in another. With the numbers in hand, it is easy to choose the rule that gives the answer one hoped for. To avoid that, the rule was written in `docs/decision-log.md` no. 79 before the training began, and `verdict` is the same rule as code:
 
 | Requirement | Result | Answer |
 |---|---|---|

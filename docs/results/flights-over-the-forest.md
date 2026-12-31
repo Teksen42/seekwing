@@ -8,7 +8,7 @@ The drone as it is now comes first: a trained model does the searching, the tree
 
 ## The drone as it is now
 
-Measured on 2026-12-30 and 31 with the model `trained-bags`. All forests were new, and in each lay a rucksack, rubbish sacks, a folding chair and a tent. What to fly and what was to count was written down beforehand (`docs/decisions.md` numbers 142, 143 and 146-148).
+Measured on 2026-12-30 and 31 with the model `trained-bags`. All forests were new, and in each lay a rucksack, rubbish sacks, a folding chair and a tent. What to fly and what was to count was written down beforehand (`docs/decision-log.md` numbers 142, 143 and 146-148).
 
 | Flights | Number | Landed | Found (95 % uncertainty) | Error, median | Error, largest | False alarms | Time to the find, median |
 |---|---|---|---|---|---|---|---|
@@ -35,7 +35,7 @@ For somebody standing and walking, wind, dim light and three people, the flights
 ## A hundred flights with the version before
 
 
-Measured 2026-12-30 with the model `trained-bags`. The drone measures the trees at each find before the second look, and a bag is an answer of its own. What to fly and what was to count was written down beforehand (`docs/decisions.md` number 140). All forests were new, and in each lay a rucksack, rubbish sacks, a folding chair and a tent. These are the flights as they were flown, before the last changes (numbers 142-148).
+Measured 2026-12-30 with the model `trained-bags`. The drone measures the trees at each find before the second look, and a bag is an answer of its own. What to fly and what was to count was written down beforehand (`docs/decision-log.md` number 140). All forests were new, and in each lay a rucksack, rubbish sacks, a folding chair and a tent. These are the flights as they were flown, before the last changes (numbers 142-148).
 
 | Flights | Number | Landed | Found (95 % uncertainty) | Error, median | Error, largest | False alarms | Time to the find, median |
 |---|---|---|---|---|---|---|---|
@@ -54,7 +54,7 @@ Measured 2026-12-30 with the model `trained-bags`. The drone measures the trees 
 
 **The six who were not found.** One standing person and three walking ones were not seen in the search. Two were seen and then turned down in the second look: seed 2711 (0.279, and the limit was 0.28) and seed 2730 (0.238). A tree crown hid them from most sides.
 
-**With the limits in the drone now** both of these would have been reported, and it is 116 of 120. The rucksack in forest 2717 is no longer taken for a person, but another place is, in forest 2577 with tall trees: `python3 vision/count_again.py docs/results/second-look/answers-bags.jsonl`. The new limits were chosen when most of these flights had been seen, so they were tested in 150 new forests afterwards (`docs/decisions.md` numbers 142 and 146).
+**With the limits in the drone now** both of these would have been reported, and it is 116 of 120. The rucksack in forest 2717 is no longer taken for a person, but another place is, in forest 2577 with tall trees: `python3 vision/count_again.py docs/results/second-look/answers-bags.jsonl`. The new limits were chosen when most of these flights had been seen, so they were tested in 150 new forests afterwards (`docs/decision-log.md` numbers 142 and 146).
 
 **Bags.** On the 90 flights where the rucksack lay by itself, 77 of 90 rucksacks were reported as a bag, and 11 other places were too. When it lay beside its owner it was reported in 5 of 10.
 
@@ -74,14 +74,14 @@ Measured 2026-12-29 with the model `trained-varied`. A find counts when the mode
 | dim light, a quarter (the same ten forests) | 10 | 10 | 10 of 10 (72-100 %) | 0.08 m | 0.30 m | 0.00 | 593 s |
 | three people (the same ten forests) | 10 | 10 | 30 of 30 (89-100 %) | 0.07 m | 0.14 m | 0.00 | 631 s |
 
-Twenty flights were flown just before the rule for those who walk was changed (`docs/decisions.md` number 120), in ten other forests:
+Twenty flights were flown just before the rule for those who walk was changed (`docs/decision-log.md` number 120), in ten other forests:
 
 | Flights | Number | Landed | Found (95 % uncertainty) | Error, median | Error, largest | False alarms per flight | Time to the find, median |
 |---|---|---|---|---|---|---|---|
 | the person stands (seeds 2501-2509 and 2550) | 10 | 10 | 10 of 10 (72-100 %) | 0.11 m | 0.17 m | 0.10 | 590 s |
 | the person walks (the same ten forests) | 10 | 10 | 9 of 10 (60-98 %) | 0.21 m | 0.71 m | 0.10 | 601 s |
 
-`python3 vision/evaluate.py --read docs/results/flights/{things-new,beside,standing-new,walking-new,wind-model,dim-light-model,three-persons-model,standing,walking}.jsonl`, the rows "after the second look". Which forests to fly over, and what was to count, was written down beforehand (`docs/decisions.md` numbers 116, 117 and 119-121). All 110 flights were flown before the drone began to measure the trees at each find (number 129), so the second look was from 25 m every time.
+`python3 vision/evaluate.py --read docs/results/flights/{things-new,beside,standing-new,walking-new,wind-model,dim-light-model,three-persons-model,standing,walking}.jsonl`, the rows "after the second look". Which forests to fly over, and what was to count, was written down beforehand (`docs/decision-log.md` numbers 116, 117 and 119-121). All 110 flights were flown before the drone began to measure the trees at each find (number 129), so the second look was from 25 m every time.
 
 In forests 2501-2570 there is also a rucksack, two to four rubbish sacks, a folding chair and a tent. Those forests were completely new. Forests 2000-2009 had been flown over before with the first detector (further down), so there it is possible to see what has become better.
 
@@ -132,7 +132,7 @@ The search found all 20, and 18 of them were also recognised as walking and repo
 
 The other two were in the picture only for a moment. In both forests the search made a find at the person, but when the drone came back, the place was empty:
 
-- In forest 2505, one picture had a sure box around the person, and there must be four in a line. After that flight the rule was changed, so that someone who walks can also be recognised from weaker boxes (`docs/decisions.md` number 120), and the ten new forests were flown with it.
+- In forest 2505, one picture had a sure box around the person, and there must be four in a line. After that flight the rule was changed, so that someone who walks can also be recognised from weaker boxes (`docs/decision-log.md` number 120), and the ten new forests were flown with it.
 - In forest 2552 the person walked along the edge of the picture. There were four boxes, but they were within one second, and it must be at least one and a half. With a shorter time, two things that lie still can look like someone who walks.
 
 **Nobody was taken for someone who walks when they did not,** on any of the 90 flights where the person lay or stood. 80 of those flights are with the rule as it is now.
@@ -148,9 +148,9 @@ The other two were in the picture only for a moment. In both forests the search 
 | 2564 | blue | 0.38 |
 | 2565 | red | 0.31 |
 
-The second look rejected 351 others, and there were no false alarms from bushes, branches or stones. The next model is meant to tell a rucksack from a person (`docs/decisions.md` number 125).
+The second look rejected 351 others, and there were no false alarms from bushes, branches or stones. The next model is meant to tell a rucksack from a person (`docs/decision-log.md` number 125).
 
-**The search points at more empty places than the practice forests promised:** 231 on the 110 flights. That is 2.1 per flight, against the 0.7 that the limit was chosen by (`docs/decisions.md` number 119). It costs flying time and not false alarms, because the second look rejected them all.
+**The search points at more empty places than the practice forests promised:** 231 on the 110 flights. That is 2.1 per flight, against the 0.7 that the limit was chosen by (`docs/decision-log.md` number 119). It costs flying time and not false alarms, because the second look rejected them all.
 
 **Eight flights do not count,** because the computer was too slow while they were flown (forests 2501 and 2567 twice each, 2502, 2540, 2552 and 2562). They are in the raw results and were flown again. In forests 2540, 2552, 2562 and 2567 the outcome was the same every time.
 
@@ -169,7 +169,7 @@ These two rows were flown with two earlier models, `trained-both` and `trained-t
 
 ### The first 30 forests where somebody had left something behind
 
-Measured 2026-12-28, seeds 2060-2089. In each forest there is one person and four things: a rucksack, three rubbish sacks, a folding chair and a tent, spread at random and in the colours of the jackets. The drone flew with `trained-things` (limit 0.5229) and with the second look (limit 0.1). The model, the limits and the forests were settled before the first flight (`docs/decisions.md` number 81).
+Measured 2026-12-28, seeds 2060-2089. In each forest there is one person and four things: a rucksack, three rubbish sacks, a folding chair and a tent, spread at random and in the colours of the jackets. The drone flew with `trained-things` (limit 0.5229) and with the second look (limit 0.1). The model, the limits and the forests were settled before the first flight (`docs/decision-log.md` number 81).
 
 | | The finds from the search | After the second look |
 |---|---|---|
@@ -198,7 +198,7 @@ The least sure person got 0.20 in the second look (forest 2089, white jacket), a
 
 ## The first detector, RX, and the model without the second look
 
-Measured 2026-12-27. The drone looks in each picture alone (method A), and RX gives the scores. The limit is 65.5, from the practice forests in `forests-in-the-simulator.md` (`docs/decisions.md` number 62). In the row with the trained model, the model takes the place of RX, with the limit 0.6543, also from practice forests. Nothing was adjusted for these flights.
+Measured 2026-12-27. The drone looks in each picture alone (method A), and RX gives the scores. The limit is 65.5, from the practice forests in `forests-in-the-simulator.md` (`docs/decision-log.md` number 62). In the row with the trained model, the model takes the place of RX, with the limit 0.6543, also from practice forests. Nothing was adjusted for these flights.
 
 | Flights | Number | Landed | Found (95 % uncertainty) | Error, median | Error, largest | False alarms per flight | Time to the find, median |
 |---|---|---|---|---|---|---|---|
@@ -240,7 +240,7 @@ Forests 2000-2009 were flown with every problem, except that low battery and los
 
 Three of them did not land: the one where the graphics card dropped out, and two with low battery, where the program lost the connection. Every time a disturbed flight had managed to report something, the same person was found or missed as on the new flight.
 
-The first 28 of the 30 flights without problems were flown at 4 times real time, the rest at 3 (`docs/decisions.md` number 63).
+The first 28 of the 30 flights without problems were flown at 4 times real time, the rest at 3 (`docs/decision-log.md` number 63).
 
 ### Does it agree with the measurement without a drone?
 
@@ -296,7 +296,7 @@ The model is RF-DETR Nano, trained on real photographs and on 300 other simulate
 
 The 45 are a new kind. In the pictures most of them are pointed treetops, and bare trunks and branches that stick out like arms and legs. The false alarms with RX were all cut out and looked at: they are the same yellow-brown bushes and grey stones as in `forests-in-the-simulator.md`.
 
-**One flight does not count.** The disk ran full in the middle of forest 2020 (`docs/attempts.md`). The flight was marked by hand, because the rule does not look at the disk, and the forest was flown over again (`docs/decisions.md` number 72). If the rule is followed as it is written, the interrupted flight counts as a failure, and then it is 29 of 30. All the others got through at the first attempt. The rule was made stricter between flight 20 and 21. Measured with the new one, none of the 30 is disturbed.
+**One flight does not count.** The disk ran full in the middle of forest 2020 (`docs/attempts.md`). The flight was marked by hand, because the rule does not look at the disk, and the forest was flown over again (`docs/decision-log.md` number 72). If the rule is followed as it is written, the interrupted flight counts as a failure, and then it is 29 of 30. All the others got through at the first attempt. The rule was made stricter between flight 20 and 21. Measured with the new one, none of the 30 is disturbed.
 
 **This holds only for this kind of forest.** The model is trained with the same figure and the same trees. On a figure that it has never seen, it found 98 of 100, but that figure is made of the same smooth shapes. On another forest floor with a lower sun it gave about five times as many false alarms. How well it manages in a real forest is not measured.
 

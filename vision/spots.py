@@ -4,7 +4,7 @@ The length of a spot in metres is known, because the height of the camera is. St
 trunks are longer. A bush has the right length but only one colour, while a person has a jacket, trousers and skin. In a
 forest only parts of a person are visible, so these rules are not used there.
 
-The limits were chosen on fields 120-128 with 17 people on each (docs/decisions.md number 43).
+The limits were chosen on fields 120-128 with 17 people on each (docs/decision-log.md number 43).
 """
 
 import cv2
