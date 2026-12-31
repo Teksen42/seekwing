@@ -1,6 +1,50 @@
-# Attempts that did not go as expected
+# Problems and ideas along the way
 
-The newest are at the bottom. Each attempt has a date, what was tried, what happened and what I learned.
+This is a log of the problems that came up while the simulated search drone was built, and of the ideas that were tried, with what came of each. Of the 37 entries, 32 are solved, 4 are ideas that were left out, and 1 is still open.
+
+The table says where each one stands, checked against the code on 2026-12-31. **Solved** means that the problem is gone, and the last column says what removed it. **Left out** means that the idea was tried and did no better than what is used instead. **Open** means that it can still happen, and the end of its section says what it would take. "Log" is a row in the [decision log](decision-log.md).
+
+| Date | What happened | State | What solved it, or is used instead |
+|---|---|---|---|
+| 2026-12-29 | [A person beside their rucksack could get lost](#2026-12-29-a-person-beside-their-rucksack-could-get-lost) | open | The five errors behind it are corrected. One case is left, when the two lie 1.5-2 m apart, and then the drone still reports the bag and that its owner may be near ([log 134](decision-log.md)). |
+| 2026-12-25 | [Bright stones stood out more than the jackets](#2026-12-25-the-forest-floor-had-too-many-bright-stones) | solved | Fewer and duller stones and logs ([`simple_forest.py`](../vision/simulator/simple_forest.py)). The trained detector finds the dark jackets too ([results](results/trained-model.md)). |
+| 2026-12-25 | [Method C found the fewest people](#2026-12-25-c-found-fewest) | left out | The drone uses A, which looks in each picture alone ([log 62](decision-log.md)). |
+| 2026-12-25 | [Two processes were slower than one](#2026-12-25-two-processes-were-slower-than-one) | solved | One thread per process ([`compare.py`](../vision/experiments/compare.py)). |
+| 2026-12-25 | [Moving the pictures into place helped C at 300 trees per hectare, but not at 600](#2026-12-25-the-pictures-moved-into-place-to-fit-each-other) | left out | The drone uses A, which does not need the pictures to fit each other ([log 62](decision-log.md)). |
+| 2026-12-27 | [The box with Ubuntu would not start](#2026-12-27-the-box-with-ubuntu-2404-would-not-start) | solved | [`make-box`](../scripts/make-box) gives a real limit on programs, and [`install-tools`](../scripts/install-tools) lets go of the NVIDIA files. |
+| 2026-12-27 | [Gazebo was running, but nobody could find it](#2026-12-27-gazebo-was-running-but-nobody-could-find-it) | solved | Its messages stay inside the computer (`GZ_IP` in [`run.py`](../vision/flights/run.py) and [`rig.py`](../vision/simulator/rig.py)). |
+| 2026-12-27 | [The program saw the flight as over before take-off](#2026-12-27-the-first-flight-ended-before-the-drone-took-off) | solved | It waits until the drone is in the air ([`main.cpp`](../flight/main.cpp)). |
+| 2026-12-27 | [Four errors on the first flights: no drone, a refused start, gaps in the log, and a position 0.4 m ahead](#2026-12-27-four-errors-on-the-way-to-five-identical-flights) | solved | [`run.py`](../vision/flights/run.py) sets up PX4's folder, its log and the GPS delay, and [`main.cpp`](../flight/main.cpp) asks again if PX4 refuses. |
+| 2026-12-27 | [A bad flight could pass the check](#2026-12-27-the-check-found-that-a-bad-flight-could-pass) | solved | All rules are in `what_is_wrong` in [`measure.py`](../vision/flights/measure.py), with tests. |
+| 2026-12-27 | [The compass was up to 9.6 degrees wrong](#2026-12-27-the-drone-did-not-know-where-north-was) | solved | PX4's own model of the compass is used ([log 40](decision-log.md)). |
+| 2026-12-27 | [The finder crashed on the first picture](#2026-12-27-the-finder-crashed-on-the-first-picture) | solved | `Poses` in [`finder.py`](../vision/drone/finder.py) can work with a single line, and a test covers it. |
+| 2026-12-27 | [The finder used ten times the computing power it needed](#2026-12-27-the-finder-used-ten-times-as-much-computing-power-as-needed) | solved | One thread per process ([`finder.py`](../vision/drone/finder.py)), and lower priority than the simulator ([`run.py`](../vision/flights/run.py)). |
+| 2026-12-27 | [The list of right answers lacked people that only one method had seen](#2026-12-27-the-right-answers-were-made-by-looking-the-way-one-of-the-methods-looks) | solved | Every picture was searched and the list corrected ([results](results/real-photographs.md)). |
+| 2026-12-27 | [The camera had no noise](#2026-12-27-the-camera-had-no-noise-at-all) | solved | The project adds it ([`grain.py`](../vision/simulator/grain.py)). |
+| 2026-12-27 | [Many forests in one program filled the memory](#2026-12-27-many-forests-in-the-same-program-filled-the-memory) | solved | Each seed gets its own process (`for_each_seed` in [`visibility.py`](../vision/simulator/visibility.py)). |
+| 2026-12-27 | [Four errors in how the first 20 flights were measured](#2026-12-27-the-first-20-flights-over-the-field-had-to-be-flown-again) | solved | All four were corrected and the 20 were flown again ([log 51-53](decision-log.md)). |
+| 2026-12-27 | [A forest of 1,728 trees would not start](#2026-12-27-the-large-forest-would-not-start) | solved | All trees share one link ([`forest.py`](../vision/simulator/forest.py)), and [`run.py`](../vision/flights/run.py) waits for the world. |
+| 2026-12-27 | [A grey dot made the box around a person far too large](#2026-12-27-a-grey-dot-became-a-person-of-712-pixels) | solved | A pixel must be pink to count (`glowing` in [`visibility.py`](../vision/simulator/visibility.py)). |
+| 2026-12-27 | [The computer ran out of memory](#2026-12-27-the-computer-ran-out-of-memory) | solved | The box has a limit on its memory, set by [`make-box`](../scripts/make-box), and [`with-lock`](../scripts/with-lock) lets one heavy job run at a time. |
+| 2026-12-27 | [The computer crashed when two projects shared the graphics card](#2026-12-27-the-computer-crashed-when-two-projects-shared-the-graphics-card) | solved | [`with-lock`](../scripts/with-lock) lets one job at a time use the card. Not seen since. What in the computer gave in is not known. |
+| 2026-12-27 | [Nine disturbed flights were not written down](#2026-12-27-nine-disturbed-flights-were-not-written-down-anywhere) | solved | [`evaluate.py`](../vision/flights/evaluate.py) writes every attempt, and only a sign from the computer makes a flight count as disturbed ([log 69](decision-log.md)). |
+| 2026-12-27 | [The disk became full during a flight](#2026-12-27-the-disk-became-full-in-the-middle-of-a-flight) | solved | [`run.py`](../vision/flights/run.py) does not start with less than 20 GB free. |
+| 2026-12-27 | [The picture saved as proof of a find showed only leaves](#2026-12-27-the-proof-of-a-find-showed-leaves) | solved | A find points to the picture where it was clearest (`clearest` in [`ground_map.py`](../vision/drone/ground_map.py)). |
+| 2026-12-27 | [The second look judged a find from one side](#2026-12-27-the-second-look-saw-the-find-from-only-one-side) | solved | A find is judged after the whole way around it ([log 77 and 89](decision-log.md)). |
+| 2026-12-28 | [A find was judged from the way around its neighbour](#2026-12-28-a-find-got-its-answer-on-the-way-around-its-neighbour) | solved | The drone must have been at all four corners around the find itself ([log 89](decision-log.md)). |
+| 2026-12-28 | [Two still things were taken for one person who walks](#2026-12-28-two-things-that-lay-still-became-one-person-who-walked) | solved | `moved_on` and `two_that_stay` in [`walkers.py`](../vision/drone/walkers.py) tell them apart, with tests. The one later case is [the rucksack below](#2026-12-31-a-rucksack-that-walked). |
+| 2026-12-28 | [A check against branches threw out a real person](#2026-12-28-a-check-against-branches-threw-out-a-real-person) | solved | The check is gone, and four pictures are enough ([log 97](decision-log.md)). |
+| 2026-12-28 | [A better model failed its test because of a limit](#2026-12-28-a-better-model-failed-because-the-limit-was-set-in-the-wrong-place) | solved | Limits are set in forests with things in them. The model then passed at the third attempt ([log 111](decision-log.md)). |
+| 2026-12-28 | [Fifty forests were too few to set a limit](#2026-12-28-fifty-forests-were-too-few-to-set-a-limit) | solved | The limits were set on 150 forests and passed in 100 new ones ([log 110 and 111](decision-log.md)). |
+| 2026-12-29 | [A walking person was recognised but not reported](#2026-12-29-a-walking-person-that-the-drone-recognised-was-never-reported) | solved | Everyone recognised as walking gets a find (`those_who_walked` in [`finder.py`](../vision/drone/finder.py), [log 116](decision-log.md)). |
+| 2026-12-29 | [38 finds on one flight](#2026-12-29-38-finds-on-one-flight) | solved | The limit in the search was raised, by a rule that counts the empty places on a flight ([`limits.py`](../vision/experiments/limits.py), [log 119](decision-log.md)). |
+| 2026-12-30 | [Looking again from 40 m, in a wider square, gave more false reports](#2026-12-30-a-wider-square-over-tall-trees) | left out | The drone goes down to 6-8 m above the trees ([log 143 and 147](decision-log.md)). |
+| 2026-12-30 | [How much a find moves did not tell people from things](#2026-12-30-does-the-find-stay-in-the-same-place) | left out | What looks like a bag counts against a person ([log 142](decision-log.md)). |
+| 2026-12-31 | [The drone passed 1.8 m over a tall tree](#2026-12-31-the-same-6-m-of-air-over-every-tree) | solved | It keeps 8 m above tall trees ([log 147](decision-log.md)). |
+| 2026-12-31 | [A rucksack was reported as a person who walks](#2026-12-31-a-rucksack-that-walked) | solved | What is clearly a bag is reported as a bag ([log 148](decision-log.md)). |
+| 2026-12-31 | [The drone searched while the finder hung](#2026-12-31-a-search-with-nobody-looking) | solved | The drone stays on the ground until the finder is ready ([log 149 and 155](decision-log.md)). Why the finder hung is not known. |
+
+The sections below are in the order that things happened, with the newest at the bottom. Each has a date, what was tried, what happened and what I learned. The numbers are from that day.
 
 Some words are used all the way down. **A**, **B** and **C** are the three methods that the project compares: A looks in each picture alone, B adds up what is found in each picture at the same spot on the ground, and C lays the pictures on top of each other and looks once. A **seed** is the number that a forest is made from. The **limit** is how sure a method must be before something counts as a find. Seeds under 1000 were kept for practice.
 
@@ -15,6 +59,8 @@ The first tests here were run on practice forests, while the measurement in the 
 **Changed:** First there were half as many stones, fewer logs and ferns, and most of them mossy and dark. That gave 31 of 100. Then the brightest stones and logs were made a little darker and warmer in colour, and the red and the yellow jacket a little clearer. That gave 65 of 100: everyone with a red, yellow, blue, white and grey jacket, and almost nobody with a black, brown and green one.
 
 **Learned:** The result depends on what else is lying in the forest. I only adjusted the version without trees, where the three methods are almost the same, so the choice did not help one of them. The forest in the simulator will have the same problem.
+
+**Solved:** The stones and logs in the simulator got the same dull colours (`vision/simulator/things.py`). With the first detector, bushes and stones were still behind the false alarms there. The drone now uses a trained detector, which also finds people in black, brown and green jackets (`docs/results/trained-model.md`).
 
 ## 2026-12-25: C found fewest
 
@@ -39,6 +85,8 @@ I had expected the opposite. A small calculation in `docs/research/05-seeing-thr
 - *A picture for every metre instead of every second metre.* No difference above 2 percentage points for any of the methods.
 
 **Learned:** A must be measured on all pictures from the flight, otherwise the comparison is not fair. And the question has become sharper: what does it take for C to win? One guess was that the crowns of the trees must themselves be full of things that look like a find. That was tested in `docs/results/drawn-forests.md`. It was enough to make A lose to both B and C, but not enough to make C beat B.
+
+**Used instead:** Method A, in the simulator's forest too (`docs/decision-log.md` number 62). With the trained detector it also finds more than C (`docs/results/trained-model.md`).
 
 ## 2026-12-25: Two processes were slower than one
 
@@ -82,6 +130,8 @@ At 600 trees it did not help. With a wrong tilt A and C found fewer than before,
 At 600 trees three quarters of the ground is covered, so it is the leaves that are laid on top of each other and not the ground. The leaves hang higher up and fit in a different place. Skipping the green pixels is better than nothing, but 8 of the 12 forests were still above 0.3 m.
 
 **Learned:** In a forest where half of the ground can be seen, the pictures themselves can correct the error of the drone. In a dense forest they cannot do it in this way, and that is where C was meant to show its value. Then either the drone must know its position and tilt well, or only the ground must be used to move the pictures into place. In the drawn forest the ground is flat and the leaves stand still, so it must be tried again in the simulator before anybody trusts it.
+
+**Used instead:** Method A, which looks in each picture alone, so the pictures do not have to fit each other. Moving them into place has not been tried in the simulator.
 
 ## 2026-12-27: The box with Ubuntu 24.04 would not start
 
@@ -262,6 +312,8 @@ PX4 looks for a world only for a moment when it starts. If it finds none, it sta
 
 **Changed:** Each large job now gets a limit on its memory, so that only the job itself can be closed. Training no longer runs at the same time as flights, because it also lowered the speed of the simulator from 3.6 to 2.2-2.8 times real time.
 
+**Solved:** It happened once more, on 31 December: two programs that went through the same recorded flight used about 4.5 GB each, and the system closed one of them. The limit had been set by hand, and it was higher than what was free. Now `scripts/make-box` gives the box three fifths of the memory in the computer, and `scripts/run` waits for the lock in `scripts/with-lock` like the other heavy jobs do, so two of them no longer run together.
+
 ## 2026-12-27: The computer crashed when two projects shared the graphics card
 
 **Tried:** Flying over the forest while something else on the same computer trained a language model. There was room in the memory of the card (7.1 of 8 GB), and the simulator kept its speed.
@@ -273,6 +325,8 @@ The flight over forest 2002 in wind was cut off. It has been flown again, and th
 **Why:** The card was at 84 degrees and almost full power, and the processor was at its limit of 100 degrees. The error comes from heat, the power supply or the plug to the card. Which of them is not known. Separately, the two jobs have run for hours without errors.
 
 **Changed:** Only one heavy job runs at a time.
+
+**Solved:** Every script that uses the graphics card for long takes the lock in `scripts/with-lock` first, and the commands for training say so too. Up to 31 December the log of the system had no more errors of this kind. Which part of the computer gave in is not known. To find out, the two jobs would have to run together again until it crashed.
 
 ## 2026-12-27: Nine disturbed flights were not written down anywhere
 
@@ -373,6 +427,8 @@ Afterwards forests 11 and 2085 were flown again, and all nine finds got 76-89 pi
 
 **Learned:** "No false ones on 38 flights" is only worth something if the flights contain what could fool the rule. First ask what it takes to fool the rule, and then try that.
 
+**Solved:** Both rules are in `vision/drone/walkers.py` (`moved_on` and `two_that_stay`), with tests. It happened once more on a flight, with a rucksack and weaker boxes, and that is [the entry about the rucksack that walked](#2026-12-31-a-rucksack-that-walked). Beside something that is not a bag the same mix-up is still possible, but it has not been seen on a flight.
+
 ## 2026-12-28: A check against branches threw out a real person
 
 **Tried:** Two whole practice flights with someone who walks, forests 101 and 104.
@@ -399,6 +455,8 @@ The rule also measured only the search, and the drone does not report until afte
 
 **Learned:** The practice forests must contain what can fool the model, also when it is only a limit that is being set. And measure what the drone says in the end, not only the first step.
 
+**Solved:** The first limits set in this way were still too low (the next entry). At the third attempt the model passed, and it replaced the old one (`docs/decision-log.md` number 111).
+
 ## 2026-12-28: Fifty forests were too few to set a limit
 
 **Tried:** The same model with a new rule and a limit of 0.14 in the second look. In 50 practice forests with each thing both models reported 17 things, so they looked equal.
@@ -410,6 +468,8 @@ The rule also measured only the search, and the drone does not report until afte
 **Changed:** The limits have been set again on all 150 forests, 0.60 in the search and 0.16 in the second look, and were then tried in 100 others (`docs/decision-log.md` number 110). Number 105 had promised that there was only one more attempt, so it is written next to the result that this is the third.
 
 **Learned:** Before a limit is set, calculate how much it could have moved by chance. If there are few of what is being counted, more forests are needed.
+
+**Solved:** With these limits the model met all four requirements in the 100 new forests (`docs/decision-log.md` number 111).
 
 ## 2026-12-29: A walking person that the drone recognised was never reported
 
@@ -441,6 +501,8 @@ The rule also measured only the search, and the drone does not report until afte
 
 **Learned:** The same as with the two still things on 28 December: the forests show only the errors that they are made to be able to show.
 
+**Open:** One case is left. If the person lies 1.5-2 m from the rucksack, and the search is more sure that the rucksack is a person, the person can be too close to get a find of their own and too far away to count in the second look at the rucksack (`docs/decision-log.md` number 134). The drone then still reports a bag and that its owner may be near, so whoever goes there ends up two metres from the person. This has not been seen on a flight. To close it would take a new value for one of the two distances (`APART` in `vision/drone/finder.py` or `NEAR` in `vision/drone/second_look.py`), and then new limits and a new test for everything else.
+
 ## 2026-12-29: 38 finds on one flight
 
 **Tried:** The first flight with `trained-varied` (a newer model) and the limit 0.41 in the search, forest 2500.
@@ -452,6 +514,8 @@ The rule also measured only the search, and the drone does not report until afte
 **Changed:** `vision/experiments/limits.py` converts the number to a whole flight, and the limit is the lowest one that gives at most one place with nothing there per flight. It became 0.61, and the five requirements for the model are still met (`docs/decision-log.md` number 119).
 
 **Learned:** A number from a small practice forest only says something when it has been converted to a whole flight.
+
+**Solved:** The drone flies with a limit that this rule has set. Whole flights still have more empty places than the practice forests promise: 88 on 30 flights, so about 3 on each and not 1 (`python3 -m vision.flights.evaluate --read docs/results/flights/lying-final.jsonl`, "other false alarms").
 
 ## 2026-12-30: a wider square over tall trees
 
@@ -479,6 +543,8 @@ The rule also measured only the search, and the drone does not report until afte
 
 **Learned:** Something that is measured with fixed cameras must be tried on the pictures from a flight before it is built in.
 
+**Used instead:** The confidence in a person, minus a fifth of the confidence in a bag (`AGAINST` in `vision/drone/second_look.py`, `docs/decision-log.md` number 142).
+
 ## 2026-12-31: The same 6 m of air over every tree
 
 **Tried:** In the second look the drone stayed 6 m above the tallest tree it had measured, however tall it was.
@@ -488,6 +554,8 @@ The rule also measured only the search, and the drone does not report until afte
 **Changed:** 8 m of air when the tallest tree is measured to more than 22 m (`docs/decision-log.md` number 147).
 
 **Learned:** Look at the smallest gap on every flight, and not only at whether the flight passed. The first ten flights over tall trees all passed, and their smallest gap of 2.6 m already showed that the measurement was too low.
+
+**Solved:** On 10 new flights over trees of up to 30 m the smallest gap was 4.2 m (`docs/results/flights-over-the-forest.md`).
 
 ## 2026-12-31: A rucksack that walked
 

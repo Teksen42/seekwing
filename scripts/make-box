@@ -19,8 +19,11 @@ if command -v nvidia-smi >/dev/null; then nvidia=--nvidia; fi
 if ! podman container exists drone; then
   # Distrobox asks for an unlimited number of processes. runc 1.5, which comes with Docker, reads that as a limit of 0,
   # and the box cannot start. An explicit number avoids it.
+  # Without a limit on the memory, a job that takes too much can bring down the whole computer. Three fifths of 16 GB is
+  # enough for everything here, one heavy job at a time.
+  memory=$(awk '/^MemTotal/ {print int($2 * 3 / 5) "k"}' /proc/meminfo)
   distrobox create --yes --image docker.io/library/ubuntu:24.04 --name drone $nvidia \
-    --additional-flags "--pids-limit=32768"
+    --additional-flags "--pids-limit=32768 --memory=$memory"
 fi
 
 until [ -f "$HOME/PX4-Autopilot/Tools/setup/ubuntu.sh" ] &&

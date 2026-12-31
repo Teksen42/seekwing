@@ -29,7 +29,7 @@ A research group in Linz invented the method of laying the pictures on top of ea
 - One question, where the answer is not given in advance.
 - The whole chain, from the motors starting to the number in the table.
 - Measurements that can be run again, with uncertainty and a rule that was written down first.
-- A record of what did not work ([`attempts.md`](../attempts.md)).
+- A log of problems and ideas along the way ([`attempts.md`](../attempts.md)).
 
 ## What is not new
 

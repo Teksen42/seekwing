@@ -310,9 +310,10 @@ On 2026-12-27 a review calculated the numbers for the first models, up to `train
 
 ## Run it again
 
-The training uses a Python environment of its own. `START_HERE.md` says how it is made. First download `SARD-fixed.zip` (4.8 GB) from https://zenodo.org/records/24034563 to `~/drone-data/model/downloaded/sard/`.
+The training uses a Python environment of its own. `START_HERE.md` says how it is made. First download `SARD-fixed.zip` (4.8 GB) from https://zenodo.org/records/24034563 to `~/drone-data/model/downloaded/sard/`. Put `bash ~/drone/scripts/with-lock` in front of every line that uses the graphics card, which is all but the first, so that only one of them runs at a time.
 
 ```
+export PYTHONPATH=~/drone
 python3 -m vision.training.sard ~/drone-data/model/downloaded/sard/SARD-fixed.zip ~/drone-data/model/real
 python3 -m vision.training.model_pictures --seeds 300-599 --out ~/drone-data/model/simulated
 python3 -m vision.training.model_pictures --seeds 600-899 --who things --out ~/drone-data/model/things

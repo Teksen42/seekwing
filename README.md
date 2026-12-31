@@ -179,7 +179,7 @@ How to run the tests is in [`docs/code/00-overview.md`](docs/code/00-overview.md
 - [`START_HERE.md`](START_HERE.md): install it and fly
 - [`docs/code/`](docs/code/00-overview.md): how the code works, part by part
 - [`docs/results/`](docs/results/flights-over-the-forest.md): the numbers, how they were made, and the raw results
-- [`docs/attempts.md`](docs/attempts.md): what did not work
+- [`docs/attempts.md`](docs/attempts.md): problems and ideas along the way, and what came of each
 - [`docs/decisions.md`](docs/decisions.md): the most important choices and why. Every choice with its date is in the [log](docs/decision-log.md)
 - [`docs/research/`](docs/research): sources, formulas and licences
 

@@ -6,4 +6,5 @@ project=$(cd "$(dirname "$0")/.." && pwd)
 build="$HOME/drone-build/flight"
 cmake -S "$project/flight" -B "$build" >/dev/null
 cmake --build "$build" >/dev/null
-PYTHONPATH="$project" exec "$HOME/drone-build/venv/bin/python" -m vision.flights.run "$@"
+# The lock, because two heavy jobs on one graphics card have crashed the computer (docs/attempts.md).
+PYTHONPATH="$project" exec bash "$project/scripts/with-lock" "$HOME/drone-build/venv/bin/python" -m vision.flights.run "$@"
