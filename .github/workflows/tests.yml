@@ -1,0 +1,42 @@
+name: Tests
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - run: sudo apt-get update && sudo apt-get install -y python3-venv python3-numpy python3-pil
+      - run: python3 -m venv --system-site-packages ~/venv && ~/venv/bin/pip install -r vision/requirements.txt ruff==0.17.8
+      - run: ~/venv/bin/ruff format --check vision && ~/venv/bin/ruff check --select F vision
+      # test_rig starts the simulator and needs a graphics card.
+      - run: ~/venv/bin/python -m unittest $(ls test_*.py | grep -v test_rig | sed 's/\.py$//')
+        working-directory: vision
+
+  cpp:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - run: |
+          curl -fsSLO https://github.com/mavlink/MAVSDK/releases/download/v4.7.0/libmavsdk-dev_4.7.0_ubuntu24.04_amd64.deb
+          sudo apt-get install -y ./libmavsdk-dev_4.7.0_ubuntu24.04_amd64.deb
+      - run: cmake -S flight -B build && cmake --build build -j4
+      - run: ctest --test-dir build --output-on-failure
+
+  ground-station:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: ground
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - run: npm ci
+      - run: npm test
+      - run: npm run build

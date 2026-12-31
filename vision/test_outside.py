@@ -3,7 +3,7 @@ import unittest
 import numpy as np
 
 from geometry import Camera, Pose, place_to_pixel
-from outside import behind, look_at, rotors, soft
+from outside import BASE, behind, look_at, rotors, soft
 
 VIEW = Camera(1280, 720, 60)
 
@@ -46,6 +46,7 @@ class Soft(unittest.TestCase):
         self.assertLess(soft(0.05), 0.02)
 
 
+@unittest.skipUnless(BASE.exists(), "reads the drone's shape from PX4, which is not installed")
 class Rotors(unittest.TestCase):
     def test_four_around_the_body(self):
         places = rotors()
