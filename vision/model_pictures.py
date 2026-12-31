@@ -6,6 +6,7 @@
     python3 vision/model_pictures.py --seeds 300-599 --who anybody --altitudes 40 25 --out ~/drone-data/model/anybody
     python3 vision/model_pictures.py --seeds 600-899 --who bags --altitudes 40 25 --out ~/drone-data/model/bags
     python3 vision/model_pictures.py --seeds 300-599 --who known --altitudes 25 --out ~/drone-data/model/known
+    python3 vision/model_pictures.py --seeds 600-899 --who seats --altitudes 40 25 --out ~/drone-data/model/seats
 
 Each forest is photographed twice from the same places: as it is, and with the person in a glowing colour. The second
 set shows which pixels are the person, even between the leaves. Every tenth seed is kept for validation. The files have
@@ -13,6 +14,8 @@ the COCO format, which RF-DETR reads.
 
 With "things" there is no person. A rucksack, a tarpaulin or an odd thing lies where the person would. The rucksack has
 a box that says "bag", because its owner may be near. The others have no box, so that the model learns to ignore them.
+With "seats" it is a chair, a stool or a table on thin legs, also without a box. Most of it can be hidden, because it is
+between the leaves that the colour of the cloth looks like a jacket.
 With "upright" the person stands, sits or walks. With "anybody" and "bags" no two are the same. The altitudes are those
 of the search, 40 m, and of the second look, 25 m.
 """
@@ -29,7 +32,7 @@ from detector import KINDS, TILE
 from forest import forest
 from geometry import Pose
 from second_look import AROUND, LOWER
-from things import any_bag, anybody, odd_thing, person, rucksack, sitting, standing, tarpaulin, walking
+from things import any_bag, any_seat, anybody, odd_thing, person, rucksack, sitting, standing, tarpaulin, walking
 from visibility import along_the_line, for_each_seed, glowing, pictures_of
 from worlds import HEIGHT, WIDTH
 
@@ -44,9 +47,10 @@ WHO = {
     "upright": ((standing, sitting, walking), 60),
     "anybody": ((anybody,), 60),
     "bags": ((any_bag, rucksack, any_bag, odd_thing, any_bag, tarpaulin, odd_thing), 150),
+    "seats": ((any_seat,), 40),
     "known": ((person, standing, sitting, walking), 60),
 }
-NOBODY = "things", "bags"  # these pictures have no person
+NOBODY = "things", "bags", "seats"  # these pictures have no person
 BAGS = rucksack, any_bag  # the only things that have a box
 SEARCH = 40  # metres
 LOWER_PICTURES = 4  # from the 8 places that closer.py looks from. Not all 8, because they show the same person.

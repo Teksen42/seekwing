@@ -518,6 +518,48 @@ def any_bag(rng, north, east, glow=False):
     return text, "bag"
 
 
+def any_seat(rng, north, east, glow=False):
+    """A chair, a stool or a small table, different every time: cloth or a plate on a frame of thin tubes. It stands, has
+    tipped over, or is folded flat."""
+    long, wide, high = rng.uniform((0.3, 0.3, 0.25), (0.65, 0.65, 0.6))
+    dye, tube, radius = cloth(rng), np.full(3, rng.uniform(20, 210)), rng.uniform(0.008, 0.025)
+    folded, falls = rng.random() < 0.5, rng.choice(["not", "back", "side"], p=[0.3, 0.35, 0.35])
+    lean = rng.uniform(-0.1, 0.3) if folded else rng.uniform(1.0, 1.9)  # of the back, from the plane of the seat
+    plates, tubes = [("seat", (long, wide, 0.03), dye, np.zeros(3), 0.0)], []
+    if rng.random() < 0.75:
+        tall = rng.uniform(0.3, 0.6)
+        way = np.array([np.cos(lean), 0, np.sin(lean)])
+        plates.append(("back", (tall, wide, 0.03), 0.9 * dye, (long / 2, 0, 0) + way * tall / 2, lean))
+        tubes += [((long / 2, side * wide / 2, 0), (long / 2, side * wide / 2, 0) + way * tall) for side in (-1, 1)]
+    down = rng.uniform(1.4, 1.75) if folded else rng.uniform(-0.5, 0.5)  # of the legs, from straight down
+    for end in (-1, 1):
+        for side in (-1, 1):
+            top = np.array([end * 0.45 * long, side * 0.5 * wide, -0.02])
+            tubes.append((top, top + high * np.array([-end * np.sin(down), 0, -np.cos(down)])))
+    if falls == "not" or folded:
+        tilt = np.eye(3)
+    else:  # a quarter of a turn around one of the two axes on the ground, or a little less
+        turn = rng.choice([-1, 1]) * rng.uniform(1.1, np.pi / 2)
+        c, s = np.cos(turn), np.sin(turn)
+        tilt = np.array([[c, 0, s], [0, 1, 0], [-s, 0, c]] if falls == "back" else [[1, 0, 0], [0, c, -s], [0, s, c]])
+    c, s = np.cos(heading := rng.uniform(0, 2 * np.pi)), np.sin(heading)
+    around = np.array([[c, -s, 0], [s, c, 0], [0, 0, 1]]) @ tilt
+    corners = np.array([(a * long / 2, b * wide / 2, 0) for a in (-1, 1) for b in (-1, 1)])
+    points = np.vstack([corners, *tubes]) @ around.T
+    move = np.array([east, north, 0.02 - points[:, 2].min()]) - np.array([*points[:, :2].mean(axis=0), 0])
+    text = ""
+    for name, measures, colour, place, bend in plates:
+        c, s = np.cos(bend), np.sin(bend)
+        axes = around @ np.array([[c, 0, -s], [0, 1, 0], [s, 0, c]])
+        text += shape(f"person_{name}", box(*measures), colour, *(around @ place + move), as_turns(*axes.T), glow)
+    for i, (start, end) in enumerate(tubes):
+        way, length = around @ (np.asarray(end) - start), np.linalg.norm(np.asarray(end) - start)
+        turns = 0, np.arccos(np.clip(way[2] / length, -1, 1)), np.arctan2(way[1], way[0])
+        middle = around @ ((np.asarray(start) + end) / 2) + move
+        text += shape(f"person_tube_{i}", capsule(length, radius), tube, *middle, turns, glow)
+    return text, "seat"
+
+
 # Three more things, never used in training, to test whether a model generalises.
 
 

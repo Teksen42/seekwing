@@ -7,6 +7,7 @@ import numpy as np
 from things import (
     JACKETS,
     any_bag,
+    any_seat,
     anybody,
     SKIN,
     as_light,
@@ -169,6 +170,22 @@ class Anybody(unittest.TestCase):
             self.assertTrue(0 < middles[:, 2].min() and middles[:, 2].max() < 1.0)
             looks.add(parts["person_bag"].findtext("material/diffuse"))
         self.assertEqual(len(looks), 100)
+
+    def test_a_seat_is_new_every_time_and_has_thin_tubes_and_something_to_sit_on(self):
+        looks, heights = set(), []
+        for seed in range(200):
+            parts = self.parts(any_seat, seed)
+            middles = np.array([middle(part) for part in parts.values()])
+            self.assertLess(np.hypot(*(middles[:, :2] - (20, 10)).T).max(), 1.2)
+            self.assertTrue(0 < middles[:, 2].min() and middles[:, 2].max() < 1.3)
+            tubes = [part for name, part in parts.items() if "tube" in name]
+            self.assertGreaterEqual(len(tubes), 3)
+            self.assertLess(max(float(tube.findtext("geometry/capsule/radius")) for tube in tubes), 0.03)
+            looks.add(parts["person_seat"].findtext("material/diffuse"))
+            heights.append(middle(parts["person_seat"])[2])
+        self.assertEqual(len(looks), 200)
+        self.assertGreater((np.array(heights) < 0.15).mean(), 0.2)  # folded or tipped flat
+        self.assertGreater((np.array(heights) > 0.25).mean(), 0.2)  # standing or on its side
 
 
 class NotPeople(unittest.TestCase):
