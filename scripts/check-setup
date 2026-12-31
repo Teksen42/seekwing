@@ -21,8 +21,11 @@ info "processor: $(sed -n 's/^model name[^:]*: //p' /proc/cpuinfo | head -1), $(
 ram=$(awk '/MemTotal/ {printf "%d", $2 / 1048576 + 0.5}' /proc/meminfo)
 if [ "$ram" -ge 15 ]; then ok "$ram GB of memory"; else missing "16 GB of memory (this has $ram GB). Build PX4 with fewer threads: make -j2"; fi
 
+px4="$HOME/PX4-Autopilot"
+needed=40
+if [ -x "$px4/build/px4_sitl_default/bin/px4" ]; then needed=20; fi  # what a flight asks for (ROOM in vision/run.py)
 free=$(df -BG --output=avail "$HOME" | tail -1 | tr -dc 0-9)
-if [ "$free" -ge 40 ]; then ok "$free GB free on the disk"; else missing "40 GB free on the disk (this has $free GB)"; fi
+if [ "$free" -ge "$needed" ]; then ok "$free GB free on the disk"; else missing "$needed GB free on the disk (this has $free GB)"; fi
 
 if [ -d "$HOME/drone/.git" ]; then ok "the project is in ~/drone"; else missing "the project in ~/drone"; fi
 
@@ -42,7 +45,6 @@ else
   missing "Gazebo's Python packages (gz.transport13 and gz.msgs10)"
 fi
 
-px4="$HOME/PX4-Autopilot"
 if [ -d "$px4/.git" ]; then
   tag=$(git -C "$px4" describe --tags --exact-match 2>/dev/null)
   if [ "$tag" = v1.18.0 ]; then ok "PX4 v1.18.0"; else missing "PX4 v1.18.0 (this is ${tag:-another place in its history})"; fi
@@ -55,6 +57,12 @@ mavsdk=$(dpkg-query -W -f='${Version}' libmavsdk-dev 2>/dev/null)
 if [ "${mavsdk#4.7.0}" != "$mavsdk" ]; then ok "MAVSDK $mavsdk"; else missing "MAVSDK 4.7.0 (this is ${mavsdk:-none})"; fi
 
 if [ -x "$HOME/drone-build/venv/bin/python" ]; then ok "the virtual Python environment"; else missing "the virtual Python environment in ~/drone-build/venv"; fi
+
+if [ -f "$HOME/drone-data/model/trained-bags/checkpoint_best_total.pth" ] && [ -x "$HOME/drone-build/venv-model/bin/python" ]; then
+  ok "the trained model"
+else
+  info "the trained model is not here. Only --detector trained needs it. See START_HERE.md"
+fi
 
 if has glxinfo; then
   if [ -z "${DISPLAY:-}" ]; then
@@ -70,4 +78,4 @@ if has glxinfo; then
 fi
 
 echo
-if [ "$missing_count" -eq 0 ]; then echo "Everything is ready."; else echo "$missing_count things are missing."; exit 1; fi
+if [ "$missing_count" -eq 0 ]; then echo "Everything is ready."; else echo "Missing: $missing_count"; exit 1; fi
