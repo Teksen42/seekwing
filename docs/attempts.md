@@ -588,4 +588,4 @@ The rule also measured only the search, and the drone does not report until afte
 
 **Instead:** The detector from before stays in the drone. In the same new forests it reported 577 of 600 people, and none of the 400 rucksacks, tarpaulins, heaps of sacks and tents as a person.
 
-**Learned:** The chairs that still go wrong are those where leaves hide everything but a piece of cloth. More pictures of chairs cannot show what the leaves cover.
+**Learned:** On the flights where the chair was taken for a person, leaves hid everything but a piece of cloth. More pictures of chairs cannot show what the leaves cover.
