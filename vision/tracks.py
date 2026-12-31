@@ -8,7 +8,7 @@ import numpy as np
 from geometry import Camera, Pose, footprint, place_to_pixel
 from things import ROUND, WALKS, turn_towards, way_of
 
-TURN = 2  # seconds that each turn costs. With it the search takes as long as on the flights.
+TURN = 3.5  # seconds that each turn costs. With it the search takes 500 s, as on the flights.
 PICTURES = 4  # per second
 
 
@@ -61,12 +61,17 @@ def pictures_of_walker(pictures, size, start, walks):
     return int(((abs(north - pictures[:, 1]) < along / 2) & (abs(east - pictures[:, 2]) < across / 2)).sum())
 
 
-def walkers(number, size, rng):
-    """People who begin at random places and walk in a circle towards the middle, as in things.walk_around."""
-    for _ in range(number):
+def walkers(number, size, radius, seconds, rng):
+    """People who begin at random places and walk in a circle towards the middle, as in things.walk_around. Those who
+    would leave the field within this many seconds are left out."""
+    while number:
         start, heading = rng.uniform(5, size - 5, 2), rng.uniform(-np.pi, np.pi)
-        turn = turn_towards((size / 2, size / 2), start, heading)
-        yield start, {"speed": WALKS, "radius": ROUND, "heading": heading, "turn": turn}
+        turn = turn_towards((size / 2, size / 2), start, heading, radius)
+        walks = {"speed": WALKS, "radius": radius, "heading": heading, "turn": turn}
+        way = np.array(way_of(start, walks, np.arange(0, seconds, 5)))
+        if way.min() >= 0 and way.max() <= size:
+            number -= 1
+            yield start, walks
 
 
 def people_who_walk(camera, altitude, speed, size, spacing, number=4000, pause=400):
@@ -75,15 +80,17 @@ def people_who_walk(camera, altitude, speed, size, spacing, number=4000, pause=4
     area = footprint(camera, altitude)
     first = flown([(0, 0), *parallel_tracks(size, size, spacing)], speed)
     second = flown(tracks_between(size, size, spacing), speed, first[-1, 0] + pause)
-    seen = np.array(
-        [
-            [pictures_of_walker(search, area, *walker) for search in (first, second)]
-            for walker in walkers(number, size, np.random.default_rng(1))
-        ]
-    )
-    print(f"\nof {number} people who walk, the share that is in none, and in at most 10, of the pictures")
-    for name, most in (("one search", seen[:, 0]), ("and a second between the tracks", seen.max(axis=1))):
-        print(f"{name:32} {100 * (most == 0).mean():5.1f} % {100 * (most <= 10).mean():5.1f} %")
+    print(f"\nof {number} people who walk in a circle, the share that is in none, and in at most 10, of the pictures")
+    print("radius      one search      and a second between the tracks")
+    for radius in (ROUND, 2 * ROUND, 4 * ROUND):
+        seen = np.array(
+            [
+                [pictures_of_walker(search, area, *walker) for search in (first, second)]
+                for walker in walkers(number, size, radius, second[-1, 0], np.random.default_rng(1))
+            ]
+        )
+        shares = [100 * (most <= few).mean() for most in (seen[:, 0], seen.max(axis=1)) for few in (0, 10)]
+        print("{:4} m {:7.1f} % {:5.1f} % {:12.1f} % {:5.1f} %".format(radius, *shares))
 
 
 def main():

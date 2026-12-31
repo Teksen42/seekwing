@@ -271,6 +271,29 @@ class WholeFlight(unittest.TestCase):
             self.assertEqual(len(self.heights.splitlines()), len(finds))
             self.assertEqual(self.answered, f"{len(finds)} 1\n")
 
+    def test_the_owner_beside_a_rucksack_is_found_on_the_second_search(self):
+        """The rucksack at (60, 50) is found first. Its owner 1.6 m away is only seen on the second search, and gets a
+        find although a bag has been found less than APART from there. The bag does not get another one."""
+
+        def look_at(path):
+            seen = {kind: np.zeros((CAMERA.height, CAMERA.width)) for kind in ("person", "bag")}
+            for i, kind, east, track in ((7, "bag", 50, 48), (107, "bag", 50, 62), (107, "person", 51.6, 62)):
+                if path.stem == str(i):
+                    u, v = place_to_pixel(CAMERA, Pose(60, track, 40), 60, east)
+                    row, column = round(float(v)), round(float(u))
+                    seen[kind][row - 5 : row + 5, column - 5 : column + 5] = 0.9
+            return seen
+
+        def look_closer(path, corner):
+            sure = {"person": 0.9 if path.stem == "second" else 0.1, "bag": 0.0 if path.stem == "second" else 0.95}
+            return {kind: ([np.array([310.0, 310.0, 330.0, 330.0])], [score]) for kind, score in sure.items()}
+
+        with mock.patch.object(finder, "trained_eyes", lambda: (look_at, look_closer)):
+            finds, answers, _ = self.finds("trained", lower=True, around=[(60, 50)], second=(60, 51.6))
+        self.assertEqual([find.get("kind", "person") for find in finds], ["bag", "person"])
+        self.assertAlmostEqual(finds[1]["east"], 51.6, delta=0.4)
+        self.assertEqual([(answer["find"], answer["person"]) for answer in answers], [(0, False), (1, True)])
+
     def test_the_drone_can_read_how_many_people_were_found(self):
         """`fly` searches again when all finds have been answered and nobody was found."""
         blind = lambda: (lambda path: only_persons(np.zeros((CAMERA.height, CAMERA.width))), None)

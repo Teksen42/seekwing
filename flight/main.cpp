@@ -11,8 +11,8 @@
 // metres north and east. At each find the drone first flies a square with this SIDE at search altitude, so that the
 // camera sees every tree on the way from directly above. finder.py then adds a line to HEIGHTS, an altitude that clears
 // those trees. The drone descends vertically to it, flies the square backwards and climbs again.
-// ANSWERED has two numbers: how many finds have been answered, and how many of them are people. If nobody was found, the
-// drone searches once more, midway between the first tracks, and goes back to what is in FINDS_2.
+// ANSWERED has two numbers: how many finds have been answered, and how many of them are people. If all are answered and
+// nobody was found, the drone searches once more, midway between the first tracks, and goes back to what is in FINDS_2.
 
 #include "route.hpp"
 
@@ -187,6 +187,7 @@ struct AfterTheSearch {
     std::vector<Place> finds{};
     std::size_t done = 0;  // how many of them the drone has been sent down to
     std::vector<Stop> there{};  // the square around the next find at search altitude. Empty when none is under way
+    bool heard = false;  // whether the finder has said what it found in the first search
     bool searching_again = false;
     bool searched_twice = false;
 
@@ -197,23 +198,25 @@ struct AfterTheSearch {
         for (std::size_t i = 0; i + 1 < numbers.size(); i += 2) {
             finds.push_back({numbers[i], numbers[i + 1]});
         }
+        heard = std::filesystem::exists(path);
         if (finds.size() == before) {
-            log.event("not looking again", std::filesystem::exists(path) ? "nothing was found" : "no finds file");
+            log.event("not looking again", heard ? "nothing was found" : "no finds file");
         }
     }
 
-    // Waits up to 5 s for the last answer. Without the file it is not known, and the drone goes home.
+    // Waits up to 5 s for the last answer. If the finder is too slow or has stopped, a second search would be flown
+    // without anybody looking, so the drone goes home.
     bool nobody_was_found() const
     {
-        std::vector<double> numbers;
-        for (int waited = 0; waited < 50; ++waited) {
-            numbers = read_numbers(look.answered, 2);
-            if (numbers.size() != 2 || numbers[0] >= static_cast<double>(finds.size())) {
+        std::vector<double> answered;
+        for (int waited = 0; heard && waited < 50; ++waited) {
+            answered = read_numbers(look.answered, 2);
+            if (answered.size() != 2 || answered[0] >= static_cast<double>(finds.size())) {
                 break;
             }
             std::this_thread::sleep_for(100ms);
         }
-        return numbers.size() == 2 && numbers[1] == 0;
+        return heard && nobody_among(answered, finds.size());
     }
 
     bool search_again()

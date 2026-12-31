@@ -154,6 +154,13 @@ def second_look(flights):
     }
 
 
+def second_search(flights):
+    """What the flights that searched once more reported. A drone only does so when nobody has been found, so all of it
+    comes from the second search."""
+    finds = [finds_of(flight) for flight in flights if flight.get("searched_again")]
+    return {"flights": len(finds)} | {key: sum(one[key] for one in finds) for key in ("found", "false_alarms")}
+
+
 def left_behind(flights):
     """For each kind of thing left in the forest: how many flights could have taken it for a person, and how many did,
     first in the search and then after the second look. "nothing" has the number of finds at neither a person nor a
@@ -249,6 +256,11 @@ def table(files):
                     if got["walked"]
                     else ""
                 )
+            )
+        if (got := second_search(flights))["flights"]:
+            print(
+                f"{name}: {got['flights']} flights had found nobody and searched once more. "
+                f"That gave {got['found']} people and {got['false_alarms']} false alarms."
             )
     for name, flights in rows.items():
         for kind, (lay, before, after) in left_behind(flights).items():

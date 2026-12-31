@@ -685,13 +685,13 @@ def walk_around(model, truth, middle):
     }
 
 
-def turn_towards(middle, start, heading):
+def turn_towards(middle, start, heading, radius=ROUND):
     """1 or -1: the way the circle turns towards the middle of the forest, so that they stay in it."""
-    return max((1, -1), key=lambda side: -np.hypot(*np.subtract(middle_of_round(start, heading, side), middle)))
+    return max((1, -1), key=lambda side: -np.hypot(*np.subtract(middle_of_round(start, heading, side, radius), middle)))
 
 
-def middle_of_round(start, heading, turn):
-    return start[0] + turn * ROUND * np.cos(heading), start[1] - turn * ROUND * np.sin(heading)
+def middle_of_round(start, heading, turn, radius):
+    return start[0] + turn * radius * np.cos(heading), start[1] - turn * radius * np.sin(heading)
 
 
 def walking_at(start, walks, time):

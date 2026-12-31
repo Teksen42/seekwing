@@ -199,7 +199,7 @@ class Search:
         """The same when the picture is already on the map."""
         self.candidates += [
             Find(*place)
-            for place in self.ground.new_finds(*self.rules, self.finds + self.candidates, self.ground.changed)
+            for place in self.ground.new_finds(*self.rules, self.persons() + self.candidates, self.ground.changed)
         ]
         return self.decide([place for place in self.candidates if not in_picture(pose, place)])
 
@@ -211,9 +211,13 @@ class Search:
             nearby = self.ground.around(place.north, place.east, APART / 2)
             self.finds += [
                 Find(*best, self.ground.clearest(*best[1:]))
-                for best in self.ground.new_finds(*self.rules, self.finds, nearby)[:1]
+                for best in self.ground.new_finds(*self.rules, self.persons(), nearby)[:1]
             ]
         return self.finds[before:]
+
+    def persons(self):
+        """The finds that keep others away. A bag found in the first search must not hide its owner in the second."""
+        return [find for find in self.finds if find.kind == "person"]
 
 
 def middle_on_the_ground(pose, box):
@@ -379,8 +383,7 @@ class Finder:
 
     def the_rest(self):
         """The finds that need the whole search: people who walked, and bags."""
-        persons = [find for find in self.search.finds if find.kind == "person"]
-        walked = those_who_walked(self.walkers, persons, self.taken, self.drawn)
+        walked = those_who_walked(self.walkers, self.search.persons(), self.taken, self.drawn)
         self.bags.decide(self.bags.candidates)
         return walked + bags_alone(self.bags.finds, self.search.finds + walked)
 

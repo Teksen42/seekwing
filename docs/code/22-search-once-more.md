@@ -13,22 +13,23 @@ If the drone has checked everything it found and none of it is a person, it does
 
 ## Why the same area again
 
-A person who lies still is in about 28 pictures when the drone flies over. A person who walks can be in none. The tracks are 28 m apart and each takes 50 s. The drone passes the same line across the forest again after 50 s on average, and by then someone who walks at 1.3 m/s has moved 65 m. They can go from a strip that has not been searched into one that has, and the drone never meets them.
+A person who lies still is in about 28 pictures when the drone flies over. A person who walks can be in none. The tracks are 28 m apart and each takes 50 s. The drone passes the same line across the forest again after 50 s on average. In that time someone who walks at 1.3 m/s has gone 65 m. They can go from a strip that has not been searched into one that has, and the drone never meets them.
 
-`python3 vision/tracks.py` lets 4000 people start at random places and walk in a circle, as in the simulator, and counts the pictures they are in. It leaves out the trees.
+`python3 vision/tracks.py` lets 4000 people start at random places and walk in a circle inside the area, and counts the pictures they are in. It leaves out the trees. In the simulator the circle has a radius of 15 m.
 
-| | In no picture | In at most 10 |
+| Radius of the circle | In no picture after one search | In no picture after two |
 |---|---|---|
-| one search | 5.5 % | 9.0 % |
-| and a second between the tracks | 0.2 % | 0.9 % |
+| 15 m | 7.5 % | 0.0 % |
+| 30 m | 5.5 % | 0.9 % |
+| 60 m | 19.3 % | 6.8 % |
 
-A better detector cannot help with a person who is in no picture. A second search can, because it is unlikely to miss the same person twice.
+A better detector cannot help with a person who is in no picture. A second search can, because it is unlikely to miss the same person twice. Those who walk far are still missed more often than those who stay in one place.
 
 It also helps with those who lie or stand still under a tree. The camera looks straight down, so a person right under the track is seen from above and a person 14 m to the side is seen at an angle of 19°. On the second search the two have changed places, and a branch that was in the way from one side may not be from the other.
 
 ## Why not always
 
-The second search takes about seven minutes, and a battery does not last forever. On most flights the drone has found the person by then. So the rule asks one question, and the drone answers it itself: is there a person among the finds I have checked? A rucksack does not count as one, so a flight that has only found a rucksack goes on searching for its owner.
+The second search takes about seven minutes, and a battery does not last forever. On most flights the drone has found the person by then. So the rule asks one question, and the drone answers it itself: is there a person among the finds I have checked? A rucksack does not count as one, so a flight that has only found a rucksack goes on searching for its owner. The owner may lie right beside it. A place that has been found keeps other finds 2 m away, but a bag does not keep a person away (`Search.persons`).
 
 ## Two programs that must agree
 
@@ -39,6 +40,6 @@ The drone is flown by `fly` (C++), and the pictures are judged by `finder.py` (P
 3. `finder.py` reads that line and knows that the pictures from now on belong to a search.
 4. At the end of the tracks `fly` writes `searched again`. `finder.py` finishes the search and writes the new places in `again-2.txt`, and `fly` flies there.
 
-If `finder.py` has stopped, there is no `answered.txt`, and the drone flies home.
+If an answer is missing after the five seconds, or `finder.py` never wrote what it found, the drone flies home (`nobody_among` in `route.cpp`). A second search with nobody looking would be flown for nothing.
 
 A place that was found in the first search stays on the list, also if it was turned down. The second search only sends the drone to new places. Otherwise it would spend its time on the same stones and branches.

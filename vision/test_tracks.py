@@ -7,6 +7,7 @@ import numpy as np
 from geometry import Camera, Pose
 from things import way_of
 from tracks import (
+    TURN,
     flown,
     parallel_tracks,
     path_length,
@@ -52,10 +53,12 @@ class BetweenTheFirstTracks(unittest.TestCase):
 
 class PeopleWhoWalk(unittest.TestCase):
     def test_pictures_along_a_path(self):
-        """8 m north and 4 m east at 4 m/s: 2 s and 1 s with 4 pictures a second, and 2 s for the turn between them."""
+        """8 m north and 4 m east at 4 m/s: 2 s and 1 s with 4 pictures a second, and the turn between them."""
         pictures = flown([(0, 0), (8, 0), (8, 4)], 4, begins=10)
         self.assertEqual(len(pictures), 12)
-        np.testing.assert_allclose(pictures[[0, 1, 8, 11]], [(10, 0, 0), (10.25, 1, 0), (14, 8, 0), (14.75, 8, 3)])
+        np.testing.assert_allclose(
+            pictures[[0, 1, 8, 11]], [(10, 0, 0), (10.25, 1, 0), (12 + TURN, 8, 0), (12.75 + TURN, 8, 3)]
+        )
 
     def test_someone_who_is_there_and_someone_who_has_left(self):
         """The drone passes (100, 50) after 25 s. The one who walks east at 1.3 m/s from there has gone 32 m by then."""
@@ -66,7 +69,7 @@ class PeopleWhoWalk(unittest.TestCase):
         self.assertEqual(pictures_of_walker(pictures, (37, 28), (100.1, 50), away), 0)
 
     def test_they_turn_towards_the_middle(self):
-        for start, walks in walkers(50, 200, np.random.default_rng(2)):
+        for start, walks in walkers(50, 200, 30, 600, np.random.default_rng(2)):
             whole_round = np.linspace(0, 2 * np.pi * walks["radius"] / walks["speed"], 100)
             here, other_way = (
                 np.hypot(*(np.mean(way_of(start, walks | {"turn": turn}, whole_round), axis=1) - 100))

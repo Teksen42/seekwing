@@ -25,6 +25,7 @@ from measure import (
     what_is_wrong,
     what_lies_there,
     when_reached,
+    when_it_left,
 )
 from run import MISSIONS
 
@@ -318,6 +319,16 @@ class SecondLook(unittest.TestCase):
         result = measure_flight(self.log(lower=6), SQUARE, 10, left_route=self.LEFT)
         self.assertEqual((result["places_reached"], result["places_on_route"], result["landed_m_from_end"]), (3, 3, 0))
         self.assertEqual((result["height_wrong_m"], result["largest_distance_m"]), (0, 0))
+
+    def test_a_second_search_leaves_the_route_too(self):
+        """Also when the first search found nothing to look at again."""
+        self.assertEqual(
+            when_it_left([{"time": 1, "event": "route flown"}, {"time": 5, "event": "searching again"}]), 5
+        )
+        self.assertEqual(
+            when_it_left([{"time": 3, "event": "looking from above"}, {"time": 5, "event": "searching again"}]), 3
+        )
+        self.assertIsNone(when_it_left([{"time": 1, "event": "route flown"}, {"time": 2}]))
 
     def test_never_lower_than_agreed_before_it_is_home(self):
         self.assertEqual(measure_second_look(true_track(self.log(lower=6)), self.LEFT, end=(0, 0)), {"lowest_m": 6})

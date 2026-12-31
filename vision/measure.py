@@ -58,6 +58,11 @@ def when_reached(track, route, altitude):
     return visits(track.between(track.time[up[0]], np.inf), route[1:], ALLOWED)
 
 
+def when_it_left(written):
+    """The time in the flight log when the drone went on from the route instead of home. None if it flew home."""
+    return next((line["time"] for line in written if line.get("event") in LEFT_ROUTE), None)
+
+
 def measure_flight(log, route, altitude, left_route=None):
     """How well the drone followed the route, by its true position in the simulator.
 
@@ -336,8 +341,8 @@ def measure_bags(finds, answers, left):
 
 
 def before_and_after(folder, took_off):
-    """What the second look changed: the finds when the search was over, and the ones that are left. If the drone never
-    went back there are no answers, and all the finds are left."""
+    """What the second look changed: the finds of the search, or of both searches, and the ones that are left. If the
+    drone never went back there are no answers, and all the finds are left."""
     path = folder / "answers.jsonl"
     answers = read_lines(path) if path.exists() else []
     finds, truth = read_lines(folder / "finds.jsonl"), json.loads((folder / "truth.json").read_text())
@@ -407,7 +412,7 @@ def measure(folder):
     config = json.loads((folder / "config.json").read_text())
     route, log = MISSIONS[config["mission"]][1], read_log(folder / "flight.ulg")
     written = read_lines(folder / "flight.jsonl")
-    left_route = next((event["time"] for event in written if event.get("event") in LEFT_ROUTE), None)
+    left_route = when_it_left(written)
     result = measure_flight(log, route, config["altitude_m"], left_route)
     if result["flown"]:
         up, down = time_in_air(log)

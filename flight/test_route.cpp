@@ -59,6 +59,15 @@ static void a_second_search_goes_between_the_first_tracks()
     check_route("nothing between one track", between({0, 0}, 20, 50, 28), {});
 }
 
+static void it_searches_again_only_when_every_answer_is_no()
+{
+    check("two finds, two answers, no person", nobody_among({2, 0}, 2), true, 0);
+    check("nothing was found", nobody_among({0, 0}, 0), true, 0);
+    check("one of them is a person", nobody_among({2, 1}, 2), false, 0);
+    check("one has no answer yet", nobody_among({1, 0}, 2), false, 0);
+    check("nothing has been written", nobody_among({}, 0), false, 0);
+}
+
 // From (0, 198), where the search ends, (94, 56) is the nearest corner of the square around (100, 50), and that square
 // ends at (94, 44). From there the nearest corner around (10, 190) is (16, 184), although that find was nearer at
 // first.
@@ -134,6 +143,7 @@ int main()
     square_goes_north_east_south_west();
     search_covers_the_field_and_goes_home();
     a_second_search_goes_between_the_first_tracks();
+    it_searches_again_only_when_every_answer_is_no();
     finds_are_looked_at_again_in_the_order_given();
     the_way_back_is_the_same_but_lower();
     each_find_has_its_own_height();

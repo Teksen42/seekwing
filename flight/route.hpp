@@ -33,6 +33,10 @@ std::vector<Place> search(double width, double length, double spacing);
 // `start`, and do not go home. Empty for a field with only one track.
 std::vector<Place> between(Place start, double width, double length, double spacing);
 
+// Whether the finder has answered every find and none of them is a person. `answered` is what it has written so far: the
+// number of answers, and the number of people among them.
+bool nobody_among(const std::vector<double>& answered, std::size_t finds);
+
 // A square with this side around each find, in the order given. Each square begins at its nearest corner.
 std::vector<Place> around(Place start, const std::vector<Place>& finds, double side);
 

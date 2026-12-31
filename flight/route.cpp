@@ -42,6 +42,11 @@ std::vector<Place> between(Place start, double width, double length, double spac
     return route;
 }
 
+bool nobody_among(const std::vector<double>& answered, std::size_t finds)
+{
+    return answered.size() == 2 && answered[0] >= static_cast<double>(finds) && answered[1] == 0;
+}
+
 std::vector<Place> around(Place start, const std::vector<Place>& finds, double side)
 {
     const double half = side / 2;

@@ -59,6 +59,10 @@ class HowLow(unittest.TestCase):
             self.assertEqual(looked_from(Path(folder), 10, 20), 25)
             (Path(folder) / "heights.txt").write_text("31.5\n26.0\n")  # it did not reach the last one
             self.assertEqual([looked_from(Path(folder), *place) for place in ((30.4, 39), (10.5, 20))], [31.5, 26])
+            # The finds of a second search are in a file of their own, and their heights come after the first ones.
+            (Path(folder) / "again-2.txt").write_text("60 70\n")
+            (Path(folder) / "heights.txt").write_text((Path(folder) / "heights.txt").read_text() + "28.0\n")
+            self.assertEqual([looked_from(Path(folder), *place) for place in ((60, 70), (30.4, 39))], [28, 31.5])
 
 
 class TheSecondLook(unittest.TestCase):

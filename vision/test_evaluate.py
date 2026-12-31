@@ -17,6 +17,7 @@ from evaluate import (
     forest_by_forest,
     left_behind,
     second_look,
+    second_search,
     seeds_in,
     summary,
     walked_or_not,
@@ -76,6 +77,18 @@ class SecondLook(unittest.TestCase):
             second_look(self.flights),
             {"asked": 5, "answers": 5, "walked": 0, "persons_lost": [1], "alarms_gone": 2, "seconds_in_air": 802.5},
         )
+
+    def test_what_the_second_search_gave(self):
+        """It only happens when nobody has been found, so everything that such a flight reports comes from it."""
+        again = [one | {"searched_again": True} for one in self.flights]
+        self.assertEqual(second_search(again), {"flights": 2, "found": 1, "false_alarms": 1})
+        self.assertEqual(second_search([self.flights[0], again[1]]), {"flights": 1, "found": 1, "false_alarms": 1})
+        self.assertEqual(second_search(self.flights), {"flights": 0, "found": 0, "false_alarms": 0})
+
+    def test_forests_with_nobody_in_them(self):
+        empty = flight(1, [], jackets=())
+        empty |= {"passed": True, "finds": empty["finds"] | {"false_alarms": 0, "found_after_s": []}}
+        self.assertEqual(summary([empty])["found"], "0 of 0 (0-100 %)")
 
     def test_a_flight_that_ends_in_the_second_look_loses_its_person_there(self):
         crashed = {key: value for key, value in self.flights[1].items() if key != "finds"}
