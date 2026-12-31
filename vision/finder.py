@@ -15,6 +15,7 @@ again.txt. At each place it measures the treetops from search altitude and write
 heights.txt. The answers after the closer look go in answers.jsonl.
 """
 
+import faulthandler
 import json
 import os
 import sys
@@ -430,6 +431,7 @@ def main(folder):
         look_closer, pool = None, ProcessPoolExecutor(AT_ONCE)
     flight, frames = Lines(folder / "flight.jsonl"), Lines(folder / "frames.jsonl")
     finder, waiting, frame = Finder(folder, config, settings, look_at, look_closer, pool), deque(), None
+    faulthandler.cancel_dump_traceback_later()
     (folder / "finds.jsonl").touch()  # run.py waits for this file before the drone takes off
     with pool:
         while not finder.down or waiting:
@@ -446,4 +448,6 @@ def main(folder):
 
 
 if __name__ == "__main__":
+    # Has it not started after 100 s, it writes where every thread is in finder.txt and stops. run.py waits 120 s.
+    faulthandler.dump_traceback_later(100, exit=True)
     main(sys.argv[1])
