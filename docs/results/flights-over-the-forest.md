@@ -28,7 +28,15 @@ For somebody standing and walking, wind, dim light and three people, the flights
 
 **Twenty flights that led to the last two changes.** Ten with the rucksack beside its owner (seeds 2930-2939) gave 9 of 10 people and one false alarm, a rucksack. Ten over trees of up to 30 m (2940-2949) gave 10 of 10 and no false alarm, but one passed only 1.8 m over a treetop. Both were corrected, and the ten and ten flights in the table are flown with the corrections. `python3 -m vision.flights.evaluate --read docs/results/flights/{beside-2930,tall-trees-2940}.jsonl`
 
-**A folding chair in a practice forest.** On a practice flight on 2026-12-31 (seed 5) the drone found the person and also took a folding chair for one. The chair got 0.286 as a person and 0.155 as a bag, which gives 0.255, and the limit is 0.21. The same chair got nearly the same the day before, when the limit was higher and turned it down. So the limits do not rule out false alarms, although there were none on the 100 flights.
+**A folding chair can pass for a person.** That happened on none of the 100 flights, but on 4 of 34 later ones (2026-12-31, below), and with 2 of 100 chairs seen from fixed cameras in forests 2800-2899 (`scripts/reproduce`, the table for the rule about bags). Each time leaves hid most of the chair, and what showed was cloth in the colour of a jacket. The detector had never been trained on a chair.
+
+| Later flights | Number | Landed | Found (95 % uncertainty) | Error, median | Error, largest | False alarms |
+|---|---|---|---|---|---|---|
+| the person walks (seeds 3060-3069 and 3010-3019) | 20 | 20 | 20 of 20 (84-100 %) | 0.33 m | 0.65 m | 2 |
+| the person stands (3050-3059) | 10 | 10 | 10 of 10 (72-100 %) | 0.20 m | 0.26 m | 1 |
+| nobody is missing (3070-3073) | 4 | 4 | | | | 1 |
+
+They were flown with the same detector and limits, and one addition that is not in the drone yet: if nobody is found, it searches once more, between the first tracks. That happened on 3 of the 30 flights with a person, and all three were then found. 70 flights were planned. They were stopped after 34, because the rule from before the flights allowed at most one false alarm, and more flights could not change that. `python3 vision/evaluate.py --read docs/results/flights/{walking,standing,nobody}-again.jsonl`
 
 **Height.** The drone was at least 5.0 m above every tree in the usual forests, and at least 4.2 m over the tall ones.
 

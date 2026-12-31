@@ -13,3 +13,14 @@ for scene in take_off:150 follow:90 descend:130 dive:120 land:150; do
     bash scripts/with-lock "$python" -m vision.film.outside "${scene%:*}" "$flight" "$scenes/${scene%:*}" --number "${scene#*:}"
 done
 "$python" -m vision.film.story "$flight" "$scenes" --out "$out"
+
+# The short silent one at the top of README.md: parts of the film without the captions, some of them faster.
+short="" ends=""
+i=0
+for part in 6.3:7.6:1 11.8:16.7:1.25 17.1:19.3:1 33.3:37.8:1.4 38.2:40.2:1; do
+    IFS=: read -r from to faster <<<"$part"
+    short+="[0:v]trim=$from:$to,setpts=(PTS-STARTPTS)/$faster,crop=iw:ih*3/4:0:0[v$i];" ends+="[v$i]"
+    i=$((i + 1))
+done
+ffmpeg -v error -y -i "$out" -filter_complex "$short${ends}concat=n=$i,fps=12,scale=720:-1:flags=lanczos[v]" -map "[v]" \
+    -c:v libwebp_anim -quality 55 -loop 0 "$(dirname "$out")/search.webp"
