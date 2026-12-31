@@ -22,7 +22,7 @@ For somebody standing and walking, wind, dim light and three people, the flights
 
 **Together with the next section that is 100 flights:** 113 of 120 people, and no false alarm. The search pointed at 367 places without a person that the second look turned down. All flights landed. One more was cut off because the computer went to sleep (seed 2918). It was flown again and does not count.
 
-**A flight without eyes.** On flight 2967 the program that looks at the pictures never got started. The drone flew the whole search without it and landed 0.01 m from where it began, but it reported nothing. By the rule from before the flights (number 69) such a flight counts, and the person counts as not found. It has no result file, so `evaluate.py` counts it as not landed. Why the program hung has not been found. Now the drone stays on the ground until it is running (number 149).
+**A flight without eyes.** On flight 2967 the program that looks at the pictures never got started. The drone flew the whole search without it and landed 0.01 m from where it began, but it reported nothing. By the rule from before the flights (number 69) such a flight counts, and the person counts as not found. It has no result file, so `evaluate.py` counts it as not landed. It has not happened again in 100 starts that were made to find out why (`docs/attempts.md`). Now the drone stays on the ground until the program is running (number 149).
 
 **The two who lay down and were not found.** In forest 2909 the search did not see the person. In forest 2925 it did, but in the second look a tree trunk and a crown hid most of them. They got 0.207 as a person and 0.151 as a bag, which gives 0.177, and the limit is 0.21.
 

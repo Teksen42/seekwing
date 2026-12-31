@@ -505,6 +505,8 @@ The rule also measured only the search, and the drone does not report until afte
 
 **Happened:** On flight 2967 the finder hung while it started. The drone flew the whole route, landed and had seen nothing. The program waited five minutes for the finder and then stopped without a result.
 
-**Changed:** The drone waits on the ground until the finder is ready (`docs/decision-log.md` number 149).
+**Looked for the cause:** The finder and the simulator were started in the same second 100 times, as at the start of a flight. The model was loaded every time, in 2.4 s in the middle case and 12.9 s at most, while other programs used the disk. The system log says nothing about the graphics card or the memory at the time of the flight. So the cause is not known, and it is rare.
+
+**Changed:** The drone waits on the ground until the finder is ready (`docs/decision-log.md` number 149). A finder that has not started after 100 seconds writes in `finder.txt` where each of its threads is, and stops. If it happens again, the cause can be read there.
 
 **Learned:** A part that is needed must say that it is ready. That it had been ready in time on every earlier flight was luck and not a check.
