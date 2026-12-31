@@ -8,6 +8,9 @@ The flights must still be in ~/drone-data/runs.
 
 import json
 import sys
+from collections.abc import Iterator
+from pathlib import Path
+from typing import Any
 
 from vision import PROJECT
 from vision.drone.finder import (
@@ -29,6 +32,7 @@ from vision.flights.measure import read_lines
 from vision.flights.missions import ALTITUDE
 from vision.flights.run import RUNS
 from vision.flights.scoring import FOUND_WITHIN
+from vision.simulator.things import Truth
 
 RESULTS = PROJECT / "docs/results/flights"
 # The people with a white jacket: the seed of the forest, and which of its people. The first two were missed.
@@ -38,7 +42,7 @@ LIGHTEST = 60  # the number of full-size pixels that count as the lightest part
 HEIGHT = ALTITUDE["forest"]
 
 
-def flights(name):
+def flights(name: str) -> Iterator[tuple[int, Path, Truth, Poses, dict[str, float]]]:
     for flight in counted(read_lines(RESULTS / f"{name}.jsonl"))[0]:
         folder = RUNS / flight["folder"]
         poses = Poses.of_flight(folder)
@@ -46,17 +50,17 @@ def flights(name):
         yield flight["seed"], folder, json.loads((folder / "truth.json").read_text()), poses, times
 
 
-def score_near(picture, u, v, about):
+def score_near(picture: Image.Image, u: int, v: int, about: int) -> float:
     """The highest score of method A near a pixel of the small picture."""
     odd = look_for_people(picture, HEIGHT, whole_person=False)
     score = average_nearby(odd, round(PERSON_WIDTH / (HEIGHT / CAMERA.focal)))
     return score[max(v - about, 0) : v + about + 1, max(u - about, 0) : u + about + 1].max()
 
 
-def jackets():
+def jackets() -> None:
     for seed, folder, truth, poses, times in flights("three-persons"):
         for person in (truth["persons"][k] for s, k in WHITE if s == seed):
-            best = 0, None, None
+            best: tuple[float, Any, Any] = 0, None, None
             for file, time in times.items():
                 pose = poses.at(time)
                 u, v = place_to_pixel(CAMERA, pose, person["north"], person["east"])  # NaN behind the camera
@@ -75,9 +79,10 @@ def jackets():
             print(f"seed {seed}: highest score {score:.0f}, the lightest part is {light:.0f} of 255, {file}")
 
 
-def dim(darker=0.42, most=24):
+def dim(darker: float = 0.42, most: int = 24) -> None:
     """darker is the factor on a pixel value for a quarter of the light. It is not 0.25, because pixel values are not
     linear in light."""
+    rows: dict[str, list[list[float]]]
     rng, rows = np.random.default_rng(1), {"bush": [], "stone": []}
     for seed, folder, truth, poses, times in flights("forest"):
         for find in read_lines(folder / "finds.jsonl") if seed < 2010 else []:

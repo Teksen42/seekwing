@@ -24,6 +24,7 @@ set there. --rx also runs RX on the same pictures.
 import argparse
 import json
 import re
+from collections.abc import Callable
 from functools import partial
 from pathlib import Path
 
@@ -37,12 +38,13 @@ from vision.experiments.compare_model import finds_of, name_of, one_ahead
 from vision.experiments.compare_simulator import in_half_size, what_is_there
 from vision.drone.detector import Detector
 from vision.flights.evaluate import seeds_in
-from vision.simulator.forest import MODELS, forest
-from vision.drone.geometry import Pose, place_to_pixel
+from vision.simulator.forest import MODELS, Maker, forest
+from vision.drone.geometry import Place, Pose, place_to_pixel
 from vision.simulator.ground import make_ground
 from vision.flights.missions import SPEED
 from vision.simulator.things import (
     WALKS,
+    Truth,
     chair,
     heap,
     person,
@@ -68,7 +70,7 @@ FETCHED = {
 }
 
 
-def fetched(rng, north, east, glow=False):
+def fetched(rng: np.random.Generator, north: float, east: float, glow: bool = False) -> tuple[str, str]:
     """One of three figures from Gazebo Fuel, in their original clothes. No model is trained on them."""
     who = list(FETCHED)[rng.integers(len(FETCHED))]
     mesh, up = FETCHED[who]
@@ -86,7 +88,7 @@ def fetched(rng, north, east, glow=False):
 LAID = {"woman": (0.16, 0.25), "man": (0.11, 0.22)}
 
 
-def laid(rng, north, east, glow=False):
+def laid(rng: np.random.Generator, north: float, east: float, glow: bool = False) -> tuple[str, str]:
     """The woman or the man of the three, lying on the back or the front, with the arms as when they stood. No model is
     trained on them."""
     who, on_back, yaw = list(LAID)[rng.integers(len(LAID))], rng.random() < 0.5, rng.uniform(0, 2 * np.pi)
@@ -103,7 +105,7 @@ def laid(rng, north, east, glow=False):
     )
 
 
-CHANGES = {
+CHANGES: dict[str, Maker] = {
     "person": stranger,
     "place": person,
     "heap": heap,
@@ -123,7 +125,7 @@ SUN = (-0.6, 0.2, -0.6)  # lower, and from the other side
 TINT = (0.8, 1.05, 0.9)  # darker and with more moss than the ground the models were trained on
 
 
-def other_ground(seed):
+def other_ground(seed: int) -> Path:
     path = TEXTURES / f"other-forest-floor-{seed % GROUNDS}.png"
     if not path.exists():
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -132,23 +134,27 @@ def other_ground(seed):
     return path
 
 
-def forest_with(change, seed):
+def forest_with(change: str, seed: int) -> tuple[str, Truth]:
     return forest(seed, DENSITY, somebody=CHANGES[change])
 
 
-def walk(models, along):
+def walk(models: str, along: list[Pose]) -> list[Place]:
     """The path of a person who walks: metres north and east of their place at each picture. They walk in the direction
     of their body, and reach their place when the drone does. Trees are ignored."""
     # Radians from east towards north.
-    heading = float(re.search(r'name="person_body">\s*<pose>(.*?)</pose>', models)[1].split()[-1])
+    heading = float(
+        re.search(r'name="person_body">\s*<pose>(.*?)</pose>', models)[1].split()[-1]  # type: ignore[index]
+    )
     gone = [WALKS * pose.north / SPEED for pose in along]
     return [(metres * np.sin(heading), metres * np.cos(heading)) for metres in gone]
 
 
-def away_from_walker(looks, poses, place, steps, north, east):
+def away_from_walker(
+    looks: list[np.ndarray], poses: list[Pose], place: Place, steps: list[Place], north: float, east: float
+) -> float:
     """Metres from a find to where the walking person was in the picture in which the find was clearest."""
 
-    def score(odd, pose):
+    def score(odd: np.ndarray, pose: Pose) -> float:
         u, v = place_to_pixel(CAMERA, pose, north, east)
         return float(odd[int(v), int(u)]) if 0 <= u < CAMERA.width and 0 <= v < CAMERA.height else 0.0
 
@@ -156,7 +162,7 @@ def away_from_walker(looks, poses, place, steps, north, east):
     return round(float(np.hypot(north - place[0] - step[0], east - place[1] - step[1])), 2)
 
 
-def photograph(job):
+def photograph(job: tuple[str, int]) -> list[np.ndarray]:
     change, seed = job
     models, around = forest_with(change, seed)[0], {}
     if change == "walking":
@@ -171,7 +177,7 @@ def photograph(job):
     return list(pictures_of(models, along_the_line(seed, 1.0), seed, **around))
 
 
-def main():
+def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--models", nargs="+", required=True)
     parser.add_argument("--changes", nargs="+", choices=CHANGES, default=["person", "place"])
@@ -188,6 +194,7 @@ def main():
         truth, poses = forest_with(change, seed)[1], along_the_line(seed, 1.0)
         somebody = truth["persons"][0]
         place = somebody["north"], somebody["east"]
+        looks: dict[str, Callable[..., dict[str, list[tuple[float, float, float, float]]]]]
         looks = {name: partial(finds_of, detector, pictures, poses, place) for name, detector in detectors.items()}
         if arguments.rx:
             looks["rx"] = lambda: dict(

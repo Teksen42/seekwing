@@ -1,12 +1,13 @@
 """Four coloured squares at known places, to measure how accurately a pixel is converted to a place."""
 
 import numpy as np
+from PIL import Image
 
 COLOURS = {"red": (255, 0, 0), "blue": (0, 0, 255), "yellow": (255, 255, 0), "magenta": (255, 0, 255)}
 SMALLEST = 20  # pixels in a marker
 
 
-def find_markers(picture):
+def find_markers(picture: Image.Image | np.ndarray) -> dict[str, tuple[float, float]]:
     """The middle of each marker in pixels. A marker that touches the edge is left out."""
     picture = np.asarray(picture).astype(int)
     brightest = picture.max(axis=2)
@@ -28,7 +29,7 @@ def find_markers(picture):
     return found
 
 
-def time_shift(error, velocity):
+def time_shift(error: np.ndarray, velocity: np.ndarray) -> float:
     """Seconds between the clock of the pictures and the clock of the log.
 
     If the two differ, a place is wrong by the speed times the difference. This is the difference that explains the

@@ -19,12 +19,16 @@ how much of the result depends on the things that were put in the simulated fore
 import argparse
 import json
 from collections import Counter
+from collections.abc import Sequence
+from pathlib import Path
+from typing import Any
 
 import numpy as np
 
 from vision.experiments.compare import FIELD
 from vision.flights.scoring import (
     FOUND_WITHIN,
+    Finds,
     count,
     difference,
     difference_with_new_thresholds,
@@ -37,8 +41,10 @@ HECTARES = (FIELD.north[1] - FIELD.north[0]) * (FIELD.east[1] - FIELD.east[0]) /
 ALLOWED_PER_HECTARE = 1.0
 MAIN = (300, 400)  # trees per hectare. The mean of these two decides which method the drone uses.
 
+Groups = dict[tuple[int, str], list[dict[str, Any]]]  # the lines for each density and kind of error
 
-def without(kind, lines):
+
+def without(kind: str, lines: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """The same lines without the finds at this kind of thing. The kind is the last part of a find."""
     return [
         line
@@ -47,25 +53,25 @@ def without(kind, lines):
     ]
 
 
-def read(path, leave_out=None):
+def read(path: str | Path, leave_out: str | None = None) -> Groups:
     """The lines of a file, grouped by (density, error)."""
     with open(path, encoding="utf-8") as file:
         lines = [json.loads(line) for line in file]
-    groups = {}
+    groups: Groups = {}
     for line in without(leave_out, lines) if leave_out else lines:
         groups.setdefault((line["density"], line["error"]), []).append(line)
     return groups
 
 
-def allowed_in(forests):
+def allowed_in(forests: Sequence[Any]) -> int:
     """How many false alarms a method may give in all these forests together."""
     return int(ALLOWED_PER_HECTARE * HECTARES * len(forests))
 
 
-def main_comparison(tuning, final, within):
+def main_comparison(tuning: Groups, final: Groups, within: float) -> None:
     """Prints the mean over the densities in MAIN. The interval includes the uncertainty of the thresholds."""
 
-    def of(groups, method):
+    def of(groups: Groups, method: str) -> list[list[Finds]]:
         return [
             [line["finds"][method] for line in sorted(groups[density, "none"], key=lambda line: line["seed"])]
             for density in MAIN
@@ -97,13 +103,13 @@ def main_comparison(tuning, final, within):
     )
 
 
-def thresholds(lines, within):
+def thresholds(lines: list[dict[str, Any]], within: float) -> dict[str, float]:
     """The threshold of each method, set on these practice forests."""
     forests = {method: [line["finds"][method] for line in lines] for method in METHODS}
     return {method: threshold_for(finds, allowed_in(finds), within) for method, finds in forests.items()}
 
 
-def false_alarms_by_kind(lines, method, threshold, within):
+def false_alarms_by_kind(lines: list[dict[str, Any]], method: str, threshold: float, within: float) -> dict[str, int]:
     """The number of false alarms at each kind of thing on the ground. "" is where there is nothing."""
     return dict(
         Counter(
@@ -115,9 +121,11 @@ def false_alarms_by_kind(lines, method, threshold, within):
     )
 
 
-def use(tuning, final, within=FOUND_WITHIN):
+def use(
+    tuning: Groups, final: Groups, within: float = FOUND_WITHIN
+) -> dict[tuple[int, str], dict[str, tuple[np.ndarray, float]]]:
     """For each group and method: in which forests the person was found, and the false alarms per hectare."""
-    results = {}
+    results: dict[tuple[int, str], dict[str, tuple[np.ndarray, float]]] = {}
     for key, lines in final.items():
         results[key] = {}
         for method, threshold in thresholds(tuning[key], within).items():
@@ -126,11 +134,11 @@ def use(tuning, final, within=FOUND_WITHIN):
     return results
 
 
-def percent(low, high):
+def percent(low: float, high: float) -> str:
     return f"{100 * low:.0f}-{100 * high:.0f}"
 
 
-def main():
+def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("tuning")
     parser.add_argument("final")
@@ -146,7 +154,7 @@ def main():
     for key, lines in final.items():
         # In the simulator only the visible share of the person is measured. The person lies in a random place, so the
         # mean over many forests is also the visible share of the ground.
-        visible = [line.get("ground_visible", line["person_visible_mean"]) for line in lines]
+        visible: list[Any] = [line.get("ground_visible", line["person_visible_mean"]) for line in lines]
         hidden = "-" if None in visible else f"{100 - 100 * np.mean(visible):.0f} %"
         shares = [
             f"{100 * found.mean():.0f} % ({percent(*wilson(found.sum(), len(found)))})"

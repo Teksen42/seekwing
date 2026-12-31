@@ -7,8 +7,12 @@ The camera looks straight down out of the drone, with the top of the picture tow
 """
 
 from dataclasses import dataclass
+from typing import overload
 
 import numpy as np
+
+
+Place = tuple[float, float]  # metres north and east
 
 
 @dataclass(frozen=True)
@@ -18,7 +22,7 @@ class Camera:
     fov_deg: float  # across the width
 
     @property
-    def focal(self):
+    def focal(self) -> float:
         return self.width / 2 / np.tan(np.radians(self.fov_deg / 2))
 
 
@@ -31,7 +35,7 @@ class Pose:
     pitch: float = 0.0
     yaw: float = 0.0
 
-    def rotation(self):
+    def rotation(self) -> np.ndarray:
         """Matrix that turns (forward, right, down) into (north, east, down)."""
         (sr, sp, sy) = np.sin(np.radians([self.roll, self.pitch, self.yaw]))
         (cr, cp, cy) = np.cos(np.radians([self.roll, self.pitch, self.yaw]))
@@ -41,7 +45,15 @@ class Pose:
         return about_down @ about_right @ about_forward
 
 
-def pixel_to_place(camera, pose, u, v, height=0.0):
+@overload
+def pixel_to_place(camera: Camera, pose: Pose, u: float, v: float, height: float = ...) -> Place: ...
+@overload
+def pixel_to_place(
+    camera: Camera, pose: Pose, u: np.ndarray, v: np.ndarray, height: float | np.ndarray = ...
+) -> tuple[np.ndarray, np.ndarray]: ...
+def pixel_to_place(
+    camera: Camera, pose: Pose, u: float | np.ndarray, v: float | np.ndarray, height: float | np.ndarray = 0.0
+) -> tuple[float | np.ndarray, float | np.ndarray]:
     """Where the ray through pixel (u, v) meets the horizontal plane at this height.
 
     (0, 0) is the outer corner of the first pixel, so the centre of pixel i is i + 0.5.
@@ -55,7 +67,17 @@ def pixel_to_place(camera, pose, u, v, height=0.0):
     return pose.north + stretch * north, pose.east + stretch * east
 
 
-def place_to_pixel(camera, pose, north, east, height=0.0):
+@overload
+def place_to_pixel(
+    camera: Camera, pose: Pose, north: float, east: float, height: float = ...
+) -> tuple[float, float]: ...
+@overload
+def place_to_pixel(
+    camera: Camera, pose: Pose, north: np.ndarray, east: np.ndarray, height: float = ...
+) -> tuple[np.ndarray, np.ndarray]: ...
+def place_to_pixel(
+    camera: Camera, pose: Pose, north: float | np.ndarray, east: float | np.ndarray, height: float = 0.0
+) -> tuple[float | np.ndarray, float | np.ndarray]:
     """The pixel that sees this place. It may lie outside the picture."""
     m = pose.rotation()
     north, east = np.asarray(north) - pose.north, np.asarray(east) - pose.east
@@ -66,7 +88,7 @@ def place_to_pixel(camera, pose, north, east, height=0.0):
     return (camera.width / 2 + camera.focal * right / below, camera.height / 2 - camera.focal * forward / below)
 
 
-def footprint(camera, altitude):
+def footprint(camera: Camera, altitude: float) -> tuple[float, float]:
     """Metres of ground across and along the picture of a level drone."""
     across = altitude * camera.width / camera.focal
     return across, across * camera.height / camera.width

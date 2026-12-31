@@ -12,7 +12,9 @@ picture has only its own, so there the same score means more.
 
 import argparse
 import json
+from collections.abc import Iterator
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 
@@ -21,18 +23,18 @@ from vision.flights.measure import LOOKING_AGAIN, metres_from, read_lines
 from vision.flights.scoring import FOUND_WITHIN
 
 
-def chance(score, slope, start):
+def chance(score: float | list[float] | np.ndarray, slope: float, start: float) -> float | np.ndarray:
     return 1 / (1 + np.exp(-(slope * np.asarray(score) + start)))
 
 
-def curve(scores, persons):
+def curve(scores: list[float] | np.ndarray, persons: list[bool] | np.ndarray) -> tuple[float, ...]:
     """The slope and the start of the curve. The targets are not quite 0 and 1, because otherwise a few finds could make
     the curve infinitely steep."""
     persons = np.asarray(persons, bool)
     x, yes, no = np.column_stack((scores, np.ones(len(persons)))), persons.sum(), (~persons).sum()
     target, at = np.where(persons, (yes + 1) / (yes + 2), 1 / (no + 2)), np.zeros(2)
 
-    def loss(at):
+    def loss(at: np.ndarray) -> float:
         return np.sum(np.logaddexp(0, x @ at) - target * (x @ at))
 
     for _ in range(100):  # Newton's method
@@ -44,7 +46,7 @@ def curve(scores, persons):
     return tuple(map(float, at))
 
 
-def finds_of(folder):
+def finds_of(folder: Path) -> Iterator[dict[str, Any]]:
     """One line for each find: its scores from the search and the second look, the time of the answer, and what lies
     there."""
     truth, config = json.loads((folder / "truth.json").read_text()), json.loads((folder / "config.json").read_text())
@@ -76,7 +78,7 @@ def finds_of(folder):
         }
 
 
-def main():
+def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("folders", nargs="*", type=Path)
     parser.add_argument("--out", type=Path)

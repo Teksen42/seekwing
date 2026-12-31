@@ -17,6 +17,7 @@ import json
 import os
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
+from typing import Any
 
 os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")  # see compare.py
 
@@ -39,7 +40,7 @@ FOUND_WITHIN, APART = 1.0, 1.5  # metres
 MOST = 25  # finds saved for each set
 
 
-def read(path):
+def read(path: Path) -> np.ndarray:
     """Reads a picture. A few sets were cropped by hand and are a little smaller, so they are scaled to the full
     size."""
     picture = cv2.imread(str(path))
@@ -48,14 +49,14 @@ def read(path):
     return picture.astype(np.float32)
 
 
-def details(picture):
+def details(picture: np.ndarray) -> np.ndarray:
     """The fine texture, with the same contrast everywhere, so that light and shade do not decide the fit."""
     grey = cv2.cvtColor(picture, cv2.COLOR_BGR2GRAY)
     grey = grey - cv2.GaussianBlur(grey, (0, 0), 8)
     return grey / (np.sqrt(cv2.GaussianBlur(grey * grey, (0, 0), 20)) + 3)
 
 
-def fit(picture, combined, turned):
+def fit(picture: np.ndarray, combined: np.ndarray, turned: float) -> np.ndarray:
     """The 3 x 3 matrix from a pixel in the combined picture to the same place in this one.
 
     A Fourier transform first gives the shift with the best match, over all shifts at once. OpenCV then adjusts all
@@ -77,11 +78,13 @@ def fit(picture, combined, turned):
     return np.linalg.inv(half) @ matrix @ half
 
 
-def seen_from_the_middle(values, matrix, size):
+def seen_from_the_middle(values: np.ndarray, matrix: np.ndarray, size: int) -> np.ndarray:
     return cv2.warpPerspective(values, matrix, (size, size), flags=cv2.INTER_LINEAR | cv2.WARP_INVERSE_MAP)
 
 
-def score_maps(pictures, matrices, scale):
+def score_maps(
+    pictures: list[np.ndarray], matrices: list[np.ndarray], scale: float
+) -> tuple[dict[str, np.ndarray], np.ndarray, np.ndarray]:
     """The same three methods as finding.search, with a matrix for each picture instead of a pose. scale is in pixels
     per metre."""
     size, window = pictures[0].shape[0], round(PERSON_WIDTH * scale)
@@ -104,7 +107,9 @@ def score_maps(pictures, matrices, scale):
     return {method: np.where(times >= LEAST, score, -np.inf) for method, score in maps.items()}, times, combined
 
 
-def judge(score, people, leave_out, scale):
+def judge(
+    score: np.ndarray, people: list[np.ndarray], leave_out: list[np.ndarray], scale: float
+) -> list[tuple[float, int | None]]:
     """The finds in falling order: (score, index of the person or None). Positions are (right, down) in pixels.
 
     leave_out has the places that count neither as found nor as a false alarm: the lamp, and people who are in too few
@@ -113,7 +118,7 @@ def judge(score, people, leave_out, scale):
     left, finds, seen = score.copy(), [], set()
     down, right = np.indices(score.shape)
 
-    def near(place, metres):
+    def near(place: np.ndarray | tuple[np.integer, np.integer], metres: float) -> np.ndarray:
         return np.hypot(right - place[0], down - place[1]) < metres * scale
 
     for place in leave_out:
@@ -133,18 +138,18 @@ def judge(score, people, leave_out, scale):
     return finds
 
 
-def pixels_per_metre(matrices):
+def pixels_per_metre(matrices: list[np.ndarray]) -> float:
     """The scale, from how far the ground moves in the picture between neighbouring cameras, which are 1 m apart."""
     middle = np.array([matrix @ [SIZE / 2, SIZE / 2, 1] for matrix in matrices])
     right, down = (np.polyfit(range(len(matrices)), middle[:, i] / middle[:, 2], 1)[0] for i in (0, 1))
     return float(np.hypot(right, down))
 
 
-def smaller(picture):
+def smaller(picture: np.ndarray) -> np.ndarray:
     return cv2.resize(picture, None, fx=1 / SMALLER, fy=1 / SMALLER, interpolation=cv2.INTER_AREA)
 
 
-def prepare(name):
+def prepare(name: str) -> tuple[list[np.ndarray], list[np.ndarray], np.ndarray, float]:
     """The ten pictures and the authors' combined one in half size, the matrices, and pixels per metre."""
     folder = SETS / name
     combined = read(next(path for path in folder.iterdir() if path.stem.lower() == "integral"))
@@ -159,7 +164,7 @@ def prepare(name):
     )
 
 
-def lamp_moves(pictures, matrices, lamp, scale):
+def lamp_moves(pictures: list[np.ndarray], matrices: list[np.ndarray], lamp: np.ndarray, scale: float) -> list[float]:
     """The error of the alignment: metres from the lamp in each picture to the median of them all. Pictures in which it
     is hidden are left out."""
     places, half = [], round(scale)
@@ -176,7 +181,7 @@ def lamp_moves(pictures, matrices, lamp, scale):
     return list(np.hypot(*(np.array(places) - np.median(places, axis=0)).T) / scale)
 
 
-def one_set(name, marked):
+def one_set(name: str, marked: dict[str, Any]) -> dict[str, Any]:
     pictures, matrices, theirs, scale = prepare(name)
     maps, times, ours = score_maps(pictures, matrices, scale)
     everywhere = times >= 8
@@ -198,7 +203,7 @@ def one_set(name, marked):
     }
 
 
-def found_at(lines, method, false_alarms):
+def found_at(lines: list[dict[str, Any]], method: str, false_alarms: int) -> int:
     """The number of people found with the lowest threshold that gives at most this many false alarms."""
     finds = sorted(((score, who is not None) for line in lines for score, who in line["finds"][method]), reverse=True)
     wrong = found = 0
@@ -210,7 +215,7 @@ def found_at(lines, method, false_alarms):
     return found
 
 
-def table(lines):
+def table(lines: list[dict[str, Any]]) -> None:
     moves = [metres for line in lines for metres in line["lamp_moves_m"]]
     print(
         f"Pixels per metre: {min(line['pixels_per_metre'] for line in lines)} "
@@ -235,7 +240,7 @@ def table(lines):
             )
 
 
-def show(name, marked, path):
+def show(name: str, marked: dict[str, Any], path: str) -> None:
     """Draws the middle picture beside all ten combined, a little brighter, with a ring around each person."""
     from PIL import Image, ImageDraw
 
@@ -255,7 +260,7 @@ def show(name, marked, path):
     sheet.save(path)
 
 
-def main():
+def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--out", type=Path)
     parser.add_argument("--show", nargs=2, metavar=("SET", "PICTURE"))

@@ -5,13 +5,15 @@ camera. Gazebo calls east x and north y.
 """
 
 from pathlib import Path
+from typing import cast
+from xml.etree.ElementTree import Element
 
 import numpy as np
 from PIL import Image
 
 from vision.simulator.ground import KINDS, TILE, make_ground
 from vision.simulator.markers import COLOURS
-from vision.simulator.things import bench, bush, log, person, scatter, stone
+from vision.simulator.things import Truth, bench, bush, log, person, scatter, stone
 
 TEXTURES = Path.home() / "drone-data/textures"
 GROUNDS = 5  # different pictures of each kind of ground. The seed chooses one of them.
@@ -54,7 +56,16 @@ DRONE = f"""
     </model>"""
 
 
-def world(name, models="", times_real_time=1, step=0.004, eye=DRONE, light=1, wind=(0, 0), sun_to=(0.3, 0.5, -0.8)):
+def world(
+    name: str,
+    models: str = "",
+    times_real_time: float = 1,
+    step: float = 0.004,
+    eye: str = DRONE,
+    light: float = 1,
+    wind: tuple[float, float] = (0, 0),
+    sun_to: tuple[float, float, float] = (0.3, 0.5, -0.8),
+) -> str:
     """A complete world file with these models in it. The origin has the coordinates that PX4 uses in its own worlds.
 
     step: the time step of the simulation in seconds.
@@ -110,7 +121,7 @@ def world(name, models="", times_real_time=1, step=0.004, eye=DRONE, light=1, wi
 """
 
 
-def model(name, visuals):
+def model(name: str, visuals: str) -> str:
     return f"""
     <model name="{name}">
       <static>true</static>
@@ -119,11 +130,11 @@ def model(name, visuals):
     </model>"""
 
 
-def texture(kind, seed):
+def texture(kind: str, seed: int) -> Path:
     return TEXTURES / f"{kind.replace(' ', '-')}-{seed % GROUNDS}.png"
 
 
-def draw_textures(seed):
+def draw_textures(seed: int) -> None:
     """Makes the ground pictures that the worlds of this seed refer to. They are made once and kept."""
     TEXTURES.mkdir(parents=True, exist_ok=True)
     for kind in KINDS:
@@ -132,7 +143,7 @@ def draw_textures(seed):
             Image.fromarray(make_ground(kind, seed % GROUNDS)).save(path)
 
 
-def ground_tiles(kind, seed, start, end):
+def ground_tiles(kind: str, seed: int, start: float, end: float) -> str:
     """The ground from start to end, both north and east, covered with copies of one picture."""
     picture = texture(kind, seed)
     middles = np.arange(start + TILE / 2, end, TILE)
@@ -151,7 +162,7 @@ def ground_tiles(kind, seed, start, end):
     return model(kind.replace(" ", "_"), visuals)
 
 
-def field(seed, jacket=None):
+def field(seed: int, jacket: str | None = None) -> tuple[str, Truth]:
     """An open field of grass with one person, and things that could be mistaken for one.
 
     The grass continues for 20 m outside the field, because the camera sees that far.
@@ -168,13 +179,13 @@ def field(seed, jacket=None):
     return models, {"persons": [{"north": north, "east": east, "jacket": jacket}]}
 
 
-def middle_of(root):
+def middle_of(root: Element) -> tuple[float, float]:
     """Latitude and longitude of the point (0, 0) in a world."""
-    place = root.find("world/spherical_coordinates")
-    return float(place.findtext("latitude_deg")), float(place.findtext("longitude_deg"))
+    place = cast(Element, root.find("world/spherical_coordinates"))
+    return float(place.findtext("latitude_deg")), float(place.findtext("longitude_deg"))  # type: ignore[arg-type]
 
 
-def markers(seed):
+def markers(seed: int) -> tuple[str, Truth]:
     """Four coloured squares of 1 x 1 m, one near each corner of the square the drone flies."""
     rng = np.random.default_rng(seed)
     places, models = {}, ""

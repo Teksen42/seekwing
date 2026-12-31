@@ -12,7 +12,9 @@ the caption.
 import argparse
 import json
 import subprocess
+from collections.abc import Iterable, Iterator, Sequence
 from pathlib import Path
+from typing import cast
 
 import numpy as np
 from PIL import Image, ImageDraw
@@ -21,12 +23,15 @@ from vision import PROJECT
 from vision.flights.evaluate import counted
 from vision.film.figures import INK, MUTED, PAPER
 from vision.film.film import HEIGHT, ORANGE, RATE, WIDTH, Film, Pen, film_file, pixels
-from vision.drone.geometry import place_to_pixel
-from vision.flights.measure import read_lines
+from vision.drone.finder import Config
+from vision.drone.geometry import Place, place_to_pixel
+from vision.flights.measure import Result, read_lines
 from vision.film.outside import soft
+from vision.drone.poses import Frame
 from vision.flights.run import with_somebody
-from vision.drone.second_look import AROUND, CAMERA
+from vision.drone.second_look import AROUND, CAMERA, Answer
 from vision.flights.see_through import LIGHTER, blend, lighter, of_a_find, votes
+from vision.simulator.things import Thing
 from vision.simulator.worlds import FIELD
 
 RESULTS = PROJECT / "docs/results"
@@ -57,8 +62,10 @@ LEAVES = 2.3  # the brightness factor of the pictures of the place under the tre
 FASTER = 3  # the search is shown this much faster than the flight, and half of that when the person comes into view
 WIDE = CAMERA.width, CAMERA.width * HEIGHT / WIDTH  # the part of the camera's picture that fills the film
 
+Scene = Iterable[Image.Image | int]  # pictures, and the number of a line of the voice-over where it begins
 
-def joined(scenes):
+
+def joined(scenes: Iterable[Scene]) -> Iterator[Image.Image | int]:
     last = None
     for scene in scenes:
         before, i = last, 0
@@ -71,12 +78,12 @@ def joined(scenes):
             yield last
 
 
-def told(pictures, lengths, starts):
+def told(pictures: Scene, lengths: dict[int, float], starts: dict[int, float]) -> Iterator[Image.Image]:
     """Adds captions, and holds a picture until the voice-over is ready for the next line. lengths has the length of
     each line in seconds. starts is filled with the second at which each one begins."""
     number, line, end = 0, WAIT, 0
 
-    def shown(picture):
+    def shown(picture: Image.Image) -> Image.Image:
         nonlocal number
         number += 1
         return picture if number > end or line == WAIT else caption(picture.copy(), *WORDS[line])
@@ -96,13 +103,13 @@ def told(pictures, lengths, starts):
         yield shown(last)
 
 
-def seconds(file):
+def seconds(file: Path) -> float:
     return float(
         subprocess.check_output(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", file])
     )
 
 
-def add_voice(silent, out, starts, lengths):
+def add_voice(silent: Path, out: Path, starts: dict[int, float], lengths: dict[int, float]) -> None:
     files = [VOICE / f"{line:02d}.mp3" for line in starts]
     late = "".join(f"[{i}]adelay={round(1000 * start)}:all=1[v{i}];" for i, start in enumerate(starts.values(), 1))
     together = "".join(f"[v{i}]" for i in range(1, len(files) + 1))
@@ -115,7 +122,7 @@ def add_voice(silent, out, starts, lengths):
         print(f"{start:5.1f} to {start + lengths[line]:5.1f} s: {said(line)}")
 
 
-def said(line, *numbers):
+def said(line: int, *numbers: int) -> str:
     """The words of a line. The voice-over is recorded, so this checks that the numbers in it still match the
     results."""
     words = " ".join(WORDS[line]).strip()
@@ -123,7 +130,7 @@ def said(line, *numbers):
     return words
 
 
-def caption(picture, first, second):
+def caption(picture: Image.Image, first: str, second: str) -> Image.Image:
     """Draws two rows of text at the bottom, on a dark band."""
     below = picture.crop(pixels(0, HEIGHT - BAND, WIDTH, HEIGHT))
     picture.paste(Image.blend(below, Image.new("RGB", below.size, INK), 0.72), pixels(0, HEIGHT - BAND))
@@ -133,7 +140,9 @@ def caption(picture, first, second):
     return picture
 
 
-def from_outside(folder, times=((0, 1.0),), first=0, power=1.0):
+def from_outside(
+    folder: Path, times: Sequence[tuple[float, float]] = ((0, 1.0),), first: int = 0, power: float = 1.0
+) -> Iterator[Image.Image]:
     """The pictures that outside.py rendered.
 
     times: (index of a picture, brightness factor), interpolated in between.
@@ -142,7 +151,7 @@ def from_outside(folder, times=((0, 1.0),), first=0, power=1.0):
     """
     for i, path in enumerate(sorted(folder.glob("*.jpg"))[first:], first):
         picture = Image.open(path).convert("RGB").resize(pixels(WIDTH, HEIGHT), Image.LANCZOS)
-        now = float(np.interp(i, *zip(*times)))
+        now = float(np.interp(i, *zip(*times)))  # type: ignore[call-overload]
         if power != 1:
             picture = picture.point(lambda value: 255 * (value / 255) ** power)
         yield picture if now == 1 else lighter(picture, now)
@@ -151,12 +160,15 @@ def from_outside(folder, times=((0, 1.0),), first=0, power=1.0):
 class Eye:
     """The view of the drone's camera during the search, with the boxes that the drone saved."""
 
-    def __init__(self, film):
+    name: str | None  # of the picture in photo
+    photo: Image.Image | None
+
+    def __init__(self, film: Film) -> None:
         self.film, self.times = film, np.array([frame["time"] for frame in film.frames])
         self.boxes = {line["file"]: line["boxes"] for line in read_lines(film.folder / "seen.jsonl")}
         self.name, self.photo, self.shown = None, None, False
 
-    def clearest(self, person):
+    def clearest(self, person: Thing) -> tuple[Frame, tuple[float, float, float, float]]:
         """The picture with the highest confidence in a box around this person, and the box. Boxes near the edge are
         left out, because the film could not zoom in on them."""
         best = 0, None, None
@@ -173,7 +185,7 @@ class Eye:
                     best = sure, frame, (left, top, width, height)
         return best[1:]
 
-    def at(self, time, closer=0.0, box=None):
+    def at(self, time: float, closer: float = 0.0, box: tuple[float, float, float, float] | None = None) -> Image.Image:
         """The view at this time. The camera takes 4 pictures per second and the film shows 30, so in between the
         nearest picture is shifted along the ground. closer goes from 0, the whole picture, to 1, a close-up of the
         box."""
@@ -206,7 +218,7 @@ class Eye:
         return view
 
 
-def the_search(film, lasts):
+def the_search(film: Film, lasts: int) -> Iterator[Image.Image | int]:
     """The search, from seven seconds before the clearest picture of the person. The line about the boxes starts when
     the first box is visible, and then the view zooms in on the person. lasts is the length of that line in pictures."""
     eye, told_of = Eye(film), 0
@@ -226,7 +238,7 @@ def the_search(film, lasts):
 class Above:
     """The forest from above, with the route over the trees and a dot at each place that the drone marked."""
 
-    def __init__(self, film):
+    def __init__(self, film: Film) -> None:
         self.film, self.side, self.top, self.left = film, 550, 17, (WIDTH - 550) / 2
         self.ground = Image.new("RGB", pixels(WIDTH, HEIGHT), INK)
         pen = Pen(self.ground)
@@ -237,10 +249,10 @@ class Above:
         over = film.place[:, 2] > film.config["altitude_m"] - 1
         self.flown, self.times = film.place[over][::5], film.time[over][::5]
 
-    def on(self, north, east):
+    def on(self, north: float, east: float) -> tuple[float, float]:
         return self.left + east / FIELD * self.side, self.top + (1 - north / FIELD) * self.side
 
-    def picture(self, gone, looks):
+    def picture(self, gone: int, looks: list[str]) -> Image.Image:
         """gone is how many points of the route have been flown, and looks has the kind of dot for each find."""
         picture = self.ground.copy()
         pen = Pen(picture)
@@ -256,10 +268,10 @@ class Above:
                     pen.circle(x, y, size, colour, PAPER, 2)
         return picture
 
-    def search(self, number=round(1.9 * RATE)):
+    def search(self, number: int = round(1.9 * RATE)) -> Iterator[Image.Image]:
         """The route of the search, and then the way to the first place that the drone looks at again."""
 
-        def with_the_drone(gone, place):
+        def with_the_drone(gone: int, place: np.ndarray) -> Image.Image:
             picture = self.picture(gone, ["marked"] * len(self.film.finds))
             Pen(picture).circle(*self.on(*place[:2]), 8, PAPER, INK, 2)
             return picture
@@ -272,7 +284,7 @@ class Above:
         for i in range(RATE):
             yield with_the_drone(len(self.flown), way[min(len(way) - 1, round(len(way) * i / (0.8 * RATE)))])
 
-    def answers(self, seconds):
+    def answers(self, seconds: float) -> Iterator[Image.Image]:
         """Crosses out the rejected places in the order the drone checked them, until only the person is left."""
         answers = read_lines(self.film.folder / "answers.jsonl")
         sure = [self.film.finds[answer["find"]]["score"] for answer in answers]
@@ -288,13 +300,13 @@ class Above:
             )
 
 
-def on_the_way(places, to):
+def on_the_way(places: np.ndarray, to: Place) -> np.ndarray:
     """The part of a track until the drone is at the square that it flies around this place."""
     near = np.hypot(places[:, 0] - to[0], places[:, 1] - to[1]) <= np.hypot(AROUND, AROUND) + 0.5
     return places[: int(np.argmax(near)) + 1]
 
 
-def dots(finds, answers, given):
+def dots(finds: int, answers: list[Answer], given: int) -> list[str]:
     """The kind of dot for each find when this many answers have been given."""
     looks = ["marked"] * finds
     for answer in answers[:given]:
@@ -302,16 +314,16 @@ def dots(finds, answers, given):
     return looks
 
 
-def trees_of(config):
+def trees_of(config: Config) -> list[Place]:
     models = with_somebody(config)[0]
     places = {
-        tuple(map(float, part.split("<pose>")[1].split()[:2]))[::-1]
+        cast(Place, tuple(map(float, part.split("<pose>")[1].split()[:2]))[::-1])
         for part in models.split('<model name="trees">')[1].split("<visual")[1:]
     }
     return sorted(places)
 
 
-def hidden_first(laid, clear):
+def hidden_first(laid: np.ndarray, clear: np.ndarray) -> np.ndarray:
     """The same pictures, ordered so that those with the person most hidden come first. In the original order the person
     can be clearly visible in the first picture, and then the film has nothing to reveal."""
     # Compares only the middle, which is 1.1 m wide and mostly shows the person.
@@ -320,7 +332,7 @@ def hidden_first(laid, clear):
     return laid[np.argsort(unlike, kind="stable")[::-1]]
 
 
-def one_by_one(number, lasts, a_second):
+def one_by_one(number: int, lasts: int, a_second: int) -> list[int]:
     """The index of the picture to show at each film frame, evenly from the first to the last, with a_second of them per
     second."""
     each = RATE // a_second
@@ -328,7 +340,7 @@ def one_by_one(number, lasts, a_second):
     return [round(i // each * (number - 1) / last) for i in range(lasts)]
 
 
-def built_up(number, first, second):
+def built_up(number: int, first: int, second: int) -> list[int]:
     """The number of pictures merged at each film frame: just over half of them after `first` frames, and all of them
     after `second` more."""
     return [
@@ -336,7 +348,7 @@ def built_up(number, first, second):
     ]
 
 
-def through_the_leaves(film, lasts):
+def through_the_leaves(film: Film, lasts: dict[int, int]) -> Iterator[Image.Image | int]:
     """The pictures from the second look one at a time, and then more and more of them merged. The median picture stays
     beside them: as many hide more of the person as hide less. lasts has the length of each line in film frames."""
     answer = next(answer for answer in read_lines(film.folder / "answers.jsonl") if answer["person"])
@@ -344,7 +356,7 @@ def through_the_leaves(film, lasts):
     laid = hidden_first(laid, blend(laid, votes(laid)))
     together = [blend(laid[:n], votes(laid[:n])) for n in range(1, len(laid) + 1)]
 
-    def sheet_with(*panels):
+    def sheet_with(*panels: tuple[np.ndarray, str, float, float, float]) -> Image.Image:
         """Each panel is a picture, the text above it, its left and top, and its width."""
         sheet = Image.new("RGB", pixels(WIDTH, HEIGHT), INK)
         for picture, words, x, y, side in panels:
@@ -380,7 +392,7 @@ def through_the_leaves(film, lasts):
         )
 
 
-def everybody(runs, lasts, across=8):
+def everybody(runs: Path, lasts: int, across: int = 8) -> Iterator[Image.Image]:
     """The person in each of the 30 forests, in the picture with the highest confidence. The last one appears just
     before the line ends. lasts is its length in film frames."""
     flights = flown("things-new")
@@ -400,7 +412,7 @@ def everybody(runs, lasts, across=8):
         yield from [picture] * (lasts * 9 // 10 // len(views))
 
 
-def portrait(folder):
+def portrait(folder: Path) -> Image.Image:
     """The person in the picture named in the answer from the second look, with the box that the drone saved."""
     film = Film(folder, 1)
     (person,) = film.persons
@@ -424,11 +436,11 @@ def portrait(folder):
     return square
 
 
-def flown(name):
+def flown(name: str) -> list[Result]:
     return counted([json.loads(line) for line in (RESULTS / f"flights/{name}.jsonl").read_text().splitlines()])[0]
 
 
-def front(picture):
+def front(picture: Image.Image) -> Image.Image:
     """The picture in README.md. GitHub cannot play the film there, so the text says what a click does."""
     picture = caption(picture.copy(), "", "")
     pen, x, y = Pen(picture), 92, HEIGHT - BAND / 2
@@ -439,7 +451,7 @@ def front(picture):
     return picture.resize((WIDTH, HEIGHT), Image.LANCZOS)
 
 
-def main():
+def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("flight", type=Path, help="the flight to follow")
     parser.add_argument("scenes", type=Path, help="the folder with the pictures from outside")
@@ -447,10 +459,11 @@ def main():
     arguments = parser.parse_args()
     film, scenes = Film(arguments.flight, 1), arguments.scenes
     lengths = {line: seconds(VOICE / f"{line:02d}.mp3") for line in WORDS}
+    starts: dict[int, float]
     starts, silent = {}, arguments.out.with_suffix(".silent.mp4")
     lasts, above = {line: round((length + BREATH) * RATE) for line, length in lengths.items()}, Above(film)
 
-    def follow():
+    def follow() -> Iterator[Image.Image]:
         return from_outside(scenes / "follow", power=0.7)
 
     dive = list(from_outside(scenes / "dive", ((0, LIGHTER),), first=20))

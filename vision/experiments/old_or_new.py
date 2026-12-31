@@ -25,7 +25,7 @@ THINGS = "rucksack", "tarpaulin", *NEVER_SEEN
 MORE = 15  # more things that the new model may take for a person, in 500 forests
 
 
-def verdict(old, new):
+def verdict(old: dict[str, float], new: dict[str, float]) -> list[bool]:
     """The answer to each part of number 79. old and new have the number of forests out of 100 in which each was
     reported."""
     return [
@@ -34,7 +34,7 @@ def verdict(old, new):
     ]
 
 
-def verdict_upright(old, new, low):
+def verdict_upright(old: dict[str, float], new: dict[str, float], low: float) -> list[bool]:
     """The same for numbers 95 and 100. low is the lower end of the interval for how many more of the people in UPRIGHT
     the new model finds."""
     return [
@@ -45,9 +45,10 @@ def verdict_upright(old, new, low):
     ]
 
 
-def main(old, new, *folders):
+def main(old: str, new: str, *folders: str) -> None:
     names, key = [Path(path).stem for path in (old, new)], (DENSITY, "none")
     tuning = {name: read(path) for name, path in zip(names, (old, new))}
+    reported: dict[str, dict[str, float]]
     reported, upright = {name: {} for name in names}, []
     print(
         "Reported as a person, and other false alarms per hectare. Method A.\n\n"
@@ -72,7 +73,9 @@ def main(old, new, *folders):
     parts = ["the usual person", "the stranger", "the things that none of them had seen"]
     good_at = verdict
     if upright:  # all three are in the same forests, so each forest counts once, with their mean
-        mean, low, high = difference(*(np.mean([found[which] for found in upright], axis=0) for which in (1, 0)))
+        mean, low, high = difference(
+            *(np.mean([found[which] for found in upright], axis=0) for which in (1, 0))  # type: ignore[arg-type]
+        )
         print(f"| {', '.join(UPRIGHT)} | | | {100 * mean:+.1f} ({100 * low:+.1f} to {100 * high:+.1f}) |")
         parts, good_at = (
             ["those who do not lie down", "the usual person", "the stranger", "the things", "persons made by others"],

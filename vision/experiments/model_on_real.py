@@ -10,6 +10,7 @@ hundreds of independent measurements.
 
 import sys
 import zipfile
+from collections.abc import Sequence
 from itertools import batched
 
 import numpy as np
@@ -17,20 +18,21 @@ from PIL import Image
 
 from vision.experiments.compare_model import name_of
 from vision.drone.detector import Detector
+from vision.training.model_pictures import Box
 from vision.training.sard import QUARRY, persons_in
 
 FALSE_ALARMS = (0.1, 0.5, 1.0)  # allowed per picture, on average
 
 
-def middle_in(box, x1, y1, x2, y2):
+def middle_in(box: Sequence[float], x1: float, y1: float, x2: float, y2: float) -> bool:
     x, y = (box[0] + box[2]) / 2, (box[1] + box[3]) / 2
     return x1 <= x <= x2 and y1 <= y <= y2
 
 
-def once_each(boxes, confidences):
+def once_each(boxes: list[np.ndarray], confidences: list[float]) -> list[tuple[float, tuple[float, ...]]]:
     """(confidence, box) in falling order. A box with its middle inside one with higher confidence is the same person,
     and is dropped."""
-    kept = []
+    kept: list[tuple[float, tuple[float, ...]]] = []
     for i in np.argsort(confidences)[::-1]:
         box = tuple(float(x) for x in boxes[i])
         if not any(middle_in(box, *other) for _, other in kept):
@@ -38,7 +40,7 @@ def once_each(boxes, confidences):
     return kept
 
 
-def judge(finds, persons):
+def judge(finds: list[tuple[float, tuple[float, ...]]], persons: list[Box]) -> tuple[list[float], list[float]]:
     """The highest confidence at each person, 0 if there is no box, and the confidence of each false alarm."""
     best, wrong = [0.0] * len(persons), []
     for confidence, box in finds:
@@ -54,14 +56,14 @@ def judge(finds, persons):
     return best, wrong
 
 
-def share_found(best, wrong, allowed):
+def share_found(best: list[float], wrong: list[float], allowed: int) -> float:
     """The share of the people found with the lowest threshold that gives at most this many false alarms."""
     wrong = sorted(wrong, reverse=True)
     threshold = wrong[allowed] if allowed < len(wrong) else 0
     return float(np.mean(np.array(best) > threshold))
 
 
-def main(path, *models):
+def main(path: str, *models: str) -> None:
     with zipfile.ZipFile(path) as package:
         names = set(package.namelist())
         numbers = [number for number in QUARRY if f"SARD/gss{number}.xml" in names]

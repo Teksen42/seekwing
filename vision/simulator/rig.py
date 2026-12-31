@@ -7,6 +7,8 @@ flight, and the true pose of the camera is known exactly.
 import os
 import threading
 import time
+from collections.abc import Iterator
+from pathlib import Path
 
 # Must be set before Gazebo is loaded. This keeps its traffic on this computer, and separate from any flight.
 os.environ.setdefault("GZ_IP", "127.0.0.1")
@@ -15,9 +17,10 @@ os.environ.setdefault("GZ_PARTITION", f"rig-{os.getpid()}")
 import numpy as np
 from gz.math7 import Pose3d
 from gz.msgs10.image_pb2 import Image as ImageMessage
-from gz.sim8 import Model, TestFixture, World, world_entity
+from gz.sim8 import EntityComponentManager, Model, TestFixture, UpdateInfo, World, world_entity
 from gz.transport13 import Node
 
+from vision.drone.geometry import Pose
 from vision.simulator.grain import Grain
 from vision.simulator.worlds import CAMERA
 
@@ -40,7 +43,13 @@ RIG = f"""
     </model>"""
 
 
-def take_pictures(world_file, poses, at_a_time=40, seed=0, moved=None):
+def take_pictures(
+    world_file: Path,
+    poses: list[Pose],
+    at_a_time: int = 40,
+    seed: int | None = 0,
+    moved: dict[str, list[Pose]] | None = None,
+) -> Iterator[np.ndarray]:
     """Yields one picture (height x width x 3) for each pose. The world must have RIG in place of the drone.
 
     at_a_time: Gazebo pauses after this many pictures until they are used, because a thousand would fill the memory.
@@ -51,14 +60,14 @@ def take_pictures(world_file, poses, at_a_time=40, seed=0, moved=None):
     start = np.inf  # the step of the first pose
     now = 0  # the last step that was taken
 
-    def on_image(message):
+    def on_image(message: ImageMessage) -> None:
         step = round((message.header.stamp.sec + message.header.stamp.nsec / 1e9) / STEP)
         pixels = np.frombuffer(message.data, np.uint8).reshape(message.height, message.width, 3).copy()
         with arrived:
             pictures[step] = pixels
             arrived.notify()
 
-    def wait_for(step):
+    def wait_for(step: int) -> np.ndarray:
         with arrived:
             if not arrived.wait_for(lambda: step in pictures, PATIENCE):
                 raise RuntimeError(f"The picture of step {step} never came")
@@ -68,7 +77,7 @@ def take_pictures(world_file, poses, at_a_time=40, seed=0, moved=None):
     node.subscribe(ImageMessage, f"/world/{world_file.stem}/model/rig/link/link/sensor/camera/image", on_image)
     fixture = TestFixture(str(world_file))
 
-    def before_step(info, components):
+    def before_step(info: UpdateInfo, components: EntityComponentManager) -> None:
         nonlocal now
         now = round(info.sim_time.total_seconds() / STEP)
         all_models = World(world_entity(components))

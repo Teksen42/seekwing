@@ -12,11 +12,13 @@ import argparse
 import json
 import tempfile
 from collections import defaultdict
-from concurrent.futures import ProcessPoolExecutor
+from collections.abc import Iterable, Iterator
+from concurrent.futures import Executor, ProcessPoolExecutor
 from functools import partial
 from itertools import batched
 from multiprocessing import get_context
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 from PIL import Image
@@ -34,7 +36,7 @@ SAFE = get_context("spawn")  # fork can deadlock once Gazebo's threads are runni
 THRESHOLDS = (10, 15, 25, 35, 50, 70, 100, 140, 200, 280, 400)
 
 
-def along_the_tracks(rng, step):
+def along_the_tracks(rng: np.random.Generator, step: float) -> list[Pose]:
     """The pose of a picture every step metres. A drone is never completely still, so there is some random movement."""
     turns = parallel_tracks(FIELD, FIELD, SPACING)
     return [
@@ -44,12 +46,14 @@ def along_the_tracks(rng, step):
     ]
 
 
-def look_at(picture, whole_person):
+def look_at(picture: np.ndarray, whole_person: bool) -> np.ndarray:
     """Does the same as the finder does with a picture from a flight."""
     return look_for_people(Image.fromarray(picture), ALTITUDE, whole_person)
 
 
-def one_field(seed, density, step, jacket, pool):
+def one_field(
+    seed: int, density: int | None, step: float, jacket: str | None, pool: Executor
+) -> Iterator[dict[str, Any]]:
     """One line for each method and threshold on one field or forest. density is None for the open field."""
     from vision.simulator.rig import (
         RIG,
@@ -93,7 +97,7 @@ def one_field(seed, density, step, jacket, pool):
         }
 
 
-def table(lines):
+def table(lines: Iterable[dict[str, Any]]) -> None:
     print("method  threshold  found  false alarms per field  not found")
     groups = defaultdict(list)
     for line in lines:
@@ -107,7 +111,7 @@ def table(lines):
         )
 
 
-def main():
+def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--read", type=Path)
     parser.add_argument("--seeds", help="first and last, such as 100-119")

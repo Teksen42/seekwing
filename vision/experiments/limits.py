@@ -16,11 +16,22 @@ else reported as one, where each rucksack counts double.
 
 import json
 import sys
+from collections.abc import Sequence
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 
-from vision.experiments.both_looks import COMES_BACK, THINGS, TOGETHER, gone_back_to, not_looked_at, told, told_bags
+from vision.experiments.both_looks import (
+    COMES_BACK,
+    THINGS,
+    TOGETHER,
+    Line,
+    gone_back_to,
+    not_looked_at,
+    told,
+    told_bags,
+)
 from vision.experiments.closer import WEAKEST
 from vision.experiments.compare import FIELD as PRACTICE
 from vision.flights.scoring import FOUND_WITHIN
@@ -31,17 +42,19 @@ STEPS = range(round(100 * WEAKEST), 100)  # hundredths. closer.py took no second
 SURE_STEPS = range(1, 100)
 
 
-def common(old, new):
+def common(old: list[Line], new: list[Line]) -> set[int]:
     return {forest["seed"] for forest in old} & {forest["seed"] for forest in new}
 
 
-def reported(lines, limit, sure, bag_limit=np.inf):
+def reported(lines: dict[str, list[Line]], limit: float, sure: float, bag_limit: float = np.inf) -> int:
     """The number of reports as a person after both looks. lines has the second looks for each kind of person or
     thing."""
     return sum(len(told(some, limit, sure, bag_limit)[0]) for some in lines.values())
 
 
-def best(persons, things, allowed, bag_limit=np.inf):
+def best(
+    persons: dict[str, list[Line]], things: dict[str, list[Line]], allowed: int, bag_limit: float = np.inf
+) -> tuple[int, int, float, float]:
     """The best two limits. Returns the people and the things reported, the limit in the search and the limit in the
     second look. A find that the search takes for a bag has bag_limit in the search, but it counts here if the second
     look shows a person."""
@@ -59,11 +72,13 @@ def best(persons, things, allowed, bag_limit=np.inf):
     return found, wrong, limit, sure
 
 
-def best_for_bags(seen, limit, sure, bag_limit):
+def best_for_bags(
+    seen: list[dict[str, list[Line]]], limit: float, sure: float, bag_limit: float
+) -> tuple[int, int, float]:
     """The best limit for a bag in the second look. Returns the rucksacks reported as a bag, the other things and people
     reported as one, and the limit. seen has the lines for each kind of person or thing, once for each height."""
 
-    def counts(bag_sure):
+    def counts(bag_sure: float) -> tuple[int, int]:
         there = [
             (change, told_bags(some, limit, sure, bag_limit, bag_sure))
             for lines in seen
@@ -77,14 +92,14 @@ def best_for_bags(seen, limit, sure, bag_limit):
     )
 
 
-def elsewhere(forests, limit, method="A"):
+def elsewhere(forests: list[Line], limit: float, method: str = "A") -> int:
     """How many finds in the search are at neither the person nor the thing."""
     return sum(
         find[0] > limit and find[1] > FOUND_WITHIN for forest in forests for find in forest["finds"].get(method, ())
     )
 
 
-def visits(forests, limit, method="A"):
+def visits(forests: list[Line], limit: float, method: str = "A") -> float:
     """How many such finds a flight would have, scaled up to the area that a flight covers. Each costs 40 to 50 seconds
     in the air."""
     return (
@@ -95,18 +110,20 @@ def visits(forests, limit, method="A"):
     )
 
 
-def few_visits(forests, most=1, method="A"):
+def few_visits(forests: list[Line], most: float = 1, method: str = "A") -> float:
     """The lowest limit in the search that gives at most this many empty places to fly back to per flight."""
     return next(step / 100 for step in STEPS if visits(forests, step / 100, method) <= most)
 
 
-def read(places, step, change, model):
+def read(places: Sequence[str], step: str, change: str, model: str) -> list[Any]:
     paths = [Path(f"{place}-{step}/{change}-{model}.jsonl") for place in places]
     return [json.loads(line) for path in paths if path.exists() for line in path.read_text().splitlines()]
 
 
-def main(old, new, *places):
+def main(old: str, new: str, *places: str) -> None:
     old, old_limit, old_sure = old.split(":")
+    lines: dict[str, dict[str, list[Line]]]
+    others: dict[str, list[Line]]
     limits, lines, others, all_seeds = {old: float(old_limit), new: WEAKEST}, {old: {}, new: {}}, {old: [], new: []}, {}
     print(f"| In the forest | Forests | {old}, both looks |\n|---|---|---|")
     for change in PERSONS + THINGS:
@@ -130,7 +147,7 @@ def main(old, new, *places):
         few_visits(others[new], method="bag") if any("bag" in forest["finds"] for forest in others[new]) else np.inf
     )
 
-    def show(model, at, sure, bag_limit=np.inf):
+    def show(model: str, at: float, sure: float, bag_limit: float = np.inf) -> None:
         print(
             f"{model} {at} and {sure}: {reported(persons[model], at, sure, bag_limit)} persons "
             f"and {reported(things[model], at, sure, bag_limit)} things, "

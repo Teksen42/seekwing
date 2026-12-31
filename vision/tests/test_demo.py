@@ -51,5 +51,7 @@ class Demo(unittest.TestCase):
             with Image.open(here / "files" / kept[0]) as picture:
                 self.assertEqual(picture.size, (640, 480))
             self.assertEqual(len((here / "files/flight.jsonl").read_text().splitlines()), 10)
-            self.assertEqual(json.loads((here / "files/truth.json").read_text()), {"persons": [{"north": 1, "east": 2}]})
+            self.assertEqual(
+                json.loads((here / "files/truth.json").read_text()), {"persons": [{"north": 1, "east": 2}]}
+            )
             self.assertEqual((here / "finds/0/clear.png").read_bytes(), b"png")

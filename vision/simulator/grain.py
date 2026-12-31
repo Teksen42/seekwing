@@ -14,12 +14,12 @@ LARGER = 512  # pixels
 class Grain:
     """One large sheet of noise, laid over each picture at a new offset. That is much faster than drawing new noise."""
 
-    def __init__(self, seed, height=960, width=1280):
+    def __init__(self, seed: int, height: int = 960, width: int = 1280) -> None:
         self.rng = np.random.default_rng([seed, 8])
         sheet = self.rng.standard_normal((height + LARGER, width + LARGER, 3), dtype=np.float32) * SPREAD
         self.sheet = sheet.round().astype(np.int16)
 
-    def on(self, picture):
+    def on(self, picture: np.ndarray) -> np.ndarray:
         down, right = self.rng.integers(LARGER, size=2)
         height, width, _ = picture.shape
         return np.clip(picture + self.sheet[down : down + height, right : right + width], 0, 255).astype(np.uint8)

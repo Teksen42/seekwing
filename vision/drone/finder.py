@@ -21,10 +21,11 @@ import os
 import sys
 import time
 from collections import deque
-from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
+from collections.abc import Callable, Sequence
+from concurrent.futures import Executor, Future, ProcessPoolExecutor, ThreadPoolExecutor
 from functools import partial
 from pathlib import Path
-from typing import NamedTuple
+from typing import Any, NamedTuple, Self, cast
 
 # NumPy starts one thread per core in every process, and they slow the simulator down. Must be set before NumPy is
 # loaded.
@@ -34,12 +35,12 @@ import cv2
 import numpy as np
 from PIL import Image
 
-from vision.drone.detector import Detector, confidence_map, with_middles
+from vision.drone.detector import Boxes, Detector, confidence_map, with_middles
 from vision.drone.finding import Grid, look
-from vision.drone.geometry import Camera, pixel_to_place, place_to_pixel
+from vision.drone.geometry import Camera, Place, Pose, pixel_to_place, place_to_pixel
 from vision.drone.ground_map import GroundMap
-from vision.drone.poses import attitude_at, camera_pose
-from vision.drone.second_look import AGAIN, ANSWERED, FROM, OVER, SECOND_SEARCH, TILE, SecondLook, how_low
+from vision.drone.poses import Frame, attitude_at, camera_pose
+from vision.drone.second_look import AGAIN, ANSWERED, FROM, OVER, SECOND_SEARCH, TILE, Answer, SecondLook, how_low
 from vision.drone.spots import person_like
 from vision.drone.treetops import Treetops
 from vision.drone.walkers import Walkers
@@ -70,14 +71,18 @@ LEAST = 10  # pictures of a place before it can be a find. A place under the tra
 # find of their own, and is too far from the rucksack's find to count in the second look.
 APART = 2.0
 
+Config = dict[str, Any]  # config.json: how a flight was started. run.py writes it.
+LookAt = Callable[[Path], dict[str, np.ndarray]]  # a picture to a map of confidence for each kind
+LookCloser = Callable[[Path, tuple[int, int]], dict[str, Boxes]]  # a picture and the corner of a tile to boxes
+
 
 class Lines:
     """The new lines of a file that another program is still writing."""
 
-    def __init__(self, path):
+    def __init__(self, path: Path) -> None:
         self.path, self.read_to = path, 0
 
-    def new(self):
+    def new(self) -> list[Any]:
         if not self.path.exists():
             return []
         with open(self.path, "rb") as file:
@@ -91,11 +96,15 @@ class Lines:
 class Poses:
     """Where the drone believed it was, from the lines of flight.jsonl."""
 
-    def __init__(self):
+    time: list[float]
+    place: list[tuple[float, float, float]]  # north, east and altitude
+    attitude: list[list[float]]
+
+    def __init__(self) -> None:
         self.time, self.place, self.attitude = [], [], []
 
     @classmethod
-    def of_flight(cls, folder):
+    def of_flight(cls, folder: Path) -> Self:
         """The poses of a whole flight. During a flight the finder adds the lines as they are written."""
         poses = cls()
         for line in Lines(folder / "flight.jsonl").new():
@@ -103,12 +112,12 @@ class Poses:
                 poses.add(line)
         return poses
 
-    def add(self, line):
+    def add(self, line: dict[str, Any]) -> None:
         self.time.append(line["time"])
         self.place.append((line["north"], line["east"], line["altitude"]))
         self.attitude.append(line["q"])
 
-    def at(self, moment):
+    def at(self, moment: float) -> Pose:
         after = int(np.clip(np.searchsorted(self.time, moment), 1, len(self.time) - 1))
         near = slice(after - 1, after + 1)
         time, place = np.array(self.time[near]), np.array(self.place[near])
@@ -118,7 +127,7 @@ class Poses:
         )
 
 
-def look_for_people(picture, altitude, whole_person=True):
+def look_for_people(picture: Image.Image, altitude: float, whole_person: bool = True) -> np.ndarray:
     """The RX score of each pixel of a full-size picture, in half size. With whole_person it is 0 outside the spots that
     could be a person."""
     small = np.asarray(picture.reduce(SMALLER))
@@ -126,26 +135,26 @@ def look_for_people(picture, altitude, whole_person=True):
     return person_like(odd, small, altitude / CAMERA.focal) if whole_person else odd
 
 
-def look_at_file(path, altitude, whole_person):
+def look_at_file(path: Path, altitude: float, whole_person: bool) -> np.ndarray:
     return look_for_people(Image.open(path), altitude, whole_person)
 
 
-def only_persons(path, altitude, whole_person):
+def only_persons(path: Path, altitude: float, whole_person: bool) -> dict[str, np.ndarray]:
     return {"person": look_at_file(path, altitude, whole_person)}
 
 
-def trained_eyes():
+def trained_eyes() -> tuple[LookAt, LookCloser]:
     """Loads the trained model and returns two functions. One gives the confidence maps of a picture, in half size, for
     people and for bags. The other gives the boxes of both kinds in one tile of a picture, for the second look."""
     detector = Detector(MODEL)
 
-    def look_at(path):
+    def look_at(path: Path) -> dict[str, np.ndarray]:
         (found,) = detector.found([np.asarray(Image.open(path).convert("RGB"))])
         return {
             kind: confidence_map((CAMERA.height, CAMERA.width), *with_middles(*boxes)) for kind, boxes in found.items()
         }
 
-    def look_closer(path, corner):
+    def look_closer(path: Path, corner: tuple[int, int]) -> dict[str, Boxes]:
         left, top = corner
         tile = Image.open(path).convert("RGB").crop((left, top, left + TILE, top + TILE))
         return detector.found([np.asarray(tile)])[0]
@@ -153,7 +162,7 @@ def trained_eyes():
     return look_at, look_closer
 
 
-def marks(odd, threshold):
+def marks(odd: np.ndarray, threshold: float) -> list[list[float]]:
     """A box around each spot over the threshold: left, top, width and height as shares of the picture, and the highest
     score."""
     number, labels, about, _ = cv2.connectedComponentsWithStats((odd > threshold).astype(np.uint8))
@@ -186,16 +195,19 @@ class Search:
     picture, because only then has every picture of it been counted.
     """
 
-    def __init__(self, method, threshold, least=LEAST, ground=None):
+    candidates: list[Find]
+    finds: list[Find]
+
+    def __init__(self, method: str, threshold: float, least: float = LEAST, ground: GroundMap | None = None) -> None:
         self.ground, self.rules = ground or GroundMap(GRID), (method, threshold, least, APART)
         self.candidates, self.finds = [], []
 
-    def add(self, odd, pose, file):
+    def add(self, odd: np.ndarray, pose: Pose, file: str) -> list[Find]:
         """Adds a picture to the map and returns the new finds."""
         self.ground.add(CAMERA, odd, pose, file)
         return self.after(pose)
 
-    def after(self, pose):
+    def after(self, pose: Pose) -> list[Find]:
         """The same when the picture is already on the map."""
         self.candidates += [
             Find(*place)
@@ -203,7 +215,7 @@ class Search:
         ]
         return self.decide([place for place in self.candidates if not in_picture(pose, place)])
 
-    def decide(self, places):
+    def decide(self, places: list[Find]) -> list[Find]:
         """Turns the candidates that are still over the threshold into finds, each at the highest place nearby."""
         before = len(self.finds)
         for place in list(places):
@@ -215,19 +227,30 @@ class Search:
             ]
         return self.finds[before:]
 
-    def persons(self):
+    def persons(self) -> list[Find]:
         """The finds that keep others away. A bag found in the first search must not hide its owner in the second."""
         return [find for find in self.finds if find.kind == "person"]
 
 
-def middle_on_the_ground(pose, box):
+def middle_on_the_ground(pose: Pose, box: Sequence[float]) -> Place:
     left, top, width, height, _ = box
-    return tuple(
-        map(float, pixel_to_place(CAMERA, pose, (left + width / 2) * CAMERA.width, (top + height / 2) * CAMERA.height))
+    return cast(
+        Place,
+        tuple(
+            map(
+                float,
+                pixel_to_place(CAMERA, pose, (left + width / 2) * CAMERA.width, (top + height / 2) * CAMERA.height),
+            )
+        ),
     )
 
 
-def those_who_walked(walkers, finds, taken, drawn):
+def those_who_walked(
+    walkers: Walkers,
+    finds: list[Find],
+    taken: dict[str, float],
+    drawn: dict[float, tuple[str, list[tuple[float, float, float]]]],
+) -> list[Find]:
     """A find for each walker that has none, from the last picture of them. Search makes only one find per place, so a
     person who walks past an earlier find gets none there. taken maps the file name of a picture to its time. drawn maps
     the time to the file name and the boxes in it, as (score, north, east)."""
@@ -238,12 +261,12 @@ def those_who_walked(walkers, finds, taken, drawn):
     return new
 
 
-def in_picture(pose, place):
+def in_picture(pose: Pose, place: Find) -> bool:
     u, v = place_to_pixel(CAMERA, pose, place.north, place.east)
     return 0 <= u < CAMERA.width and 0 <= v < CAMERA.height
 
 
-def bags_alone(bags, finds):
+def bags_alone(bags: list[Find], finds: list[Find]) -> list[Find]:
     """The bags that are away from every person found. A rucksack that someone is wearing is not reported on its own."""
     return [
         Find(*bag[:4], kind="bag")
@@ -252,14 +275,14 @@ def bags_alone(bags, finds):
     ]
 
 
-def write_at_once(path, text):
+def write_at_once(path: Path, text: str) -> None:
     """Writes a temporary file and renames it, because `fly` reads the file as soon as it exists."""
     half_done = path.with_suffix(".new")
     half_done.write_text(text)
     half_done.rename(path)
 
 
-def ask_for_a_second_look(path, finds):
+def ask_for_a_second_look(path: Path, finds: list[Find]) -> list[int]:
     """Writes the places to look at again, people before bags and the highest score first. On 28 of 30 flights the
     highest score was the person (order.py). Returns the order."""
     order = sorted(range(len(finds)), key=lambda i: (finds[i].kind == "bag", -finds[i].score))
@@ -267,7 +290,7 @@ def ask_for_a_second_look(path, finds):
     return order
 
 
-def is_searching(pose, altitude):
+def is_searching(pose: Pose, altitude: float) -> bool:
     """Whether the drone is at search altitude, and not on the way up or down."""
     return abs(pose.altitude - altitude) <= 3
 
@@ -277,7 +300,22 @@ class Finder:
     is searched, and after that it belongs to the second look. If the second look finds nobody, the drone searches once
     more and looks again at what is new."""
 
-    def __init__(self, folder, config, settings, look_at, look_closer, pool):
+    taken: dict[str, float]
+    drawn: dict[float, tuple[str, list[tuple[float, float, float]]]]
+    asked: list[int]
+    order: list[int]
+    from_above: deque[float]
+    heights: list[float]
+
+    def __init__(
+        self,
+        folder: Path,
+        config: Config,
+        settings: Sequence[Any],
+        look_at: LookAt,
+        look_closer: LookCloser | None,
+        pool: Executor,
+    ) -> None:
         self.folder, self.altitude, self.goes_lower = folder, config["altitude_m"], bool(config.get("lower_m"))
         self.threshold, self.look_at, self.look_closer, self.pool = settings[1], look_at, look_closer, pool
         self.poses, self.search, self.bags = Poses(), Search(*settings), Search(*BAG)
@@ -289,7 +327,7 @@ class Finder:
         # When the trees around each find had been seen from above, and the height chosen for each of these finds.
         self.from_above, self.heights = deque(), []
 
-    def hear(self, line):
+    def hear(self, line: dict[str, Any]) -> None:
         """Takes in one line of the flight log."""
         if "q" in line:
             self.poses.add(line)
@@ -302,20 +340,22 @@ class Finder:
         if event == SEEN_FROM_ABOVE:
             self.from_above.append(line["time"])
 
-    def is_searched(self, moment):
+    def is_searched(self, moment: float) -> bool:
         begins, ends = self.second_search
         return moment <= self.route_flown or begins < moment <= ends
 
-    def start_looking(self, frame):
+    def start_looking(self, frame: Frame) -> Future[dict[str, np.ndarray]] | None:
         """Starts the detector on a picture from the search. It works on several at once, ahead of judge()."""
         return self.pool.submit(self.look_at, self.folder / frame["file"]) if self.is_searched(frame["time"]) else None
 
-    def knows_the_pose_at(self, moment):
+    def knows_the_pose_at(self, moment: float) -> bool:
         return bool(self.poses.time) and (self.down or self.poses.time[-1] >= moment)
 
-    def judge(self, frame, odd):
+    def judge(self, frame: Frame, odd: Future[dict[str, np.ndarray]] | None) -> None:
         """odd is what start_looking() gave. It is None if the search was over, and also for the first pictures of a
         second search, when they are read before the event that begins it."""
+        boxes: list[list[float]]
+        weaker: list[list[float]]
         pose, boxes, weaker = self.poses.at(frame["time"]), [], []
         if not self.is_searched(frame["time"]):
             boxes = self.look_again(frame, pose)
@@ -327,7 +367,9 @@ class Finder:
             self.write_finds(self.search.decide(self.search.candidates), frame)
         self.write("seen.jsonl", [{"file": frame["file"], "boxes": boxes, "weaker": weaker}], frame)
 
-    def look_for_the_first_time(self, frame, pose, odd):
+    def look_for_the_first_time(
+        self, frame: Frame, pose: Pose, odd: dict[str, np.ndarray]
+    ) -> tuple[list[list[float]], list[list[float]]]:
         self.taken[frame["file"]] = frame["time"]
         self.write_finds(self.search.add(odd["person"], pose, frame["file"]), frame)
         boxes, weaker = marks(odd["person"], self.threshold), []
@@ -339,7 +381,7 @@ class Finder:
             self.drawn[frame["time"]] = frame["file"], [(box[-1], *place) for box, place in zip(weaker, places)]
         return boxes, weaker
 
-    def look_again(self, frame, pose):
+    def look_again(self, frame: Frame, pose: Pose) -> list[list[float]]:
         if len(self.asked) < 1 + (frame["time"] > self.second_search[1]):
             self.begin_a_second_look(frame)
         if self.from_above and frame["time"] > self.from_above[0]:
@@ -349,7 +391,7 @@ class Finder:
             self.treetops.look(CAMERA, self.folder / frame["file"], pose)
         close = []
 
-        def closer(file, corner):
+        def closer(file: str, corner: tuple[int, int]) -> dict[str, Boxes]:
             found = self.pool.submit(self.look_closer, self.folder / file, corner).result()
             boxes, confidences = found["person"]
             moved = [np.asarray(box) + np.tile(corner, 2) for box in boxes]
@@ -359,7 +401,7 @@ class Finder:
         self.write_answers(self.second_look.add(pose, frame["file"], closer), frame)
         return marks(np.max(close, axis=0), self.threshold) if close else []
 
-    def begin_a_second_look(self, frame):
+    def begin_a_second_look(self, frame: Frame) -> None:
         self.write_finds(self.search.decide(self.search.candidates), frame)
         rest = self.the_rest()
         self.write_finds(rest, frame)
@@ -374,20 +416,20 @@ class Finder:
         self.order += [before + i for i in ask_for_a_second_look(path, finds)]
         self.asked.append(len(self.order))
 
-    def choose_a_height(self):
+    def choose_a_height(self) -> None:
         """For the next find on the way, now that the trees around it have been seen from above."""
         i = self.order[len(self.heights)]
         self.heights.append(how_low(self.treetops.tallest(self.second_look.places[i], OVER), self.altitude))
         self.second_look.lower[i] = self.heights[-1]
         write_at_once(self.folder / FROM, "".join(f"{height:.1f}\n" for height in self.heights))
 
-    def the_rest(self):
+    def the_rest(self) -> list[Find]:
         """The finds that need the whole search: people who walked, and bags."""
         walked = those_who_walked(self.walkers, self.search.persons(), self.taken, self.drawn)
         self.bags.decide(self.bags.candidates)
         return walked + bags_alone(self.bags.finds, self.search.finds + walked)
 
-    def finish(self, frame):
+    def finish(self, frame: Frame) -> None:
         """frame is the last picture."""
         if self.is_searched(frame["time"]):  # the flight ended without a second look at these
             self.write_finds(self.search.decide(self.search.candidates), frame)
@@ -395,20 +437,20 @@ class Finder:
         if self.asked:
             self.write_answers(self.second_look.decide(), frame)
 
-    def write_answers(self, answers, frame):
+    def write_answers(self, answers: list[Answer], frame: Frame) -> None:
         self.write("answers.jsonl", answers, frame)
         self.persons += sum(answer["person"] for answer in answers)
         if answers or not self.asked:  # `fly` reads this to see whether it should search again
             write_at_once(self.folder / ANSWERED, f"{len(self.second_look.decided)} {self.persons}\n")
 
-    def write(self, path, lines, frame):
+    def write(self, path: str, lines: Sequence[Any], frame: Frame) -> None:
         # late_s is how long after the picture the line is ready, in wall-clock time.
         with open(self.folder / path, "a") as out:
             for line in lines:
                 late = {"late_s": round(time.monotonic() - frame["wall"], 1)}
                 out.write(json.dumps({"time": frame["time"]} | line | late) + "\n")
 
-    def write_finds(self, finds, frame):
+    def write_finds(self, finds: list[Find], frame: Frame) -> None:
         lines = [
             {
                 "kind": find.kind,
@@ -422,7 +464,7 @@ class Finder:
         self.write("finds.jsonl", lines, frame)
 
 
-def main(folder):
+def main(folder: str | Path) -> None:
     folder = Path(folder)
     config = json.loads((folder / "config.json").read_text())
     if config.get("detector") == "trained":
@@ -433,6 +475,7 @@ def main(folder):
         look_at = partial(only_persons, altitude=config["altitude_m"], whole_person=whole_person)
         look_closer, pool = None, ProcessPoolExecutor(AT_ONCE)
     flight, frames = Lines(folder / "flight.jsonl"), Lines(folder / "frames.jsonl")
+    waiting: deque[tuple[Frame, Future[dict[str, np.ndarray]] | None]]
     finder, waiting, frame = Finder(folder, config, settings, look_at, look_closer, pool), deque(), None
     faulthandler.cancel_dump_traceback_later()
     (folder / "finds.jsonl").touch()  # run.py waits for this file before the drone takes off
@@ -447,7 +490,8 @@ def main(folder):
                 finder.judge(frame, odd)
             if not finder.down:
                 time.sleep(0.05)
-        finder.finish(frame)
+        if frame:  # a flight that failed on the ground has no pictures
+            finder.finish(frame)
 
 
 if __name__ == "__main__":

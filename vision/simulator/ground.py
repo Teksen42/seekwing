@@ -15,7 +15,7 @@ KINDS = {
 }
 
 
-def smooth_noise(rng, pixels, size):
+def smooth_noise(rng: np.random.Generator, pixels: int, size: float) -> np.ndarray:
     """Random patches about this many pixels wide, with mean 0 and standard deviation 1.
 
     White noise is blurred with a Gaussian. The blur is done on the frequencies, so it wraps around the edges, and the
@@ -29,7 +29,7 @@ def smooth_noise(rng, pixels, size):
     return noise / noise.std()
 
 
-def make_ground(kind, seed, pixels=PIXELS):
+def make_ground(kind: str, seed: int, pixels: int = PIXELS) -> np.ndarray:
     rng = np.random.default_rng([seed, sorted(KINDS).index(kind)])
     dark, light, spread = (np.array(colour, float) for colour in KINDS[kind])
     # Large patches of a metre or more down to single tufts and leaves.

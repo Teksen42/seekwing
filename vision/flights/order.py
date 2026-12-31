@@ -8,23 +8,26 @@ did, and those in finds-varied.jsonl flew to the highest score first. chance.py 
 """
 
 import argparse
+from collections.abc import Callable
 from itertools import groupby
 from math import hypot
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 
+from vision.drone.geometry import Place
 from vision.flights.measure import read_lines
 
 HALF = 6  # metres: half the side of the square around a find
 END = (0, 198)  # metres north and east: the end of the search over 200 x 200 m
 
 
-def metres_between(a, b):
+def metres_between(a: Place, b: Place) -> float:
     return hypot(a[0] - b[0], a[1] - b[1])
 
 
-def corners(at, find):
+def corners(at: Place, find: dict[str, Any]) -> list[Place]:
     """The four corners around a find in the order that flight/route.cpp flies them, from the nearest one."""
     north, east = find["north"], find["east"]
     square = [
@@ -37,15 +40,17 @@ def corners(at, find):
     return square[first:] + square[:first]
 
 
-def nearest(at, left, finds):
+def nearest(at: Place, left: list[int], finds: list[dict[str, Any]]) -> int:
     return min(left, key=lambda i: metres_between(at, (finds[i]["north"], finds[i]["east"])))
 
 
-def surest(at, left, finds):
+def surest(at: Place, left: list[int], finds: list[dict[str, Any]]) -> int:
     return max(left, key=lambda i: finds[i]["score"])
 
 
-def legs(finds, choose):
+def legs(
+    finds: list[dict[str, Any]], choose: Callable[[Place, list[int], list[dict[str, Any]]], int]
+) -> tuple[list[int], list[float], float]:
     """The order in which the finds are visited, the metres flown to each of them, and the metres home from the last."""
     at, left, order, metres = END, list(range(len(finds))), [], []
     while left:
@@ -58,11 +63,11 @@ def legs(finds, choose):
     return order, metres, metres_between(at, (0, 0))
 
 
-def flights_in(file):
+def flights_in(file: Path) -> list[list[dict[str, Any]]]:
     return [list(finds) for _, finds in groupby(read_lines(file), key=lambda find: find["seed"])]
 
 
-def main():
+def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("files", nargs="+", type=Path)
     files = {file: flights_in(file) for file in parser.parse_args().files}

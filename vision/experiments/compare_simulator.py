@@ -12,6 +12,7 @@ import argparse
 import json
 from functools import partial
 from pathlib import Path
+from typing import Any
 
 # Before NumPy, because compare.py sets the number of threads.
 from vision.experiments.compare import ALTITUDE, CAMERA, ERRORS, FIELD, try_methods
@@ -22,6 +23,7 @@ from PIL import Image
 from vision.film.figures import beside_each_other, on_the_field
 from vision.drone.finding import look, search
 from vision.simulator.forest import forest
+from vision.simulator.things import Thing
 from vision.simulator.visibility import along_the_line, for_each_seed, person_in, pictures_of, shares
 from vision.simulator.worlds import WIDTH
 
@@ -30,20 +32,23 @@ REACH = {"stone": 1.0, "bush": 1.3, "log": 2.6}
 LOOK_AT = 4  # the visible share of the person is measured only in every fourth picture, to save time
 
 
-def in_half_size(picture):
+def in_half_size(picture: np.ndarray) -> np.ndarray:
     """Halves a picture as finder.py does, so that it matches compare.CAMERA."""
     return np.asarray(Image.fromarray(picture).reduce(WIDTH // CAMERA.width))
 
 
-def what_is_there(things, north, east):
+def what_is_there(things: list[Thing], north: float, east: float) -> str:
     """The kind of the nearest thing on the ground at this place, or "". It explains the false alarms."""
     away = [(float(np.hypot(thing["north"] - north, thing["east"] - east)), thing["kind"]) for thing in things]
     return min(((metres, kind) for metres, kind in away if metres <= REACH[kind]), default=(0, ""))[1]
 
 
-def one_seed(seed, densities, errors, step, lined_up, persons=1):
+def one_seed(
+    seed: int, densities: list[int], errors: list[str], step: float, lined_up: bool, persons: int = 1
+) -> list[dict[str, Any]]:
     poses = along_the_line(seed, step)
-    alone = person_in(seed, 0, poses[::LOOK_AT]) if persons else None
+    alone: list[int]  # only used when there is a person
+    alone = person_in(seed, 0, poses[::LOOK_AT]) if persons else None  # type: ignore[assignment]
     lines = []
     for density in densities:
         models, truth = forest(seed, density, persons=persons)
@@ -71,7 +76,7 @@ def one_seed(seed, densities, errors, step, lined_up, persons=1):
     return lines
 
 
-def show(path, seed, density):
+def show(path: str, seed: int, density: int) -> None:
     """Draws a typical picture of the person, all the pictures combined, and the same place without trees."""
     poses = along_the_line(seed, 1.0)
     models, truth = forest(seed, density)
@@ -81,7 +86,7 @@ def show(path, seed, density):
         for i, share in enumerate(shares(person_in(seed, 0, poses), person_in(seed, density, poses)))
         if share is not None
     }
-    typical = sorted(seen, key=seen.get)[len(seen) // 2]
+    typical = sorted(seen, key=seen.get)[len(seen) // 2]  # type: ignore[arg-type]
     pictures = [in_half_size(picture) for picture in pictures_of(models, poses, seed)]
     bare = in_half_size(next(iter(pictures_of(forest(seed, 0)[0], [poses[typical]], seed))))
     _, combined = search(CAMERA, pictures, look(CAMERA, pictures, ALTITUDE), poses, FIELD)
@@ -103,7 +108,7 @@ def show(path, seed, density):
     )
 
 
-def main():
+def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--densities", required=True, help="trees per hectare, such as 0,100,200")
     parser.add_argument("--seeds", required=True, help="first and last, such as 0-199")

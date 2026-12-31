@@ -11,7 +11,9 @@ import json
 import sys
 import tempfile
 import xml.etree.ElementTree as ET
+from collections.abc import Iterator
 from pathlib import Path
+from typing import cast
 
 import numpy as np
 from PIL import Image
@@ -29,12 +31,12 @@ BODY = 0.24  # metres from the drone's feet to its middle
 FLOOR = -2.4, -2.6, 1.5  # a place near the forest floor by the take-off point: north, east and height
 
 
-def soft(share):
+def soft(share: float) -> float:
     """Eases a share from 0 to 1, slowly at both ends."""
     return share * share * (3 - 2 * share)
 
 
-def look_at(eye, target):
+def look_at(eye: tuple[float, float, float], target: tuple[float, float, float]) -> Pose:
     """The pose of a camera at eye that points at target. Both are (north, east, height)."""
     north, east, up = np.subtract(target, eye)
     return Pose(
@@ -42,14 +44,14 @@ def look_at(eye, target):
     )
 
 
-def smooth(values, width):
+def smooth(values: np.ndarray, width: int) -> np.ndarray:
     """The moving average over width values, which must be odd. The first and the last value are repeated at the
     ends."""
     padded = np.pad(values, ((width // 2, width // 2), (0, 0)), "edge")
     return np.stack([np.convolve(column, np.full(width, 1 / width), "valid") for column in padded.T], axis=1)
 
 
-def behind(track, back, up, width):
+def behind(track: list[Pose], back: float, up: float, width: int) -> list[Pose]:
     """A camera that follows the drone. It moves more smoothly than the drone, so that the drone can be seen to lean and
     turn."""
     place = smooth(np.array([(pose.north, pose.east, pose.altitude) for pose in track]), width)
@@ -57,10 +59,13 @@ def behind(track, back, up, width):
     nose = smooth(np.stack([np.cos(yaw), np.sin(yaw)], axis=1), width)
     nose /= np.linalg.norm(nose, axis=1)[:, None]
     eyes = place - back * np.column_stack([nose, np.zeros(len(track))]) + (0, 0, up)
-    return [look_at(tuple(map(float, eye)), (pose.north, pose.east, pose.altitude)) for eye, pose in zip(eyes, track)]
+    return [
+        look_at(cast(tuple[float, float, float], tuple(map(float, eye))), (pose.north, pose.east, pose.altitude))
+        for eye, pose in zip(eyes, track)
+    ]
 
 
-def rotors():
+def rotors() -> list[tuple[float, ...]]:
     """The places of the rotors: metres forward, left and up from the middle of the drone."""
     links = ET.parse(BASE / "model.sdf").findall("model/link")
     return [
@@ -68,7 +73,7 @@ def rotors():
     ]
 
 
-def drone():
+def drone() -> str:
     """A model with the shape of PX4's x500, but without motors and sensors. A spinning rotor is a thin transparent
     disc."""
     base = ET.parse(BASE / "model.sdf").find("model/link[@name='base_link']")
@@ -90,7 +95,7 @@ def drone():
     </model>"""
 
 
-def seen_from_outside(folder, track, eyes):
+def seen_from_outside(folder: Path, track: list[Pose], eyes: list[Pose]) -> Iterator[np.ndarray]:
     """One picture for each pose of the drone in track and of the camera in eyes."""
     from vision.simulator.rig import RIG, STEP, take_pictures  # imported here because it needs Gazebo
 
@@ -113,33 +118,33 @@ def seen_from_outside(folder, track, eyes):
 class Flown:
     """The track of a flight, and the shots of it. Each shot returns the poses of the drone and of the camera."""
 
-    def __init__(self, folder):
+    def __init__(self, folder: Path) -> None:
         self.folder, self.poses = folder, Poses.of_flight(folder)
         in_the_air = [time for time, place in zip(self.poses.time, self.poses.place) if place[2] > 0.3]
         self.up, self.down = in_the_air[0], in_the_air[-1]  # in simulated time
 
-    def track(self, start, seconds, number):
+    def track(self, start: float, seconds: float, number: int) -> list[Pose]:
         """The pose of the middle of the drone at each picture."""
         poses = [self.poses.at(start + seconds * i / number) for i in range(number)]
         lift = BODY - CAMERA_ABOVE_FEET
         return [Pose(pose.north, pose.east, pose.altitude + lift, pose.roll, pose.pitch, pose.yaw) for pose in poses]
 
-    def from_the_ground(self, start, number):
+    def from_the_ground(self, start: float, number: int) -> tuple[list[Pose], list[Pose]]:
         track = self.track(start, 14, number)
         return track, [look_at(FLOOR, (pose.north, pose.east, pose.altitude)) for pose in track]
 
-    def take_off(self, number):
+    def take_off(self, number: int) -> tuple[list[Pose], list[Pose]]:
         return self.from_the_ground(self.up - 1, number)
 
-    def land(self, number):
+    def land(self, number: int) -> tuple[list[Pose], list[Pose]]:
         return self.from_the_ground(self.down - 12, number)
 
-    def follow(self, number, start=250):
+    def follow(self, number: int, start: float = 250) -> tuple[list[Pose], list[Pose]]:
         """Follows the drone from start seconds after take-off, when it is over the middle of the forest."""
         track = self.track(self.up + start, 12, number)
         return track, behind(track, back=2.4, up=1.1, width=2 * (number // 8) + 1)
 
-    def descend(self, number):
+    def descend(self, number: int) -> tuple[list[Pose], list[Pose]]:
         """The descent from search altitude to just above the trees, on the way to the first second look. The camera is
         high above the drone and starts late, because otherwise the edge of the forest would be in the picture."""
         searched = next(
@@ -152,7 +157,7 @@ class Flown:
         track = self.track(start, 9.5, number)
         return track, behind(track, back=2.4, up=3.4, width=2 * (number // 8) + 1)
 
-    def dive(self, number):
+    def dive(self, number: int) -> tuple[list[Pose], list[Pose]]:
         """Moves from the drone down to the first person it found."""
         persons = json.loads((self.folder / "truth.json").read_text())["persons"]
         finds = read_lines(self.folder / "finds.jsonl")
@@ -163,11 +168,14 @@ class Flown:
         pose = self.poses.at(frame["time"])
         far = np.array([pose.north, pose.east, pose.altitude - 1])
         near = np.array([person["north"], person["east"], 0]) + [-2.6, -1.4, 3.2]
-        eyes = [tuple(map(float, far + soft(i / (number - 1)) * (near - far))) for i in range(number)]
+        eyes = [
+            cast(tuple[float, float, float], tuple(map(float, far + soft(i / (number - 1)) * (near - far))))
+            for i in range(number)
+        ]
         return [pose] * number, [look_at(eye, (person["north"], person["east"], 0.2)) for eye in eyes]
 
 
-def main():
+def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("shot", choices=["take_off", "follow", "descend", "dive", "land"])
     parser.add_argument("folder", type=Path)

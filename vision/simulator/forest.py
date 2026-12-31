@@ -8,25 +8,29 @@ has to hold each of them only once.
 """
 
 import argparse
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
+from typing import cast
 
 import numpy as np
 
 from vision.simulator.simple_forest import EAST, FERNS, LOGS, NORTH, PERSON_EAST, PERSON_NORTH, STONES
-from vision.simulator.things import bush, is_free, log, person, scatter, stone
+from vision.simulator.things import Thing, Truth, bush, is_free, log, person, scatter, stone
 from vision.simulator.worlds import FIELD, draw_textures, ground_tiles, model, world
+
+Maker = Callable[..., tuple[str, str]]  # a function in things.py that makes a person or a thing: its text and colour
 
 
 @dataclass(frozen=True)
 class Site:
     """Where a forest stands, and where people can lie in it. Metres north and east."""
 
-    north: tuple
-    east: tuple
-    person_north: tuple
-    person_east: tuple
-    ground: tuple  # from and to, the same for north and east
+    north: tuple[float, float]
+    east: tuple[float, float]
+    person_north: tuple[float, float]
+    person_east: tuple[float, float]
+    ground: tuple[float, float]  # from and to, the same for north and east
     clearing: float = 0  # metres around (0, 0) without trunks, for a drone to take off from
 
 
@@ -53,10 +57,17 @@ class Tree:
     light: float  # the brightness of its leaves, at most 1. It varies, so that the trees differ in colour.
 
 
-def plant(rng, number, north, east, keep_free, tallest=20):
+def plant(
+    rng: np.random.Generator,
+    number: int,
+    north: tuple[float, float],
+    east: tuple[float, float],
+    keep_free: Sequence[tuple[float, float, float]],
+    tallest: float = 20,
+) -> list[Tree]:
     """Random trees, at least 1.5 m apart and from 12 m to tallest. keep_free is the places without a trunk, as in
     things.is_free."""
-    trees = []
+    trees: list[Tree] = []
     places = np.full((number, 2), np.inf)
     while len(trees) < number:
         place = rng.uniform(*north), rng.uniform(*east)
@@ -71,7 +82,7 @@ def plant(rng, number, north, east, keep_free, tallest=20):
     return trees
 
 
-def draw_tree(tree, number):
+def draw_tree(tree: Tree, number: int) -> str:
     width, height = SIZES[tree.kind]
     folder = MODELS / f"{tree.kind}_tree"
     scale = f"{2 * tree.radius / width:.3f} {2 * tree.radius / width:.3f} {tree.height / height:.3f}"
@@ -95,7 +106,17 @@ def draw_tree(tree, number):
     return parts
 
 
-def forest(seed, density, site=LINE, persons=1, glow=False, somebody=person, left=(), beside=False, tallest=20):
+def forest(
+    seed: int,
+    density: int,
+    site: Site = LINE,
+    persons: int = 1,
+    glow: bool = False,
+    somebody: Maker = person,
+    left: Sequence[Maker] = (),
+    beside: bool = False,
+    tallest: float = 20,
+) -> tuple[str, Truth]:
     """The models in the forest, and the ground truth: where the people, the things and the trees are.
 
     density: trees per hectare.
@@ -106,6 +127,7 @@ def forest(seed, density, site=LINE, persons=1, glow=False, somebody=person, lef
     # Each part has its own random stream, so that the ground and the person are the same at every density.
     for_person, for_things, for_trees = (np.random.default_rng([seed, i]) for i in range(3))
     north, east, hectares = site.north, site.east, np.ptp(site.north) * np.ptp(site.east) / 10_000
+    found: list[Thing]
     bodies, found = "", []
     while len(found) < persons:
         place = tuple(round(float(for_person.uniform(*side)), 2) for side in (site.person_north, site.person_east))
@@ -113,6 +135,7 @@ def forest(seed, density, site=LINE, persons=1, glow=False, somebody=person, lef
             body, jacket = somebody(for_person, *place, glow=glow)
             bodies += body.replace('"person_', f'"person{len(found)}_') if found else body
             found.append({"north": place[0], "east": place[1], "jacket": jacket})
+    lies: list[Thing]
     litter, lies, for_left = "", [], np.random.default_rng([seed, 3])
     while len(lies) < len(left):
         near = beside and not lies
@@ -130,6 +153,7 @@ def forest(seed, density, site=LINE, persons=1, glow=False, somebody=person, lef
             litter += text.replace('"person_', f'"left{len(lies)}_')
             lies.append({"kind": thing.__name__, "north": place[0], "east": place[1], "colour": colour})
     places = [(one["north"], one["east"]) for one in found + lies]
+    right_answers: list[Thing]
     things, right_answers = "", []
     for make, per_hectare in ((stone, STONES), (log, LOGS), (bush, FERNS)):
         for i, where in enumerate(
@@ -165,16 +189,20 @@ def forest(seed, density, site=LINE, persons=1, glow=False, somebody=person, lef
             else ""
         )
     )
-    return models, {
-        "persons": found,
-        "things": right_answers,
-        "trees": [
-            [round(number, 2) for number in (tree.north, tree.east, tree.height, tree.radius)] for tree in planted
-        ],
-    } | ({"left": lies} if left else {})
+    return models, cast(
+        Truth,
+        {
+            "persons": found,
+            "things": right_answers,
+            "trees": [
+                [round(number, 2) for number in (tree.north, tree.east, tree.height, tree.radius)] for tree in planted
+            ],
+        }
+        | ({"left": lies} if left else {}),
+    )
 
 
-def main():
+def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--density", type=int, required=True, help="trees per hectare")
     parser.add_argument("--seed", type=int, required=True)

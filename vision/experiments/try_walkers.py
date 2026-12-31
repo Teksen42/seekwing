@@ -14,8 +14,10 @@
 
 import argparse
 import json
+from collections.abc import Iterable, Sequence
 from itertools import batched
 from pathlib import Path
+from typing import Any
 
 # Before NumPy, because it sets the number of threads.
 from vision.experiments.compare_model import one_ahead
@@ -26,7 +28,7 @@ from PIL import Image
 from vision.drone.detector import Detector
 from vision.flights.evaluate import seeds_in
 from vision.drone.finder import MODEL, TRAINED, Poses, is_searching, middle_on_the_ground
-from vision.drone.geometry import pixel_to_place
+from vision.drone.geometry import Pose, pixel_to_place
 from vision.flights.measure import read_lines
 from vision.flights.missions import SPEED
 from vision.flights.scoring import FOUND_WITHIN
@@ -39,7 +41,7 @@ WEAKEST = 0.2  # the lowest confidence of a box that is written
 IN_MEMORY = 16  # pictures at a time
 
 
-def on_the_ground(pose, boxes, confidences):
+def on_the_ground(pose: Pose, boxes: Iterable[np.ndarray], confidences: Sequence[float]) -> list[list[float]]:
     """The middle of each box over WEAKEST: north, east and confidence."""
     return [
         [
@@ -51,7 +53,7 @@ def on_the_ground(pose, boxes, confidences):
     ]
 
 
-def again(folders, out):
+def again(folders: list[Path], out: Path) -> None:
     """Writes a line for each picture from the search of these flights that has a box. On each flight there must be one
     person, who does not walk."""
     detector = Detector(MODEL)
@@ -82,7 +84,7 @@ def again(folders, out):
             print(folder.name, flush=True)
 
 
-def take(changes, seeds, out):
+def take(changes: list[str], seeds: list[int], out: Path) -> None:
     detector = Detector(MODEL)
     jobs = [(change, seed) for change in changes for seed in seeds]
     out.mkdir(parents=True)
@@ -105,7 +107,7 @@ def take(changes, seeds, out):
                 )
 
 
-def judge(pictures, threshold):
+def judge(pictures: list[dict[str, Any]], threshold: float) -> tuple[int, int, int]:
     """For one forest: the number of pictures with a box at the person, the walkers that are the person, and the walkers
     that are not."""
     walkers, seen = Walkers(), 0
@@ -118,13 +120,13 @@ def judge(pictures, threshold):
     return seen, right, len(walkers.found) - right
 
 
-def read(paths, threshold):
+def read(paths: list[Path], threshold: float) -> None:
     print(
         f"| The person | Forests | In a box at all | In {PICTURES} pictures or more "
         "| Known as someone who walks | Wrong walkers |\n|---|---|---|---|---|---|"
     )
     for path in paths:
-        forests = {}
+        forests: dict[int, list[dict[str, Any]]] = {}
         for line in read_lines(path):
             forests.setdefault(line["seed"], []).append(line)
         seen, right, wrong = np.array([judge(pictures, threshold) for pictures in forests.values()]).T
@@ -134,7 +136,7 @@ def read(paths, threshold):
         )
 
 
-def flights(folders):
+def flights(folders: list[Path]) -> None:
     flown, boxes, at_nobody, found = 0, 0, 0, 0
     for folder in folders:
         config = json.loads((folder / "config.json").read_text())
@@ -156,7 +158,7 @@ def flights(folders):
     print(f"{flown} flights where nobody walks, {boxes} boxes, {at_nobody} of them not at a person, {found} walkers")
 
 
-def main():
+def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("what", choices=("take", "again", "read", "flights"))
     parser.add_argument("which", nargs="+", help="what the person does, files or flights")

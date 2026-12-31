@@ -3,16 +3,18 @@
 Run it to see the numbers for the test field:  python3 -m vision.flights.tracks
 """
 
+from collections.abc import Iterator, Sequence
+
 import numpy as np
 
-from vision.drone.geometry import Camera, Pose, footprint, place_to_pixel
-from vision.simulator.things import ROUND, WALKS, turn_towards, way_of
+from vision.drone.geometry import Camera, Place, Pose, footprint, place_to_pixel
+from vision.simulator.things import ROUND, WALKS, Walk, turn_towards, way_of
 
 TURN = 3.5  # seconds that each turn costs. With it the search takes 500 s, as on the flights.
 PICTURES = 4  # per second
 
 
-def parallel_tracks(width, length, spacing):
+def parallel_tracks(width: float, length: float, spacing: float) -> list[Place]:
     """Turning points (north, east) for a field of width metres east and length metres north."""
     number = int(np.ceil(width / spacing))
     first = (width - (number - 1) * spacing) / 2
@@ -24,16 +26,16 @@ def parallel_tracks(width, length, spacing):
     return path
 
 
-def tracks_between(width, length, spacing):
+def tracks_between(width: float, length: float, spacing: float) -> list[Place]:
     """The tracks midway between those above. From there the camera sees each place at another angle."""
     return [(north, east + spacing / 2) for north, east in parallel_tracks(width, length, spacing)[:-2]]
 
 
-def path_length(path):
+def path_length(path: Sequence[Place]) -> float:
     return sum(np.hypot(b[0] - a[0], b[1] - a[1]) for a, b in zip(path, path[1:]))
 
 
-def pictures_of_each_place(camera, poses, north, east):
+def pictures_of_each_place(camera: Camera, poses: list[Pose], north: np.ndarray, east: np.ndarray) -> np.ndarray:
     """How many of the pictures each place is in, if nothing is in the way."""
     seen = np.zeros(np.shape(north), dtype=int)
     for pose in poses:
@@ -42,7 +44,7 @@ def pictures_of_each_place(camera, poses, north, east):
     return seen
 
 
-def flown(path, speed, begins=0.0):
+def flown(path: Sequence[Place], speed: float, begins: float = 0.0) -> np.ndarray:
     """When and where the pictures are taken along a path: seconds, metres north and metres east."""
     pictures = []
     for start, end in zip(path, path[1:]):
@@ -53,7 +55,7 @@ def flown(path, speed, begins=0.0):
     return np.vstack(pictures)
 
 
-def pictures_of_walker(pictures, size, start, walks):
+def pictures_of_walker(pictures: np.ndarray, size: tuple[float, float], start: Place | np.ndarray, walks: Walk) -> int:
     """How many of the pictures a person who walks is in, if nothing is in the way. size is that of a picture on the
     ground, in metres: across and along the track."""
     north, east = way_of(start, walks, pictures[:, 0])
@@ -61,20 +63,24 @@ def pictures_of_walker(pictures, size, start, walks):
     return int(((abs(north - pictures[:, 1]) < along / 2) & (abs(east - pictures[:, 2]) < across / 2)).sum())
 
 
-def walkers(number, size, radius, seconds, rng):
+def walkers(
+    number: int, size: float, radius: float, seconds: float, rng: np.random.Generator
+) -> Iterator[tuple[np.ndarray, Walk]]:
     """People who begin at random places and walk in a circle towards the middle, as in things.walk_around. Those who
     would leave the field within this many seconds are left out."""
     while number:
         start, heading = rng.uniform(5, size - 5, 2), rng.uniform(-np.pi, np.pi)
         turn = turn_towards((size / 2, size / 2), start, heading, radius)
-        walks = {"speed": WALKS, "radius": radius, "heading": heading, "turn": turn}
+        walks: Walk = {"speed": WALKS, "radius": radius, "heading": heading, "turn": turn}
         way = np.array(way_of(start, walks, np.arange(0, seconds, 5)))
         if way.min() >= 0 and way.max() <= size:
             number -= 1
             yield start, walks
 
 
-def people_who_walk(camera, altitude, speed, size, spacing, number=4000, pause=400):
+def people_who_walk(
+    camera: Camera, altitude: float, speed: float, size: float, spacing: float, number: int = 4000, pause: float = 400
+) -> None:
     """Prints how many are missed by one search, and by a second one between the first tracks. pause is the seconds
     between them, when the drone looks again at what it found."""
     area = footprint(camera, altitude)
@@ -93,7 +99,7 @@ def people_who_walk(camera, altitude, speed, size, spacing, number=4000, pause=4
         print("{:4} m {:7.1f} % {:5.1f} % {:12.1f} % {:5.1f} %".format(radius, *shares))
 
 
-def main():
+def main() -> None:
     camera, altitude, speed, size = Camera(1280, 960, 50), 40, 4, 200
 
     north, east = np.meshgrid(np.arange(size) + 0.5, np.arange(size) + 0.5, indexing="ij")

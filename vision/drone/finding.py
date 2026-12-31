@@ -12,7 +12,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from vision.drone.geometry import place_to_pixel
+from vision.drone.geometry import Camera, Pose, place_to_pixel
 
 PERSON_WIDTH = 0.5  # metres; scores are averaged over a square of this size
 SURROUNDINGS = 3.0  # metres; a colour is compared with the mean of a square of this size
@@ -22,15 +22,15 @@ SURROUNDINGS = 3.0  # metres; a colour is compared with the mean of a square of 
 class Grid:
     """Squares on the ground. north and east are (from, to) in metres."""
 
-    north: tuple
-    east: tuple
+    north: tuple[float, float]
+    east: tuple[float, float]
     cell: float
 
     @property
-    def shape(self):
+    def shape(self) -> tuple[int, int]:
         return (round((self.north[1] - self.north[0]) / self.cell), round((self.east[1] - self.east[0]) / self.cell))
 
-    def places(self):
+    def places(self) -> tuple[np.ndarray, np.ndarray]:
         rows, columns = self.shape
         return np.meshgrid(
             self.north[0] + (np.arange(rows) + 0.5) * self.cell,
@@ -39,7 +39,7 @@ class Grid:
         )
 
 
-def rx(picture):
+def rx(picture: np.ndarray) -> np.ndarray:
     """How unusual each colour is: its squared distance from the mean, relative to the variation in the picture.
 
     This is the squared Mahalanobis distance. The detector was described by Reed and Yu in 1990.
@@ -52,7 +52,7 @@ def rx(picture):
     return np.einsum("ij,ij->i", away @ inverse, away).reshape(picture.shape[:2])
 
 
-def average_nearby(values, size):
+def average_nearby(values: np.ndarray, size: int) -> np.ndarray:
     """Mean over a square of size x size cells around each cell, as far as the edge allows."""
     for axis in (0, 1):
         number = values.shape[axis]
@@ -66,17 +66,19 @@ def average_nearby(values, size):
     return values
 
 
-def oddness(picture, cell):
+def oddness(picture: np.ndarray, cell: float) -> np.ndarray:
     """RX on how each colour differs from its surroundings. cell is metres per pixel."""
     return rx(picture - average_nearby(picture, round(SURROUNDINGS / cell)))
 
 
-def look(camera, pictures, altitude):
+def look(camera: Camera, pictures: list[np.ndarray], altitude: float) -> list[np.ndarray]:
     """The first step of A and B: RX in each picture. It uses no positions, so an error in them cannot affect it."""
     return [oddness(picture, altitude / camera.focal) for picture in pictures]
 
 
-def search(camera, pictures, looks, poses, grid):
+def search(
+    camera: Camera, pictures: list[np.ndarray], looks: list[np.ndarray], poses: list[Pose], grid: Grid
+) -> tuple[dict[str, np.ndarray], np.ndarray]:
     """Score maps on the ground for the three methods, and the combined picture C looks in."""
     places = grid.places()
     size = max(1, round(PERSON_WIDTH / grid.cell))
@@ -99,11 +101,11 @@ def search(camera, pictures, looks, poses, grid):
     return {"A": strongest, "B": total / times, "C": average_nearby(oddness(combined, grid.cell), size)}, combined
 
 
-def peaks(score, grid, apart, most):
+def peaks(score: np.ndarray, grid: Grid, apart: float, most: int) -> list[tuple[float, float, float]]:
     """The highest places as (score, north, east), at least this many metres apart."""
     north, east = grid.places()
     left = score.copy()
-    found = []
+    found: list[tuple[float, float, float]] = []
     while len(found) < most:
         i = np.unravel_index(np.argmax(left), left.shape)
         if left[i] == -np.inf:

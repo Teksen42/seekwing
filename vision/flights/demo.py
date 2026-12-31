@@ -10,7 +10,9 @@ kept, in half size, because a whole flight fills some gigabytes.
 import argparse
 import json
 import time
+from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
 from PIL import Image
 
@@ -22,11 +24,11 @@ SMALLER = 2
 QUALITY = 60
 
 
-def write_lines(path, lines):
+def write_lines(path: Path, lines: list[Any]) -> None:
     path.write_text("".join(json.dumps(line) + "\n" for line in lines))
 
 
-def export(run, out, pictures_of_finds=picture_of_find):
+def export(run: Path, out: Path, pictures_of_finds: Callable[[Path, int, str], bytes | None] = picture_of_find) -> None:
     about = describe(run, time.time())
     here = out / "api/runs" / run.name
     (here / "files/frames").mkdir(parents=True)
@@ -50,7 +52,7 @@ def export(run, out, pictures_of_finds=picture_of_find):
                 (folder / f"{which}.png").write_bytes(picture)
 
 
-def main():
+def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("run", type=Path)
     parser.add_argument("out", type=Path)

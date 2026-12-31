@@ -18,8 +18,9 @@ from PIL import Image, ImageDraw
 
 from vision.drone.finder import Poses
 from vision.drone.finding import Grid
-from vision.drone.geometry import place_to_pixel
+from vision.drone.geometry import Pose, place_to_pixel
 from vision.flights.measure import read_lines
+from vision.drone.poses import Frame
 from vision.drone.second_look import CAMERA, looked_from
 
 AROUND = 2.0  # metres to each side of the find
@@ -31,7 +32,7 @@ FIRM = 4  # the exponent on the votes. A higher value gives the majority more we
 LIGHTER = 1.7  # the brightness factor in the film and the documents, because the forest floor lies in the shade
 
 
-def laid_out(folder, pictures, north, east):
+def laid_out(folder: Path, pictures: list[tuple[str, Pose]], north: float, east: float) -> np.ndarray:
     """Each picture as seen from directly above the place, with north up. pictures is (file, pose) for each. A picture
     that does not show the whole place is left out."""
     grid = Grid((north - AROUND, north + AROUND), (east - AROUND, east + AROUND), CELL)
@@ -44,7 +45,7 @@ def laid_out(folder, pictures, north, east):
     return np.array(laid)
 
 
-def votes(laid):
+def votes(laid: np.ndarray) -> np.ndarray:
     """For each point in each picture: how many pictures agree with it. In half size."""
     small = [
         cv2.resize(picture, None, fx=0.5, fy=0.5, interpolation=cv2.INTER_AREA).astype(np.float32) for picture in laid
@@ -59,7 +60,7 @@ def votes(laid):
     return total
 
 
-def blend(laid, total):
+def blend(laid: np.ndarray, total: np.ndarray) -> np.ndarray:
     """The colour that most of the pictures agree on at each point."""
     share = (total / total.max(axis=0)) ** FIRM
     height, width = laid[0].shape[:2]
@@ -71,11 +72,11 @@ def blend(laid, total):
     return colours / weights
 
 
-def without_leaves(laid):
+def without_leaves(laid: np.ndarray) -> np.ndarray:
     return blend(laid, votes(laid))
 
 
-def of_a_find(folder, poses, frames, north, east):
+def of_a_find(folder: Path, poses: Poses, frames: list[Frame], north: float, east: float) -> np.ndarray:
     """The pictures from the second look that show this place, as laid_out gives them."""
     seen = [(frame["file"], poses.at(frame["time"])) for frame in frames]
     height = looked_from(folder, north, east)
@@ -87,12 +88,12 @@ def of_a_find(folder, poses, frames, north, east):
     )
 
 
-def lighter(picture, times=LIGHTER):
+def lighter(picture: Image.Image | np.ndarray, times: float = LIGHTER) -> Image.Image:
     """Brightens the whole picture by the same factor, so that nothing stands out more than before."""
     return Image.fromarray(np.clip(np.asarray(picture, float) * times, 0, 255).astype(np.uint8))
 
 
-def beside(laid, side=300, gap=8, above=30):
+def beside(laid: np.ndarray, side: int = 300, gap: int = 8, above: int = 30) -> Image.Image:
     """Three of the pictures, their mean and the one without leaves, side by side."""
     from vision.film.figures import INK, PAPER, font
 
@@ -107,7 +108,7 @@ def beside(laid, side=300, gap=8, above=30):
     return sheet
 
 
-def main():
+def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("folder", type=Path)
     parser.add_argument("--beside", type=Path)

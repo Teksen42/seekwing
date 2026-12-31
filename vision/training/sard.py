@@ -17,7 +17,7 @@ import numpy as np
 from PIL import Image
 
 from vision.drone.detector import TILE
-from vision.training.model_pictures import as_coco, tile_with
+from vision.training.model_pictures import Box, as_coco, tile_with
 
 # The numbers of the pictures from two of the places, found by looking at them. No picture from the quarry is used in
 # training, so that the model can be tested in a place it has not seen.
@@ -25,16 +25,16 @@ QUARRY, BY_THE_ROAD = range(1, 288), range(1882, 2105)
 SHOWS = 1 / 3  # the least share of a person that must be inside the tile for them to count
 
 
-def persons_in(xml):
+def persons_in(xml: str | bytes) -> list[Box]:
     """Left, top, width and height of the box around each person."""
     sides = [
-        [int(float(box.findtext(side))) for side in ("xmin", "ymin", "xmax", "ymax")]
+        [int(float(box.findtext(side))) for side in ("xmin", "ymin", "xmax", "ymax")]  # type: ignore[arg-type]
         for box in ElementTree.fromstring(xml).iter("bndbox")
     ]
     return [(left, top, right - left, bottom - top) for left, top, right, bottom in sides]
 
 
-def boxes_in(left, top, boxes):
+def boxes_in(left: int, top: int, boxes: list[Box]) -> list[Box]:
     """The boxes inside the tile with this corner, relative to it and cut at its edges."""
     seen = []
     for x, y, width, height in boxes:
@@ -44,7 +44,7 @@ def boxes_in(left, top, boxes):
     return seen
 
 
-def tiles_from(picture, boxes, rng, empty):
+def tiles_from(picture: Image.Image, boxes: list[Box], rng: np.random.Generator, empty: bool) -> list[tuple[int, ...]]:
     """The corner of one tile with a random person. With empty also one without anybody, if 20 tries find one."""
     tiles = [tile_with(rng, boxes[rng.integers(len(boxes))], picture.size)]
     if empty:
@@ -59,7 +59,7 @@ def tiles_from(picture, boxes, rng, empty):
     return tiles
 
 
-def main(path, out):
+def main(path: str, out: str) -> None:
     rng = np.random.default_rng(1)
     with zipfile.ZipFile(path) as package:
         numbers = sorted(

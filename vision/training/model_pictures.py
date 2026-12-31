@@ -22,14 +22,16 @@ of the search, 40 m, and of the second look, 25 m.
 
 import argparse
 import json
+from collections.abc import Sequence
 from functools import partial
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 from PIL import Image
 
 from vision.drone.detector import KINDS, TILE
-from vision.simulator.forest import forest
+from vision.simulator.forest import Maker, forest
 from vision.drone.geometry import Pose
 from vision.drone.second_look import AROUND, LOWER
 from vision.simulator.things import (
@@ -52,7 +54,7 @@ STEP = 4.0  # metres between pictures. Closer together they are almost identical
 THINGS = (rucksack, tarpaulin, odd_thing, odd_thing)  # half are odd things, because no two of those are the same
 # Who or what can be there, and the pixels of it that must be visible: about a quarter of a person lying down, or half
 # of the head and shoulders of a person directly below the drone.
-WHO = {
+WHO: dict[str, tuple[tuple[Maker, ...], int]] = {
     "person": ((person,), 150),
     "things": (THINGS, 150),
     "upright": ((standing, sitting, walking), 60),
@@ -67,15 +69,18 @@ SEARCH = 40  # metres
 LOWER_PICTURES = 4  # from the 8 places that closer.py looks from. Not all 8, because they show the same person.
 WITHOUT = 3  # the most pictures without a visible person from each forest
 
+Box = tuple[int, int, int, int]  # left, top, width and height in pixels
+Picture = tuple[str, str, list[Box]]  # its name, the kind of its boxes, and the boxes
 
-def box_around(mask):
+
+def box_around(mask: np.ndarray) -> Box:
     """Left, top, width and height of the pixels in the mask."""
     rows, columns = np.flatnonzero(mask.any(axis=1)), np.flatnonzero(mask.any(axis=0))
     left, top = int(columns[0]), int(rows[0])
     return left, top, int(columns[-1]) - left + 1, int(rows[-1]) - top + 1
 
 
-def tile_with(rng, box, size=(WIDTH, HEIGHT)):
+def tile_with(rng: np.random.Generator, box: Sequence[int], size: tuple[int, int] = (WIDTH, HEIGHT)) -> tuple[int, ...]:
     """The left and top of a random tile of the picture that contains the whole box."""
     return tuple(
         int(rng.integers(max(start + length - TILE, 0), min(start, whole - TILE) + 1))
@@ -83,7 +88,7 @@ def tile_with(rng, box, size=(WIDTH, HEIGHT)):
     )
 
 
-def as_coco(pictures):
+def as_coco(pictures: list[Picture]) -> dict[str, list[dict[str, Any]]]:
     """The annotations in COCO format (https://cocodataset.org/#format-data). Each picture is its name, the kind of its
     boxes, and the boxes."""
     boxed = [
@@ -102,13 +107,13 @@ def as_coco(pictures):
     }
 
 
-def around_somebody(rng, north, east):
+def around_somebody(rng: np.random.Generator, north: float, east: float) -> list[Pose]:
     """The poses of some of the pictures that the drone takes on its way around a find in the second look."""
     ring = [(a, b) for a in (-AROUND, 0, AROUND) for b in (-AROUND, 0, AROUND) if a or b]
     return [Pose(north + ring[i][0], east + ring[i][1], LOWER) for i in rng.permutation(len(ring))[:LOWER_PICTURES]]
 
 
-def one_seed(seed, folder, who="person", altitudes=(SEARCH,)):
+def one_seed(seed: int, folder: Path, who: str = "person", altitudes: Sequence[int] = (SEARCH,)) -> list[Picture]:
     """Saves the pictures of one forest. Returns the name of each, the kind of its boxes, and a list of at most one
     box."""
     rng = np.random.default_rng([seed, 9])
@@ -146,7 +151,7 @@ def one_seed(seed, folder, who="person", altitudes=(SEARCH,)):
     return saved
 
 
-def main():
+def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--seeds", required=True, help="first and last, such as 300-599")
     parser.add_argument("--who", choices=WHO, default="person")

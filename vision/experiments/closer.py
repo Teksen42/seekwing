@@ -21,6 +21,7 @@ bag.
 import argparse
 import json
 from pathlib import Path
+from typing import Any, cast
 
 # Before NumPy, because it sets the number of threads.
 from vision.experiments.compare_model import one_ahead
@@ -33,7 +34,7 @@ from vision.drone.detector import KINDS, Detector
 from vision.film.figures import INK, PAPER, font
 from vision.drone.finder import MODEL, TRAINED, Poses
 from vision.simulator.forest import forest
-from vision.drone.geometry import Pose, place_to_pixel
+from vision.drone.geometry import Place, Pose, place_to_pixel
 from vision.flights.measure import read_lines
 from vision.flights.scoring import FOUND_WITHIN
 from vision.drone.second_look import AROUND, CAMERA, TILE, looked_from, surest, tile_at
@@ -56,20 +57,22 @@ SIDES = {
 WEAKEST = 0.3  # the lowest score of a find. The practice forests have only 7 false alarms over the threshold itself.
 
 
-def around(north, east, altitude):
+def around(north: float, east: float, altitude: float) -> list[Pose]:
     return [Pose(north + a, east + b, altitude) for a in (-AROUND, 0, AROUND) for b in (-AROUND, 0, AROUND)]
 
 
-def photograph(job):
+def photograph(job: tuple[int, int, list[Pose], str | None]) -> list[np.ndarray]:
     seed, density, poses, change = job
     return list(pictures_of(forest(seed, density, somebody=CHANGES[change] if change else person)[0], poses, seed))
 
 
-def look_again(detector, pictures, poses, finds):
+def look_again(
+    detector: Detector, pictures: list[np.ndarray], poses: list[Pose], finds: list[Any]
+) -> list[dict[str, list[tuple[float, Place | None]]]]:
     """For each find the confidence in each of KINDS in each of its pictures. The pictures are in the order of the
     finds."""
     each = len(poses) // len(finds)
-    places = [find[2:4] for find in finds for _ in range(each)]
+    places: list[Place] = [find[2:4] for find in finds for _ in range(each)]
     corners = [tile_at(CAMERA, pose, *place) for pose, place in zip(poses, places)]
     tiles = [picture[top : top + TILE, left : left + TILE] for picture, (left, top) in zip(pictures, corners)]
     found = detector.found(tiles)
@@ -83,7 +86,7 @@ def look_again(detector, pictures, poses, finds):
     return [{kind: some[i * each : (i + 1) * each] for kind, some in sure.items()} for i in range(len(finds))]
 
 
-def table(lines, threshold):
+def table(lines: list[dict[str, Any]], threshold: float) -> None:
     """How well each altitude separates the people from the rest. The picture from directly above is left out, because
     the drone flies around a find and not over it."""
     print("| Altitude | Finds | Persons | Lowest person | Other finds | Highest of them |\n|---|---|---|---|---|---|")
@@ -98,7 +101,7 @@ def table(lines, threshold):
             print(f"| {altitude} m | {name} | {len(person)} | {person[0]:.2f} | {len(other)} | {other[-1]:.2f} |")
 
 
-def show(folder, path):
+def show(folder: Path, path: Path) -> None:
     poses, side, head, gap = Poses.of_flight(folder), 230, 30, 8
     taken = {frame["file"]: frame["time"] for frame in read_lines(folder / "frames.jsonl")}
     finds = read_lines(folder / "finds.jsonl")
@@ -125,7 +128,7 @@ def show(folder, path):
     sheet.save(path, quality=92)
 
 
-def show_sides(path, seed, out):
+def show_sides(path: Path, seed: int, out: str) -> None:
     line = next(line for line in read_lines(path) if line["seed"] == seed and line["find"][1] <= FOUND_WITHIN)
     ((altitude, sure),) = line["as_bag"].items()
     north, east = line["find"][2:4]
@@ -144,7 +147,7 @@ def show_sides(path, seed, out):
     sheet.save(out, quality=92)
 
 
-def main():
+def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--read", type=Path, help="look at nothing, but show what is in this file")
     parser.add_argument(
@@ -190,7 +193,12 @@ def main():
                 (
                     line["seed"],
                     finds,
-                    [pose for find, _ in finds for altitude in altitudes for pose in around(*find[2:4], altitude)],
+                    [
+                        pose
+                        for find, _ in finds
+                        for altitude in altitudes
+                        for pose in around(*cast(Place, find[2:4]), altitude)
+                    ],
                 )
             )
     shots = one_ahead(

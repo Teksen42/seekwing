@@ -19,7 +19,7 @@ SHORTEST, LONGEST = 1.45, 2.25  # metres, including the shadow beside the person
 SEVERAL_COLOURS = 0.07  # the least colour_spread of a person
 
 
-def lengths(spots, cell):
+def lengths(spots: np.ndarray, cell: float) -> tuple[np.ndarray, np.ndarray]:
     """The number of each pixel's spot, and how long each spot is in metres. Spot 0 is all the rest."""
     # https://docs.opencv.org/5.x/d3/dc0/group__imgproc__shape.html
     number, labels, boxes, _ = cv2.connectedComponentsWithStats(spots.astype(np.uint8))
@@ -33,7 +33,7 @@ def lengths(spots, cell):
     return labels, metres
 
 
-def colour_spread(colours):
+def colour_spread(colours: np.ndarray) -> float:
     """How far the colours are from their mean. The same colour in light and in shadow counts as one."""
     brightness = np.maximum(colours.sum(axis=1), 1)
     share = colours / brightness[:, None]  # of red, green and blue
@@ -41,7 +41,7 @@ def colour_spread(colours):
     return float(np.sqrt(np.average(((share - mean) ** 2).sum(axis=1), weights=brightness)))
 
 
-def person_like(odd, picture, cell):
+def person_like(odd: np.ndarray, picture: np.ndarray, cell: float) -> np.ndarray:
     """The scores in odd, but 0 outside the spots that could be a person."""
     labels, metres = lengths(average_nearby(odd, 3) > SPOT, cell)
     keep = (metres >= SHORTEST) & (metres <= LONGEST)

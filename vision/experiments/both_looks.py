@@ -16,6 +16,7 @@ when the second model knows bags.
 import json
 import sys
 from pathlib import Path
+from typing import Any, cast
 
 import numpy as np
 
@@ -46,37 +47,39 @@ PARTS = (
     "those who walk, in the search",
 )
 
+Line = dict[str, Any]  # of a file from unfamiliar.py, one forest, or from closer.py, one find
 
-def from_the_sides(looks):
+
+def from_the_sides(looks: dict[str, list[Any]]) -> list[float]:
     """The confidence in each picture. The one from directly above is left out, because the drone flies around a find
     and not over it."""
     return [one[0] if isinstance(one, list) else one for i, one in enumerate(looks["25"]) if i != 4]
 
 
-def all_around(looks):
+def all_around(looks: dict[str, list[Any]]) -> float:
     return np.mean(from_the_sides(looks))
 
 
-def as_a_bag(line):
+def as_a_bag(line: Line) -> float:
     return clearest(from_the_sides(line["as_bag"])) if line.get("as_bag") else 0.0
 
 
-def as_a_person(line, against):
+def as_a_person(line: Line, against: float) -> float:
     return like_a_person(all_around(line["again"]), as_a_bag(line), against)
 
 
-def flown_to(line, limit, bag_limit):
+def flown_to(line: Line, limit: float, bag_limit: float) -> bool:
     """Whether the drone goes back to this find. Bags have a limit of their own."""
     return line["find"][0] > (bag_limit if line.get("kind") == "bag" else limit)
 
 
-def where_it_should_be(lines):
+def where_it_should_be(lines: list[Line]) -> tuple[set[int], int]:
     """The seeds of the finds at the person, or at the thing in their place, and the number of finds elsewhere."""
     seeds = {line["seed"] for line in lines if line["find"][1] <= FOUND_WITHIN}
     return seeds, sum(line["find"][1] > FOUND_WITHIN for line in lines)
 
 
-def gone_back_to(lines, limit, bag_limit):
+def gone_back_to(lines: list[Line], limit: float, bag_limit: float) -> list[Line]:
     """The finds that the drone looks at again. A bag right beside a possible person is not a find of its own
     (bags_alone in finder.py)."""
     there = [line for line in lines if flown_to(line, limit, bag_limit)]
@@ -92,7 +95,9 @@ def gone_back_to(lines, limit, bag_limit):
     ]
 
 
-def told(lines, limit, sure, bag_limit=np.inf, against=0.0):
+def told(
+    lines: list[Line], limit: float, sure: float, bag_limit: float = np.inf, against: float = 0.0
+) -> tuple[set[int], int]:
     """The seeds where a person was reported at the right place after both looks, and the number of reports
     elsewhere."""
     return where_it_should_be(
@@ -100,7 +105,9 @@ def told(lines, limit, sure, bag_limit=np.inf, against=0.0):
     )
 
 
-def told_bags(lines, limit, sure, bag_limit, bag_sure, against=0.0):
+def told_bags(
+    lines: list[Line], limit: float, sure: float, bag_limit: float, bag_sure: float, against: float = 0.0
+) -> tuple[set[int], int]:
     """The same for a bag. A find that the model takes for a person is never reported as a bag."""
     return where_it_should_be(
         [
@@ -111,7 +118,7 @@ def told_bags(lines, limit, sure, bag_limit, bag_sure, against=0.0):
     )
 
 
-def not_looked_at(forests, lines, limit, bag_limit=np.inf):
+def not_looked_at(forests: list[Line], lines: list[Line], limit: float, bag_limit: float = np.inf) -> int:
     """How many finds over the limit in the search have no line from the second look."""
     looked_at = {(line["seed"], *line["find"][:4]) for line in lines}
     return sum(
@@ -122,7 +129,7 @@ def not_looked_at(forests, lines, limit, bag_limit=np.inf):
     )
 
 
-def verdict(old, new, low):
+def verdict(old: dict[str, int], new: dict[str, int], low: float) -> list[bool]:
     """The answer to each part of number 105. old and new have the number of forests out of 100 in which each was
     reported. low is the lower end of the interval for how many more of COMES_BACK the new model reports."""
     kept = {somebody: new[somebody] >= old[somebody] - FEWER for somebody in ("usual", "person", "fetched", "walking")}
@@ -136,11 +143,11 @@ def verdict(old, new, low):
     ]
 
 
-def together(old, new):
+def together(old: dict[str, int], new: dict[str, int]) -> bool:
     return sum(new[somebody] for somebody in TOGETHER) >= sum(old[somebody] for somebody in TOGETHER) - FEWER_TOGETHER
 
 
-def verdict_varied(old, new, low):
+def verdict_varied(old: dict[str, int], new: dict[str, int], low: float) -> list[bool]:
     """The same for number 113, for a model trained on many more people. low is the lower end of the interval for how
     much more often the new model reports the stranger."""
     return [
@@ -151,7 +158,7 @@ def verdict_varied(old, new, low):
     ]
 
 
-def verdict_bags(old, new, bags):
+def verdict_bags(old: dict[str, int], new: dict[str, int], bags: dict[str, int]) -> list[bool]:
     """The same for number 125, for a model that knows bags. bags has the number of forests out of 100 in which it
     reported each as a bag."""
     others = [thing for thing in THINGS if thing != "rucksack"]
@@ -164,11 +171,11 @@ def verdict_bags(old, new, bags):
     ]
 
 
-def read(path):
+def read(path: Path) -> list[Any]:
     return [json.loads(line) for line in path.read_text().splitlines()]
 
 
-def as_from(lines, height):
+def as_from(lines: list[Line], height: str) -> list[Line]:
     """The same lines, as if the drone always looked again from this height."""
     return [
         line
@@ -177,9 +184,12 @@ def as_from(lines, height):
     ]
 
 
-def main(search, again, *models):
+def main(search: str, again: str, *models: str) -> None:
     again, _, height = again.partition(":")
-    models = [(name, *map(float, limits)) for name, *limits in (model.split(":") for model in models)]
+    models = cast(
+        list[tuple[Any, ...]],
+        [(name, *map(float, limits)) for name, *limits in (model.split(":") for model in models)],
+    )
     print(
         "Out of how many forests it was reported in: after the search, "
         "and after the second look too (other finds that were left).\n"
@@ -252,7 +262,9 @@ def main(search, again, *models):
     elif a_verdict and set(PEOPLE + COMES_BACK + THINGS + ("fetched", "walking")) <= set(reported):
         # Both are in the same forests, so each forest counts once, with the mean of the two.
         mean, low, high = difference(
-            *(np.mean([reported[somebody][which] for somebody in COMES_BACK], axis=0) for which in (1, 0))
+            *(  # type: ignore[arg-type]
+                np.mean([reported[somebody][which] for somebody in COMES_BACK], axis=0) for which in (1, 0)
+            )
         )
         print(f"\n{' and '.join(COMES_BACK)}: {100 * mean:+.1f} ({100 * low:+.1f} to {100 * high:+.1f}) %")
         for part, good in zip(PARTS, verdict(old, new, low)):

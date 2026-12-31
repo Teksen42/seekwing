@@ -14,6 +14,7 @@ import os
 import sys
 import tempfile
 from pathlib import Path
+from typing import Any
 
 os.environ.setdefault("RF_HOME", str(Path.home() / "drone-data/model/downloaded"))
 
@@ -21,10 +22,12 @@ from vision.drone.detector import TILE
 from vision.training.model_pictures import as_coco
 
 
-def together(sources, out):
+def together(sources: list[Path], out: Path) -> None:
     """Links all the pictures into one folder, because the training reads only one."""
     for part in ("train", "valid"):
         (out / part).mkdir(parents=True)
+        images: list[dict[str, Any]]
+        people: list[dict[str, Any]]
         images, people = [], []
         for source in sources:
             about = json.loads((source / part / "_annotations.coco.json").read_text())
@@ -41,7 +44,7 @@ def together(sources, out):
         )
 
 
-def train(pictures, out):
+def train(pictures: str, out: str) -> None:
     # Imported here because RF_HOME must be set first, and because the tests run without this package.
     from rfdetr import RFDETRNano
 
@@ -67,7 +70,7 @@ def train(pictures, out):
     )
 
 
-def main(out, *sources):
+def main(out: str, *sources: str) -> None:
     with tempfile.TemporaryDirectory() as folder:
         together([Path(source) for source in sources], Path(folder) / "all")
         train(str(Path(folder) / "all"), out)

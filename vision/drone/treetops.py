@@ -19,11 +19,12 @@ import argparse
 import json
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
+from typing import cast
 
 import cv2
 import numpy as np
 
-from vision.drone.geometry import pixel_to_place, place_to_pixel
+from vision.drone.geometry import Camera, Place, Pose, pixel_to_place, place_to_pixel
 
 GUESS = 15.0  # metres up. The search for a corner in the next picture starts here, between the ground and the treetops.
 BASE = 0.9  # metres between the two pictures. With 1.8 tops 30 m up were lost, and measured 5 m too low.
@@ -34,8 +35,12 @@ AGREE = 4  # points in a cell that must reach a height before it counts, because
 # Metres. The method is judged by the trees at most UNDER from the track that are taller than TALL.
 UNDER, TALL = 3, 16
 
+Pixels = tuple[np.ndarray, np.ndarray]  # how far right and how far down
 
-def height_of(camera, pose, pixels, later, later_pixels):
+
+def height_of(
+    camera: Camera, pose: Pose, pixels: Pixels, later: Pose, later_pixels: Pixels
+) -> tuple[np.ndarray, np.ndarray]:
     """The height at which the two rays are closest, and how far apart they are there."""
     (north, east), (north_up, east_up) = (
         np.subtract(pixel_to_place(camera, pose, *pixels, height), pixel_to_place(camera, later, *later_pixels, height))
@@ -46,7 +51,9 @@ def height_of(camera, pose, pixels, later, later_pixels):
     return height, np.hypot(north + height * by_north, east + height * by_east)
 
 
-def follow(camera, picture, later_picture, pose, later):
+def follow(
+    camera: Camera, picture: np.ndarray, later_picture: np.ndarray, pose: Pose, later: Pose
+) -> tuple[Pixels, Pixels]:
     """Tracks corners from one grey picture to a later one. Returns their pixels in both."""
     corners = cv2.goodFeaturesToTrack(picture, CORNERS, 0.01, 5)
     if corners is None:
@@ -54,7 +61,10 @@ def follow(camera, picture, later_picture, pose, later):
     # OpenCV calls the middle of the first pixel 0, and geometry.py calls it 0.5.
     start = (
         np.stack(
-            place_to_pixel(camera, later, *pixel_to_place(camera, pose, *(corners[:, 0].T + 0.5), GUESS), GUESS), axis=1
+            place_to_pixel(
+                camera, later, *pixel_to_place(camera, pose, *cast(Pixels, corners[:, 0].T + 0.5), GUESS), GUESS
+            ),
+            axis=1,
         ).astype(np.float32)[:, None]
         - 0.5
     )
@@ -72,18 +82,22 @@ def follow(camera, picture, later_picture, pose, later):
 class Treetops:
     """The heights of the leaves that have been seen so far."""
 
-    def __init__(self):
+    last: tuple[np.ndarray, Pose] | None  # the previous picture, in grey
+    heights: dict[tuple[int, int], list[float]]  # for each cell
+    way: set[tuple[int, int]]  # the cells that the drone flew over
+
+    def __init__(self) -> None:
         self.last, self.heights, self.way = None, {}, set()
 
-    def look(self, camera, path, pose):
+    def look(self, camera: Camera, path: Path, pose: Pose) -> None:
         """add() from a full-size picture file. The file is only read if the drone has moved far enough."""
         if self.has_moved(pose):
             self.add(camera, cv2.imread(str(path), cv2.IMREAD_REDUCED_GRAYSCALE_2), pose)
 
-    def has_moved(self, pose):
+    def has_moved(self, pose: Pose) -> bool:
         return self.last is None or np.hypot(self.last[1].north - pose.north, self.last[1].east - pose.east) >= BASE
 
-    def add(self, camera, picture, pose):
+    def add(self, camera: Camera, picture: np.ndarray, pose: Pose) -> None:
         """Compares a grey picture with the previous one, if the drone has moved far enough since then."""
         if not self.has_moved(pose):
             return
@@ -92,30 +106,33 @@ class Treetops:
             pixels, later_pixels = follow(camera, earlier, picture, there, pose)
             height, apart = height_of(camera, there, pixels, pose, later_pixels)
             good = (apart < MEET) & (height < there.altitude)  # nothing above the camera can be in the picture
-            self.keep(*pixel_to_place(camera, there, *(some[good] for some in pixels), height[good]), height[good])
+            self.keep(
+                *pixel_to_place(camera, there, *cast(Pixels, (some[good] for some in pixels)), height[good]),
+                height[good],
+            )
         self.last = picture, pose
         self.over(pose)
 
-    def over(self, pose):
+    def over(self, pose: Pose) -> None:
         self.way.add((int(pose.north // CELL), int(pose.east // CELL)))
 
-    def keep(self, north, east, height):
+    def keep(self, north: np.ndarray, east: np.ndarray, height: np.ndarray) -> None:
         for cell, up in zip(
             zip((north // CELL).astype(int).tolist(), (east // CELL).astype(int).tolist()), height.tolist()
         ):
             self.heights.setdefault(cell, []).append(up)
 
-    def tops(self):
+    def tops(self) -> dict[tuple[int, int], float]:
         """The height that AGREE points reach, in each cell with that many."""
         return {
             cell: float(np.partition(some, -AGREE)[-AGREE]) for cell, some in self.heights.items() if len(some) >= AGREE
         }
 
-    def tallest(self, place=(0.0, 0.0), within=np.inf):
+    def tallest(self, place: Place = (0.0, 0.0), within: float = np.inf) -> float | None:
         """The tallest top of all, or in the cells that begin at most this far north, south, east and west of a place.
         None if the drone flew over one of those cells without measuring anything there: the height is then unknown."""
 
-        def near(cell):
+        def near(cell: tuple[int, int]) -> bool:
             return np.abs((np.array(cell) + 0.5) * CELL - place).max() <= within + CELL / 2
 
         tops = self.tops()
@@ -124,7 +141,7 @@ class Treetops:
         return max((height for cell, height in tops.items() if near(cell)), default=None)
 
 
-def pictures_from_above(folder):
+def pictures_from_above(folder: Path) -> list[tuple[Path, Pose]]:
     """The path and the pose of each picture taken at search altitude."""
     from vision.drone.finder import Poses, is_searching  # imported here because finder.py imports this file
     from vision.flights.measure import read_lines
@@ -134,7 +151,7 @@ def pictures_from_above(folder):
     return [(path, pose) for path, pose in pictures if is_searching(pose, altitude) and path.exists()]
 
 
-def measured_again(folder):
+def measured_again(folder: Path) -> tuple[int, int, float | None, float, list[tuple[float, float]]]:
     """The seed of the forest, the number of pictures, the tallest tree as measured and as it is, and for each tree
     right under the drone its height and what was measured there."""
     from vision.drone.finder import CAMERA as camera
@@ -155,7 +172,7 @@ def measured_again(folder):
     return config["seed"], len(pictures), max(tops.values(), default=None), trees[:, 2].max(), under
 
 
-def show(folder, out):
+def show(folder: Path, out: Path) -> None:
     from vision.drone.finder import CAMERA as camera
 
     pictures = pictures_from_above(folder)
@@ -179,7 +196,7 @@ def show(folder, out):
     cv2.imwrite(str(out), drawing, [cv2.IMWRITE_JPEG_QUALITY, 88])
 
 
-def main():
+def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("folders", nargs="+", type=Path)
     parser.add_argument("--show", type=Path)

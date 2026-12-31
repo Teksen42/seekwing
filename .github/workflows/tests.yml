@@ -13,6 +13,8 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y python3-venv python3-numpy python3-pil
       - run: python3 -m venv --system-site-packages ~/venv && ~/venv/bin/pip install -r vision/requirements.txt ruff==0.17.8
       - run: ~/venv/bin/ruff format --check vision && ~/venv/bin/ruff check --select F vision
+      # The types of NumPy are used too, so this has its own environment with the pinned version.
+      - run: python3 -m venv ~/types && ~/types/bin/pip install mypy==2.5.0 numpy==2.5.5 && ~/types/bin/mypy
       # test_rig starts the simulator and needs a graphics card.
       - run: ~/venv/bin/python -m unittest $(ls vision/tests/test_*.py | grep -v test_rig | sed 's/\.py$//; s#/#.#g')
 

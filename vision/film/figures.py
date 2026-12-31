@@ -8,13 +8,17 @@ python3 -m vision.film.figures visible visible.jsonl out.png
 
 import argparse
 import json
+from collections.abc import Callable, Sequence
+from pathlib import Path
+from typing import Any
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
 from vision.experiments.compare import ALTITUDE, CAMERA, FIELD, fly
 from vision.drone.finding import look, search
-from vision.drone.geometry import place_to_pixel
+from vision.flights.flight_log import Track
+from vision.drone.geometry import Place, Pose, place_to_pixel
 from vision.flights.scoring import wilson
 from vision.simulator.simple_forest import draw, make_forest
 from vision.experiments.table import METHODS, read, use
@@ -24,7 +28,7 @@ COLOURS = {"A": "#6b6b6b", "B": "#257de0", "C": "#f47230"}
 NAMES = {"A": "A: each picture alone", "B": "B: finds added up", "C": "C: pictures on top of each other"}
 
 
-def font(size):
+def font(size: float) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
     for name in ("segoeui.ttf", "DejaVuSans.ttf"):  # the fonts on Windows and on Ubuntu
         try:
             return ImageFont.truetype(name, size)
@@ -33,17 +37,19 @@ def font(size):
     return ImageFont.load_default(size)
 
 
-def shares_by(title, below, x_title, positions, names):
+def shares_by(
+    title: str, below: str, x_title: str, positions: Sequence[float], names: list[str]
+) -> tuple[Image.Image, ImageDraw.ImageDraw, Callable[[float], float], Callable[[float], float]]:
     """An empty chart from 0 to 100 %. Everything is drawn at double size, and save_half halves it."""
     width, height, left, right, top, bottom = 1640, 1040, 130, 60, 190, 150
     picture = Image.new("RGB", (width, height), PAPER)
     pen = ImageDraw.Draw(picture)
     span = max(positions) - min(positions)
 
-    def x_of(position):
+    def x_of(position: float) -> float:
         return left + 40 + (position - min(positions)) / span * (width - left - right - 80)
 
-    def y_of(share):
+    def y_of(share: float) -> float:
         return height - bottom - share * (height - top - bottom)
 
     pen.text((left - 90, 28), title, INK, font(36))
@@ -57,11 +63,19 @@ def shares_by(title, below, x_title, positions, names):
     return picture, pen, x_of, y_of
 
 
-def save_half(picture, path):
+def save_half(picture: Image.Image, path: str) -> None:
     picture.resize((picture.width // 2, picture.height // 2), Image.LANCZOS).save(path)
 
 
-def chart(path, title, below, x_title, positions, names, results):
+def chart(
+    path: str,
+    title: str,
+    below: str,
+    x_title: str,
+    positions: Sequence[float],
+    names: list[str],
+    results: list[dict[str, tuple[np.ndarray, float]]],
+) -> None:
     """Draws the share found, with one line per method and the 95 % intervals."""
     picture, pen, x_of, y_of = shares_by(title, below, x_title, positions, names)
     x = 40
@@ -83,9 +97,9 @@ def chart(path, title, below, x_title, positions, names, results):
     save_half(picture, path)
 
 
-def visible(path, lines):
+def visible(path: str, lines: list[dict[str, Any]]) -> None:
     """Draws how much of the person the camera sees. Each dot is one forest, and the line is the mean."""
-    forests = {}
+    forests: dict[int, list[float]] = {}
     for line in lines:
         forests.setdefault(line["density"], []).append(line["mean"])
     densities = sorted(forests)
@@ -109,13 +123,13 @@ def visible(path, lines):
     save_half(picture, path)
 
 
-def on_the_field(picture, pose):
+def on_the_field(picture: np.ndarray, pose: Pose) -> np.ndarray:
     """The part of a picture that shows compare.FIELD, as seen from directly above."""
     u, v = place_to_pixel(CAMERA, pose, *FIELD.places())
     return picture[np.clip(v, 0, CAMERA.height - 1).astype(int), np.clip(u, 0, CAMERA.width - 1).astype(int)]
 
 
-def beside_each_other(path, place, panels):
+def beside_each_other(path: str, place: Place, panels: Sequence[tuple[str, np.ndarray]]) -> None:
     """Draws the 11 x 9 m around a place from each picture of compare.FIELD, with a ring around the place."""
     north, east = place
     row = int(np.clip((north - FIELD.north[0] - 4.5) / FIELD.cell, 0, FIELD.shape[0] - 150))
@@ -137,7 +151,7 @@ def beside_each_other(path, place, panels):
     sheet.save(path)
 
 
-def idea(path, seed, density):
+def idea(path: str, seed: int, density: int) -> None:
     """Draws one picture, all the pictures combined, and the same place without trees."""
     forest = make_forest(seed, density)
     rng = np.random.default_rng([seed, 5])
@@ -172,7 +186,7 @@ def idea(path, seed, density):
     )
 
 
-def draw_route(path, flight, corners):
+def draw_route(path: Path, flight: Track, corners: Sequence[Place]) -> None:
     """Draws the flight from above, north up, with the lines it should follow."""
     size, margin, top = 1400, 150, 170
     wanted = np.array(corners, dtype=float)
@@ -182,7 +196,7 @@ def draw_route(path, flight, corners):
     picture = Image.new("RGB", (size, size + top - margin), PAPER)
     pen = ImageDraw.Draw(picture)
 
-    def on_page(north, east):
+    def on_page(north: np.ndarray, east: np.ndarray) -> list[tuple[float, float]]:
         return [(margin + (e - low[1]) * scale, top + (high[0] - n) * scale) for n, e in zip(north, east)]
 
     pen.text((60, 28), "The route from above", INK, font(36))
@@ -207,7 +221,7 @@ def draw_route(path, flight, corners):
     picture.resize((picture.width // 2, picture.height // 2), Image.LANCZOS).save(path)
 
 
-def draw_coverage(path, pictures, track):
+def draw_coverage(path: Path, pictures: np.ndarray, track: Track) -> None:
     """Draws how many pictures each square metre of the field is in, north up. Places in no picture are orange."""
     size, margin, top = 1400, 150, 170
     scale = (size - 2 * margin) / max(pictures.shape)
@@ -246,7 +260,7 @@ def draw_coverage(path, pictures, track):
     picture.resize((picture.width // 2, picture.height // 2), Image.LANCZOS).save(path)
 
 
-def main():
+def main() -> None:
     parser = argparse.ArgumentParser()
     kinds = parser.add_subparsers(dest="kind", required=True)
     one = kinds.add_parser("idea")

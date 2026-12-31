@@ -13,6 +13,7 @@ import argparse
 import json
 from itertools import batched
 from pathlib import Path
+from typing import Any
 
 # Before NumPy, because finder.py sets the number of threads.
 from vision.drone.finder import CAMERA, Poses, Search, is_searching
@@ -27,7 +28,7 @@ from vision.flights.measure import judge_finds, read_lines
 IN_MEMORY = 16  # pictures at a time
 
 
-def finds_in(folder, detector, threshold):
+def finds_in(folder: Path, detector: Detector, threshold: float) -> list[dict[str, Any]]:
     altitude = json.loads((folder / "config.json").read_text())["altitude_m"]
     poses, search = Poses.of_flight(folder), Search("A", threshold)
     frames = [(frame["file"], poses.at(frame["time"])) for frame in read_lines(folder / "frames.jsonl")]
@@ -39,7 +40,7 @@ def finds_in(folder, detector, threshold):
     return [find._asdict() for find in search.finds]
 
 
-def main():
+def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("model")
     parser.add_argument("threshold", type=float)

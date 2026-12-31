@@ -1,5 +1,8 @@
 """The position and tilt of the camera at the moment a picture was taken."""
 
+from collections.abc import Sequence
+from typing import TypedDict
+
 import numpy as np
 
 from vision.drone.geometry import Pose
@@ -7,7 +10,17 @@ from vision.drone.geometry import Pose
 EQUATOR, ECCENTRICITY_2 = 6378137.0, 0.00669437999014  # WGS84: metres, and eccentricity squared
 
 
-def to_metres(origin, latitude, longitude):
+class Frame(TypedDict):
+    """A picture, as it stands in frames.jsonl."""
+
+    time: float  # of the simulator
+    file: str
+    wall: float  # wall-clock time
+
+
+def to_metres(
+    origin: tuple[float, float], latitude: np.ndarray, longitude: np.ndarray
+) -> tuple[np.ndarray, np.ndarray]:
     """Metres north and east of the origin. The inverse is to_global in flight/route.cpp."""
     w = 1 - ECCENTRICITY_2 * np.sin(np.radians(origin[0])) ** 2
     north = np.radians(latitude - origin[0]) * EQUATOR * (1 - ECCENTRICITY_2) / w**1.5
@@ -15,7 +28,7 @@ def to_metres(origin, latitude, longitude):
     return north, east
 
 
-def angles(q):
+def angles(q: np.ndarray) -> tuple[float, float, float]:
     """Roll, pitch and yaw in degrees from PX4's quaternion (w, x, y, z)."""
     w, x, y, z = q
     roll = np.arctan2(2 * (w * x + y * z), 1 - 2 * (x * x + y * y))
@@ -24,7 +37,7 @@ def angles(q):
     return tuple(np.degrees([roll, pitch, yaw]))
 
 
-def attitude_at(moment, time, q):
+def attitude_at(moment: float, time: np.ndarray, q: np.ndarray) -> np.ndarray:
     """The attitude between two samples. They are so close that linear interpolation is accurate enough."""
     if len(time) == 1:
         return q[0]
@@ -37,7 +50,7 @@ def attitude_at(moment, time, q):
     return mixed / np.linalg.norm(mixed)
 
 
-def camera_pose(place, q, above=0.0):
+def camera_pose(place: Sequence[float], q: np.ndarray, above: float = 0.0) -> Pose:
     """The pose of a camera mounted this many metres above the point that the drone's position refers to."""
     north, east, altitude = place
     tilt = Pose(north, east, altitude, *angles(q))

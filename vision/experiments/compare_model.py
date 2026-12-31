@@ -11,6 +11,7 @@ same rules, and only the finds are new. --out gets one file for each model, and 
 
 import argparse
 import json
+from collections.abc import Callable, Iterable, Iterator
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -23,20 +24,21 @@ from vision.experiments.compare_simulator import in_half_size, what_is_there
 from vision.drone.detector import KINDS, SMALL, Detector, maps_of
 from vision.drone.finding import PERSON_WIDTH, average_nearby, search
 from vision.simulator.forest import forest
+from vision.drone.geometry import Place, Pose
 from vision.simulator.visibility import along_the_line, for_each_seed, pictures_of
 
 
-def name_of(model):
+def name_of(model: str) -> str:
     """The name of the folder that the model is in, or "ordinary"."""
     return Path(model).parent.name or model
 
 
-def photograph(job):
+def photograph(job: tuple[int, int]) -> list[np.ndarray]:
     seed, density = job
     return list(pictures_of(forest(seed, density)[0], along_the_line(seed, 1.0), seed))
 
 
-def one_ahead(work, jobs):
+def one_ahead[Job, Result](work: Callable[[Job], Result], jobs: Iterable[Job]) -> Iterator[Result]:
     """The result of work for each job, in order. The next one is prepared while the caller uses this one."""
     with ThreadPoolExecutor(1) as ahead:
         coming = None
@@ -46,7 +48,13 @@ def one_ahead(work, jobs):
                 yield ready.result()
 
 
-def finds_of(detector, pictures, poses, person, looks=None):
+def finds_of(
+    detector: Detector,
+    pictures: list[np.ndarray],
+    poses: list[Pose],
+    person: Place,
+    looks: list[np.ndarray] | None = None,
+) -> dict[str, list[tuple[float, float, float, float]]]:
     """The same as compare.try_methods, but with the detector instead of RX. looks is its maps of the pictures, if they
     have been made already. Under "bag" are the finds of method A when it looks for bags, if there are any."""
     small, bags = [in_half_size(picture) for picture in pictures], []
@@ -61,7 +69,7 @@ def finds_of(detector, pictures, poses, person, looks=None):
     return {method: strongest(score, person, digits=4) for method, score in scores.items()}
 
 
-def main():
+def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--models", nargs="+", required=True)
     parser.add_argument("--like", type=Path, required=True)

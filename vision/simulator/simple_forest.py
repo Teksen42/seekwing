@@ -10,12 +10,13 @@ Left out: trunks and branches, bushes, hills, lens distortion, blur, haze, movin
 the trees. Every leaf is a flat patch with a sharp edge.
 """
 
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 
 import numpy as np
 from PIL import Image
 
-from vision.drone.geometry import pixel_to_place
+from vision.drone.geometry import Camera, Place, Pose, pixel_to_place
 
 CELL = 0.05  # metres
 NORTH, EAST = (-48.0, 48.0), (-30.0, 30.0)
@@ -43,6 +44,9 @@ STONES, LOGS, FERNS = 40, 30, 60  # per hectare
 PINE, OAK, YELLOWING = (48, 68, 42), (82, 104, 48), (122, 116, 52)
 PALE = 255  # the index of the pale leaves in the palette
 
+Colour = Sequence[float] | np.ndarray
+Inside = Callable[[np.ndarray, np.ndarray], np.ndarray]  # metres north and east of a place to whether it is inside
+
 
 @dataclass
 class Tree:
@@ -59,10 +63,11 @@ class Tree:
 class Forest:
     ground: np.ndarray  # colours with sun and shade, rows go north and columns go east
     person: np.ndarray  # True where the person is
-    sheets: list  # (height, leaves). In leaves, 0 is a hole and other numbers are indices in the palette.
+    # (height, leaves). In leaves, 0 is a hole and other numbers are indices in the palette.
+    sheets: list[tuple[float, np.ndarray]]
     palette: np.ndarray
-    trees: list
-    person_place: tuple  # ground truth. Only the scoring may read it.
+    trees: list[Tree]
+    person_place: Place  # ground truth. Only the scoring may read it.
     clothes: str
 
 
@@ -74,13 +79,13 @@ class Shot:
     ground_visible: float  # the share of the picture that shows the ground
 
 
-def to_cell(north, east):
+def to_cell(north: float, east: float) -> tuple[np.ndarray, np.ndarray]:
     row = np.clip((north - NORTH[0]) / CELL, 0, SHAPE[0] - 1)
     column = np.clip((east - EAST[0]) / CELL, 0, SHAPE[1] - 1)
     return np.asarray(row).astype(np.int32), np.asarray(column).astype(np.int32)
 
 
-def blotches(rng, shape, size):
+def blotches(rng: np.random.Generator, shape: tuple[int, int], size: int) -> np.ndarray:
     """Soft random spots about this many cells wide, with values spread evenly between 0 and 1."""
     small = rng.random((shape[0] // size + 2, shape[1] // size + 2)).astype(np.float32)
     large = np.asarray(Image.fromarray(small).resize((shape[1], shape[0]), Image.BICUBIC))
@@ -89,7 +94,7 @@ def blotches(rng, shape, size):
     return order.reshape(shape)
 
 
-def around(north, east, reach):
+def around(north: float, east: float, reach: float) -> tuple[tuple[slice, slice], np.ndarray, np.ndarray]:
     """The cells within reach of a place, and how far north and east of it each one is."""
     (row, column), far = to_cell(north, east), int(reach / CELL) + 1
     part = (
@@ -100,7 +105,9 @@ def around(north, east, reach):
     return (part, NORTH[0] + (rows + 0.5) * CELL - north, EAST[0] + (columns + 0.5) * CELL - east)
 
 
-def paint(ground, north, east, reach, colour, inside):
+def paint(
+    ground: np.ndarray, north: float, east: float, reach: float, colour: Colour, inside: Inside
+) -> tuple[tuple[slice, slice], np.ndarray]:
     """Colours the cells around a place where inside(metres north, metres east) is true."""
     part, metres_north, metres_east = around(north, east, reach)
     mask = inside(metres_north, metres_east)
@@ -110,7 +117,7 @@ def paint(ground, north, east, reach, colour, inside):
     return part, mask
 
 
-def make_ground(rng):
+def make_ground(rng: np.random.Generator) -> np.ndarray:
     kind, wet = blotches(rng, SHAPE, 90), blotches(rng, SHAPE, 50)
     litter = rng.random(SHAPE, dtype=np.float32)
     ground = np.where(
@@ -119,11 +126,11 @@ def make_ground(rng):
     light = 0.65 + 0.4 * blotches(rng, SHAPE, 6) + 0.3 * rng.random(SHAPE, dtype=np.float32)
     ground = (ground * light[..., None]).astype(np.float32)
 
-    def ellipse(long, wide, angle):
+    def ellipse(long: float, wide: float, angle: float) -> Inside:
         c, s = np.cos(angle), np.sin(angle)
         return lambda n, e: ((c * n + s * e) / long) ** 2 + ((c * e - s * n) / wide) ** 2 < 1
 
-    def bar(long, wide, angle):
+    def bar(long: float, wide: float, angle: float) -> Inside:
         c, s = np.cos(angle), np.sin(angle)
         return lambda n, e: (np.abs(c * n + s * e) < long) & (np.abs(c * e - s * n) < wide)
 
@@ -141,15 +148,15 @@ def make_ground(rng):
     return ground
 
 
-def lay_person(rng, ground, place):
+def lay_person(rng: np.random.Generator, ground: np.ndarray, place: Place) -> tuple[str, np.ndarray]:
     """Draws a person lying down, 1.7 m from head to shoes. Returns the clothes and the cells covered."""
     clothes = list(JACKETS)[rng.integers(len(JACKETS))]
     trousers = TROUSERS[rng.integers(len(TROUSERS))]
     angle = rng.uniform(0, 2 * np.pi)
     c, s = np.cos(angle), np.sin(angle)
 
-    def part_of_body(start, end, half_width, sideways=0.0):
-        def inside(north, east):
+    def part_of_body(start: float, end: float, half_width: float, sideways: float = 0.0) -> Inside:
+        def inside(north: np.ndarray, east: np.ndarray) -> np.ndarray:
             along, across = c * north + s * east, c * east - s * north
             return (along > start) & (along < end) & (np.abs(across - sideways) < half_width)
 
@@ -168,9 +175,9 @@ def lay_person(rng, ground, place):
     return clothes, covered
 
 
-def plant(rng, number, person_place):
+def plant(rng: np.random.Generator, number: int, person_place: Place) -> list[Tree]:
     """Random trees, at least 1.5 m apart, with no trunk within a metre of the person."""
-    trees = []
+    trees: list[Tree] = []
     while len(trees) < number:
         north, east = rng.uniform(*NORTH), rng.uniform(*EAST)
         near = any(np.hypot(north - t.north, east - t.east) < 1.5 for t in trees)
@@ -184,7 +191,7 @@ def plant(rng, number, person_place):
     return trees
 
 
-def make_palette():
+def make_palette() -> np.ndarray:
     """The colours of the leaves. Indices 1 to 240 are 3 leaf colours x 5 tints x 16 steps from dark to light."""
     palette = np.zeros((256, 3), dtype=np.uint8)
     for i, colour in enumerate((PINE, OAK, YELLOWING)):
@@ -195,7 +202,9 @@ def make_palette():
     return palette
 
 
-def grow_leaves(rng, trees, leaf_share, pale_share):
+def grow_leaves(
+    rng: np.random.Generator, trees: list[Tree], leaf_share: float, pale_share: float
+) -> list[tuple[float, np.ndarray]]:
     """One sheet of leaves for each height, lowest first. leaf_share is the share of a crown that is leaves.
 
     pale_share of the clumps are nearly white, like leaves that reflect the sun, or a dead branch. They are the only
@@ -223,7 +232,7 @@ def grow_leaves(rng, trees, leaf_share, pale_share):
     return [(height, sheet) for height, sheet in zip(HEIGHTS, leaves) if sheet.any()]
 
 
-def sunlight(rng, sheets):
+def sunlight(rng: np.random.Generator, sheets: list[tuple[float, np.ndarray]]) -> np.ndarray:
     """How much light each place on the ground gets, with the shadows of the crowns."""
     direction, elevation = rng.uniform(0, 2 * np.pi), np.radians(rng.uniform(35, 60))
     sun = np.ones(SHAPE, dtype=bool)
@@ -239,7 +248,9 @@ def sunlight(rng, sheets):
     return SHADE + (1 - SHADE) * soft.astype(np.float32)
 
 
-def make_forest(seed, trees_per_hectare, leaf_share=0.4, pale_share=0.0, person=True):
+def make_forest(
+    seed: int, trees_per_hectare: float, leaf_share: float = 0.4, pale_share: float = 0.0, person: bool = True
+) -> Forest:
     # Separate random streams, so that the ground and the person are the same at every density.
     for_ground, for_person, for_trees, for_leaves, for_sun = (np.random.default_rng([seed, i]) for i in range(5))
     ground = make_ground(for_ground)
@@ -255,7 +266,7 @@ def make_forest(seed, trees_per_hectare, leaf_share=0.4, pale_share=0.0, person=
     return Forest(ground, covered, sheets, make_palette(), trees, place, clothes)
 
 
-def draw(forest, camera, pose, rng, noise=3.0):
+def draw(forest: Forest, camera: Camera, pose: Pose, rng: np.random.Generator, noise: float = 3.0) -> Shot:
     """The picture that the camera takes. noise is the standard deviation in pixel values, from 0 to 255."""
     u, v = np.meshgrid(np.arange(camera.width) + 0.5, np.arange(camera.height) + 0.5)
     north, east = pixel_to_place(camera, pose, u.ravel(), v.ravel())
@@ -266,7 +277,7 @@ def draw(forest, camera, pose, rng, noise=3.0):
     rows = ((north - pose.north) / CELL).astype(np.float32)
     columns = ((east - pose.east) / CELL).astype(np.float32)
 
-    def cells_at(height):
+    def cells_at(height: float) -> np.ndarray:
         # A ray that ends 10 m to the side on the ground is only 5 m to the side halfway down.
         part_of_way = np.float32(1 - height / pose.altitude)
         row = (np.float32(below_row) + part_of_way * rows).astype(np.intp)

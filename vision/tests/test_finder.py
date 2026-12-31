@@ -138,6 +138,16 @@ def only_persons(seen):
     return {"person": seen, "bag": np.zeros_like(seen)}
 
 
+class NoPictures(unittest.TestCase):
+    def test_a_flight_that_ends_before_the_first_picture_gives_no_finds(self):
+        with tempfile.TemporaryDirectory() as folder:
+            folder = Path(folder)
+            (folder / "config.json").write_text(json.dumps({"altitude_m": 40, "world": "field", "detector": "rx"}))
+            (folder / "flight.jsonl").write_text(json.dumps({"time": 3.0, "event": "failed"}) + "\n")
+            main(folder)
+            self.assertEqual((folder / "finds.jsonl").read_text(), "")
+
+
 class WholeFlight(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

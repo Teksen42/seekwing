@@ -15,22 +15,29 @@ where only the limit is found again (docs/decision-log.md number 142).
 import json
 import sys
 from pathlib import Path
+from typing import cast
 
-from vision.experiments.both_looks import STAY, THINGS, told
+from vision.experiments.both_looks import STAY, THINGS, Line, told
 from vision.experiments.higher import as_from, heights_in
 from vision.experiments.limits import SURE_STEPS
 
 WEIGHTS = 0.0, 0.1, 0.2, 0.3, 0.4, 0.5
 
+Looks = dict[tuple[str, ...], list[Line]]  # for each folder or height, and each kind of person or thing
 
-def counts(persons, things, sure, against, limit, bag_limit):
+
+def counts(
+    persons: Looks, things: Looks, sure: float, against: float, limit: float, bag_limit: float
+) -> tuple[int, int]:
     """The people reported and the false reports. persons and things have the second looks for each kind."""
     people = [told(lines, limit, sure, bag_limit, against) for lines in persons.values()]
     wrong = [told(lines, limit, sure, bag_limit, against) for lines in things.values()]
     return sum(len(seeds) for seeds, _ in people), sum(n for _, n in people) + sum(len(s) + n for s, n in wrong)
 
 
-def lowest(persons, things, allowed, against, limit, bag_limit):
+def lowest(  # type: ignore[return]
+    persons: Looks, things: Looks, allowed: int, against: float, limit: float, bag_limit: float
+) -> tuple[int, int, float]:
     """The people reported, the false reports and the limit, for the lowest limit with no more false reports than
     allowed."""
     for sure in (step / 100 for step in SURE_STEPS):
@@ -39,34 +46,40 @@ def lowest(persons, things, allowed, against, limit, bag_limit):
             return people, wrong, sure
 
 
-def best(found):
+def best(found: dict[float, tuple[int, int, float]]) -> float:
     most = max(people for people, _, _ in found.values())
     equal = sorted(against for against, (people, _, _) in found.items() if people == most)
     return equal[len(equal) // 2]
 
 
-def read(folders, model):
+def read(folders: list[str], model: str) -> tuple[Looks, Looks]:
     """The second looks for each kind in each folder. The same forest number in two folders is not the same forest."""
-    return tuple(
-        {
-            (folder, change): [json.loads(line) for line in path.read_text().splitlines()]
-            for folder in folders
-            for change in group
-            if (path := Path(folder) / f"{change}-{model}.jsonl").exists()
-        }
-        for group in (STAY, THINGS)
+    return cast(
+        tuple[Looks, Looks],
+        tuple(
+            {
+                (folder, change): [json.loads(line) for line in path.read_text().splitlines()]
+                for folder in folders
+                for change in group
+                if (path := Path(folder) / f"{change}-{model}.jsonl").exists()
+            }
+            for group in (STAY, THINGS)
+        ),
     )
 
 
-def main(low, high, model, before_high):
+def main(low: str, high: str, model: str, before_high: str) -> None:
     name, *limits = model.split(":")
     limit, before, bag_limit = map(float, limits)
     seen = {"25 m": read(low.split(","), name)}
     above = read([high], name)
     heights = heights_in(above[0])
-    seen["higher up"] = tuple(
-        {(height, *change): as_from(lines, height) for change, lines in group.items() for height in heights}
-        for group in above
+    seen["higher up"] = cast(
+        tuple[Looks, Looks],
+        tuple(
+            {(height, *change): as_from(lines, height) for change, lines in group.items() for height in heights}
+            for group in above
+        ),
     )
     print("| From | Weight | Limit | Persons reported | False reports |\n|---|---|---|---|---|")
     chosen = None

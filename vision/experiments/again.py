@@ -10,10 +10,12 @@ flown a metre or two beside its track, which is left out here.
 
 import argparse
 import json
-from concurrent.futures import ProcessPoolExecutor
+from collections.abc import Iterator
+from concurrent.futures import Executor, ProcessPoolExecutor
 from dataclasses import replace
 from functools import partial
 from pathlib import Path
+from typing import Any
 
 # Before NumPy, because finder.py sets the number of threads.
 from vision.drone.finder import AT_ONCE, SETTINGS, Poses, Search, is_searching, look_at_file
@@ -21,7 +23,9 @@ from vision.drone.finder import AT_ONCE, SETTINGS, Poses, Search, is_searching, 
 import numpy as np
 
 from vision.flights.flight_log import read_log, true_poses
+from vision.drone.geometry import Pose
 from vision.flights.measure import judge_finds, read_lines
+from vision.drone.poses import Frame
 from vision.simulator.worlds import CAMERA_ABOVE_FEET
 
 # The u-blox NEO-M9N, a common GPS for drones, has 2.0 m CEP: half of all positions are within that. That is
@@ -33,7 +37,7 @@ COMPASS = 5  # degrees, the same during the whole flight
 BELIEFS = ("true", "own", "gps", "compass", "gps and compass")
 
 
-def drift(rng, time, spread, memory):
+def drift(rng: np.random.Generator, time: np.ndarray, spread: float, memory: float) -> np.ndarray:
     """An error that drifts slowly around 0, like that of a GPS. One number for each time."""
     kept = np.exp(-np.diff(time) / memory)
     fresh = spread * np.sqrt(1 - kept**2)
@@ -43,7 +47,7 @@ def drift(rng, time, spread, memory):
     return np.array(error)
 
 
-def believed(folder, frames, seed):
+def believed(folder: Path, frames: list[Frame], seed: int) -> dict[str, list[Pose]]:
     """The pose of each picture, for each of BELIEFS."""
     own, truth = Poses.of_flight(folder), true_poses(read_log(folder / "flight.ulg"), CAMERA_ABOVE_FEET)
     time = np.array([frame["time"] for frame in frames])
@@ -56,7 +60,7 @@ def believed(folder, frames, seed):
     return poses
 
 
-def one_flight(folder, pool):
+def one_flight(folder: Path, pool: Executor) -> Iterator[dict[str, Any]]:
     config = json.loads((folder / "config.json").read_text())
     persons = json.loads((folder / "truth.json").read_text())["persons"]
     world, altitude = config["world"], config["altitude_m"]
@@ -75,7 +79,7 @@ def one_flight(folder, pool):
         yield {"seed": config["seed"], "folder": folder.name, "belief": name} | found
 
 
-def table(lines):
+def table(lines: list[dict[str, Any]]) -> None:
     print("| The drone believes | Found | Median error | False alarms per flight |\n|---|---|---|---|")
     for name in BELIEFS:
         some = [line for line in lines if line["belief"] == name]
@@ -87,7 +91,7 @@ def table(lines):
         )
 
 
-def main():
+def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("folders", type=Path, nargs="+")
     parser.add_argument("--out", type=Path, required=True)

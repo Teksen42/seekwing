@@ -11,10 +11,12 @@ fewer here than in the air.
 
 import argparse
 import json
+from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
 # Before NumPy, because finder.py sets the number of threads.
-from vision.drone.finder import ROUTE_FLOWN, Poses, trained_eyes
+from vision.drone.finder import ROUTE_FLOWN, LookCloser, Poses, trained_eyes
 
 import numpy as np
 
@@ -25,13 +27,13 @@ from vision.drone.second_look import SURE, SecondLook, looked_from, sees
 ONE_SIDE = 25  # pictures. The first version of the rule gave an answer after this many.
 
 
-def quarters(scores):
+def quarters(scores: list[float]) -> list[float]:
     """The mean score of each quarter of the pictures, in the order they were taken."""
     size = len(scores) // 4
     return [round(float(np.mean(scores[i * size : (i + 1) * size if i < 3 else None])), 2) for i in range(4)]
 
 
-def judge_again(folder, look_closer):
+def judge_again(folder: Path, look_closer: LookCloser) -> list[dict[str, Any]]:
     """One row for each find that got a second look."""
     poses, lines = Poses.of_flight(folder), read_lines(folder / "flight.jsonl")
     start = next(line["time"] for line in lines if line.get("event") == ROUTE_FLOWN)
@@ -70,8 +72,8 @@ def judge_again(folder, look_closer):
     return rows
 
 
-def summary(rows, limit):
-    def seeds(chosen):
+def summary(rows: list[dict[str, Any]], limit: float) -> dict[str, Any]:
+    def seeds(chosen: Callable[[dict[str, Any]], bool]) -> list[int]:
         return [row["seed"] for row in rows if chosen(row)]
 
     return {
@@ -83,7 +85,7 @@ def summary(rows, limit):
     }
 
 
-def main():
+def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("folders", type=Path, nargs="*")
     parser.add_argument("--out", type=Path)

@@ -12,9 +12,14 @@ Most things that are taken for a person look like a bag too, and people rarely d
 taken away from the confidence in a person, and someone who is hidden from most sides needs less to be reported.
 """
 
+from collections.abc import Callable, Iterable, Sequence
+from pathlib import Path
+from typing import Any, NotRequired, TypedDict, cast
+
 import numpy as np
 
-from vision.drone.geometry import Camera, pixel_to_place, place_to_pixel
+from vision.drone.detector import Boxes
+from vision.drone.geometry import Camera, Place, Pose, pixel_to_place, place_to_pixel
 from vision.drone.walkers import Walkers
 from vision.simulator.worlds import FOV_DEG, HEIGHT, WIDTH
 
@@ -52,11 +57,27 @@ SURE_BAG_HIGH = 0.85
 AGAINST = 0.2  # of the confidence in a bag is taken from the confidence in a person first (against.py)
 
 
-def like_a_person(sure, as_bag, against):
+class Answer(TypedDict):
+    """What the second look says about one find. The finder adds the time when it writes answers.jsonl."""
+
+    find: int
+    person: bool
+    bag: bool
+    score: float
+    as_bag: float
+    pictures: int
+    north: float
+    east: float
+    file: str
+    each: list[list[float]]
+    walked: NotRequired[dict[str, float]]
+
+
+def like_a_person(sure: float, as_bag: float, against: float) -> float:
     return sure - against * as_bag
 
 
-def how_low(tallest, search):
+def how_low(tallest: float | None, search: float) -> float:
     """The height for the second look. search is the height of the search, which is known to be clear. The drone stays
     there if the trees are too tall or were not measured."""
     if tallest is None or tallest > TOO_TALL:
@@ -64,7 +85,7 @@ def how_low(tallest, search):
     return float(min(max(LOWER, tallest + (ROOM_TALL if tallest > TALL else ROOM)), search))
 
 
-def looked_from(folder, north, east):
+def looked_from(folder: Path, north: float, east: float) -> float:
     """The height of the second look at the find at this place in a recorded flight. Early flights always used LOWER."""
     if not (folder / FROM).exists():
         return float(LOWER)
@@ -76,7 +97,7 @@ def looked_from(folder, north, east):
     return float(heights[np.argmin(np.hypot(*(places[: len(heights)] - (north, east)).T)), 0])
 
 
-def tile_at(camera, pose, north, east):
+def tile_at(camera: Camera, pose: Pose, north: float, east: float) -> tuple[int, int]:
     """The left and top of the tile with this place in its middle, or as near to it as the edges allow."""
     u, v = place_to_pixel(camera, pose, north, east)
     return (
@@ -85,29 +106,31 @@ def tile_at(camera, pose, north, east):
     )
 
 
-def sees(pose, north, east):
+def sees(pose: Pose, north: float, east: float) -> bool:
     """Whether this place is in the picture, and not at the very edge."""
     u, v = place_to_pixel(CAMERA, pose, north, east)
     edge = EDGE * CAMERA.focal / pose.altitude
     return bool(edge <= u <= CAMERA.width - edge and edge <= v <= CAMERA.height - edge)
 
 
-def surest(camera, pose, north, east, boxes, confidences):
+def surest(
+    camera: Camera, pose: Pose, north: float, east: float, boxes: Iterable[np.ndarray], confidences: Sequence[float]
+) -> tuple[float, Place | None]:
     """The highest confidence within NEAR of this place, and the position of that box. 0 and None if there is no box."""
     best, where = 0.0, None
     for (left, top, right, bottom), confidence in zip(boxes, confidences):
         there = pixel_to_place(camera, pose, (left + right) / 2, (top + bottom) / 2)
         if np.hypot(there[0] - north, there[1] - east) <= NEAR and confidence > best:
-            best, where = float(confidence), tuple(map(float, there))
+            best, where = float(confidence), cast(Place, tuple(map(float, there)))
     return best, where
 
 
-def clearest(sure):
+def clearest(sure: list[float]) -> float:
     """The mean confidence in the clearest quarter of the pictures (docs/decision-log.md number 135)."""
     return float(np.mean(sorted(sure)[-max(1, round(len(sure) / 4)) :]))
 
 
-def corners(north, east):
+def corners(north: float, east: float) -> set[Place]:
     """The corners of the square that the drone flies around a find."""
     return {(north + n, east + e) for n in (-AROUND, AROUND) for e in (-AROUND, AROUND)}
 
@@ -121,14 +144,31 @@ class SecondLook:
     lower: the height for each find, None until it is known.
     """
 
-    def __init__(self, places, times=None, walkers=None, lower=None):
+    places: list[Place]
+    times: list[float | None]
+    lower: list[float | None]
+    seen: list[list[tuple[float, Place | None, str]]]  # confidence, place and file name for each picture of a find
+    bags: list[list[tuple[float, Place | None, str]]]  # the same for a bag
+    corners_left: list[set[Place]]
+    decided: set[int]
+    last_corner: list[Place | None]
+
+    def __init__(
+        self,
+        places: Sequence[Place],
+        times: Sequence[float | None] | None = None,
+        walkers: Walkers | None = None,
+        lower: Sequence[float | None] | None = None,
+    ) -> None:
         self.walkers = walkers or Walkers()
         self.places, self.times, self.lower, self.seen, self.bags = [], [], [], [], []
         self.corners_left, self.decided = [], set()
         self.last_corner = []  # that the drone was at, for each find
         self.ask(places, times or [0.0] * len(places), lower or [LOWER] * len(places))
 
-    def ask(self, places, times, lower=None):
+    def ask(
+        self, places: Sequence[Place], times: Sequence[float | None], lower: Sequence[float | None] | None = None
+    ) -> None:
         """Adds finds."""
         self.places += places
         self.times += times
@@ -138,7 +178,7 @@ class SecondLook:
         self.corners_left += [corners(*place) for place in places]
         self.last_corner += [None] * len(places)
 
-    def add(self, pose, file, closer):
+    def add(self, pose: Pose, file: str, closer: Callable[[str, tuple[int, int]], dict[str, Boxes]]) -> list[Answer]:
         """Adds a picture and returns the answers that are ready. closer(file, corner) gives the boxes of each kind in a
         tile of the picture."""
         known = [i for i, lower in enumerate(self.lower) if lower is not None]
@@ -169,7 +209,7 @@ class SecondLook:
                 self.corners_left[i] = corners(*self.places[i])
         return answers
 
-    def is_round(self, i, pose):
+    def is_round(self, i: int, pose: Pose) -> bool:
         """Whether the drone has been to every corner of this find and left the last one. If it stays at search
         altitude all the time, what it sees from the way around the next find must not count here."""
         if self.corners_left[i]:
@@ -177,10 +217,10 @@ class SecondLook:
         north, east = self.last_corner[i]
         return np.hypot(pose.north - north, pose.east - east) > THERE
 
-    def decide(self, finds=None):
+    def decide(self, finds: Iterable[int] | None = None) -> list[Answer]:
         """The answers for these finds, or for all that are left. A find gets none until the drone has been all the way
         around it. From the square around another find it is seen from one side only, where a person can be hidden."""
-        answers = []
+        answers: list[Any] = []
         for i in range(len(self.places)) if finds is None else finds:
             if i in self.decided or self.corners_left[i] or len(self.seen[i]) < ENOUGH:
                 continue

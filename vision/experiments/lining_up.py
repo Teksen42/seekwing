@@ -13,14 +13,16 @@ from dataclasses import replace
 import numpy as np
 
 from vision.drone.finding import SURROUNDINGS, Grid, average_nearby
-from vision.drone.geometry import place_to_pixel
+from vision.drone.geometry import Camera, Pose, place_to_pixel
 
 AREA = Grid(north=(-14, 14), east=(-18.5, 18.5), cell=0.12)
 REACH = 2.5  # metres a picture may be moved in one round
 ROUNDS = 4
 
 
-def line_up(camera, pictures, poses, altitude, area=AREA):
+def line_up(
+    camera: Camera, pictures: list[np.ndarray], poses: list[Pose], altitude: float, area: Grid = AREA
+) -> list[Pose]:
     """The same poses, with north and east shifted so that the pictures fit each other."""
     places = area.places()
     size = round(SURROUNDINGS * camera.focal / altitude)

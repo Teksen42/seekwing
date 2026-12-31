@@ -18,7 +18,7 @@ from PIL import Image
 from vision.simulator.grain import Grain
 
 
-def main(folder, topic, seed):
+def main(folder: str | Path, topic: str, seed: str) -> None:
     folder, grain = Path(folder), Grain(int(seed))
     (folder / "frames").mkdir()
     done = threading.Event()
@@ -27,7 +27,7 @@ def main(folder, topic, seed):
     with open(folder / "frames.jsonl", "w") as index:
         number = 0
 
-        def on_image(message):
+        def on_image(message: ImageMessage) -> None:
             nonlocal number
             stamp = message.header.stamp
             name = f"frames/{number:06d}.jpg"

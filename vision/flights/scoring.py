@@ -4,12 +4,16 @@ Each forest is one measurement. Its finds are a list of (score, metres from the 
 which are not used here.
 """
 
+from collections.abc import Sequence
+
 import numpy as np
 
 FOUND_WITHIN = 3.0  # metres
 
+Finds = Sequence[Sequence[float]]  # in one forest, each as the score, the metres from the person, and the place
 
-def wilson(k, n, z=1.96):
+
+def wilson(k: int, n: int, z: float = 1.96) -> tuple[float, float]:
     """The 95 % confidence interval (Wilson) for the share k of n."""
     if n == 0:
         return 0.0, 1.0
@@ -19,7 +23,7 @@ def wilson(k, n, z=1.96):
     return max(0.0, middle - half), min(1.0, middle + half)
 
 
-def count(forests, threshold, within=FOUND_WITHIN):
+def count(forests: Sequence[Finds], threshold: float, within: float = FOUND_WITHIN) -> tuple[np.ndarray, np.ndarray]:
     """For each forest: was the person found, and how many false alarms were there?"""
     found, false_alarms = [], []
     for finds in forests:
@@ -29,13 +33,13 @@ def count(forests, threshold, within=FOUND_WITHIN):
     return np.array(found), np.array(false_alarms)
 
 
-def threshold_for(forests, allowed, within=FOUND_WITHIN):
+def threshold_for(forests: Sequence[Finds], allowed: int, within: float = FOUND_WITHIN) -> float:
     """The lowest threshold that gives at most this many false alarms in all the forests together."""
     wrong = sorted((score for finds in forests for score, metres, *_ in finds if metres > within), reverse=True)
     return wrong[allowed] if allowed < len(wrong) else -np.inf
 
 
-def difference(first, second, draws=10_000):
+def difference(first: np.ndarray, second: np.ndarray, draws: int = 10_000) -> tuple[float, float, float]:
     """The share found by the first method minus the second on the same forests, with a 95 % interval.
 
     Whole forests are resampled with replacement (bootstrap), so the two results of a forest always stay together.
@@ -47,7 +51,13 @@ def difference(first, second, draws=10_000):
     return each.mean(), low, high
 
 
-def difference_with_new_thresholds(tuning, final, allowed, draws=2000, within=FOUND_WITHIN):
+def difference_with_new_thresholds(
+    tuning: Sequence[Sequence[Sequence[Finds]]],
+    final: Sequence[Sequence[Sequence[Finds]]],
+    allowed: int,
+    draws: int = 2000,
+    within: float = FOUND_WITHIN,
+) -> tuple[float, float, float]:
     """The same difference, but the tuning forests are resampled too, and the threshold is set again in each draw.
 
     Other tuning forests would have given a slightly different threshold, and that uncertainty is part of the answer.
@@ -56,7 +66,7 @@ def difference_with_new_thresholds(tuning, final, allowed, draws=2000, within=FO
     ground.
     """
 
-    def best(forests, right):
+    def best(forests: Sequence[Finds], right: bool) -> np.ndarray:
         """The highest score in each forest, either at the person or anywhere else. -inf if there is none."""
         rows = [
             sorted((score for score, metres, *_ in finds if (metres <= within) == right), reverse=True)
@@ -68,8 +78,8 @@ def difference_with_new_thresholds(tuning, final, allowed, draws=2000, within=FO
     wrong = [[best(forests, right=False) for forests in method] for method in tuning]
     person = [[best(forests, right=True)[:, 0] for forests in method] for method in final]
 
-    def one(tuned, tried):
-        def found(alarms, persons):
+    def one(tuned: np.ndarray, tried: np.ndarray) -> float:
+        def found(alarms: np.ndarray, persons: np.ndarray) -> float:
             alarms = np.sort(alarms[tuned], axis=None)[::-1]
             threshold = alarms[allowed] if allowed < len(alarms) else -np.inf
             return (persons[tried] > threshold).mean()

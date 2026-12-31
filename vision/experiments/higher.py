@@ -14,11 +14,13 @@ false reports at each height, on average, than from 25 m. For a bag it is chosen
 
 import json
 import sys
+from collections.abc import Mapping, Sequence
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 
-from vision.experiments.both_looks import THINGS, as_from, told, told_bags
+from vision.experiments.both_looks import THINGS, Line, as_from, told, told_bags
 from vision.experiments.limits import SURE_STEPS, best_for_bags
 
 PERSONS = "usual", "standing", "sitting"
@@ -28,17 +30,17 @@ MORE = 2  # rucksacks taken for a person, out of 50
 FEWER_BAGS = 5  # rucksacks reported as a bag, out of 50
 
 
-def reported(lines, limits):
+def reported(lines: list[Line], limits: Sequence[float]) -> tuple[int, int]:
     """The number of forests in which the person or thing was reported as a person, and as a bag."""
     limit, sure, *bag = limits
     return len(told(lines, limit, sure, *bag[:1])[0]), len(told_bags(lines, limit, sure, *bag)[0]) if bag else 0
 
 
-def heights_in(finds):
+def heights_in(finds: Mapping[Any, list[Line]]) -> list[str]:
     return sorted({height for lines in finds.values() for line in lines for height in line["again"]})
 
 
-def own_bag_limit(high, limits, sure):
+def own_bag_limit(high: dict[str, list[Line]], limits: Sequence[float], sure: float) -> tuple[int, int, float]:
     """The best limit for a bag in the second look, over all the heights in high together. Returns the rucksacks
     reported as a bag, the other things reported as one, and the limit. sure is the limit for a person at these
     heights."""
@@ -51,31 +53,38 @@ def own_bag_limit(high, limits, sure):
     )
 
 
-def own_limit(low, high, limits):
+def own_limit(
+    low: dict[str, list[Line]], high: dict[str, list[Line]], limits: Sequence[float]
+) -> tuple[int, int, float]:
     """The best limit for a person in the second look, over all the heights in high together. Returns the people
     reported, the false reports, and the limit."""
     limit, sure, *bag = limits
     heights = heights_in(high)
 
-    def persons_and_wrong(finds, height, sure):
+    def persons_and_wrong(finds: dict[str, list[Line]], height: str, sure: float) -> np.ndarray:
         there = {change: told(as_from(lines, height), limit, sure, *bag[:1]) for change, lines in finds.items()}
         persons = sum(len(seeds) for change, (seeds, _) in there.items() if change in PERSONS)
         return np.array([persons, sum(len(seeds) + others for seeds, others in there.values()) - persons])
 
     allowed = len(heights) * persons_and_wrong(low, "25", sure)[1]
-    counts = [
-        (*map(int, sum(persons_and_wrong(high, height, step / 100) for height in heights)), step / 100)
+    counts: list[Any] = [
+        (
+            *map(int, sum(persons_and_wrong(high, height, step / 100) for height in heights)),  # type: ignore[arg-type]
+            step / 100,
+        )
         for step in SURE_STEPS
     ]
     return max((one for one in counts if one[1] <= allowed), key=lambda one: (one[0], one[2]))
 
 
-def good_enough(low, high):
+def good_enough(low: tuple[int, int, int], high: tuple[int, int, int]) -> bool:
     return high[0] >= low[0] - FEWER and high[1] <= low[1] + MORE and high[2] >= low[2] - FEWER_BAGS
 
 
-def main(low, high, model):
+def main(low: str, high: str, model: str) -> None:
     name, *limits = model.split(":")
+    seen: dict[str, dict[str, tuple[int, int]]]
+    finds: tuple[dict[str, list[Line]], dict[str, list[Line]]]
     limits, seen, finds = list(map(float, limits)), {}, ({}, {})
     for change in (*PERSONS, *THINGS):
         below, above = (

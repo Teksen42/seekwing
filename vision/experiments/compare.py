@@ -10,10 +10,12 @@ the lines into results.
 import argparse
 import json
 import os
+from collections.abc import Iterator
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import replace
 from functools import partial
 from pathlib import Path
+from typing import Any
 
 # NumPy starts one thread per core in every process, which made two processes slower than one. Must be set before NumPy
 # is loaded.
@@ -22,7 +24,7 @@ os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 import numpy as np
 
 from vision.drone.finding import Grid, look, peaks, search
-from vision.drone.geometry import Camera, Pose
+from vision.drone.geometry import Camera, Place, Pose
 from vision.experiments.lining_up import line_up
 from vision.simulator.simple_forest import draw, make_forest
 
@@ -47,7 +49,7 @@ ERRORS = {
 }
 
 
-def fly(rng, step, nose_down):
+def fly(rng: np.random.Generator, step: float, nose_down: float) -> list[Pose]:
     """The true pose at each picture. A drone is never completely still, so there is some random movement."""
     # With the nose down the camera looks backwards, so the line starts further ahead.
     ahead = ALTITUDE * np.tan(np.radians(nose_down))
@@ -64,7 +66,7 @@ def fly(rng, step, nose_down):
     ]
 
 
-def believed(poses, error, rng):
+def believed(poses: list[Pose], error: tuple[float, float, float], rng: np.random.Generator) -> list[Pose]:
     """The same poses as a drone with imperfect instruments would report them."""
     metres, degrees, same = error
     angle = rng.uniform(0, 2 * np.pi)
@@ -80,7 +82,9 @@ def believed(poses, error, rng):
     ]
 
 
-def try_methods(pictures, poses, seed, errors, lined_up, person):
+def try_methods(
+    pictures: list[np.ndarray], poses: list[Pose], seed: int, errors: list[str], lined_up: bool, person: Place | None
+) -> Iterator[tuple[str, dict[str, list[tuple[float, float, float, float]]]]]:
     """The finds of each method, for each kind of error: score, metres from the person, north and east."""
     looks = look(CAMERA, pictures, ALTITUDE)
     tries = [(name, believed(poses, ERRORS[name], np.random.default_rng([seed, 6]))) for name in errors]
@@ -93,7 +97,7 @@ def try_methods(pictures, poses, seed, errors, lined_up, person):
         yield name, {method: strongest(score, person) for method, score in scores.items()}
 
 
-def strongest(score, person, digits=2):
+def strongest(score: np.ndarray, person: Place | None, digits: int = 2) -> list[tuple[float, float, float, float]]:
     """The five highest finds in a map. If nobody is there, person is None and every find is infinitely far away."""
     return [
         (
@@ -106,7 +110,16 @@ def strongest(score, person, digits=2):
     ]
 
 
-def one_forest(job, errors, step, nose_down, leaf_share, pale_share, person, lined_up):
+def one_forest(
+    job: tuple[int, int],
+    errors: list[str],
+    step: float,
+    nose_down: float,
+    leaf_share: float,
+    pale_share: float,
+    person: bool,
+    lined_up: bool,
+) -> list[dict[str, Any]]:
     seed, density = job
     forest = make_forest(seed, density, leaf_share, pale_share, person)
     rng = np.random.default_rng([seed, 5])
@@ -131,7 +144,7 @@ def one_forest(job, errors, step, nose_down, leaf_share, pale_share, person, lin
     ]
 
 
-def main():
+def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--densities", required=True, help="trees per hectare, such as 0,100,200")
     parser.add_argument("--seeds", required=True, help="first and last, such as 0-199")

@@ -12,10 +12,12 @@ import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from queue import Queue
+from typing import Any
 
 import numpy as np
 
 from vision import PROJECT
+from vision.flights.measure import Result
 from vision.flights.run import LEFT, RUNS
 from vision.flights.scoring import wilson
 
@@ -23,13 +25,13 @@ NAMES = {"rucksack": "a rucksack", "sacks": "rubbish sacks", "chair": "a folding
 TRIES = 3  # per seed. Only a flight that was disturbed by a busy computer is flown again.
 
 
-def seeds_in(text):
+def seeds_in(text: str) -> list[int]:
     """0-3,7 is 0, 1, 2, 3 and 7."""
     parts = [part.split("-") for part in text.split(",")]
     return [seed for part in parts for seed in range(int(part[0]), int(part[-1]) + 1)]
 
 
-def finds_of(flight):
+def finds_of(flight: Result) -> dict[str, Any]:
     """The finds of a flight, or an empty result if it failed."""
     persons = flight.get("config", {}).get("persons", 1)
     return flight.get("finds") or {
@@ -42,7 +44,7 @@ def finds_of(flight):
     }
 
 
-def fly(seed, world, words, numbers):
+def fly(seed: int, world: str, words: list[str], numbers: Queue[int]) -> list[Result]:
     """Flies one seed with a free PX4 instance number, and returns every try: its result and its configuration.
 
     words are the extra arguments for run.py.
@@ -90,7 +92,7 @@ def fly(seed, world, words, numbers):
         numbers.put(number)
 
 
-def summary(results):
+def summary(results: list[Result]) -> dict[str, Any]:
     """The combined numbers of several flights. In a flight that failed, the person counts as not found."""
     finds = [finds_of(result) for result in results]
     persons, found = sum(f["persons"] for f in finds), sum(f["found"] for f in finds)
@@ -113,17 +115,17 @@ def summary(results):
     }
 
 
-def counted(flights):
+def counted(flights: list[Result]) -> tuple[list[Result], list[int]]:
     """The flights that count, in the order of their seeds, and the seeds that have none. A disturbed flight says
     nothing about the search, so for each seed the first flight that was not disturbed counts."""
-    good = {}
+    good: dict[int, Result] = {}
     for flight in flights:
         if not flight.get("disturbed"):
             good.setdefault(flight["seed"], flight)
     return [good[seed] for seed in sorted(good)], sorted({flight["seed"] for flight in flights} - set(good))
 
 
-def before_second_look(flights):
+def before_second_look(flights: list[Result]) -> list[Result]:
     """The same flights with the finds from when the search was over. They are not quite the same as flights without a
     second look, which go on searching on the way home."""
     return [
@@ -132,7 +134,7 @@ def before_second_look(flights):
     ]
 
 
-def second_look(flights):
+def second_look(flights: list[Result]) -> dict[str, Any]:
     """What the second look changed, over all the flights that had one."""
     flights = [flight for flight in flights if "second_look" in flight]
     looks = [flight["second_look"] for flight in flights]
@@ -155,14 +157,14 @@ def second_look(flights):
     }
 
 
-def second_search(flights):
+def second_search(flights: list[Result]) -> dict[str, Any]:
     """What the flights that searched once more reported. A drone only does so when nobody has been found, so all of it
     comes from the second search."""
     finds = [finds_of(flight) for flight in flights if flight.get("searched_again")]
     return {"flights": len(finds)} | {key: sum(one[key] for one in finds) for key in ("found", "false_alarms")}
 
 
-def left_behind(flights):
+def left_behind(flights: list[Result]) -> dict[str, tuple[int, ...]]:
     """For each kind of thing left in the forest: how many flights could have taken it for a person, and how many did,
     first in the search and then after the second look. "nothing" has the number of finds at neither a person nor a
     thing. A flight that never landed is left out, because it is unknown which finds it would have kept."""
@@ -182,14 +184,14 @@ def left_behind(flights):
     )
 
 
-def bags_of(flights):
+def bags_of(flights: list[Result]) -> dict[str, int]:
     """How many rucksacks lay in the forests, how many of them were reported as a bag, and how many other places were
     too."""
     each = [flight.get("second_look", {}).get("bags", {}) for flight in flights]
     return {key: sum(one.get(key, 0) for one in each) for key in ("lay", "found", "elsewhere")}
 
 
-def forest_by_forest(rows):
+def forest_by_forest(rows: dict[str, list[Result]]) -> list[tuple[int, str, list[str]]]:
     """For each seed that is in more than one row: the jacket, and "found/people" in each row. rows maps a name to its
     flights."""
     by_seed = [{flight["seed"]: finds_of(flight) for flight in flights} for flights in rows.values()]
@@ -204,7 +206,7 @@ def forest_by_forest(rows):
     ]
 
 
-def walked_or_not(flights):
+def walked_or_not(flights: list[Result]) -> str:
     """The end of the sentence about finds that were kept because of movement."""
     if flights[0]["config"].get("who") != "walking":
         return ", but nobody walked."
@@ -212,10 +214,10 @@ def walked_or_not(flights):
     return f". The same person was found {sum(each) / len(each):.1f} times on average."
 
 
-def table(files):
+def table(files: list[Path]) -> None:
     """One row for each file of flights."""
 
-    def number(value, digits):
+    def number(value: float | None, digits: int) -> str:
         return "-" if value is None else f"{value:.{digits}f}"
 
     print(
@@ -315,7 +317,7 @@ def table(files):
             print(f"| {seed} | {jacket} | " + " | ".join(cells) + " |")
 
 
-def main():
+def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--read", type=Path, nargs="+", help="fly nothing, but count the flights in these files")
     parser.add_argument("--world")
@@ -328,7 +330,7 @@ def main():
         return
     if not arguments.world or not arguments.seeds:
         parser.error("flying needs both --world and --seeds. Use --read to count flights that are already in a file")
-    numbers = Queue()
+    numbers: Queue[int] = Queue()
     for number in range(arguments.at_once):
         numbers.put(number)
     results = []

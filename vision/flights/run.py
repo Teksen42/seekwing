@@ -16,18 +16,20 @@ import subprocess
 import sys
 import time
 import xml.etree.ElementTree as ElementTree
+from collections.abc import Callable, Iterator
 from datetime import datetime
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 
 from vision import PROJECT
-from vision.drone.finder import AGAIN, ANSWERED, BAG, FROM, MODEL, TRAINED, WEAKER, Lines
-from vision.simulator.forest import SEARCH, forest
+from vision.drone.finder import AGAIN, ANSWERED, BAG, FROM, MODEL, TRAINED, WEAKER, Config, Lines
+from vision.simulator.forest import SEARCH, Maker, forest
 from vision.flights.measure import PROGRAM_ENDED, SIMULATOR_STOPPED, measure, read_lines
 from vision.flights.missions import ALTITUDE, MISSIONS, PROBLEMS, SPACING, SPEED
 from vision.drone.second_look import AGAINST, AROUND, HIGH, LOWER, SURE, SURE_BAG, SURE_BAG_HIGH, SURE_HIGH
-from vision.simulator.things import chair, person, rucksack, sacks, sitting, standing, tent, walk_around, walking
+from vision.simulator.things import Truth, chair, person, rucksack, sacks, sitting, standing, tent, walk_around, walking
 from vision.flights.tracks import path_length, tracks_between
 from vision.simulator.worlds import FIELD, draw_textures, field, markers, middle_of, world
 
@@ -38,14 +40,15 @@ MODEL_PYTHON = Path.home() / "drone-build/venv-model/bin/python"  # has the pack
 
 CAMERA_TOPIC = "/world/{}/model/search_drone/link/camera_link/sensor/camera/image"
 
-WORLDS = {
+WORLDS: dict[str, Callable[[Config], tuple[str, Truth]]] = {
     "empty": lambda config: ("", {}),
     "markers": lambda config: markers(config["seed"]),
     "field": lambda config: field(config["seed"]),
     "forest": lambda config: with_somebody(config),  # defined below
 }
-WHO = {"lying": person, "standing": standing, "sitting": sitting, "walking": walking}
-LEFT = rucksack, sacks, chair, tent  # the model was trained with other rucksacks, and never with the rest
+WHO: dict[str, Maker] = {"lying": person, "standing": standing, "sitting": sitting, "walking": walking}
+# The model was trained with other rucksacks, and never with the rest.
+LEFT: tuple[Maker, ...] = rucksack, sacks, chair, tent
 ROOM = 20e9  # bytes. A flight over the forest takes 2-6 GB, and a full disk stops every program on the computer.
 LONGEST_SECOND_LOOK = 4000  # metres. That is enough for about 20 finds, each circled at both heights.
 FASTER = 5  # times real time, for a flight without the window on a computer that has nothing else to do
@@ -89,7 +92,7 @@ mission_result 0 0
 """
 
 
-def with_somebody(config):
+def with_somebody(config: Config) -> tuple[str, Truth]:
     who = config.get("who", "lying")
     models, truth = forest(
         config["seed"],
@@ -114,7 +117,7 @@ FOLLOW = (
 
 
 @contextlib.contextmanager
-def running(command, output, **options):
+def running(command: list[str], output: Path, **options: Any) -> Iterator[subprocess.Popen[bytes]]:
     """Runs a program in a process group of its own, so that everything it starts is stopped with it."""
     with open(output, "w") as file:
         process = subprocess.Popen(
@@ -130,7 +133,7 @@ def running(command, output, **options):
                     process.wait(5)
 
 
-def gazebo_environment():
+def gazebo_environment() -> dict[str, str]:
     """The environment for Gazebo, with the paths that PX4's build writes in a shell file."""
     text = subprocess.run(
         ["bash", "-c", f'. "{PX4}/rootfs/gz_env.sh" && env -0'], check=True, capture_output=True, text=True
@@ -141,7 +144,7 @@ def gazebo_environment():
     return environment | {"GZ_IP": "127.0.0.1", "GZ_PARTITION": f"run-{os.getpid()}"}
 
 
-def wait_for_topic(name, environment, patience=120):
+def wait_for_topic(name: str, environment: dict[str, str], patience: float = 120) -> None:
     give_up = time.monotonic() + patience
     while (
         name
@@ -152,7 +155,7 @@ def wait_for_topic(name, environment, patience=120):
         time.sleep(0.2)
 
 
-def wait_for_finder(finder, folder, patience=120):
+def wait_for_finder(finder: subprocess.Popen[bytes], folder: Path, patience: float = 120) -> None:
     """Waits for the file that finder.py makes when its model is loaded, usually after 3 seconds. Without the finder the
     drone would search the whole forest and see nothing."""
     give_up = time.monotonic() + patience
@@ -162,7 +165,7 @@ def wait_for_finder(finder, folder, patience=120):
         time.sleep(0.2)
 
 
-def fly_and_vanish(pilot, folder, patience):
+def fly_and_vanish(pilot: list[str], folder: Path, patience: float) -> bool:
     """Kills `fly` in the middle of the flight, as if the radio link was lost. PX4 must land by itself."""
     give_up = time.monotonic() + patience
     log, last = Lines(folder / "flight.jsonl"), {"time": 0}
@@ -185,7 +188,7 @@ def fly_and_vanish(pilot, folder, patience):
     return False
 
 
-def sensors_for(folder, config, gazebos_own):
+def sensors_for(folder: Path, config: Config, gazebos_own: str) -> Path:
     """Writes Gazebo's list of what it simulates, and returns the file."""
     # Gazebo's compass is mirrored, which PX4 calls "a weird left handed coordinate system", and it made the drone up to
     # 10 degrees wrong about north. So it is removed, and PX4 simulates its own (SENS_EN_MAGSIM).
@@ -197,7 +200,7 @@ def sensors_for(folder, config, gazebos_own):
     return folder / "server.config"
 
 
-def folder_for_px4(folder):
+def folder_for_px4(folder: Path) -> Path:
     """Each flight has its own. PX4 saves its settings there, and a setting from an earlier flight must not carry over."""
     px4_folder = folder / "px4"
     # PX4 reads its start scripts, and the list of topics to log, from "etc" in the folder it runs in.
@@ -208,7 +211,7 @@ def folder_for_px4(folder):
     return px4_folder
 
 
-def settings_for_px4(config):
+def settings_for_px4(config: Config) -> dict[str, str]:
     settings = {
         # 4014 is PX4's setup for the x500 with a camera. The drone is already in the world.
         "PX4_SYS_AUTOSTART": "4014",
@@ -231,7 +234,7 @@ def settings_for_px4(config):
     return settings | (SMALL_BATTERY if config["problem"] == "low battery" else {})
 
 
-def words_for_the_pilot(folder, config, number):
+def words_for_the_pilot(folder: Path, config: Config, number: int) -> tuple[list[str], float]:
     """The command that starts `fly`, and how many seconds to wait for it."""
     words, route = MISSIONS[config["mission"]]
     latitude, longitude = middle_of(ElementTree.parse(folder / "world.sdf").getroot())
@@ -246,7 +249,7 @@ def words_for_the_pilot(folder, config, number):
     return pilot, 120 + 2 * metres / SPEED / config["times_real_time"]
 
 
-def take_off_and_land(pilot, folder, patience, connection_is_lost):
+def take_off_and_land(pilot: list[str], folder: Path, patience: float, connection_is_lost: bool) -> bool:
     """Whether the drone landed in time."""
     if connection_is_lost:
         return fly_and_vanish(pilot, folder, patience)
@@ -257,7 +260,7 @@ def take_off_and_land(pilot, folder, patience, connection_is_lost):
         return False
 
 
-def write_the_end(log, simulator):
+def write_the_end(log: Path, simulator: subprocess.Popen[bytes]) -> None:
     """Two lines that `fly` cannot write itself: that it has ended, and that the simulator had stopped before it."""
     written = read_lines(log) if log.exists() else []
     last = written[-1]["time"] if written else 0
@@ -267,7 +270,7 @@ def write_the_end(log, simulator):
             file.write(json.dumps({"time": last, "event": SIMULATOR_STOPPED}) + "\n")
 
 
-def fly(folder, config, window, number):
+def fly(folder: Path, config: Config, window: bool, number: int) -> None:
     world_name, seed = config["world"], str(config["seed"])
     environment = gazebo_environment()
     sensors = sensors_for(folder, config, environment["GZ_SIM_SERVER_CONFIG_PATH"])
@@ -311,7 +314,7 @@ def fly(folder, config, window, number):
     logs[-1].rename(folder / "flight.ulg")
 
 
-def read_the_command_line():
+def read_the_command_line() -> argparse.Namespace:
     parser = argparse.ArgumentParser()
     parser.add_argument("--mission", choices=list(MISSIONS), default="square")
     parser.add_argument("--world", choices=list(ALTITUDE), default="empty")
@@ -344,7 +347,7 @@ def read_the_command_line():
     return arguments
 
 
-def as_config(arguments):
+def as_config(arguments: argparse.Namespace) -> Config:
     """Everything that was chosen for the flight, for config.json."""
     return {
         "mission": arguments.mission,
@@ -380,7 +383,7 @@ def as_config(arguments):
     }
 
 
-def main():
+def main() -> None:
     arguments = read_the_command_line()
     if subprocess.run(["pgrep", "-f", rf"^\S*/px4 -i {arguments.number} "], capture_output=True).returncode == 0:
         sys.exit(f"Drone number {arguments.number} is already flying. Stop it, or choose another --number.")

@@ -10,7 +10,9 @@ every picture from the second look, at their mean and at the one without leaves,
 
 import argparse
 import json
+from collections.abc import Iterable, Sequence
 from pathlib import Path
+from typing import Any
 
 import cv2
 import numpy as np
@@ -20,14 +22,16 @@ from vision.drone.detector import Detector
 from vision.drone.finder import MODEL, Poses
 from vision.flights.measure import read_lines
 from vision.flights.scoring import FOUND_WITHIN
-from vision.drone.second_look import CAMERA, LOWER, TILE, surest, tile_at
+from vision.drone.second_look import CAMERA, LOWER, TILE, Answer, surest, tile_at
 from vision.flights.see_through import AROUND, of_a_find, without_leaves
 
 
-def chosen(folder):
+def chosen(folder: Path) -> list[tuple[Answer, bool]]:
     """The finds to compare, and whether each is the person: the one at the person, and the highest-scoring other
     one."""
     persons = json.loads((folder / "truth.json").read_text())["persons"]
+    right: list[Answer]
+    others: list[Answer]
     right, others = [], []
     for answer in read_lines(folder / "answers.jsonl"):
         near = any(
@@ -40,7 +44,7 @@ def chosen(folder):
     return finds
 
 
-def lay(out, folders):
+def lay(out: Path, folders: list[Path]) -> None:
     out.mkdir(parents=True, exist_ok=True)
     for folder in folders:
         poses, frames = Poses.of_flight(folder), read_lines(folder / "frames.jsonl")
@@ -58,7 +62,7 @@ def lay(out, folders):
             print(name, person, len(laid), flush=True)
 
 
-def as_from_the_drone(picture):
+def as_from_the_drone(picture: np.ndarray) -> np.ndarray:
     """The picture at the scale of the camera at LOWER, in the middle of a tile. The rest of the tile is filled by
     mirroring the picture at its edges."""
     side = round(2 * AROUND * CAMERA.focal / LOWER)
@@ -67,7 +71,7 @@ def as_from_the_drone(picture):
     return cv2.copyMakeBorder(small, before, TILE - side - before, before, TILE - side - before, cv2.BORDER_REFLECT)
 
 
-def in_the_middle(boxes, confidences):
+def in_the_middle(boxes: Iterable[np.ndarray], confidences: Sequence[float]) -> float:
     """The highest confidence of a box within 1.5 m of the middle."""
     near = 1.5 * CAMERA.focal / LOWER
     return max(
@@ -80,7 +84,7 @@ def in_the_middle(boxes, confidences):
     )
 
 
-def look(folder, out):
+def look(folder: Path, out: Path) -> None:
     detector = Detector(MODEL)
     with open(out, "w") as file:
         for path in sorted(folder.glob("*.json")):
@@ -131,7 +135,7 @@ def look(folder, out):
             file.flush()
 
 
-def table(lines):
+def table(lines: list[dict[str, Any]]) -> None:
     """The confidence in the people and in the other finds, and how many people score higher than every other find."""
     ways = (
         ("each picture, and the mean of the answers", lambda line: float(np.mean(line["pictures"]))),
@@ -150,7 +154,7 @@ def table(lines):
         )
 
 
-def main():
+def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("what", choices=("lay", "look", "read"))
     parser.add_argument("folder", type=Path, help="or the file to read")

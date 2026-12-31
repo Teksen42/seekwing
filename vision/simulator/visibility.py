@@ -10,19 +10,24 @@ import argparse
 import json
 import sys
 import tempfile
+from collections.abc import Callable, Iterator, Sequence
 from concurrent.futures import ProcessPoolExecutor
 from functools import partial
 from multiprocessing import get_context
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 
 from vision.experiments.compare import fly
 from vision.simulator.forest import forest
+from vision.drone.geometry import Pose
 from vision.simulator.worlds import draw_textures, world
 
 
-def for_each_seed(work, seeds, processes):
+def for_each_seed[Seed, Result](
+    work: Callable[[Seed], Result], seeds: Sequence[Seed], processes: int
+) -> Iterator[Result]:
     """The result of work for each seed, in order. Gazebo leaks about 30 MB for every world it has shown, so each seed
     gets a new process. On a busy computer Gazebo sometimes sends no pictures, and then the seed is tried once more."""
     with ProcessPoolExecutor(processes, get_context("spawn"), max_tasks_per_child=1) as pool:
@@ -34,12 +39,14 @@ def for_each_seed(work, seeds, processes):
             yield job.result()
 
 
-def along_the_line(seed, step):
+def along_the_line(seed: int, step: float) -> list[Pose]:
     """The pose of the camera at each picture, the same as over the drawn forests, so that the two can be compared."""
     return fly(np.random.default_rng([seed, 5]), step, nose_down=0)
 
 
-def pictures_of(models, poses, seed, moved=None, **around):
+def pictures_of(
+    models: str, poses: list[Pose], seed: int, moved: dict[str, list[Pose]] | None = None, **around: Any
+) -> Iterator[np.ndarray]:
     """Pictures of a world with these models. around is passed on to worlds.world."""
     from vision.simulator.rig import RIG, STEP, take_pictures  # imported here because it needs Gazebo
 
@@ -50,25 +57,25 @@ def pictures_of(models, poses, seed, moved=None, **around):
         yield from take_pictures(path, poses, seed=seed, moved=moved)
 
 
-def glowing(picture):
+def glowing(picture: np.ndarray) -> np.ndarray:
     """A mask of the pixels that show the person in the glowing colour."""
     red, green, blue = np.moveaxis(picture.astype(np.int16), 2, 0)
     # The camera noise has a standard deviation of 3 (grain.py), so a grey pixel never gets this far from grey.
     return (red > 128) & (blue > 128) & (green < 128) & (np.minimum(red, blue) - green > 32)
 
 
-def person_in(seed, density, poses):
+def person_in(seed: int, density: int, poses: list[Pose]) -> list[int]:
     """The number of pixels that show the person in each picture."""
     return [int(glowing(picture).sum()) for picture in pictures_of(forest(seed, density, glow=True)[0], poses, seed)]
 
 
-def shares(alone, among_trees):
+def shares(alone: list[int], among_trees: list[int]) -> list[float | None]:
     """The visible share of the person in each picture, or None if half of the person is outside the picture."""
     whole = max(alone)
     return [seen / all_of_it if all_of_it > whole / 2 else None for all_of_it, seen in zip(alone, among_trees)]
 
 
-def one_seed(seed, densities, step):
+def one_seed(seed: int, densities: list[int], step: float) -> list[dict[str, Any]]:
     poses = along_the_line(seed, step)
     alone = person_in(seed, 0, poses)
     lines = []
@@ -89,7 +96,7 @@ def one_seed(seed, densities, step):
     return lines
 
 
-def main():
+def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--densities", required=True, help="trees per hectare, such as 0,100,200")
     parser.add_argument("--seeds", required=True, help="first and last, such as 0-29")

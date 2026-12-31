@@ -13,16 +13,16 @@ from PIL import Image
 SECONDS = 10
 
 
-def main(path):
+def main(path: str) -> None:
     node = Node()
     topics = [t for t in node.topic_list() if t.endswith("/camera/image")]
     if len(topics) != 1:
         sys.exit(f"Expected one camera, found {topics}")
 
     frames = []  # (simulated time, wall-clock time)
-    last = []
+    last: list[ImageMessage] = []
 
-    def on_image(message):
+    def on_image(message: ImageMessage) -> None:
         stamp = message.header.stamp
         frames.append((stamp.sec + stamp.nsec / 1e9, time.monotonic()))
         last[:] = [message]
