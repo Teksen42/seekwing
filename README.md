@@ -34,6 +34,8 @@ every time.** Each forest also contained a rucksack, a heap of rubbish sacks, a 
 "Found" means reported within 3 m of the person or, if they were walking, of where they were when the picture was taken. 113 of 120 means
 that the true rate over a mix like this is between 88 and 97 % (95 % confidence interval).
 The last five rows were flown just before the final adjustments of the second look, and counted again with the new limits they give the same.
+The second and third rows were flown in new forests after two corrections. The 20 flights that led to them, with 19 of 20 people found and one
+false alarm, are on [the results page](docs/results/flights-over-the-forest.md).
 On one flight the detector did not start. The drone landed, and the person counts as not found. Now it waits for the detector before it takes off.
 
 ```
