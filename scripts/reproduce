@@ -133,6 +133,9 @@ echo "The limits before and after what looks like a bag counts against a person,
 "$python" -m vision.experiments.both_looks "$project/docs/results/model/both-steps/"{rule-search,rule-again} trained-bags:0.58:0.28:0.61:0.78 trained-bags:0.58:0.21:0.61:0.78:0.2
 "$python" -m vision.experiments.both_looks "$project/docs/results/model/both-steps/rule-search" "$project/docs/results/model/both-steps/rule-again:40" trained-bags:0.58:0.26:0.61:0.85 trained-bags:0.58:0.18:0.61:0.86:0.2
 echo
+echo "trained-bags against trained-seats, which has also been trained on chairs, in 100 new forests, and 300 with the chair"
+"$python" -m vision.experiments.both_looks "$project/docs/results/model/both-steps/"{seats-search,seats-again} trained-bags:0.58:0.21:0.61:0.78:0.2 trained-seats:0.7:0.1:0.8:0.89:0.5
+echo
 echo "How often someone who walks is known as one in the practice forests, and how often on ten flights where nobody walks"
 "$python" -m vision.experiments.try_walkers read "$project/docs/results/model/walking/"*-trained-varied.jsonl --threshold 0.4
 echo

@@ -1,6 +1,6 @@
 # Problems and ideas along the way
 
-This is a log of the problems that came up while the simulated search drone was built, and of the ideas that were tried, with what came of each. Of the 37 entries, 32 are solved, 4 are ideas that were left out, and 1 is still open.
+This is a log of the problems that came up while the simulated search drone was built, and of the ideas that were tried, with what came of each. Of the 38 entries, 32 are solved, 5 are ideas that were left out, and 1 is still open.
 
 The table says where each one stands, checked against the code on 2026-12-31. **Solved** means that the problem is gone, and the last column says what removed it. **Left out** means that the idea was tried and did no better than what is used instead. **Open** means that it can still happen, and the end of its section says what it would take. "Log" is a row in the [decision log](decision-log.md).
 
@@ -43,6 +43,7 @@ The table says where each one stands, checked against the code on 2026-12-31. **
 | 2026-12-31 | [The drone passed 1.8 m over a tall tree](#2026-12-31-the-same-6-m-of-air-over-every-tree) | solved | It keeps 8 m above tall trees ([log 147](decision-log.md)). |
 | 2026-12-31 | [A rucksack was reported as a person who walks](#2026-12-31-a-rucksack-that-walked) | solved | What is clearly a bag is reported as a bag ([log 148](decision-log.md)). |
 | 2026-12-31 | [The drone searched while the finder hung](#2026-12-31-a-search-with-nobody-looking) | solved | The drone stays on the ground until the finder is ready ([log 149 and 155](decision-log.md)). Why the finder hung is not known. |
+| 2026-12-31 | [Training on pictures of chairs did not help with the folding chair](#2026-12-31-pictures-of-chairs-for-the-detector) | left out | The detector from before, which takes 4 of 300 folding chairs for a person ([log 161](decision-log.md)). |
 
 The sections below are in the order that things happened, with the newest at the bottom. Each has a date, what was tried, what happened and what I learned. The numbers are from that day.
 
@@ -578,3 +579,13 @@ The rule also measured only the search, and the drone does not report until afte
 **Changed:** The drone waits on the ground until the finder is ready (`docs/decision-log.md` number 149). A finder that has not started after 100 seconds writes in `finder.txt` where each of its threads is, and stops. If it happens again, the cause can be read there.
 
 **Learned:** A part that is needed must say that it is ready. That it had been ready in time on every earlier flight was luck and not a check.
+
+## 2026-12-31: Pictures of chairs for the detector
+
+**Tried:** Under leaves, a folding chair can look like somebody in a jacket. The detector had never been trained on a chair, so it was trained again with 300 more forests that had chairs, stools and tables in them, different every time.
+
+**Happened:** In the search it stopped at half as many of the 300 folding chairs, 42 against 82. But after the second look it had reported 7 of them as a person, against 4. It also named fewer rucksacks as bags, 82 of 100 against 86, and found 90.3 % of the people in photographs from a quarry, against 91.6 %. That is three of the six requirements that were written down before the training was finished (`docs/decision-log.md` number 158).
+
+**Instead:** The detector from before stays in the drone. In the same new forests it reported 577 of 600 people, and none of the 400 rucksacks, tarpaulins, heaps of sacks and tents as a person.
+
+**Learned:** The chairs that still go wrong are those where leaves hide everything but a piece of cloth. More pictures of chairs cannot show what the leaves cover.

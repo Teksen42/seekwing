@@ -295,6 +295,21 @@ Measured 2026-12-30 in 100 forests that nothing had seen before (seeds 2800-2899
 
 `python3 -m vision.experiments.both_looks docs/results/model/both-steps/rule-search docs/results/model/both-steps/rule-again trained-bags:0.58:0.28:0.61:0.78 trained-bags:0.58:0.21:0.61:0.78:0.2`. The rule for keeping it was written first (`docs/decision-log.md` number 142): at least as many people, and at most two more false reports. All six kinds of people are reported as often as before or more often.
 
+## More pictures of chairs
+
+Measured 2026-12-31 in 100 more forests that nothing had seen (seeds 3200-3299), and with the folding chair in 200 more (3300-3499). `trained-seats` has the same training pictures as `trained-bags` and 300 forests with chairs, stools and tables besides.
+
+| Reported after both looks | `trained-bags` | `trained-seats` |
+|---|---|---|
+| the six kinds of people who stay in one place, of 600 | 577 | 572 |
+| rucksack, tarpaulin, sacks and tent, as a person, of 400 | 0 | 1 |
+| folding chairs, as a person, of 300 | 4 | 7 |
+| rucksacks as a bag, of 100 | 86 | 82 |
+
+`python3 -m vision.experiments.both_looks docs/results/model/both-steps/seats-search docs/results/model/both-steps/seats-again trained-bags:0.58:0.21:0.61:0.78:0.2 trained-seats:0.7:0.1:0.8:0.89:0.5`
+
+`trained-bags` stays in the drone. The rule was written before the test (`docs/decision-log.md` numbers 158, 160 and 161).
+
 ## What the numbers do not say
 
 On 2026-12-27 a review calculated the numbers for the first models, up to `trained-both`, again. It also looked for a leak, which means that something from the test had got into the training. The numbers were right, and there was no leak, but it found these reasons to be careful with them:
@@ -322,6 +337,7 @@ python3 -m vision.training.model_pictures --seeds 300-599 --who anybody --altitu
 python3 -m vision.training.model_pictures --seeds 600-899 --who bags --altitudes 40 25 --out ~/drone-data/model/bags
 python3 -m vision.training.model_pictures --seeds 300-599 --who known --altitudes 25 --out ~/drone-data/model/known
 python3 -m vision.training.model_pictures --seeds 300-599 --who bags --altitudes 40 25 --out ~/drone-data/model/bags-more
+python3 -m vision.training.model_pictures --seeds 600-899 --who seats --altitudes 40 25 --out ~/drone-data/model/seats
 cd ~/drone-data/model
 ~/drone-build/venv-model/bin/python -m vision.training.train_model trained-real real
 ~/drone-build/venv-model/bin/python -m vision.training.train_model trained-simulated simulated
@@ -330,6 +346,7 @@ cd ~/drone-data/model
 ~/drone-build/venv-model/bin/python -m vision.training.train_model trained-upright simulated real things upright
 ~/drone-build/venv-model/bin/python -m vision.training.train_model trained-varied simulated real things upright anybody bags known
 ~/drone-build/venv-model/bin/python -m vision.training.train_model trained-bags simulated real things upright anybody bags bags-more known
+~/drone-build/venv-model/bin/python -m vision.training.train_model trained-seats simulated real things upright anybody bags bags-more known seats
 cd ~/drone
 ~/drone-build/venv-model/bin/python -m vision.experiments.compare_model --models ordinary ~/drone-data/model/trained-*/checkpoint_best_total.pth --like docs/results/forest-final.jsonl --densities 300,400 --out ~/drone-data/model/maalt/final
 ~/drone-build/venv-model/bin/python -m vision.experiments.model_on_real ~/drone-data/model/downloaded/sard/SARD-fixed.zip ordinary ~/drone-data/model/trained-*/checkpoint_best_total.pth
