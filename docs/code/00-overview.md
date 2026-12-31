@@ -2,6 +2,22 @@
 
 Five programs run side by side during a flight: the simulator Gazebo, the flight software PX4, the pilot program `fly`, `recorder.py` and `finder.py`. PX4 talks to Gazebo and to `fly`, and `recorder.py` receives the pictures from Gazebo. Everything else passes through files in a folder made for that one flight. The measurements afterwards read the same folder.
 
+## The folders
+
+| Folder | What is in it |
+|---|---|
+| `flight/` | the pilot program `fly`: plans the route, flies it and brings the drone home |
+| `vision/drone/` | what runs while the drone is in the air: `recorder.py`, `finder.py` and what they use. This is the part that would go on a real drone |
+| `vision/simulator/` | makes the forests, the people and the things in them |
+| `vision/flights/` | starts a flight, measures what came of it and shows it |
+| `vision/training/` | makes the training pictures and trains the detector |
+| `vision/experiments/` | measurements that decided how the drone works. The drone needs none of them |
+| `vision/film/` | the film and the figures in the documents |
+| `vision/tests/` | the tests |
+| `ground/` | the ground station in the browser |
+
+A Python file is started from the folder of the project: `python3 -m vision.flights.run`.
+
 ## A flight, from start to result
 
 `scripts/run` starts `vision/flights/run.py`, which makes the folder, starts the other programs and stops them again.
@@ -78,10 +94,11 @@ The ground station (`ground/` and `vision/flights/serve.py`) reads the same file
 | training on people who are all different | [19](19-no-two-alike.md) |
 | how the drone stays clear of the treetops | [20](20-the-height-of-the-trees.md) |
 | how the drone tells a bag from a person, and the model in the drone now | [21](21-a-rucksack-is-a-clue.md) |
+| what the drone does when it has found nobody | [22](22-search-once-more.md) |
 
 ## The tests
 
-The test for a file has the same name with `test_` in front: `vision/drone/geometry.py` has `vision/tests/test_geometry.py`. The tests run in the Distrobox box, a small Ubuntu system inside the computer (see `START_HERE.md`). Where a document says `python3 -m vision...`, it means `~/drone-build/venv/bin/python` in the box, which has the packages that are needed, and the command is run from `~/drone`.
+The test for a file has the same name with `test_` in front: `vision/drone/geometry.py` has `vision/tests/test_geometry.py`. Every function outside the tests has types, and mypy checks them (`mypy.ini`). The tests run in the Distrobox box, a small Ubuntu system inside the computer (see `START_HERE.md`). Where a document says `python3 -m vision...`, it means `~/drone-build/venv/bin/python` in the box, which has the packages that are needed, and the command is run from `~/drone`.
 
 | Part | Command |
 |---|---|
