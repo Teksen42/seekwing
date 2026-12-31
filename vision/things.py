@@ -661,8 +661,7 @@ def walk_around(model, truth, middle):
     start = truth["north"], truth["east"]
     # Radians from east towards north.
     heading = float(re.search(r'name="person_body">\s*<pose>(.*?)</pose>', model)[1].split()[-1])
-    # The circle turns towards the middle of the forest, so that they stay in it.
-    turn = max((1, -1), key=lambda side: -np.hypot(*np.subtract(middle_of_round(start, heading, side), middle)))
+    turn = turn_towards(middle, start, heading)
     before, rest = model.split('<model name="person">')
     body, after = rest.split("</model>", 1)
     body = re.sub(
@@ -686,15 +685,25 @@ def walk_around(model, truth, middle):
     }
 
 
+def turn_towards(middle, start, heading):
+    """1 or -1: the way the circle turns towards the middle of the forest, so that they stay in it."""
+    return max((1, -1), key=lambda side: -np.hypot(*np.subtract(middle_of_round(start, heading, side), middle)))
+
+
 def middle_of_round(start, heading, turn):
     return start[0] + turn * ROUND * np.cos(heading), start[1] - turn * ROUND * np.sin(heading)
 
 
 def walking_at(start, walks, time):
     """The place north and east of a person who walks, at this time."""
+    return tuple(map(float, way_of(start, walks, time)))
+
+
+def way_of(start, walks, times):
+    """The same for many times at once."""
     radius = walks["turn"] * walks["radius"]
-    now = walks["heading"] + walks["speed"] / radius * time
+    now = walks["heading"] + walks["speed"] / radius * times
     return (
-        float(start[0] + radius * (np.cos(walks["heading"]) - np.cos(now))),
-        float(start[1] - radius * (np.sin(walks["heading"]) - np.sin(now))),
+        start[0] + radius * (np.cos(walks["heading"]) - np.cos(now)),
+        start[1] - radius * (np.sin(walks["heading"]) - np.sin(now)),
     )

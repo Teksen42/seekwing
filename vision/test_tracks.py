@@ -5,7 +5,16 @@ import unittest
 import numpy as np
 
 from geometry import Camera, Pose
-from tracks import parallel_tracks, path_length, pictures_of_each_place, tracks_between
+from things import way_of
+from tracks import (
+    flown,
+    parallel_tracks,
+    path_length,
+    pictures_of_each_place,
+    pictures_of_walker,
+    tracks_between,
+    walkers,
+)
 
 CAMERA = Camera(width=1280, height=960, fov_deg=50)
 
@@ -39,6 +48,31 @@ class BetweenTheFirstTracks(unittest.TestCase):
 
     def test_there_is_nothing_between_one_track(self):
         self.assertEqual(tracks_between(20, 50, 28), [])
+
+
+class PeopleWhoWalk(unittest.TestCase):
+    def test_pictures_along_a_path(self):
+        """8 m north and 4 m east at 4 m/s: 2 s and 1 s with 4 pictures a second, and 2 s for the turn between them."""
+        pictures = flown([(0, 0), (8, 0), (8, 4)], 4, begins=10)
+        self.assertEqual(len(pictures), 12)
+        np.testing.assert_allclose(pictures[[0, 1, 8, 11]], [(10, 0, 0), (10.25, 1, 0), (14, 8, 0), (14.75, 8, 3)])
+
+    def test_someone_who_is_there_and_someone_who_has_left(self):
+        """The drone passes (100, 50) after 25 s. The one who walks east at 1.3 m/s from there has gone 32 m by then."""
+        pictures = flown([(0, 50), (200, 50)], 4)
+        still = {"speed": 1e-6, "radius": 1000, "heading": 0, "turn": 1}
+        self.assertEqual(pictures_of_walker(pictures, (37, 28), (100.1, 50), still), 28)
+        away = {"speed": 1.3, "radius": 1000, "heading": 0, "turn": 1}
+        self.assertEqual(pictures_of_walker(pictures, (37, 28), (100.1, 50), away), 0)
+
+    def test_they_turn_towards_the_middle(self):
+        for start, walks in walkers(50, 200, np.random.default_rng(2)):
+            whole_round = np.linspace(0, 2 * np.pi * walks["radius"] / walks["speed"], 100)
+            here, other_way = (
+                np.hypot(*(np.mean(way_of(start, walks | {"turn": turn}, whole_round), axis=1) - 100))
+                for turn in (walks["turn"], -walks["turn"])
+            )
+            self.assertLessEqual(here, other_way)
 
 
 class Coverage(unittest.TestCase):

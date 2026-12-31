@@ -1,4 +1,4 @@
-"""Search tracks back and forth over a field, and how well they cover it.
+"""Search tracks back and forth over a field, and how well they cover it, also for people who walk.
 
 Run it to see the numbers for the test field:  python3 vision/tracks.py
 """
@@ -6,6 +6,10 @@ Run it to see the numbers for the test field:  python3 vision/tracks.py
 import numpy as np
 
 from geometry import Camera, Pose, footprint, place_to_pixel
+from things import ROUND, WALKS, turn_towards, way_of
+
+TURN = 2  # seconds that each turn costs. With it the search takes as long as on the flights.
+PICTURES = 4  # per second
 
 
 def parallel_tracks(width, length, spacing):
@@ -38,6 +42,50 @@ def pictures_of_each_place(camera, poses, north, east):
     return seen
 
 
+def flown(path, speed, begins=0.0):
+    """When and where the pictures are taken along a path: seconds, metres north and metres east."""
+    pictures = []
+    for start, end in zip(path, path[1:]):
+        lasts = float(np.hypot(end[0] - start[0], end[1] - start[1])) / speed
+        share = np.arange(0, lasts, 1 / PICTURES)[:, None] / lasts
+        pictures.append(np.hstack([begins + share * lasts, start + share * np.subtract(end, start)]))
+        begins += lasts + TURN
+    return np.vstack(pictures)
+
+
+def pictures_of_walker(pictures, size, start, walks):
+    """How many of the pictures a person who walks is in, if nothing is in the way. size is that of a picture on the
+    ground, in metres: across and along the track."""
+    north, east = way_of(start, walks, pictures[:, 0])
+    across, along = size
+    return int(((abs(north - pictures[:, 1]) < along / 2) & (abs(east - pictures[:, 2]) < across / 2)).sum())
+
+
+def walkers(number, size, rng):
+    """People who begin at random places and walk in a circle towards the middle, as in things.walk_around."""
+    for _ in range(number):
+        start, heading = rng.uniform(5, size - 5, 2), rng.uniform(-np.pi, np.pi)
+        turn = turn_towards((size / 2, size / 2), start, heading)
+        yield start, {"speed": WALKS, "radius": ROUND, "heading": heading, "turn": turn}
+
+
+def people_who_walk(camera, altitude, speed, size, spacing, number=4000, pause=400):
+    """Prints how many are missed by one search, and by a second one between the first tracks. pause is the seconds
+    between them, when the drone looks again at what it found."""
+    area = footprint(camera, altitude)
+    first = flown([(0, 0), *parallel_tracks(size, size, spacing)], speed)
+    second = flown(tracks_between(size, size, spacing), speed, first[-1, 0] + pause)
+    seen = np.array(
+        [
+            [pictures_of_walker(search, area, *walker) for search in (first, second)]
+            for walker in walkers(number, size, np.random.default_rng(1))
+        ]
+    )
+    print(f"\nof {number} people who walk, the share that is in none, and in at most 10, of the pictures")
+    for name, most in (("one search", seen[:, 0]), ("and a second between the tracks", seen.max(axis=1))):
+        print(f"{name:32} {100 * (most == 0).mean():5.1f} % {100 * (most <= 10).mean():5.1f} %")
+
+
 def main():
     camera, altitude, speed, size = Camera(1280, 960, 50), 40, 4, 200
 
@@ -61,6 +109,7 @@ def main():
             f"{spacing:5} m {len(path) // 2:7} {metres:7.0f} {metres / speed:8.0f}"
             f" {shares[0]:10.1f} % {shares[1]:14.1f} % {shares[2]:15.1f} %"
         )
+    people_who_walk(camera, altitude, speed, size, 28)
 
 
 if __name__ == "__main__":
