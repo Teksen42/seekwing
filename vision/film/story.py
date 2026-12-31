@@ -279,14 +279,14 @@ class Above:
         for i in range(number):
             gone = max(2, round(len(self.flown) * i / number))
             yield with_the_drone(gone, self.flown[gone - 1])
-        first = self.film.finds[read_lines(self.film.folder / "answers.jsonl")[0]["find"]]
+        first = self.film.finds[answers_of(self.film)[0]["find"]]
         way = on_the_way(self.film.place[self.film.time >= self.times[-1]], (first["north"], first["east"]))
         for i in range(RATE):
             yield with_the_drone(len(self.flown), way[min(len(way) - 1, round(len(way) * i / (0.8 * RATE)))])
 
     def answers(self, seconds: float) -> Iterator[Image.Image]:
         """Crosses out the rejected places in the order the drone checked them, until only the person is left."""
-        answers = read_lines(self.film.folder / "answers.jsonl")
+        answers = answers_of(self.film)
         sure = [self.film.finds[answer["find"]]["score"] for answer in answers]
         assert sure == sorted(sure, reverse=True), "the voice says that it goes to the place it is most sure of"
         assert [answer["person"] for answer in answers] == [True] + [False] * (len(self.film.finds) - 1), (
@@ -298,6 +298,15 @@ class Above:
                 len(self.flown),
                 dots(len(self.film.finds), answers, min(len(answers), i * (len(answers) + 1) * 4 // (3 * number))),
             )
+
+
+def answers_of(film: Film) -> list[Answer]:
+    """The answers to the finds that are in the film, numbered as they are there. The film leaves out the bags."""
+    finds = [k for k, find in enumerate(read_lines(film.folder / "finds.jsonl")) if find.get("kind") != "bag"]
+    answers: list[Answer] = [line for line in read_lines(film.folder / "answers.jsonl") if line["find"] in finds]
+    for answer in answers:
+        answer["find"] = finds.index(answer["find"])
+    return answers
 
 
 def on_the_way(places: np.ndarray, to: Place) -> np.ndarray:

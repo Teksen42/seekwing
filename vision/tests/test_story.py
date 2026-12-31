@@ -1,4 +1,5 @@
 import unittest
+from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
@@ -16,6 +17,7 @@ from vision.film.story import (
     WAIT,
     WORDS,
     Eye,
+    answers_of,
     built_up,
     caption,
     dots,
@@ -123,6 +125,17 @@ class Dots(unittest.TestCase):
             [dots(3, answers, given) for given in range(4)],
             [["marked"] * 3, ["marked", "marked", "person"], ["no", "marked", "person"], ["no", "no", "person"]],
         )
+
+
+class Answers(unittest.TestCase):
+    def test_they_are_numbered_like_the_finds_in_the_film_which_leaves_out_the_bags(self):
+        lines = {
+            "finds.jsonl": [{"kind": "person"}, {"kind": "bag"}, {"kind": "person"}],
+            "answers.jsonl": [{"find": 2, "person": True}, {"find": 0, "person": False}, {"find": 1, "person": False}],
+        }
+        with patch("vision.film.story.read_lines", lambda path: lines[path.name]):
+            answers = answers_of(SimpleNamespace(folder=Path("flight")))
+        self.assertEqual([(answer["find"], answer["person"]) for answer in answers], [(1, True), (0, False)])
 
 
 class OnTheWay(unittest.TestCase):
