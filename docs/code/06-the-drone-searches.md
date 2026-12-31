@@ -4,7 +4,8 @@
 
 | Function | What it does |
 |---|---|
-| [`finder.py`](../../vision/finder.py) `main` | reads new lines from the drone and the camera and writes `finds.jsonl` and `seen.jsonl` |
+| [`finder.py`](../../vision/finder.py) `main` | reads new lines from the drone and the camera and hands them to `Finder` |
+| [`finder.py`](../../vision/finder.py) `Finder` | judges each picture in the search or in the second look, and writes `finds.jsonl` and `seen.jsonl` |
 | [`finder.py`](../../vision/finder.py) `look_for_people` | RX on one picture |
 | [`finder.py`](../../vision/finder.py) `Search` | candidates and finds. `decide` settles them when the place is out of the picture |
 | [`spots.py`](../../vision/spots.py) `person_like` | removes spots that do not have the length and the colours of a person |

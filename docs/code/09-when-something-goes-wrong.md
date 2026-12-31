@@ -5,7 +5,7 @@ The whole flight over the forest, with one problem at a time.
 | Function | What it does |
 |---|---|
 | [`missions.py`](../../vision/missions.py) `PROBLEMS` | the problems that can be chosen with `--problem` |
-| [`run.py`](../../vision/run.py) `main` `fly` | sets the light, the wind and the battery |
+| [`run.py`](../../vision/run.py) `main` `sensors_for` `settings_for_px4` | set the light, the wind and the battery |
 | [`run.py`](../../vision/run.py) `wait_for_finder` | keeps the drone on the ground until the program that looks at the pictures is ready |
 | [`run.py`](../../vision/run.py) `fly_and_vanish` | stops the project's own flight program in the middle of the flight, as if the connection was lost |
 | [`measure.py`](../../vision/measure.py) `what_is_wrong` `was_disturbed` | whether the flight counts, or whether the computer was too busy |

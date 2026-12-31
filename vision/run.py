@@ -184,42 +184,35 @@ def fly_and_vanish(pilot, folder, patience):
     return False
 
 
-def fly(folder, config, window, number):
-    world_name, times_real_time = config["world"], config["times_real_time"]
-    route_words, route = MISSIONS[config["mission"]]
-    environment = gazebo_environment()
+def sensors_for(folder, config, gazebos_own):
+    """Writes Gazebo's list of what it simulates, and returns the file."""
     # Gazebo's compass is mirrored, which PX4 calls "a weird left handed coordinate system", and it made the drone up to
     # 10 degrees wrong about north. So it is removed, and PX4 simulates its own (SENS_EN_MAGSIM).
-    sensors = Path(environment["GZ_SIM_SERVER_CONFIG_PATH"]).read_text().splitlines(keepends=True)
-    sensors = "".join(line for line in sensors if "magnetometer" not in line)
+    lines = Path(gazebos_own).read_text().splitlines(keepends=True)
+    sensors = "".join(line for line in lines if "magnetometer" not in line)
     if config["problem"] == "wind":
         sensors = sensors.replace("  </plugins>", GUSTS + "  </plugins>")
     (folder / "server.config").write_text(sensors)
-    environment["GZ_SIM_SERVER_CONFIG_PATH"] = str(folder / "server.config")
-    world_file = folder / "world.sdf"
-    latitude, longitude = middle_of(ElementTree.parse(world_file).getroot())
-    # Each flight has its own folder. PX4 saves its settings there, and a setting from an earlier flight must not carry
-    # over.
+    return folder / "server.config"
+
+
+def folder_for_px4(folder):
+    """Each flight has its own. PX4 saves its settings there, and a setting from an earlier flight must not carry over."""
     px4_folder = folder / "px4"
     # PX4 reads its start scripts, and the list of topics to log, from "etc" in the folder it runs in.
     (px4_folder / "etc/logging").mkdir(parents=True)
     (px4_folder / "etc/logging/logger_topics.txt").write_text(LOG_TOPICS)
     for part in (PX4 / "etc").iterdir():
         (px4_folder / "etc" / part.name).symlink_to(part)
-    server = ["gz", "sim", "--seed", str(config["seed"]), "-r", "-s", str(world_file)]
-    recorder = [
-        sys.executable,
-        str(Path(__file__).with_name("recorder.py")),
-        str(folder),
-        CAMERA_TOPIC.format(world_name),
-        str(config["seed"]),
-    ]
-    px4 = [str(PX4 / "bin/px4"), "-i", str(number), "-d", str(px4_folder / "etc")]
-    # 4014 is PX4's setup for the x500 with a camera. The drone is already in the world.
-    px4_environment = environment | {
+    return px4_folder
+
+
+def settings_for_px4(config):
+    settings = {
+        # 4014 is PX4's setup for the x500 with a camera. The drone is already in the world.
         "PX4_SYS_AUTOSTART": "4014",
         "PX4_GZ_MODEL_NAME": "search_drone",
-        "PX4_GZ_WORLD": world_name,
+        "PX4_GZ_WORLD": config["world"],
         "HEADLESS": "1",
         "PX4_PARAM_SDLOG_PROFILE": "0",  # log only what is in LOG_TOPICS
         # PX4 corrects for the 110 ms delay of a real GPS. The simulated one has no delay, so with the correction the
@@ -232,29 +225,60 @@ def fly(folder, config, window, number):
         "PX4_PARAM_RTL_RETURN_ALT": str(config["altitude_m"]),
         # PX4 multiplies its timeouts for a lost connection by this. They are in simulated time, and `fly` answers in
         # real time.
-        "PX4_SIM_SPEED_FACTOR": str(times_real_time),
+        "PX4_SIM_SPEED_FACTOR": str(config["times_real_time"]),
     }
-    if config["problem"] == "low battery":
-        px4_environment |= SMALL_BATTERY
-    pilot = [
-        str(FLY),
-        str(14540 + number),
-        repr(latitude),
-        repr(longitude),
-        str(config["altitude_m"]),
-        str(SPEED),
-        str(folder / "flight.jsonl"),
-        *map(str, route_words),
-    ]
+    return settings | (SMALL_BATTERY if config["problem"] == "low battery" else {})
+
+
+def words_for_the_pilot(folder, config, number):
+    """The command that starts `fly`, and how many seconds to wait for it."""
+    words, route = MISSIONS[config["mission"]]
+    latitude, longitude = middle_of(ElementTree.parse(folder / "world.sdf").getroot())
+    pilot = [str(FLY), str(14540 + number), repr(latitude), repr(longitude), str(config["altitude_m"]), str(SPEED)]
+    pilot += [str(folder / "flight.jsonl"), *map(str, words)]
     metres = path_length(route)
     if config["lower_m"]:
         pilot += [str(folder / AGAIN), str(folder / FROM), str(2 * AROUND)]
         metres += LONGEST_SECOND_LOOK
     # Twice the time the flight should take, and two minutes to start.
-    patience = 120 + 2 * metres / SPEED / times_real_time
+    return pilot, 120 + 2 * metres / SPEED / config["times_real_time"]
+
+
+def take_off_and_land(pilot, folder, patience, connection_is_lost):
+    """Whether the drone landed in time."""
+    if connection_is_lost:
+        return fly_and_vanish(pilot, folder, patience)
+    try:
+        return subprocess.run(pilot, timeout=patience).returncode == 0
+    except subprocess.TimeoutExpired:
+        print(f"Stopped: not down again after {patience:.0f} seconds")
+        return False
+
+
+def write_the_end(log, simulator):
+    """Two lines that `fly` cannot write itself: that it has ended, and that the simulator had stopped before it."""
+    written = read_lines(log) if log.exists() else []
+    last = written[-1]["time"] if written else 0
+    with open(log, "a") as file:
+        file.write(json.dumps({"time": last, "event": PROGRAM_ENDED, "wall": round(time.monotonic(), 3)}) + "\n")
+        if simulator.poll() is not None:
+            file.write(json.dumps({"time": last, "event": SIMULATOR_STOPPED}) + "\n")
+
+
+def fly(folder, config, window, number):
+    world_name, seed, here = config["world"], str(config["seed"]), Path(__file__)
+    environment = gazebo_environment()
+    sensors = sensors_for(folder, config, environment["GZ_SIM_SERVER_CONFIG_PATH"])
+    environment["GZ_SIM_SERVER_CONFIG_PATH"] = str(sensors)
+    px4_folder = folder_for_px4(folder)
+    pilot, patience = words_for_the_pilot(folder, config, number)
+    server = ["gz", "sim", "--seed", seed, "-r", "-s", str(folder / "world.sdf")]
+    camera = CAMERA_TOPIC.format(world_name)
+    recorder = [sys.executable, str(here.with_name("recorder.py")), str(folder), camera, seed]
+    px4 = [str(PX4 / "bin/px4"), "-i", str(number), "-d", str(px4_folder / "etc")]
     # The finder gets a lower priority (nice): it may fall a little behind, and the simulator may not.
     python = MODEL_PYTHON if config["detector"] == "trained" else sys.executable
-    finder = ["nice", "-n", "10", str(python), str(Path(__file__).with_name("finder.py")), str(folder)]
+    finder = ["nice", "-n", "10", str(python), str(here.with_name("finder.py")), str(folder)]
     with contextlib.ExitStack() as everything:
         simulator = everything.enter_context(running(server, folder / "gazebo.txt", env=environment))
         if window:
@@ -269,26 +293,12 @@ def fly(folder, config, window, number):
             wait_for_finder(looking, folder)
         if window:
             wait_for_topic("/gui/track", environment)
-            subprocess.run(
-                ["gz", "topic", "-t", "/gui/track", "-m", "gz.msgs.CameraTrack", "-p", FOLLOW],
-                env=environment,
-                check=True,
-            )
+            follow = ["gz", "topic", "-t", "/gui/track", "-m", "gz.msgs.CameraTrack", "-p", FOLLOW]
+            subprocess.run(follow, env=environment, check=True)
+        px4_environment = environment | settings_for_px4(config)
         everything.enter_context(running(px4, folder / "px4.txt", cwd=px4_folder, env=px4_environment))
-        try:
-            if config["problem"] == "lost connection":
-                landed = fly_and_vanish(pilot, folder, patience)
-            else:
-                landed = subprocess.run(pilot, timeout=patience).returncode == 0
-        except subprocess.TimeoutExpired:
-            print(f"Stopped: not down again after {patience:.0f} seconds")
-            landed = False
-        written = read_lines(folder / "flight.jsonl") if (folder / "flight.jsonl").exists() else []
-        last = written[-1]["time"] if written else 0
-        with open(folder / "flight.jsonl", "a") as file:
-            file.write(json.dumps({"time": last, "event": PROGRAM_ENDED, "wall": round(time.monotonic(), 3)}) + "\n")
-            if simulator.poll() is not None:
-                file.write(json.dumps({"time": last, "event": SIMULATOR_STOPPED}) + "\n")
+        landed = take_off_and_land(pilot, folder, patience, config["problem"] == "lost connection")
+        write_the_end(folder / "flight.jsonl", simulator)
         if landed:
             time.sleep(2)  # PX4 closes its log just after the motors stop
             if looking and looking.wait(300) != 0:  # at five times real time the finder falls behind

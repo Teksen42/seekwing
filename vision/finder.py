@@ -53,11 +53,11 @@ GRID = Grid(north=(0, FIELD), east=(0, FIELD), cell=0.1)
 SETTINGS = {"field": ("B", 35.0, True), "forest": ("A", 65.5, False)}
 # The model trained-bags: trained on real photographs and on simulated people and things in great variety, from 40 and
 # 25 m, with a name for bags. limits.py chose the thresholds on the forests in docs/results/model/both-steps. 0.40 finds
-# three more of 250 people, but sends the drone back to 17 empty places per flight (docs/decisions.md numbers 119, 135).
+# three more of 250 people, but sends the drone back to 17 empty places per flight (docs/decision-log.md numbers 119, 135).
 TRAINED = "A", 0.58
 # The same for bags, which have a map of their own.
 BAG = "A", 0.61
-# A person who walks is recognised from many boxes on a line, so each box can be weaker (walkers.py, docs/decisions.md
+# A person who walks is recognised from many boxes on a line, so each box can be weaker (walkers.py, docs/decision-log.md
 # number 120).
 WEAKER = 0.4
 MODEL = Path.home() / "drone-data/model/trained-bags/checkpoint_best_total.pth"
@@ -267,127 +267,164 @@ def is_searching(pose, altitude):
     return abs(pose.altitude - altitude) <= 3
 
 
+class Finder:
+    """What is known so far on one flight. Each picture is judged in the order it was taken: until the route is flown it
+    is searched, and after that it belongs to the second look."""
+
+    def __init__(self, folder, config, settings, look_closer, pool):
+        self.folder, self.altitude, self.goes_lower = folder, config["altitude_m"], bool(config.get("lower_m"))
+        self.threshold, self.look_closer, self.pool = settings[1], look_closer, pool
+        self.poses, self.search, self.bags = Poses(), Search(*settings), Search(*BAG)
+        self.walkers, self.treetops = Walkers(), Treetops()
+        self.taken, self.drawn = {}, {}  # when each picture of the search was taken, and the boxes in it on the ground
+        # When the search was over, whether the drone is down, and what comes between.
+        self.route_flown, self.down, self.second_look, self.order = np.inf, False, None, []
+        # When the trees around each find had been seen from above, and the height chosen for each of these finds.
+        self.from_above, self.heights = deque(), []
+
+    def hear(self, line):
+        """Takes in one line of the flight log."""
+        if "q" in line:
+            self.poses.add(line)
+        event = line.get("event")
+        self.down |= event in ("landed", "failed")
+        if self.goes_lower and event == ROUTE_FLOWN:
+            self.route_flown = line["time"]
+        if event == SEEN_FROM_ABOVE:
+            self.from_above.append(line["time"])
+
+    def knows_the_pose_at(self, moment):
+        return bool(self.poses.time) and (self.down or self.poses.time[-1] >= moment)
+
+    def judge(self, frame, odd):
+        """odd is what the detector is about to say about the picture. None after the search, where a find gets a closer
+        look instead."""
+        pose, boxes, weaker = self.poses.at(frame["time"]), [], []
+        if frame["time"] > self.route_flown:
+            boxes = self.look_again(frame, pose)
+        elif is_searching(pose, self.altitude):
+            boxes, weaker = self.look_for_the_first_time(frame, pose, odd.result())
+        else:  # the last candidates are decided when the search is over
+            odd.cancel()
+            self.write_finds(self.search.decide(self.search.candidates), frame)
+        self.write("seen.jsonl", [{"file": frame["file"], "boxes": boxes, "weaker": weaker}], frame)
+
+    def look_for_the_first_time(self, frame, pose, odd):
+        self.taken[frame["file"]] = frame["time"]
+        self.write_finds(self.search.add(odd["person"], pose, frame["file"]), frame)
+        boxes, weaker = marks(odd["person"], self.threshold), []
+        if self.goes_lower:
+            self.bags.add(odd["bag"], pose, frame["file"])
+            weaker = marks(odd["person"], WEAKER)
+            places = [middle_on_the_ground(pose, box) for box in weaker]
+            self.walkers.add(frame["time"], places)
+            self.drawn[frame["time"]] = frame["file"], [(box[-1], *place) for box, place in zip(weaker, places)]
+        return boxes, weaker
+
+    def look_again(self, frame, pose):
+        if self.second_look is None:
+            self.begin_the_second_look(frame)
+        if self.from_above and frame["time"] > self.from_above[0]:
+            self.from_above.popleft()
+            self.choose_a_height()
+        if is_searching(pose, self.altitude):
+            self.treetops.look(CAMERA, self.folder / frame["file"], pose)
+        close = []
+
+        def closer(file, corner):
+            found = self.pool.submit(self.look_closer, self.folder / file, corner).result()
+            boxes, confidences = found["person"]
+            moved = [np.asarray(box) + np.tile(corner, 2) for box in boxes]
+            close.append(confidence_map((CAMERA.height, CAMERA.width), moved, confidences))
+            return found
+
+        self.write("answers.jsonl", self.second_look.add(pose, frame["file"], closer), frame)
+        return marks(np.max(close, axis=0), self.threshold) if close else []
+
+    def begin_the_second_look(self, frame):
+        self.write_finds(self.search.decide(self.search.candidates), frame)
+        rest = self.the_rest()
+        self.write_finds(rest, frame)
+        self.search.finds += rest
+        finds = self.search.finds
+        self.second_look = SecondLook(
+            [(find.north, find.east) for find in finds],
+            [None if find.kind == "bag" else self.taken[find.file] for find in finds],
+            self.walkers,
+            [None] * len(finds),
+        )
+        self.order = ask_for_a_second_look(self.folder / AGAIN, finds)
+        (self.folder / "answers.jsonl").touch()
+
+    def choose_a_height(self):
+        """For the next find on the way, now that the trees around it have been seen from above."""
+        i = self.order[len(self.heights)]
+        self.heights.append(how_low(self.treetops.tallest(self.second_look.places[i], OVER), self.altitude))
+        self.second_look.lower[i] = self.heights[-1]
+        write_at_once(self.folder / FROM, "".join(f"{height:.1f}\n" for height in self.heights))
+
+    def the_rest(self):
+        """The finds that need the whole search: people who walked, and bags."""
+        walked = those_who_walked(self.walkers, self.search.finds, self.taken, self.drawn)
+        self.bags.decide(self.bags.candidates)
+        return walked + bags_alone(self.bags.finds, self.search.finds + walked)
+
+    def finish(self, frame):
+        """frame is the last picture."""
+        if self.search.candidates:  # the log ended while the drone was still searching
+            self.write_finds(self.search.decide(self.search.candidates), frame)
+        if self.second_look:
+            self.write("answers.jsonl", self.second_look.decide(), frame)
+        elif rest := self.the_rest():  # the flight ended without a second look
+            self.write_finds(rest, frame)
+
+    def write(self, path, lines, frame):
+        # late_s is how long after the picture the line is ready, in wall-clock time.
+        with open(self.folder / path, "a") as out:
+            for line in lines:
+                late = {"late_s": round(time.monotonic() - frame["wall"], 1)}
+                out.write(json.dumps({"time": frame["time"]} | line | late) + "\n")
+
+    def write_finds(self, finds, frame):
+        lines = [
+            {
+                "kind": find.kind,
+                "north": round(find.north, 2),
+                "east": round(find.east, 2),
+                "score": round(find.score, 3),
+                "file": find.file,
+            }
+            for find in finds
+        ]
+        self.write("finds.jsonl", lines, frame)
+
+
 def main(folder):
     folder = Path(folder)
     config = json.loads((folder / "config.json").read_text())
-    altitude, (method, threshold, whole_person) = config["altitude_m"], SETTINGS[config["world"]]
     if config.get("detector") == "trained":
-        method, threshold = TRAINED
+        settings = TRAINED
         (look_at, look_closer), pool = trained_eyes(), ThreadPoolExecutor(1)  # the graphics card does the work
     else:
-        look_at = partial(only_persons, altitude=altitude, whole_person=whole_person)
-        pool = ProcessPoolExecutor(AT_ONCE)
+        *settings, whole_person = SETTINGS[config["world"]]
+        look_at = partial(only_persons, altitude=config["altitude_m"], whole_person=whole_person)
+        look_closer, pool = None, ProcessPoolExecutor(AT_ONCE)
     flight, frames = Lines(folder / "flight.jsonl"), Lines(folder / "frames.jsonl")
-    poses, search, waiting, down, walkers = Poses(), Search(method, threshold), deque(), False, Walkers()
-    bags, treetops = Search(*BAG), Treetops()
-    taken, drawn = {}, {}  # when each picture of the search was taken, and the boxes in it on the ground
-    route_flown, second_look = np.inf, None  # when the search was over, and what comes after it
-    # When the trees around each find had been seen from above, and the height chosen for each of these finds.
-    from_above, heights = deque(), []
-
-    def write(path, lines, frame):
-        # late_s is how long after the picture the line is ready, in wall-clock time.
-        with open(folder / path, "a") as out:
-            for line in lines:
-                out.write(
-                    json.dumps({"time": frame["time"]} | line | {"late_s": round(time.monotonic() - frame["wall"], 1)})
-                    + "\n"
-                )
-
-    def write_finds(finds, frame):
-        write(
-            "finds.jsonl",
-            [
-                {
-                    "kind": find.kind,
-                    "north": round(find.north, 2),
-                    "east": round(find.east, 2),
-                    "score": round(find.score, 3),
-                    "file": find.file,
-                }
-                for find in finds
-            ],
-            frame,
-        )
-
-    def closer(file, corner):
-        found = pool.submit(look_closer, folder / file, corner).result()
-        boxes, confidences = found["person"]
-        moved = [np.asarray(box) + np.tile(corner, 2) for box in boxes]
-        close.append(confidence_map((CAMERA.height, CAMERA.width), moved, confidences))
-        return found
-
-    def the_rest():
-        """The finds that need the whole search: people who walked, and bags."""
-        walked = those_who_walked(walkers, search.finds, taken, drawn)
-        bags.decide(bags.candidates)
-        return walked + bags_alone(bags.finds, search.finds + walked)
-
-    (folder / "finds.jsonl").touch()
+    finder, waiting, frame = Finder(folder, config, settings, look_closer, pool), deque(), None
+    (folder / "finds.jsonl").touch()  # run.py waits for this file before the drone takes off
     with pool:
-        while not down or waiting:
-            for frame in frames.new():  # read before the flight log, so that no picture is left over when it ends
-                waiting.append(
-                    (frame, None if frame["time"] > route_flown else pool.submit(look_at, folder / frame["file"]))
-                )
+        while not finder.down or waiting:
+            for new in frames.new():  # read before the flight log, so that no picture is left over when it ends
+                searched = new["time"] <= finder.route_flown
+                waiting.append((new, pool.submit(look_at, folder / new["file"]) if searched else None))
             for line in flight.new():
-                if "q" in line:
-                    poses.add(line)
-                down |= line.get("event") in ("landed", "failed")
-                if config.get("lower_m") and line.get("event") == ROUTE_FLOWN:
-                    route_flown = line["time"]
-                if line.get("event") == SEEN_FROM_ABOVE:
-                    from_above.append(line["time"])
-            while waiting and poses.time and (down or poses.time[-1] >= waiting[0][0]["time"]):
+                finder.hear(line)
+            while waiting and finder.knows_the_pose_at(waiting[0][0]["time"]):
                 frame, odd = waiting.popleft()
-                pose, close, boxes, weaker = poses.at(frame["time"]), [], [], []
-                if frame["time"] > route_flown:
-                    if second_look is None:
-                        write_finds(search.decide(search.candidates), frame)
-                        write_finds(rest := the_rest(), frame)
-                        search.finds += rest
-                        places = [(find.north, find.east) for find in search.finds]
-                        second_look = SecondLook(
-                            places,
-                            [None if find.kind == "bag" else taken[find.file] for find in search.finds],
-                            walkers,
-                            [None] * len(places),
-                        )
-                        order = ask_for_a_second_look(folder / AGAIN, search.finds)
-                        (folder / "answers.jsonl").touch()
-                    if from_above and frame["time"] > from_above[0]:
-                        from_above.popleft()
-                        i = order[len(heights)]
-                        heights.append(how_low(treetops.tallest(places[i], OVER), altitude))
-                        second_look.lower[i] = heights[-1]
-                        write_at_once(folder / FROM, "".join(f"{height:.1f}\n" for height in heights))
-                    if is_searching(pose, altitude):
-                        treetops.look(CAMERA, folder / frame["file"], pose)
-                    write("answers.jsonl", second_look.add(pose, frame["file"], closer), frame)
-                    boxes = marks(np.max(close, axis=0), threshold) if close else []
-                elif is_searching(pose, altitude):
-                    taken[frame["file"]] = frame["time"]
-                    odd = odd.result()
-                    write_finds(search.add(odd["person"], pose, frame["file"]), frame)
-                    boxes = marks(odd["person"], threshold)
-                    if config.get("lower_m"):
-                        bags.add(odd["bag"], pose, frame["file"])
-                        weaker = marks(odd["person"], WEAKER)
-                        places = [middle_on_the_ground(pose, box) for box in weaker]
-                        walkers.add(frame["time"], places)
-                        drawn[frame["time"]] = frame["file"], [(box[-1], *place) for box, place in zip(weaker, places)]
-                else:  # the last candidates are decided when the search is over
-                    odd.cancel()
-                    write_finds(search.decide(search.candidates), frame)
-                write("seen.jsonl", [{"file": frame["file"], "boxes": boxes, "weaker": weaker}], frame)
-            if not down:
+                finder.judge(frame, odd)
+            if not finder.down:
                 time.sleep(0.05)
-        if search.candidates:
-            write_finds(search.decide(search.candidates), frame)  # the log ended while the drone was still searching
-        if second_look is None and (rest := the_rest()):
-            write_finds(rest, frame)  # the flight ended without a second look
-        if second_look:
-            write("answers.jsonl", second_look.decide(), frame)
+        finder.finish(frame)
 
 
 if __name__ == "__main__":
