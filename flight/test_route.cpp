@@ -36,7 +36,7 @@ static void check_route(const std::string& name, const std::vector<Place>& got,
     }
 }
 
-// The test field. The expected places are what vision/tracks.py gives for it:
+// The test field. The expected places are what vision/flights/tracks.py gives for it:
 // python3 -c "from tracks import *; print(parallel_tracks(200, 200, 28))"
 static void search_covers_the_field_and_goes_home()
 {

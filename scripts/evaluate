@@ -6,4 +6,4 @@ project=$(cd "$(dirname "$0")/.." && pwd)
 build="$HOME/drone-build/flight"
 cmake -S "$project/flight" -B "$build" >/dev/null
 cmake --build "$build" >/dev/null
-exec bash "$project/scripts/with-lock" "$HOME/drone-build/venv/bin/python" "$project/vision/evaluate.py" "$@"
+PYTHONPATH="$project" exec bash "$project/scripts/with-lock" "$HOME/drone-build/venv/bin/python" -m vision.flights.evaluate "$@"

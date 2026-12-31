@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { RUNS } from './address'
 import { Reader, type Recording } from './reader'
 
 /** Reads a run, and keeps asking for new lines until nothing more can come. */
@@ -9,7 +10,7 @@ export function useRun(name: string): { recording: Recording | null; trouble: bo
   useEffect(() => {
     let stopped = false
     let timer = 0
-    const reader = new Reader(`/api/runs/${name}`)
+    const reader = new Reader(`${RUNS}/${name}`)
 
     async function ask() {
       let pause = 1000 // milliseconds

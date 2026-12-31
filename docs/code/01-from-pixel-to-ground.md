@@ -4,12 +4,12 @@ Every program that needs to know where on the ground something in a picture is u
 
 | Function | What it does |
 |---|---|
-| [`geometry.py`](../../vision/geometry.py) `Camera` `Pose` | the size and angle of the camera, and where it is and how it tilts |
-| [`geometry.py`](../../vision/geometry.py) `pixel_to_place` | from a pixel to north and east in metres |
-| [`geometry.py`](../../vision/geometry.py) `place_to_pixel` | the other way: which pixel sees the place |
-| [`geometry.py`](../../vision/geometry.py) `footprint` | how many metres of ground there are in a picture |
-| [`tracks.py`](../../vision/tracks.py) `parallel_tracks` | the search tracks as a list of turning points |
-| [`tracks.py`](../../vision/tracks.py) `pictures_of_each_place` | how many pictures each place is in |
+| [`geometry.py`](../../vision/drone/geometry.py) `Camera` `Pose` | the size and angle of the camera, and where it is and how it tilts |
+| [`geometry.py`](../../vision/drone/geometry.py) `pixel_to_place` | from a pixel to north and east in metres |
+| [`geometry.py`](../../vision/drone/geometry.py) `place_to_pixel` | the other way: which pixel sees the place |
+| [`geometry.py`](../../vision/drone/geometry.py) `footprint` | how many metres of ground there are in a picture |
+| [`tracks.py`](../../vision/flights/tracks.py) `parallel_tracks` | the search tracks as a list of turning points |
+| [`tracks.py`](../../vision/flights/tracks.py) `pictures_of_each_place` | how many pictures each place is in |
 | [`route.cpp`](../../flight/route.cpp) `search` | the same tracks in C++. The tests compare the two |
 
 ## The problem
@@ -41,7 +41,7 @@ to the right: 260 / 1372.5 = 0.189
 forward:      180 / 1372.5 = 0.131
 ```
 
-For each metre down, the ray goes 0.189 m to the right and 0.131 m forward. From 40 m that becomes **7.58 m to the right and 5.25 m forward**. If the nose points north, the place is 5.25 m north and 7.58 m east of the drone. This is `test_level_nose_north` in `vision/test_geometry.py`.
+For each metre down, the ray goes 0.189 m to the right and 0.131 m forward. From 40 m that becomes **7.58 m to the right and 5.25 m forward**. If the nose points north, the place is 5.25 m north and 7.58 m east of the drone. This is `test_level_nose_north` in `vision/tests/test_geometry.py`.
 
 ## When the drone tilts
 
@@ -57,7 +57,7 @@ The maps of the ground are made in the opposite direction: which pixel sees this
 
 From 40 m the picture is 37.3 m wide. With 28 m between the tracks, two pictures overlap by 9.3 m. A field of 200 × 200 m takes 8 tracks and 1,796 m, which is 449 seconds at 4 m/s.
 
-Why not put them further apart? `python3 vision/tracks.py` works out the worst case, where the drone tilts one way on one track and the opposite way on the next:
+Why not put them further apart? `python3 -m vision.flights.tracks` works out the worst case, where the drone tilts one way on one track and the opposite way on the next:
 
 | Between the tracks | Seen, level | Seen, 5 degrees of roll | Seen, 10 degrees of roll |
 |---|---|---|---|

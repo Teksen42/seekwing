@@ -1,3 +1,4 @@
+import { about } from './address'
 import { addLines, parse, type Answer, type Find, type Flight, type Frame, type Person, type Run, type Seen } from './flight'
 
 export type Recording = { run: Run; flight: Flight; frames: Frame[]; finds: Find[]; answers: Answer[]; seen: Seen[]; persons: Person[] }
@@ -14,7 +15,7 @@ export class Reader {
 
   /** Throws if anything goes wrong. Then nothing is counted as read, and the next question asks for all of it again. */
   async ask(): Promise<Recording> {
-    const answer = await this.get(this.address)
+    const answer = await this.get(about(this.address))
     if (!answer.ok) throw new Error(`${answer.status}`)
     const run: Run = await answer.json()
     const files = ['flight', 'frames', 'finds', 'answers', 'seen'] as const

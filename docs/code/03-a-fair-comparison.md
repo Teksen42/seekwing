@@ -4,12 +4,12 @@ How finds become the percentages in `docs/results/`. The rules are in `docs/rese
 
 | Function | What it does |
 |---|---|
-| [`compare.py`](../../vision/compare.py) `one_forest` | flies over one drawn forest and gives the strongest finds for A, B and C |
-| [`scoring.py`](../../vision/scoring.py) `count` | found or not, and the number of false alarms, at one limit |
-| [`scoring.py`](../../vision/scoring.py) `threshold_for` | the lowest limit that keeps within the false alarms that are allowed |
-| [`scoring.py`](../../vision/scoring.py) `wilson` | the uncertainty of a share |
-| [`scoring.py`](../../vision/scoring.py) `difference` | the difference between two methods on the same forests, with uncertainty |
-| [`table.py`](../../vision/table.py) `main` | reads practice forests and new forests and writes the table |
+| [`compare.py`](../../vision/experiments/compare.py) `one_forest` | flies over one drawn forest and gives the strongest finds for A, B and C |
+| [`scoring.py`](../../vision/flights/scoring.py) `count` | found or not, and the number of false alarms, at one limit |
+| [`scoring.py`](../../vision/flights/scoring.py) `threshold_for` | the lowest limit that keeps within the false alarms that are allowed |
+| [`scoring.py`](../../vision/flights/scoring.py) `wilson` | the uncertainty of a share |
+| [`scoring.py`](../../vision/flights/scoring.py) `difference` | the difference between two methods on the same forests, with uncertainty |
+| [`table.py`](../../vision/experiments/table.py) `main` | reads practice forests and new forests and writes the table |
 
 ## Why it is not enough to count finds
 

@@ -39,7 +39,7 @@ false alarm, are on [the results page](docs/results/flights-over-the-forest.md).
 On one flight the detector did not start. The drone landed, and the person counts as not found. Now it waits for the detector before it takes off.
 
 ```
-~/drone-build/venv/bin/python vision/evaluate.py --read docs/results/flights/{lying-final,beside-final,tall-trees-final,three-persons-bags,wind-bags,dim-light-bags,standing-bags,walking-bags}.jsonl
+~/drone-build/venv/bin/python -m vision.flights.evaluate --read docs/results/flights/{lying-final,beside-final,tall-trees-final,three-persons-bags,wind-bags,dim-light-bags,standing-bags,walking-bags}.jsonl
 ```
 
 ## A second look
@@ -114,10 +114,10 @@ settle the order. Both comparisons used an earlier version of the detector.
 
 1. `flight/` (C++, MAVSDK) plans parallel tracks over the area and sends them to the flight software PX4, which flies them in the
    simulator Gazebo.
-2. `vision/finder.py` runs the detector on each picture during the flight, works out where on the ground each hit is from the
-   drone's own position and tilt, and reports a find once the place is out of view. `vision/second_look.py` then judges each
+2. `vision/drone/finder.py` runs the detector on each picture during the flight, works out where on the ground each hit is from the
+   drone's own position and tilt, and reports a find once the place is out of view. `vision/drone/second_look.py` then judges each
    find from lower down.
-3. `vision/measure.py` compares the finds with the right answers after the landing. Nothing before this step can read them.
+3. `vision/flights/measure.py` compares the finds with the right answers after the landing. Nothing before this step can read them.
 4. `ground/` (TypeScript, React) is the ground station: a map, the camera picture with the drone's boxes, and the list of finds. It
    replays a flight or follows one in the air.
 

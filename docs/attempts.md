@@ -46,13 +46,13 @@ I had expected the opposite. A small calculation in `docs/research/05-seeing-thr
 
 **Happened:** Two processes took about 11 seconds per forest, where one took 8. NumPy, the library that does the calculations, started one thread for each core of the processor in each process, and the threads got in each other's way.
 
-**Changed:** One thread per process (`OPENBLAS_NUM_THREADS` at the top of `vision/compare.py`).
+**Changed:** One thread per process (`OPENBLAS_NUM_THREADS` at the top of `vision/experiments/compare.py`).
 
 ## 2026-12-25: The pictures moved into place to fit each other
 
 **The question:** C copes badly when the drone is wrong about where it is. Does it help if the pictures are first moved into place so that they fit each other?
 
-**Tried:** `vision/lining_up.py` moves each picture north, south, east and west until it fits the average of the others best. This is repeated up to four times. All three methods get the same corrected positions.
+**Tried:** `vision/experiments/lining_up.py` moves each picture north, south, east and west until it fits the average of the others best. This is repeated up to four times. All three methods get the same corrected positions.
 
 This was done on practice forests only: seeds 0 to 99 at 300 trees and 0 to 49 at 600. The limits are set on the same forests that are counted on, so the numbers are slightly too good. They can be compared with each other, but not with the final numbers in `docs/results/drawn-forests.md`.
 
@@ -65,7 +65,7 @@ This was done on practice forests only: seeds 0 to 99 at 300 trees and 0 to 49 a
 | 600 | position 0.5 m | 50 % | 34 % | 12 % | 14 % |
 | 600 | tilt 1 degree | 44 % | 32 % | 22 % | 16 % |
 
-`python3 vision/table.py docs/results/lined-up.jsonl docs/results/lined-up.jsonl` gives the table with uncertainty.
+`python3 -m vision.experiments.table docs/results/lined-up.jsonl docs/results/lined-up.jsonl` gives the table with uncertainty.
 
 **Happened:** At 300 trees C came almost back to what it can do without errors. The gain is 16 percentage points with a wrong position (95 % limits 8 to 24) and 17 with a wrong tilt (9 to 26), measured on the same forests. B did not change measurably. C still did not get above B.
 
@@ -135,7 +135,7 @@ At 600 trees three quarters of the ground is covered, so it is the leaves that a
 
 **Happened:** Among other things, it found that a drone that lands at the third corner would pass. The last corner is also the starting place, and the drone had been there. A flight with a marker 2.19 m wrong also passed, although the limit is 2 m, because nothing checked it.
 
-**Changed:** The rules are now in one place, `what_is_wrong` in `vision/measure.py`, with tests for each way to fail. The corners must be reached in order, the drone must land in the right place and keep its height, and the markers are included.
+**Changed:** The rules are now in one place, `what_is_wrong` in `vision/flights/measure.py`, with tests for each way to fail. The corners must be reached in order, the drone must land in the right place and keep its height, and the markers are included.
 
 **Learned:** Write the test for a bad flight before you trust that a flight is good.
 
@@ -177,7 +177,7 @@ That was not enough. With two flights the finder still competed with the simulat
 
 ## 2026-12-27: The right answers were made by looking the way one of the methods looks
 
-**Tried:** A, B and C on 20 sets of real photographs (`vision/real_pictures.py`), where I have marked the people myself.
+**Tried:** A, B and C on 20 sets of real photographs (`vision/experiments/real_pictures.py`), where I have marked the people myself.
 
 **Happened:** Without false alarms A found 8 people and C 24. It looked like a big win for C.
 
@@ -195,7 +195,7 @@ That was not enough. With two flights the finder still competed with the simulat
 
 **Why:** Gazebo's drawing program raises the noise to the power of 2.1 before it is added (`gaussian_noise_fs.glsl`, gz-rendering 8.3.0). 0.012 becomes 0.0001. This is written in a comment in the code, but not in the manual.
 
-**Changed:** The project now adds the noise itself (`vision/grain.py`), both in flights and with the moved camera. Measured between two pictures of the same thing, the average difference is 3.4, which is what 3 out of 255 should give. Everything that had been measured without noise was measured again.
+**Changed:** The project now adds the noise itself (`vision/simulator/grain.py`), both in flights and with the moved camera. Measured between two pictures of the same thing, the average difference is 3.4, which is what 3 out of 255 should give. Everything that had been measured without noise was measured again.
 
 **Learned:** A setting is not a measurement. I had written the noise in the file and never checked it in the picture.
 
@@ -250,7 +250,7 @@ PX4 looks for a world only for a moment when it starts. If it finds none, it sta
 
 **Why:** The rule for "glows" looked only at the difference from the picture without the glow. The camera has noise, and one grey pixel far away had by chance become brighter. The box was stretched all the way to it.
 
-**Changed:** A pixel now counts only if it is also pink: red and blue must both be more than 32 above green (`glowing` in `vision/visibility.py`, the test was written first). The pictures were made again. The largest box is now 63 pixels, and 50 boxes have been checked by eye.
+**Changed:** A pixel now counts only if it is also pink: red and blue must both be more than 32 above green (`glowing` in `vision/simulator/visibility.py`, the test was written first). The pictures were made again. The largest box is now 63 pixels, and 50 boxes have been checked by eye.
 
 **Learned:** The right answers must be checked in the same way as the result. The error was also there when I measured how much of the person can be seen, but there one pixel out of 800 makes no difference.
 
@@ -291,11 +291,11 @@ The flight over forest 2002 in wind was cut off. It has been flown again, and th
 
 The speed is in times real time. Below 80 % of the speed that was asked for, the flight counts as disturbed, and that is true of eight of them. The ninth lasted less than a second in the air. The times of the files show that the last picture came at 13:30:20.8, and that the program gave up the connection at 13:30:25.6. Meanwhile the simulator's own clock moved 0.08 seconds, so it stood still. The rule could not see this, because it measured only the speed between two pictures, and no more pictures came. The same thing happened in the flight where the graphics card dropped out.
 
-None of the nine changes who was found. But it must be possible to see a flight that did not land. All nine are now in `docs/results/flights/`, and `vision/evaluate.py` says how many are disturbed.
+None of the nine changes who was found. But it must be possible to see a flight that did not land. All nine are now in `docs/results/flights/`, and `vision/flights/evaluate.py` says how many are disturbed.
 
 The reader also found that the rule was too lenient. A flight without a result was flown again, even if it was the project's own program that had crashed. The same was true of every lost connection.
 
-**Changed:** Now the rule requires a sign from the computer itself: that the simulator fell behind or stood still, that it stopped by itself, or that there are gaps in the log. A flight without a result counts as a failure and is not flown again (`was_disturbed` in `vision/measure.py`, the tests were written first).
+**Changed:** Now the rule requires a sign from the computer itself: that the simulator fell behind or stood still, that it stopped by itself, or that there are gaps in the log. A flight without a result counts as a failure and is not flown again (`was_disturbed` in `vision/flights/measure.py`, the tests were written first).
 
 **Learned:** A program that tries again by itself must write it down every time it does so.
 
@@ -329,7 +329,7 @@ From the 72 flights there is still the picture in which each find was seen, and 
 
 **Why:** The program wrote down the picture where the spot first counted as a possibility. That takes ten pictures of the spot, so it is often a later picture than the one where the person was seen. Whoever checks the find in the ground station would therefore get a wrong picture to look at.
 
-**Changed:** For each spot, the map now remembers which picture gave the highest number, and that is the one the find points to (`clearest` in `vision/ground_map.py`, the test was written first). The position and the number for a find are the same as before.
+**Changed:** For each spot, the map now remembers which picture gave the highest number, and that is the one the find points to (`clearest` in `vision/drone/ground_map.py`, the test was written first). The position and the number for a find are the same as before.
 
 For the 30 people that the model found, the right picture has been found afterwards, among those from before the report, and corrected in the flights' own files. The old files lie next to them as `finds-foer.jsonl`. The false alarms and the older flights still point to the old picture.
 
@@ -343,7 +343,7 @@ For the 30 people that the model found, the right picture has been found afterwa
 
 **Why:** The drone brakes and tilts in each corner, and then for a moment the camera points beside the find. That was taken to mean that the drone had flown away. The test always flew straight and at the same speed, so it could not see this.
 
-**Changed:** A find is now decided only when the drone is more than 12 m away (`docs/decision-log.md` number 77). The test now tilts in the corners, and it fails with the old rule. This was corrected before the 30 flights with the second look were flown. Calculated again afterwards, the old rule would have rejected 2 of the 30 people (`python3 vision/sides.py --limit 0.2 --read docs/results/second-look/sides.jsonl`).
+**Changed:** A find is now decided only when the drone is more than 12 m away (`docs/decision-log.md` number 77). The test now tilts in the corners, and it fails with the old rule. This was corrected before the 30 flights with the second look were flown. Calculated again afterwards, the old rule would have rejected 2 of the 30 people (`python3 -m vision.experiments.sides --limit 0.2 --read docs/results/second-look/sides.jsonl`).
 
 **Learned:** A right answer does not prove that it was calculated in the right way. I could have seen for myself that the number of pictures was less than half of what was expected.
 
@@ -395,7 +395,7 @@ Afterwards forests 11 and 2085 were flown again, and all nine finds got 76-89 pi
 
 The rule also measured only the search, and the drone does not report until after the second look. When I measured both steps, it turned out that the old model would reject 5 of 39 standing and 6 of 43 sitting people that it had found itself.
 
-**Changed:** A new rule counts what is left after both steps, and the limit in the second look is set in forests with things in them (`vision/both_looks.py`, `docs/decision-log.md` number 105). The forests that have been seen are now practice forests, and the final test is on 100 others.
+**Changed:** A new rule counts what is left after both steps, and the limit in the second look is set in forests with things in them (`vision/experiments/both_looks.py`, `docs/decision-log.md` number 105). The forests that have been seen are now practice forests, and the final test is on 100 others.
 
 **Learned:** The practice forests must contain what can fool the model, also when it is only a limit that is being set. And measure what the drone says in the end, not only the first step.
 
@@ -437,7 +437,7 @@ The rule also measured only the search, and the drone does not report until afte
 
 **Why:** `forest.py` places things at least 10 m from the person, so no flight had shown it.
 
-**Changed:** Finds must now be 2 m from each other to be two, and the rest is corrected in `vision/walkers.py` and `vision/second_look.py` with a test for each. On 32 old flights all 137 finds still get an answer, and two of the answers now come later. There is now also a forest where the rucksack lies right beside the person (`--beside`, `docs/decision-log.md` number 117).
+**Changed:** Finds must now be 2 m from each other to be two, and the rest is corrected in `vision/drone/walkers.py` and `vision/drone/second_look.py` with a test for each. On 32 old flights all 137 finds still get an answer, and two of the answers now come later. There is now also a forest where the rucksack lies right beside the person (`--beside`, `docs/decision-log.md` number 117).
 
 **Learned:** The same as with the two still things on 28 December: the forests show only the errors that they are made to be able to show.
 
@@ -449,7 +449,7 @@ The rule also measured only the search, and the drone does not report until afte
 
 **Why:** The rule for the limit looked at people and things and counted "295 finds in other places in 800 practice forests". That did not sound like much. But a practice forest is 740 m², and a flight covers more than 40,000 m². Converted, that is 20 places per flight.
 
-**Changed:** `vision/limits.py` converts the number to a whole flight, and the limit is the lowest one that gives at most one place with nothing there per flight. It became 0.61, and the five requirements for the model are still met (`docs/decision-log.md` number 119).
+**Changed:** `vision/experiments/limits.py` converts the number to a whole flight, and the limit is the lowest one that gives at most one place with nothing there per flight. It became 0.61, and the five requirements for the model are still met (`docs/decision-log.md` number 119).
 
 **Learned:** A number from a small practice forest only says something when it has been converted to a whole flight.
 
@@ -459,7 +459,7 @@ The rule also measured only the search, and the drone does not report until afte
 
 **Happened:** In the practice forests it gave 145 of 150 people and 2 false reports, as good as from 25 m. In 100 new forests with each kind of person and thing it gave 578 of 600 people, against 580 from 25 m, but 13 false reports against 7: chairs, rubbish sacks, tarpaulins and tents. The rule that was written first allowed 12.
 
-`python3 vision/both_looks.py docs/results/model/both-steps/rule-search docs/results/model/both-steps/rule-again:40 trained-bags:0.58:0.26:0.61:0.85 trained-bags:0.58:0.18:0.61:0.86:0.2`
+`python3 -m vision.experiments.both_looks docs/results/model/both-steps/rule-search docs/results/model/both-steps/rule-again:40 trained-bags:0.58:0.26:0.61:0.85 trained-bags:0.58:0.18:0.61:0.86:0.2`
 
 **Why:** From 40 m a thing covers 0.4 times as many pixels as from 25 m. The limit has to be lower there for people to be reported, and then more things pass it too.
 

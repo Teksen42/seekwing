@@ -6,7 +6,7 @@ After the search, the drone flies back to each find, goes down from 40 to 25 m a
 
 ![The six finds from the flight over forest 2039, first from the search and then from the second look](../pictures/second-look.jpg)
 
-*Forest 2039, the flight that came closest to going wrong. Above: the best picture from the search, from 40 m up, and how sure the model was in it. Below: the clearest picture from 25 m, and how sure the model was on average all the way round. The person is on the far right and almost hidden from 40 m. `python3 vision/closer.py --show ~/drone-data/runs/2026-12-27_234030-forest-search-2039 docs/pictures/second-look.jpg`*
+*Forest 2039, the flight that came closest to going wrong. Above: the best picture from the search, from 40 m up, and how sure the model was in it. Below: the clearest picture from 25 m, and how sure the model was on average all the way round. The person is on the far right and almost hidden from 40 m. `python3 -m vision.experiments.closer --show ~/drone-data/runs/2026-12-27_234030-forest-search-2039 docs/pictures/second-look.jpg`*
 
 ## The result
 
@@ -21,7 +21,7 @@ After the search, the drone flies back to each find, goes down from 40 to 25 m a
 | Error, largest | 0.35 m | 0.32 m |
 | Time until the person is reported, median | 316 s | 613 s |
 
-`python3 vision/evaluate.py --read docs/results/flights/second-look.jsonl`
+`python3 -m vision.flights.evaluate --read docs/results/flights/second-look.jsonl`
 
 All 30 flights landed, none was disturbed or flown again, and all 130 finds were looked at again. The lowest height was 24.8 m. The flights lasted 764 s in the air (median, 665-899), about 2½ minutes more than the 612 s of the 30 earlier flights without a second look, over other forests. Each find adds roughly half a minute.
 
@@ -29,7 +29,7 @@ All 30 flights landed, none was disturbed or flown again, and all 130 finds were
 
 **The whole round was necessary.** The first rule decided about a find after a little more than one side of the square (`docs/decision-log.md` number 77). Calculated again from the saved pictures, it would have rejected 2 of the 30 people: the one in forest 2031 (0.09 from the one side, 0.41 all the way round) and the one in forest 2039 (0.02 against 0.31). With the rule that was used, the same calculation gave the same answer as in the air for all 130 finds.
 
-`python3 vision/sides.py --limit 0.2 --read docs/results/second-look/sides.jsonl`
+`python3 -m vision.experiments.sides --limit 0.2 --read docs/results/second-look/sides.jsonl`
 
 **What 0 means.** After 100 false alarms and 30 people without a mistake, the true share in forests like these can still be up to 4 % of the false alarms getting through and up to 11 % of the people being rejected (95 % limits).
 
@@ -50,7 +50,7 @@ In 100 practice forests (seeds 0-99), the places that the model pointed at were 
 
 The limit was therefore set to 0.2, before the 30 flights were flown. The two weak finds with 0.02 and 0.01 lay 2.7 m from the person, and there the model has probably seen something else. So a find that is placed that wrongly on the ground would be rejected. On the 30 flights the largest error was 0.35 m.
 
-`python3 vision/closer.py --threshold 0.6543 --read docs/results/second-look/practice-forests.jsonl`
+`python3 -m vision.experiments.closer --threshold 0.6543 --read docs/results/second-look/practice-forests.jsonl`
 
 7 false alarms are few to build on. That all 7 were rejected would also fit with up to 35 % of such false alarms getting through.
 
@@ -73,21 +73,21 @@ A flight can only try one order, so both are calculated from where the finds lay
 | New flights: time until the answer at the person, mean and longest | 107 and 229 s | 65 and 211 s |
 | New flights: the whole second look, mean and longest | 244 and 345 s | 299 and 464 s |
 
-`python3 vision/order.py docs/results/second-look/finds.jsonl docs/results/second-look/finds-things.jsonl`. On all 60 flights the drone flew the order that the program calculates for "nearest first", and the answer at the person came 4 s later than calculated, on average.
+`python3 -m vision.flights.order docs/results/second-look/finds.jsonl docs/results/second-look/finds-things.jsonl`. On all 60 flights the drone flew the order that the program calculates for "nearest first", and the answer at the person came 4 s later than calculated, on average.
 
 So the person is looked at about 40 s sooner, and the flight gets about 40-55 s longer. That is worth it when somebody is waiting for help. On two of the new flights the person was not the first place, and there the answer comes later than before: after 211 s instead of 43 in forest 2072, where the person is number 4 of 6, and after 81 instead of 59 in forest 2088. That is why the drone looks at all the finds and does not stop at the first yes.
 
-**On 30 later flights, with the model `trained-varied`** (seeds 2510-2539), the person was the first place every time. The answer came after 63 s on average and at most 83. With the nearest first it would have been 99 s on average and at most 246 (calculated). `python3 vision/order.py docs/results/second-look/finds.jsonl docs/results/second-look/finds-varied.jsonl`
+**On 30 later flights, with the model `trained-varied`** (seeds 2510-2539), the person was the first place every time. The answer came after 63 s on average and at most 83. With the nearest first it would have been 99 s on average and at most 246 (calculated). `python3 -m vision.flights.order docs/results/second-look/finds.jsonl docs/results/second-look/finds-varied.jsonl`
 
 **Before that, the new order had been flown five times:** over practice forests 11 and 12 and forest 2064, and after a correction (`docs/decision-log.md` number 89) over forests 11 and 2085. All five flights landed, the person was looked at first every time, and the answer came after 36-71 s. This shows that it works in the air, but not how much is gained. The flights cannot be compared with the old ones over the same forests either, because the search does not find the same places every time: forest 2064 gave 6 finds one time and 2 the other.
 
-`python3 vision/evaluate.py --read docs/results/second-look/surest-first.jsonl`
+`python3 -m vision.flights.evaluate --read docs/results/second-look/surest-first.jsonl`
 
 ## What it cannot do
 
 **With this model it cannot tell a person from a rucksack.** In 10 practice forests the model still took 9 of 9 heaps of shapes, 9 of 9 rucksacks and 6 of 7 tarpaulins for a person, also from 25 m. The second look removes the forest's own things: bushes, branches and treetops that look like a person in a single picture. Later models do better (`trained-model.md`). With `trained-things`, 6 of 120 things got through on 30 flights, most of them blue, and with `trained-varied`, which is in the drone now, none of 120 (`flights-over-the-forest.md`).
 
-`python3 vision/closer.py --threshold 0.6543 --read docs/results/second-look/practice-forests-rucksack.jsonl`, and `-heap` and `-tarpaulin` for the others. The program calls the thing "person".
+`python3 -m vision.experiments.closer --threshold 0.6543 --read docs/results/second-look/practice-forests-rucksack.jsonl`, and `-heap` and `-tarpaulin` for the others. The program calls the thing "person".
 
 **It is the same model both times.** If it is wrong about something from all sides, it is also wrong in the second look. The forests are new, but the figure, the clothes, the trees and the sun are the same as those it was trained on, and there was exactly one person in each forest.
 

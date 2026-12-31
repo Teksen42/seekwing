@@ -4,18 +4,18 @@ If the drone has checked everything it found and none of it is a person, it does
 
 | Function | What it does |
 |---|---|
-| [`tracks.py`](../../vision/tracks.py) `tracks_between` and [`route.cpp`](../../flight/route.cpp) `between` | the second set of tracks. The drone begins at the end that is nearest |
+| [`tracks.py`](../../vision/flights/tracks.py) `tracks_between` and [`route.cpp`](../../flight/route.cpp) `between` | the second set of tracks. The drone begins at the end that is nearest |
 | [`main.cpp`](../../flight/main.cpp) `nobody_was_found` | reads in `answered.txt` how many finds have an answer and how many of them are people |
 | [`main.cpp`](../../flight/main.cpp) `search_again` | sends the new tracks to the drone, at most once in a flight |
-| [`finder.py`](../../vision/finder.py) `is_searched` | is this picture from one of the two searches, or from a second look? |
-| [`finder.py`](../../vision/finder.py) `begin_a_second_look` | writes the new finds in `again.txt` after the first search and in `again-2.txt` after the second |
-| [`tracks.py`](../../vision/tracks.py) `people_who_walk` | works out how many people who walk are never in a picture |
+| [`finder.py`](../../vision/drone/finder.py) `is_searched` | is this picture from one of the two searches, or from a second look? |
+| [`finder.py`](../../vision/drone/finder.py) `begin_a_second_look` | writes the new finds in `again.txt` after the first search and in `again-2.txt` after the second |
+| [`tracks.py`](../../vision/flights/tracks.py) `people_who_walk` | works out how many people who walk are never in a picture |
 
 ## Why the same area again
 
 A person who lies still is in about 28 pictures when the drone flies over. A person who walks can be in none. The tracks are 28 m apart and each takes 50 s. The drone passes the same line across the forest again after 50 s on average. In that time someone who walks at 1.3 m/s has gone 65 m. They can go from a strip that has not been searched into one that has, and the drone never meets them.
 
-`python3 vision/tracks.py` lets 4000 people start at random places and walk in a circle inside the area, and counts the pictures they are in. It leaves out the trees. In the simulator the circle has a radius of 15 m.
+`python3 -m vision.flights.tracks` lets 4000 people start at random places and walk in a circle inside the area, and counts the pictures they are in. It leaves out the trees. In the simulator the circle has a radius of 15 m.
 
 | Radius of the circle | In no picture after one search | In no picture after two |
 |---|---|---|

@@ -130,7 +130,7 @@ export function phase(run: Run, flight: Flight, at: number): Phase {
   return flight.moments.slice(0, at).some(up) ? 'Landing' : 'Climbing'
 }
 
-// The camera: 50 degrees wide, 4:3, looking straight down. The same numbers as in vision/worlds.py.
+// The camera: 50 degrees wide, 4:3, looking straight down. The same numbers as in vision/simulator/worlds.py.
 const HALF_WIDTH = Math.tan((25 * Math.PI) / 180)
 
 /** The four corners on the ground of what the camera sees when the drone is level. */
@@ -144,7 +144,7 @@ export function corners({ north, east, altitude, heading }: Moment): Place[] {
   ])
 }
 
-/** Where a person is. The same as walking_at in vision/things.py: they walk in a circle, and heading is from east towards north. */
+/** Where a person is. The same as walking_at in vision/simulator/things.py: they walk in a circle, and heading is from east towards north. */
 export function personAt({ north, east, walks }: Person, time: number): Person {
   if (!walks) return { north, east }
   const radius = walks.turn * walks.radius
@@ -168,7 +168,7 @@ export function inPicture({ north, east, altitude, q: [w, x, y, z] }: Moment, pl
   return across >= 0 && across <= 1 && down >= 0 && down <= 1 ? [across, down] : null
 }
 
-// From vision/chance.py: the slope and the start of the curve, each from 15 flights over forests with one person and four things,
+// From vision/flights/chance.py: the slope and the start of the curve, each from 15 flights over forests with one person and four things,
 // and the limit of the search. Under the limit a find is only there because somebody was seen to walk.
 const CURVES: Record<string, { slope: number; start: number; limit: number }> = {
   'trained-things': { slope: 19.4, start: -16.7, limit: 0.5229 },
@@ -191,7 +191,7 @@ export function believed(find: Find, answer: Answer | undefined): Kind {
   return answer.person ? 'person' : answer.bag ? 'bag' : 'nothing'
 }
 
-const NEAR = 3 // metres. The same rule as in vision/measure.py.
+const NEAR = 3 // metres. The same rule as in vision/flights/measure.py.
 
 export function isPerson(find: Person, persons: Person[]): boolean {
   return persons.some(({ north, east }) => Math.hypot(find.north - north, find.east - east) <= NEAR)

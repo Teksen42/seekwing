@@ -26,7 +26,7 @@ struct Stop {
 std::vector<Place> square(double side);
 
 // Parallel tracks back and forth over a field, and home again. The field extends north and east from the take-off
-// point. vision/tracks.py does the same calculation, and test_route.cpp checks that the two agree.
+// point. vision/flights/tracks.py does the same calculation, and test_route.cpp checks that the two agree.
 std::vector<Place> search(double width, double length, double spacing);
 
 // The tracks midway between those of search(), for a second search at another angle. They begin at the end nearest to

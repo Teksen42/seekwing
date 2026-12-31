@@ -1,19 +1,19 @@
 # Three ways to search
 
-The code on this page turns the pictures from a flight into a map of how much each place on the ground stands out. It can do so in three ways. The forest in the example is drawn by the project's own code (`vision/simple_forest.py`). It is neither the simulator nor a photograph.
+The code on this page turns the pictures from a flight into a map of how much each place on the ground stands out. It can do so in three ways. The forest in the example is drawn by the project's own code (`vision/simulator/simple_forest.py`). It is neither the simulator nor a photograph.
 
 | Function | What it does |
 |---|---|
-| [`finding.py`](../../vision/finding.py) `rx` | how rare each colour is in the picture |
-| [`finding.py`](../../vision/finding.py) `oddness` | the same, but compared with the nearest 3 metres |
-| [`finding.py`](../../vision/finding.py) `look` | `oddness` for each picture. This is the first part of A and B |
-| [`finding.py`](../../vision/finding.py) `Grid` `search` | the grid on the ground, and the three maps A, B and C |
-| [`finding.py`](../../vision/finding.py) `peaks` | the highest places on a map, with some distance between them |
-| [`lining_up.py`](../../vision/lining_up.py) `line_up` | moves the pictures so that they fit each other before C |
+| [`finding.py`](../../vision/drone/finding.py) `rx` | how rare each colour is in the picture |
+| [`finding.py`](../../vision/drone/finding.py) `oddness` | the same, but compared with the nearest 3 metres |
+| [`finding.py`](../../vision/drone/finding.py) `look` | `oddness` for each picture. This is the first part of A and B |
+| [`finding.py`](../../vision/drone/finding.py) `Grid` `search` | the grid on the ground, and the three maps A, B and C |
+| [`finding.py`](../../vision/drone/finding.py) `peaks` | the highest places on a map, with some distance between them |
+| [`lining_up.py`](../../vision/experiments/lining_up.py) `line_up` | moves the pictures so that they fit each other before C |
 
 ![One picture, 14 pictures combined and the same place without trees](../pictures/the-idea.png)
 
-*Drawn forest, seed 31, 300 trees per hectare: `python3 vision/figures.py idea --seed 31 --density 300 docs/pictures/the-idea.png`. The forest was chosen because it shows the idea well.*
+*Drawn forest, seed 31, 300 trees per hectare: `python3 -m vision.film.figures idea --seed 31 --density 300 docs/pictures/the-idea.png`. The forest was chosen because it shows the idea well.*
 
 ## What stands out? (RX)
 
@@ -72,4 +72,4 @@ A branch 10 m up slides across the ground when the drone moves. If the drone mov
 
 The drawback is that the person is mixed with other things too. If they are hidden in half of the pictures, half of the colour is leaves. In the drawn forests that cost more than it gave: C was not measurably better than B in anything that was tried (`docs/results/drawn-forests.md`).
 
-If the drone is wrong about where it was, the person lands in a new place in each picture, and C is blurred. `vision/lining_up.py` tries to correct this by moving the pictures until they fit together. It works when enough of the ground can be seen. In a dense forest it is the leaves that are fitted together, and the result gets worse (`docs/attempts.md`).
+If the drone is wrong about where it was, the person lands in a new place in each picture, and C is blurred. `vision/experiments/lining_up.py` tries to correct this by moving the pictures until they fit together. It works when enough of the ground can be seen. In a dense forest it is the leaves that are fitted together, and the result gets worse (`docs/attempts.md`).

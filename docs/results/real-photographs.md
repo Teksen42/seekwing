@@ -8,7 +8,7 @@ On photographs of a real forest, B found the most people and A the fewest at the
 
 The material is 20 sets of ten pictures. Each set was taken at the same moment by ten cameras on a 9 m long rod under a drone. The pictures are by Nathan, Kurmi, Schedl and Bimber: https://zenodo.org/records/5680949, with the article at https://arxiv.org/abs/2111.06959. Zenodo's page gives the licence as CC BY 3.0 AT, and the package's own README as CC BY 4.0. Both require that the authors are named.
 
-Measured on 2026-12-27 with `python3 vision/real_pictures.py --out docs/results/real-photographs.jsonl`, which takes about 30 seconds. The numbers were corrected the same day after a review (see the end).
+Measured on 2026-12-27 with `python3 -m vision.experiments.real_pictures --out docs/results/real-photographs.jsonl`, which takes about 30 seconds. The numbers were corrected the same day after a review (see the end).
 
 ## The result
 
@@ -39,7 +39,7 @@ The difference between B and C is one to four people. So few cannot settle which
 
 - **Where the cameras were.** This does not come with the pictures, so each picture was moved until it fitted the authors' own combined picture. A lamp that lies still on the ground serves as a check: it lands 0.12 m from the middle (median), and at most 0.41 m from it in 90 % of 172 pictures.
 - **The scale.** The cameras are 1 m apart, so when the ground moves 60 pixels from one to the next, there are 60 pixels per metre. In the 20 sets it is 52 to 77.
-- **The search.** All three methods use RX, a calculation that finds colours that stand out. The window of half a metre and the surroundings of 3 m are the same as in `vision/finding.py`. Nothing was adjusted for these pictures. A find is right within 1 m of the person.
+- **The search.** All three methods use RX, a calculation that finds colours that stand out. The window of half a metre and the surroundings of 3 m are the same as in `vision/drone/finding.py`. Nothing was adjusted for these pictures. A find is right within 1 m of the person.
 - **Two more people** are in fewer than four pictures. They count neither as found nor as a false alarm.
 
 ## What it does not show

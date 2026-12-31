@@ -4,7 +4,7 @@ Five programs run side by side during a flight: the simulator Gazebo, the flight
 
 ## A flight, from start to result
 
-`scripts/run` starts `vision/run.py`, which makes the folder, starts the other programs and stops them again.
+`scripts/run` starts `vision/flights/run.py`, which makes the folder, starts the other programs and stops them again.
 
 ```
   run.py  --makes-->  config.json   world.sdf   truth.json (the right answers)
@@ -37,7 +37,7 @@ Five programs run side by side during a flight: the simulator Gazebo, the flight
 | `flight.ulg` | PX4 | PX4's own log, which also has the true position |
 | `result.json` | `measure.py` | the numbers for the flight, and whether it counts |
 
-The ground station (`ground/` and `vision/serve.py`) reads the same files, both during the flight and afterwards.
+The ground station (`ground/` and `vision/flights/serve.py`) reads the same files, both during the flight and afterwards.
 
 ## From picture to find
 
@@ -81,11 +81,11 @@ The ground station (`ground/` and `vision/serve.py`) reads the same files, both 
 
 ## The tests
 
-The test for a file has the same name with `test_` in front: `vision/geometry.py` has `vision/test_geometry.py`. The tests run in the Distrobox box, a small Ubuntu system inside the computer (see `START_HERE.md`). Where a document says `python3 vision/...`, it means `~/drone-build/venv/bin/python` in the box, which has the packages that are needed.
+The test for a file has the same name with `test_` in front: `vision/drone/geometry.py` has `vision/tests/test_geometry.py`. The tests run in the Distrobox box, a small Ubuntu system inside the computer (see `START_HERE.md`). Where a document says `python3 -m vision...`, it means `~/drone-build/venv/bin/python` in the box, which has the packages that are needed, and the command is run from `~/drone`.
 
 | Part | Command |
 |---|---|
-| Python | `cd ~/drone/vision && ~/drone-build/venv/bin/python -m unittest` (`test_rig.py` starts the simulator and uses the graphics card) |
+| Python | `cd ~/drone && ~/drone-build/venv/bin/python -m unittest discover -s vision/tests -t .` (`test_rig.py` starts the simulator and uses the graphics card) |
 | C++ | `ctest --test-dir ~/drone-build/flight` |
 | The ground station | `PATH=~/drone-build/node/bin:$PATH npm test` in `ground/` |
 

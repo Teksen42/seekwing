@@ -10,6 +10,6 @@ flight=$1 out=$2
 scenes="$HOME/drone-data/film/scenes"
 rm -rf "$scenes"
 for scene in take_off:150 follow:90 descend:130 dive:120 land:150; do
-    bash scripts/with-lock "$python" vision/outside.py "${scene%:*}" "$flight" "$scenes/${scene%:*}" --number "${scene#*:}"
+    bash scripts/with-lock "$python" -m vision.film.outside "${scene%:*}" "$flight" "$scenes/${scene%:*}" --number "${scene#*:}"
 done
-"$python" vision/story.py "$flight" "$scenes" --out "$out"
+"$python" -m vision.film.story "$flight" "$scenes" --out "$out"

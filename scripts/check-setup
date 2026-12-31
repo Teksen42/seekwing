@@ -23,7 +23,7 @@ if [ "$ram" -ge 15 ]; then ok "$ram GB of memory"; else missing "16 GB of memory
 
 px4="$HOME/PX4-Autopilot"
 needed=40
-if [ -x "$px4/build/px4_sitl_default/bin/px4" ]; then needed=20; fi  # what a flight asks for (ROOM in vision/run.py)
+if [ -x "$px4/build/px4_sitl_default/bin/px4" ]; then needed=20; fi  # what a flight asks for (ROOM in vision/flights/run.py)
 free=$(df -BG --output=avail "$HOME" | tail -1 | tr -dc 0-9)
 if [ "$free" -ge "$needed" ]; then ok "$free GB free on the disk"; else missing "$needed GB free on the disk (this has $free GB)"; fi
 

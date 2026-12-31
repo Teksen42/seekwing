@@ -60,6 +60,6 @@ if ! grep -q 'Takeoff detected' "$out/px4.txt"; then
   exit 1
 fi
 sleep 8
-python3 "$project/vision/one_frame.py" "$out/$world.png"
+PYTHONPATH="$project" python3 -m vision.simulator.one_frame "$out/$world.png"
 timeout 20 "$px4/bin/px4-commander" land
 [ -z "$window" ] || sleep 15

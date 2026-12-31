@@ -1,6 +1,6 @@
 # Search and geometry
 
-How much the camera sees, how the search tracks are laid out, and how a pixel becomes a place on the ground. Written 2026-12-25. The numbers are for the project's camera: 1280 × 960 pixels, with an angle of view of 50 degrees across the wide side. The worked examples are also tests in the code (`vision/test_geometry.py` and `vision/test_tracks.py`).
+How much the camera sees, how the search tracks are laid out, and how a pixel becomes a place on the ground. Written 2026-12-25. The numbers are for the project's camera: 1280 × 960 pixels, with an angle of view of 50 degrees across the wide side. The worked examples are also tests in the code (`vision/tests/test_geometry.py` and `vision/tests/test_tracks.py`).
 
 ## How much does the camera see?
 

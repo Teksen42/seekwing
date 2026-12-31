@@ -42,7 +42,7 @@ This is the same comparison as in `forests-in-the-simulator.md`, with the same f
 | `trained-both` | 300 | 98 % (93-99) | 98 % (93-99) | 82 % (73-88) | 1.1 / 1.8 / 1.2 |
 | `trained-both` | 400 | 96 % (90-98) | 96 % (90-98) | 70 % (60-78) | 0.9 / 1.8 / 1.1 |
 
-100 forests in each row (seeds 1000-1099), measured once, `python3 vision/table.py docs/results/model/tuning/NAME.jsonl docs/results/model/final/NAME.jsonl`. The brackets hold the 95 % interval, which shows the uncertainty.
+100 forests in each row (seeds 1000-1099), measured once, `python3 -m vision.experiments.table docs/results/model/tuning/NAME.jsonl docs/results/model/final/NAME.jsonl`. The brackets hold the 95 % interval, which shows the uncertainty.
 
 The mean of 300 and 400 trees, in percentage points. For the uncertainty, forests were drawn at random many times, and the limits were set again in each draw:
 
@@ -86,13 +86,13 @@ These are 263 pictures from the quarry in SARD, a collection of photographs of p
 | `trained-simulated` | 79 % | 87 % | 90 % |
 | `trained-both` | 93 % | 97 % | 98 % |
 
-The numbers are from `vision/model_on_real.py`. Both real and simulated pictures help, but the real ones help most. `trained-both` is at least as good as `trained-real`, so the simulated pictures took nothing away from it.
+The numbers are from `vision/experiments/model_on_real.py`. Both real and simulated pictures help, but the real ones help most. `trained-both` is at least as good as `trained-real`, so the simulated pictures took nothing away from it.
 
 ## Has it learned what people are, or the figure in this project?
 
 The 100 forests at 300 trees were photographed again in two new ways, with the old limits:
 
-- **Another figure:** from 1.2 to 1.95 m, curled up on one side, with hair and other colours of clothes (`stranger` in `vision/things.py`).
+- **Another figure:** from 1.2 to 1.95 m, curled up on one side, with hair and other colours of clothes (`stranger` in `vision/simulator/things.py`).
 - **Another place:** another forest floor with more moss, and the sun is 10 degrees lower and comes from another side (turned 103 degrees).
 
 | Looks with | Test | A | B | C | False alarms per hectare (A / B / C) |
@@ -107,7 +107,7 @@ The 100 forests at 300 trees were photographed again in two new ways, with the o
 | `trained-both` | another figure | 98 % (93-99) | 99 % (95-100) | 85 % (77-91) | 1.1 / 1.9 / 1.1 |
 | `trained-both` | another place | 98 % (93-99) | 98 % (93-99) | 85 % (77-91) | 5.3 / 7.6 / 2.7 |
 
-`python3 vision/table.py docs/results/model/tuning/NAME.jsonl docs/results/model/unfamiliar/person-NAME.jsonl` (`place-` for the other place, and for RX the first file is `docs/results/forest-tuning.jsonl`). 100 forests in each row, measured once with `vision/unfamiliar.py`.
+`python3 -m vision.experiments.table docs/results/model/tuning/NAME.jsonl docs/results/model/unfamiliar/person-NAME.jsonl` (`place-` for the other place, and for RX the first file is `docs/results/forest-tuning.jsonl`). 100 forests in each row, measured once with `vision/experiments/unfamiliar.py`.
 
 **It has not only learned this project's one figure by heart.** A new figure in a new position is found just as often. But the model is a little less sure: the score fell in 78 of the 100 forests (the median is 0.023 lower). The two that it misses are the same in all three tests (seeds 1065 and 1086). RX finds more than before, because the new colours of clothes stand out more, so its rows cannot be used to say whether the figure is easier to see.
 
@@ -117,7 +117,7 @@ The 100 forests at 300 trees were photographed again in two new ways, with the o
 
 ## Can it tell a person from a rucksack?
 
-No, `trained-both` cannot. In the same 100 forests there is now no person at all, but a thing in the place where the person lay. The things are made in `vision/things.py` in the colours of the jackets, so that the colour gives nothing away:
+No, `trained-both` cannot. In the same 100 forests there is now no person at all, but a thing in the place where the person lay. The things are made in `vision/simulator/things.py` in the colours of the jackets, so that the colour gives nothing away:
 
 - **Rucksack:** a large one for hiking, 0.7 m long, with a sleeping mat.
 - **Tarpaulin:** from 1.2 × 0.8 to 2.2 × 1.5 m with a few folds.
@@ -140,7 +140,7 @@ The table shows how often the thing was reported as a person, so here low is goo
 | RX | rucksack | 34 % (25-44) | 26 % (18-35) | 25 % (18-34) |
 | RX | tarpaulin | 48 % (38-58) | 42 % (33-52) | 27 % (19-36) |
 
-`python3 vision/table.py docs/results/model/tuning/NAME.jsonl docs/results/model/unfamiliar/rucksack-NAME.jsonl` (`heap-` and `tarpaulin-` for the others, and for RX the first file is `docs/results/forest-tuning.jsonl`). 100 forests in each row, measured once with `vision/unfamiliar.py --changes heap rucksack tarpaulin` and the old limits (`docs/decision-log.md` number 74). The measurement was stopped after a minute and started from the beginning again, so that it could run from a frozen copy of the code. The first numbers were not used. The false alarms elsewhere in the forest are about as before, and with `trained-both` and A they are exactly the same.
+`python3 -m vision.experiments.table docs/results/model/tuning/NAME.jsonl docs/results/model/unfamiliar/rucksack-NAME.jsonl` (`heap-` and `tarpaulin-` for the others, and for RX the first file is `docs/results/forest-tuning.jsonl`). 100 forests in each row, measured once with `vision/experiments/unfamiliar.py --changes heap rucksack tarpaulin` and the old limits (`docs/decision-log.md` number 74). The measurement was stopped after a minute and started from the beginning again, so that it could run from a frozen copy of the code. The first numbers were not used. The false alarms elsewhere in the forest are about as before, and with `trained-both` and A they are exactly the same.
 
 **The model has mostly learned "something smooth and coloured that does not belong in the forest".** It reports a rucksack almost as often as a person, but a tarpaulin less often (it almost always passed over the green ones: 17 of 20). So the 98 % here, and the 30 of 30 people on whole flights, say that it finds what is foreign to the forest. They do not say that it can see whether it is a person.
 
@@ -150,7 +150,7 @@ The table shows how often the thing was reported as a person, so here low is goo
 
 ## Can it learn the difference?
 
-Measured 2026-12-28. Yes, for the most part, but not when the thing is blue. `trained-things` is trained on the same pictures as `trained-both` and on 1,485 more from 300 new forests. In those there is no person, but a rucksack, a tarpaulin or a random lump of two to six shapes in the colours of the jackets (`odd_thing` in `vision/things.py`). The pictures have no box, so the model is told that there is nobody.
+Measured 2026-12-28. Yes, for the most part, but not when the thing is blue. `trained-things` is trained on the same pictures as `trained-both` and on 1,485 more from 300 new forests. In those there is no person, but a rucksack, a tarpaulin or a random lump of two to six shapes in the colours of the jackets (`odd_thing` in `vision/simulator/things.py`). The pictures have no box, so the model is told that there is nobody.
 
 Both models were tried on the same 100 new forests (seeds 1100-1199, 300 trees per hectare). The rule for when the new one was allowed to replace the old one was written before the training (`docs/decision-log.md` number 79). Rubbish sacks, folding chair and tent are shapes that neither of the models is trained on. The table shows how often what lies there was reported as a person:
 
@@ -165,7 +165,7 @@ Both models were tried on the same 100 new forests (seeds 1100-1199, 300 trees p
 | tent, not trained on | 85 % | 18 % | −67 (−76 to −57) |
 | heap of the person's shapes | 98 % | 93 % | −5 (−10 to −1) |
 
-`python3 vision/old_or_new.py docs/results/model/tuning/trained-both.jsonl docs/results/model/tuning/trained-things.jsonl docs/results/model/old-or-new`. Method A, 100 forests in each row, measured once with `vision/unfamiliar.py`. Other false alarms: 0.9-1.1 per hectare before and 0.5-0.8 after.
+`python3 -m vision.experiments.old_or_new docs/results/model/tuning/trained-both.jsonl docs/results/model/tuning/trained-things.jsonl docs/results/model/old-or-new`. Method A, 100 forests in each row, measured once with `vision/experiments/unfamiliar.py`. Other false alarms: 0.9-1.1 per hectare before and 0.5-0.8 after.
 
 **The three things that it has not trained on are reported 67 times of 300, against 245 before.** So it has not only learned the rucksack and the tarpaulin by heart. But the test has the same kind of forest, the same sun and the same colours as the training, and the random lumps are made of the same kind of shapes. The tent and the folding chair look least like the lumps, and therefore they tell the most. It is also the same 100 forests three times and not 300 different ones.
 
@@ -180,7 +180,7 @@ I saw this only afterwards, and why it is so has not been looked into. Before th
 
 **It may cost a little.** The result for the unfamiliar figure is exactly at the limit of the rule, and the uncertainty goes all the way down to 8 fewer of 100. All three that it loses have a beige jacket (9 of 13 against 12). If the practice forests had given the next possible limit, 0.54 and not 0.52, it would have been four fewer, and then the rule would have said no.
 
-On the real photographs from the quarry (`vision/model_on_real.py`) it is also slightly behind, but within the rule:
+On the real photographs from the quarry (`vision/experiments/model_on_real.py`) it is also slightly behind, but within the rule:
 
 | False alarms | `trained-both` | `trained-things` |
 |---|---|---|
@@ -191,7 +191,7 @@ There the limit is set on the same photographs and not at the drone's 0.52. Both
 
 **It still reports the heap.** The heap is made of the person's own shapes, so there is not much of a difference to see there either.
 
-**The method matters more than before.** B adds up weak signs, and with the new model a thing gives many weak signs. B reports the things 37-56 times of 100, where A reports them 18-31 times. C reports them only 0-8 times, but it also finds fewer people: 87 % of the usual person and 69 % of the unfamiliar figure. `python3 vision/table.py docs/results/model/tuning/trained-things.jsonl docs/results/model/old-or-new/NAME-trained-things.jsonl`
+**The method matters more than before.** B adds up weak signs, and with the new model a thing gives many weak signs. B reports the things 37-56 times of 100, where A reports them 18-31 times. C reports them only 0-8 times, but it also finds fewer people: 87 % of the usual person and 69 % of the unfamiliar figure. `python3 -m vision.experiments.table docs/results/model/tuning/trained-things.jsonl docs/results/model/old-or-new/NAME-trained-things.jsonl`
 
 ## When the person stands, sits or walks
 
@@ -211,7 +211,7 @@ Measured 2026-12-28. `trained-upright` is trained on the same as `trained-things
 | folding chair | 3 % | 2 % | −1 (−5 to +3) |
 | tent | 1 % | 0 % | −1 (−3 to 0) |
 
-`python3 vision/both_looks.py docs/results/model/both-steps/third-search docs/results/model/both-steps/third-again trained-things:0.5229:0.1 trained-upright:0.6:0.16`. 100 forests in each row. The two numbers after each model are the limit in the search and the limit in the second look.
+`python3 -m vision.experiments.both_looks docs/results/model/both-steps/third-search docs/results/model/both-steps/third-again trained-things:0.5229:0.1 trained-upright:0.6:0.16`. 100 forests in each row. The two numbers after each model are the limit in the search and the limit in the second look.
 
 **For the things, low is good.** The five things were reported 16 times of 500, against 15 before. So the many more people did not cost more false alarms.
 
@@ -248,13 +248,13 @@ Measured 2026-12-29. `trained-varied` was in the drone on the flights from 29 De
 | folding chair | 2 % | 1 % | −1 (−5 to +2) |
 | tent | 0 % | 0 % | 0 |
 
-`python3 vision/both_looks.py docs/results/model/both-steps/fourth-search docs/results/model/both-steps/fourth-again trained-upright:0.6:0.16 trained-varied:0.61:0.28`. 100 forests in each row, and the rule was in `docs/decision-log.md` number 113 before the training began. For the things, low is good.
+`python3 -m vision.experiments.both_looks docs/results/model/both-steps/fourth-search docs/results/model/both-steps/fourth-again trained-upright:0.6:0.16 trained-varied:0.61:0.28`. 100 forests in each row, and the rule was in `docs/decision-log.md` number 113 before the training began. For the things, low is good.
 
 **It finds more and makes fewer mistakes.** Of six kinds of people who do not walk, 590 of 600 are reported, against 574. Of the five kinds of things, 9 of 500 are taken for a person, against 20.
 
 **The limit in the search is set by the flying time.** The final test was first judged with 0.41, and there too all the requirements were met: 596 of 600 people and the same 9 things. But with 0.41 the drone would have to go back to 20 places per flight, on average, where there is nothing, and on the first flight there were 38 finds. With 0.61 it is 0.7 per flight in the practice forests, and that costs 6 of the 600. The limit was moved because of the practice forests and that one flight, and not because of the numbers here (`docs/decision-log.md` number 119).
 
-**On real photographs it is as good as before.** In the quarry it finds 91.1 % of the 548 people at one false alarm for every ten pictures, against 91.6 % for `trained-upright`. At one for every picture it is 97.3 against 96.4 % (`vision/model_on_real.py`).
+**On real photographs it is as good as before.** In the quarry it finds 91.1 % of the 548 people at one false alarm for every ten pictures, against 91.6 % for `trained-upright`. At one for every picture it is 97.3 against 96.4 % (`vision/experiments/model_on_real.py`).
 
 **The unfamiliar figure is an easier test than before.** It is not part of the training, but some of the people in the training pictures look more like it than the earlier ones did, who all had the same height and one of the same eight jackets. The figures made by others are the clean test: they have faces, hair and folded clothes, and no model has trained on them. Both models find those.
 
@@ -277,11 +277,11 @@ Measured 2026-12-30. `trained-bags` is the model in the drone now. It can give t
 | folding chair | 1 % | 0 % | −1 (−3 to 0) |
 | tent | 0 % | 0 % | 0 |
 
-`python3 vision/both_looks.py docs/results/model/both-steps/clue-search docs/results/model/both-steps/clue-again trained-varied:0.61:0.28 trained-bags:0.58:0.28:0.61:0.78`. 100 forests in each row, and the rule was in `docs/decision-log.md` number 125 before the training began.
+`python3 -m vision.experiments.both_looks docs/results/model/both-steps/clue-search docs/results/model/both-steps/clue-again trained-varied:0.61:0.28 trained-bags:0.58:0.28:0.61:0.78`. 100 forests in each row, and the rule was in `docs/decision-log.md` number 125 before the training began.
 
 **88 of 100 rucksacks are reported as a bag.** So are 13 of the 100 heaps of rubbish sacks and 4 of the 100 tents, but no person, tarpaulin or chair.
 
-**All five requirements were met.** The six kinds of people who do not walk are reported 583 times out of 600, against 580, and the five kinds of things are taken for a person 5 times out of 500, against 11. On real photographs from the quarry it finds 91.6 % of the 548 people at one false alarm for every ten pictures, against 91.1 % (`vision/model_on_real.py`).
+**All five requirements were met.** The six kinds of people who do not walk are reported 583 times out of 600, against 580, and the five kinds of things are taken for a person 5 times out of 500, against 11. On real photographs from the quarry it finds 91.6 % of the 548 people at one false alarm for every ten pictures, against 91.1 % (`vision/experiments/model_on_real.py`).
 
 ## What looks like a bag counts against a person
 
@@ -293,7 +293,7 @@ Measured 2026-12-30 in 100 forests that nothing had seen before (seeds 2800-2899
 | the five kinds of things, as a person, of 500 | 6 | 7 |
 | rucksacks as a bag, of 100 | 87 | 87 |
 
-`python3 vision/both_looks.py docs/results/model/both-steps/rule-search docs/results/model/both-steps/rule-again trained-bags:0.58:0.28:0.61:0.78 trained-bags:0.58:0.21:0.61:0.78:0.2`. The rule for keeping it was written first (`docs/decision-log.md` number 142): at least as many people, and at most two more false reports. All six kinds of people are reported as often as before or more often.
+`python3 -m vision.experiments.both_looks docs/results/model/both-steps/rule-search docs/results/model/both-steps/rule-again trained-bags:0.58:0.28:0.61:0.78 trained-bags:0.58:0.21:0.61:0.78:0.2`. The rule for keeping it was written first (`docs/decision-log.md` number 142): at least as many people, and at most two more false reports. All six kinds of people are reported as often as before or more often.
 
 ## What the numbers do not say
 
@@ -313,25 +313,25 @@ On 2026-12-27 a review calculated the numbers for the first models, up to `train
 The training uses a Python environment of its own. `START_HERE.md` says how it is made. First download `SARD-fixed.zip` (4.8 GB) from https://zenodo.org/records/24034563 to `~/drone-data/model/downloaded/sard/`.
 
 ```
-python3 vision/sard.py ~/drone-data/model/downloaded/sard/SARD-fixed.zip ~/drone-data/model/real
-python3 vision/model_pictures.py --seeds 300-599 --out ~/drone-data/model/simulated
-python3 vision/model_pictures.py --seeds 600-899 --who things --out ~/drone-data/model/things
-python3 vision/model_pictures.py --seeds 300-599 --who upright --out ~/drone-data/model/upright
-python3 vision/model_pictures.py --seeds 300-599 --who anybody --altitudes 40 25 --out ~/drone-data/model/anybody
-python3 vision/model_pictures.py --seeds 600-899 --who bags --altitudes 40 25 --out ~/drone-data/model/bags
-python3 vision/model_pictures.py --seeds 300-599 --who known --altitudes 25 --out ~/drone-data/model/known
-python3 vision/model_pictures.py --seeds 300-599 --who bags --altitudes 40 25 --out ~/drone-data/model/bags-more
+python3 -m vision.training.sard ~/drone-data/model/downloaded/sard/SARD-fixed.zip ~/drone-data/model/real
+python3 -m vision.training.model_pictures --seeds 300-599 --out ~/drone-data/model/simulated
+python3 -m vision.training.model_pictures --seeds 600-899 --who things --out ~/drone-data/model/things
+python3 -m vision.training.model_pictures --seeds 300-599 --who upright --out ~/drone-data/model/upright
+python3 -m vision.training.model_pictures --seeds 300-599 --who anybody --altitudes 40 25 --out ~/drone-data/model/anybody
+python3 -m vision.training.model_pictures --seeds 600-899 --who bags --altitudes 40 25 --out ~/drone-data/model/bags
+python3 -m vision.training.model_pictures --seeds 300-599 --who known --altitudes 25 --out ~/drone-data/model/known
+python3 -m vision.training.model_pictures --seeds 300-599 --who bags --altitudes 40 25 --out ~/drone-data/model/bags-more
 cd ~/drone-data/model
-~/drone-build/venv-model/bin/python ~/drone/vision/train_model.py trained-real real
-~/drone-build/venv-model/bin/python ~/drone/vision/train_model.py trained-simulated simulated
-~/drone-build/venv-model/bin/python ~/drone/vision/train_model.py trained-both real simulated
-~/drone-build/venv-model/bin/python ~/drone/vision/train_model.py trained-things real simulated things
-~/drone-build/venv-model/bin/python ~/drone/vision/train_model.py trained-upright simulated real things upright
-~/drone-build/venv-model/bin/python ~/drone/vision/train_model.py trained-varied simulated real things upright anybody bags known
-~/drone-build/venv-model/bin/python ~/drone/vision/train_model.py trained-bags simulated real things upright anybody bags bags-more known
+~/drone-build/venv-model/bin/python -m vision.training.train_model trained-real real
+~/drone-build/venv-model/bin/python -m vision.training.train_model trained-simulated simulated
+~/drone-build/venv-model/bin/python -m vision.training.train_model trained-both real simulated
+~/drone-build/venv-model/bin/python -m vision.training.train_model trained-things real simulated things
+~/drone-build/venv-model/bin/python -m vision.training.train_model trained-upright simulated real things upright
+~/drone-build/venv-model/bin/python -m vision.training.train_model trained-varied simulated real things upright anybody bags known
+~/drone-build/venv-model/bin/python -m vision.training.train_model trained-bags simulated real things upright anybody bags bags-more known
 cd ~/drone
-~/drone-build/venv-model/bin/python vision/compare_model.py --models ordinary ~/drone-data/model/trained-*/checkpoint_best_total.pth --like docs/results/forest-final.jsonl --densities 300,400 --out ~/drone-data/model/maalt/final
-~/drone-build/venv-model/bin/python vision/model_on_real.py ~/drone-data/model/downloaded/sard/SARD-fixed.zip ordinary ~/drone-data/model/trained-*/checkpoint_best_total.pth
+~/drone-build/venv-model/bin/python -m vision.experiments.compare_model --models ordinary ~/drone-data/model/trained-*/checkpoint_best_total.pth --like docs/results/forest-final.jsonl --densities 300,400 --out ~/drone-data/model/maalt/final
+~/drone-build/venv-model/bin/python -m vision.experiments.model_on_real ~/drone-data/model/downloaded/sard/SARD-fixed.zip ordinary ~/drone-data/model/trained-*/checkpoint_best_total.pth
 ```
 
 For the models before `trained-bags`, rucksacks and bags had no box in the pictures. `model_pictures.py` now gives them one, so those models do not come out the same with these commands.

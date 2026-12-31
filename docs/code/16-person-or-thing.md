@@ -4,13 +4,13 @@ The model from chapter [12](12-a-trained-model.md) took a rucksack for a person.
 
 | Function | What it does |
 |---|---|
-| [`things.py`](../../vision/things.py) `odd_thing` | a random lump of two to six shapes, only for training |
-| [`things.py`](../../vision/things.py) `sacks` `chair` `tent` | things that the model is never trained on |
-| [`model_pictures.py`](../../vision/model_pictures.py) `one_seed` | with `--who things`: training pictures with a thing and without a box |
-| [`old_or_new.py`](../../vision/old_or_new.py) `verdict` | the rule: may the new model replace the old one? |
-| [`forest.py`](../../vision/forest.py) `forest` | with `left`: things in the same forest as the person |
-| [`measure.py`](../../vision/measure.py) `what_lies_there` | which things were reported as a person, and how many finds had nothing there |
-| [`evaluate.py`](../../vision/evaluate.py) `left_behind` | the same over many flights, before and after the second look |
+| [`things.py`](../../vision/simulator/things.py) `odd_thing` | a random lump of two to six shapes, only for training |
+| [`things.py`](../../vision/simulator/things.py) `sacks` `chair` `tent` | things that the model is never trained on |
+| [`model_pictures.py`](../../vision/training/model_pictures.py) `one_seed` | with `--who things`: training pictures with a thing and without a box |
+| [`old_or_new.py`](../../vision/experiments/old_or_new.py) `verdict` | the rule: may the new model replace the old one? |
+| [`forest.py`](../../vision/simulator/forest.py) `forest` | with `left`: things in the same forest as the person |
+| [`measure.py`](../../vision/flights/measure.py) `what_lies_there` | which things were reported as a person, and how many finds had nothing there |
+| [`evaluate.py`](../../vision/flights/evaluate.py) `left_behind` | the same over many flights, before and after the second look |
 
 ## A picture without a box is also an answer
 

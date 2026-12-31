@@ -87,75 +87,75 @@ fi
 
 echo "Flights"
 files=("${flights[@]/#/$raw/flights/}")
-"$python" vision/evaluate.py --read "${files[@]/%/.jsonl}"
+"$python" -m vision.flights.evaluate --read "${files[@]/%/.jsonl}"
 echo
 echo "A, B and C in forests where the camera is moved"
-"$python" vision/table.py "$raw/forest-tuning.jsonl" "$raw/forest-final.jsonl"
+"$python" -m vision.experiments.table "$raw/forest-tuning.jsonl" "$raw/forest-final.jsonl"
 for model in ordinary trained-real trained-simulated trained-both; do
   echo
   echo "A, B and C in the same forests with a detector in place of RX: $model"
-  "$python" vision/table.py "$project/docs/results/model/"{tuning,final}"/$model.jsonl"
+  "$python" -m vision.experiments.table "$project/docs/results/model/"{tuning,final}"/$model.jsonl"
 done
 for change in person place heap rucksack tarpaulin; do
   echo
   echo "The detector trained-both. New in these forests: the $change (a heap, rucksack or tarpaulin lies in place of the person)"
-  "$python" vision/table.py "$project/docs/results/model/"{tuning/trained-both,unfamiliar/$change-trained-both}.jsonl
+  "$python" -m vision.experiments.table "$project/docs/results/model/"{tuning/trained-both,unfamiliar/$change-trained-both}.jsonl
 done
 echo
 echo "The detector trained-both against trained-things, which has also seen things that are not people"
-"$python" vision/old_or_new.py "$project/docs/results/model/"{tuning/trained-both.jsonl,tuning/trained-things.jsonl,old-or-new}
+"$python" -m vision.experiments.old_or_new "$project/docs/results/model/"{tuning/trained-both.jsonl,tuning/trained-things.jsonl,old-or-new}
 echo
 echo "The detector trained-things against trained-upright, which has also seen people who stand, sit and walk: the search"
-"$python" vision/old_or_new.py "$project/docs/results/model/"{tuning/trained-things.jsonl,tuning/trained-upright.jsonl,upright}
+"$python" -m vision.experiments.old_or_new "$project/docs/results/model/"{tuning/trained-things.jsonl,tuning/trained-upright.jsonl,upright}
 echo
 echo "The same two after the second look too, with the limits of docs/decision-log.md number 105"
-"$python" vision/both_looks.py "$project/docs/results/model/both-steps/"{new-search,new-again} trained-things:0.5229:0.1 trained-upright:0.4661:0.14
+"$python" -m vision.experiments.both_looks "$project/docs/results/model/both-steps/"{new-search,new-again} trained-things:0.5229:0.1 trained-upright:0.4661:0.14
 echo
 echo "The same in 100 other forests, with the limits of docs/decision-log.md number 110"
-"$python" vision/both_looks.py "$project/docs/results/model/both-steps/"{third-search,third-again} trained-things:0.5229:0.1 trained-upright:0.6:0.16
+"$python" -m vision.experiments.both_looks "$project/docs/results/model/both-steps/"{third-search,third-again} trained-things:0.5229:0.1 trained-upright:0.6:0.16
 echo
 echo "The two limits for trained-varied, from forests that no verdict rests on"
-"$python" vision/limits.py trained-upright:0.6:0.16 trained-varied "$project/docs/results/model/both-steps/"{new,third,varied-practice}
+"$python" -m vision.experiments.limits trained-upright:0.6:0.16 trained-varied "$project/docs/results/model/both-steps/"{new,third,varied-practice}
 echo
 echo "trained-upright against trained-varied in 100 new forests"
-"$python" vision/both_looks.py "$project/docs/results/model/both-steps/"{fourth-search,fourth-again} trained-upright:0.6:0.16 trained-varied:0.61:0.28
+"$python" -m vision.experiments.both_looks "$project/docs/results/model/both-steps/"{fourth-search,fourth-again} trained-upright:0.6:0.16 trained-varied:0.61:0.28
 echo
 echo "The four limits for trained-bags, from forests that no verdict rests on"
-"$python" vision/limits.py trained-varied:0.61:0.28 trained-bags "$project/docs/results/model/both-steps/"{varied-practice,clue-practice}
+"$python" -m vision.experiments.limits trained-varied:0.61:0.28 trained-bags "$project/docs/results/model/both-steps/"{varied-practice,clue-practice}
 echo
 echo "trained-varied against trained-bags, the model in the drone, in 100 new forests"
-"$python" vision/both_looks.py "$project/docs/results/model/both-steps/"{clue-search,clue-again} trained-varied:0.61:0.28 trained-bags:0.58:0.28:0.61:0.78
+"$python" -m vision.experiments.both_looks "$project/docs/results/model/both-steps/"{clue-search,clue-again} trained-varied:0.61:0.28 trained-bags:0.58:0.28:0.61:0.78
 echo
 echo "How much a bag counts against a person in the second look, and the limits from higher up, from the forests above"
-"$python" vision/against.py "$project/docs/results/model/both-steps/clue-practice-again,$project/docs/results/model/both-steps/clue-again" "$project/docs/results/model/both-steps/clue-practice-high" trained-bags:0.58:0.28:0.61 0.26
+"$python" -m vision.experiments.against "$project/docs/results/model/both-steps/clue-practice-again,$project/docs/results/model/both-steps/clue-again" "$project/docs/results/model/both-steps/clue-practice-high" trained-bags:0.58:0.28:0.61 0.26
 echo
 echo "The limits before and after what looks like a bag counts against a person, in 100 new forests. Then the same from 40 m"
-"$python" vision/both_looks.py "$project/docs/results/model/both-steps/"{rule-search,rule-again} trained-bags:0.58:0.28:0.61:0.78 trained-bags:0.58:0.21:0.61:0.78:0.2
-"$python" vision/both_looks.py "$project/docs/results/model/both-steps/rule-search" "$project/docs/results/model/both-steps/rule-again:40" trained-bags:0.58:0.26:0.61:0.85 trained-bags:0.58:0.18:0.61:0.86:0.2
+"$python" -m vision.experiments.both_looks "$project/docs/results/model/both-steps/"{rule-search,rule-again} trained-bags:0.58:0.28:0.61:0.78 trained-bags:0.58:0.21:0.61:0.78:0.2
+"$python" -m vision.experiments.both_looks "$project/docs/results/model/both-steps/rule-search" "$project/docs/results/model/both-steps/rule-again:40" trained-bags:0.58:0.26:0.61:0.85 trained-bags:0.58:0.18:0.61:0.86:0.2
 echo
 echo "How often someone who walks is known as one in the practice forests, and how often on ten flights where nobody walks"
-"$python" vision/try_walkers.py read "$project/docs/results/model/walking/"*-trained-varied.jsonl --threshold 0.4
+"$python" -m vision.experiments.try_walkers read "$project/docs/results/model/walking/"*-trained-varied.jsonl --threshold 0.4
 echo
 echo "The second look: the practice forests that the rule was chosen in"
-"$python" vision/closer.py --threshold 0.6543 --read "$project/docs/results/second-look/practice-forests.jsonl"
+"$python" -m vision.experiments.closer --threshold 0.6543 --read "$project/docs/results/second-look/practice-forests.jsonl"
 echo
 echo "The same with trained-things"
-"$python" vision/closer.py --threshold 0.5229 --read "$project/docs/results/second-look/practice-forests-things.jsonl"
+"$python" -m vision.experiments.closer --threshold 0.5229 --read "$project/docs/results/second-look/practice-forests-things.jsonl"
 echo
 echo "The second look: the 30 flights judged again from their pictures, and from one side only"
-"$python" vision/sides.py --limit 0.2 --read "$project/docs/results/second-look/sides.jsonl"
+"$python" -m vision.experiments.sides --limit 0.2 --read "$project/docs/results/second-look/sides.jsonl"
 echo
 echo "The second look: the nearest find first against the surest first"
-"$python" vision/order.py "$project/docs/results/second-look/"{finds,finds-things,finds-varied}.jsonl
+"$python" -m vision.flights.order "$project/docs/results/second-look/"{finds,finds-things,finds-varied}.jsonl
 echo
 echo "A hundred flights counted again with the limits in the drone now"
-"$python" vision/count_again.py "$project/docs/results/second-look/answers-bags.jsonl"
+"$python" -m vision.flights.count_again "$project/docs/results/second-look/answers-bags.jsonl"
 echo
 echo "The chance that a find is a person"
-"$python" vision/chance.py --read "$project/docs/results/second-look/finds-bags.jsonl" --fit 2700-2729
+"$python" -m vision.flights.chance --read "$project/docs/results/second-look/finds-bags.jsonl" --fit 2700-2729
 echo
 echo "The same with trained-varied"
-"$python" vision/chance.py --read "$project/docs/results/second-look/finds-varied.jsonl" --fit 2510-2524
+"$python" -m vision.flights.chance --read "$project/docs/results/second-look/finds-varied.jsonl" --fit 2510-2524
 echo
 echo "The same with trained-things"
-"$python" vision/chance.py --read "$project/docs/results/second-look/finds-things.jsonl" --fit 2060-2074
+"$python" -m vision.flights.chance --read "$project/docs/results/second-look/finds-things.jsonl" --fit 2060-2074

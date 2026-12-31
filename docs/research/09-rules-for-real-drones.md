@@ -15,7 +15,7 @@ The flight in this project would break those rules in two ways. A drone over a f
 
 The EU also distinguishes between automatic and autonomous. A drone that follows a route laid out in advance is automatic. Autonomous drones, which handle unexpected situations by themselves, are not allowed in the open category [4].
 
-The drone here does more than follow a route. The search tracks are laid out in advance, but after the search it flies back to each place where it found something, and works out from the trees it has measured there how low it can go (`vision/second_look.py` and `flight/main.cpp`). Which of the two words the rules would use for that has not been looked up.
+The drone here does more than follow a route. The search tracks are laid out in advance, but after the search it flies back to each place where it found something, and works out from the trees it has measured there how low it can go (`vision/drone/second_look.py` and `flight/main.cpp`). Which of the two words the rules would use for that has not been looked up.
 
 A real system would also need a pilot who can take over, tests with real photographs in different weather, and a plan for how to treat pictures of people who are not missing.
 

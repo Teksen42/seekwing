@@ -4,11 +4,11 @@ When the drone has flown around a find, the program makes one picture of the pla
 
 | Function | What it does |
 |---|---|
-| [`see_through.py`](../../vision/see_through.py) `of_a_find` | finds the pictures from the second look that show the place |
-| [`see_through.py`](../../vision/see_through.py) `laid_out` | lays each picture on the ground, 4 × 4 m with north at the top |
-| [`see_through.py`](../../vision/see_through.py) `votes` | for each point in each picture: how many of the others show the same there |
-| [`see_through.py`](../../vision/see_through.py) `blend` | the colour that most of them agree on |
-| [`serve.py`](../../vision/serve.py) `picture_of_find` | gives the picture to the ground station when someone clicks on a find |
+| [`see_through.py`](../../vision/flights/see_through.py) `of_a_find` | finds the pictures from the second look that show the place |
+| [`see_through.py`](../../vision/flights/see_through.py) `laid_out` | lays each picture on the ground, 4 × 4 m with north at the top |
+| [`see_through.py`](../../vision/flights/see_through.py) `votes` | for each point in each picture: how many of the others show the same there |
+| [`see_through.py`](../../vision/flights/see_through.py) `blend` | the colour that most of them agree on |
+| [`serve.py`](../../vision/flights/serve.py) `picture_of_find` | gives the picture to the ground station when someone clicks on a find |
 
 ## The ground stays, the leaves move
 
@@ -18,7 +18,7 @@ When the pictures are laid on top of each other so that the ground fits, the gro
 
 ![Three of the 132 pictures, the average of them all, and what most of them agree on](../pictures/without-leaves.jpg)
 
-*Simulated forest, seed 2063. All five are made equally much lighter. `python3 vision/see_through.py <flight folder> --beside docs/pictures/without-leaves.jpg`*
+*Simulated forest, seed 2063. All five are made equally much lighter. `python3 -m vision.flights.see_through <flight folder> --beside docs/pictures/without-leaves.jpg`*
 
 Method C takes the average of the pictures, and the leaves become a green fog that still lies there. Here the pictures vote instead. One point on the jacket looks like this on that flight (red, green and blue from 0 to 255):
 
@@ -37,7 +37,7 @@ If the same tree covers the place from all sides, there is no ground to agree on
 
 ## Is it also better for the model?
 
-No. The drone still decides from the single pictures (chapter [15](15-a-second-look.md)), and [`clearer.py`](../../vision/clearer.py) has tried whether it should look at the picture without leaves instead. The test is the 60 flights over forests 2030-2089: the person from each flight, and the find that looked most like a person without being one. The numbers are how sure the model is, from 0 to 1.
+No. The drone still decides from the single pictures (chapter [15](15-a-second-look.md)), and [`clearer.py`](../../vision/experiments/clearer.py) has tried whether it should look at the picture without leaves instead. The test is the 60 flights over forests 2030-2089: the person from each flight, and the find that looked most like a person without being one. The numbers are how sure the model is, from 0 to 1.
 
 | The model looks at | The person it is least sure of | The person in the middle (median) | The highest of the others | People above all the others |
 |---|---|---|---|---|
@@ -45,6 +45,6 @@ No. The drone still decides from the single pictures (chapter [15](15-a-second-l
 | the average of the pictures | 0.01 | 0.59 | 0.04 | 56 of 60 |
 | the picture without leaves | 0.00 | 0.60 | 0.01 | 59 of 60 |
 
-`python3 vision/clearer.py read docs/results/second-look/without-leaves.jsonl`
+`python3 -m vision.experiments.clearer read docs/results/second-look/without-leaves.jsonl`
 
 The picture without leaves is the best at saying no to a bush, but it loses one person completely (forest 2034), whom the model saw clearly in some of the single pictures. A short glimpse between the leaves counts for more to the model than to the eye. The model is also trained on single pictures, and never on one that is made of several put together.

@@ -4,7 +4,7 @@ import { Reader } from './reader'
 const Q = [1, 0, 0, 0]
 const line = (value: object) => JSON.stringify(value) + '\n'
 
-/** A server with these files. It answers like vision/serve.py. */
+/** A server with these files. It answers like vision/flights/serve.py. */
 function server(files: Record<string, string>, closed = false) {
   return async (address: string) => {
     const [path, query] = address.split('?from=')

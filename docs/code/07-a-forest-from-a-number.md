@@ -4,12 +4,12 @@ The forest is written as a world file for the simulator, from two numbers: a see
 
 | Function | What it does |
 |---|---|
-| [`forest.py`](../../vision/forest.py) `forest` | the whole forest as text for Gazebo, and the right answers with everything that lies in it |
-| [`forest.py`](../../vision/forest.py) `plant` | the places of the trees, at least 1.5 m apart |
-| [`forest.py`](../../vision/forest.py) `Site` | the size: `LINE` for the measurement and `SEARCH` for the drone's flights |
-| [`things.py`](../../vision/things.py) `person` `stone` `log` `bush` | the person and the things on the ground, built from simple shapes |
-| [`rig.py`](../../vision/rig.py) `take_pictures` | pictures from chosen places, without flying |
-| [`visibility.py`](../../vision/visibility.py) `person_in` `shares` | how many pixels of the person can be seen, and how large a share that is |
+| [`forest.py`](../../vision/simulator/forest.py) `forest` | the whole forest as text for Gazebo, and the right answers with everything that lies in it |
+| [`forest.py`](../../vision/simulator/forest.py) `plant` | the places of the trees, at least 1.5 m apart |
+| [`forest.py`](../../vision/simulator/forest.py) `Site` | the size: `LINE` for the measurement and `SEARCH` for the drone's flights |
+| [`things.py`](../../vision/simulator/things.py) `person` `stone` `log` `bush` | the person and the things on the ground, built from simple shapes |
+| [`rig.py`](../../vision/simulator/rig.py) `take_pictures` | pictures from chosen places, without flying |
+| [`visibility.py`](../../vision/simulator/visibility.py) `person_in` `shares` | how many pixels of the person can be seen, and how large a share that is |
 
 ## Random, but the same every time
 
@@ -40,7 +40,7 @@ The pictures are then taken once more with ordinary clothes, and those are the o
 
 ![How much of the person the camera can see](../pictures/visible.png)
 
-The figure is made from `docs/results/visible.jsonl` (`vision/visibility.py --densities 0,100,200,300,400,600 --seeds 0-29 --out FILE`, 30 forests at each density).
+The figure is made from `docs/results/visible.jsonl` (`vision/simulator/visibility.py --densities 0,100,200,300,400,600 --seeds 0-29 --out FILE`, 30 forests at each density).
 
 At 300 trees per hectare the camera sees 58 % of the person on average. But the dots are spread from 1 % to 100 %, because it also matters whether a tree happens to stand right there.
 

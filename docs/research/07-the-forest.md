@@ -28,7 +28,7 @@ The research group in Linz that developed method C used 300, 400 and 500 trees p
 
 ## How to measure what is visible
 
-Give the person a colour that is found nowhere else, and draw the forest without shadows, once with trees and once without. The visible share is the person's pixels with trees divided by those without. Gazebo also has a segmentation camera, which gives each thing its own colour. It was considered as an easier way, but is not what the project uses (`vision/visibility.py`).
+Give the person a colour that is found nowhere else, and draw the forest without shadows, once with trees and once without. The visible share is the person's pixels with trees divided by those without. Gazebo also has a segmentation camera, which gives each thing its own colour. It was considered as an easier way, but is not what the project uses (`vision/simulator/visibility.py`).
 
 ## Sources
 

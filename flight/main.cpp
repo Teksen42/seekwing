@@ -7,7 +7,7 @@
 // take-off point. The rest are metres and metres per second.
 // LOG gets one line of JSON for each event and for each position estimate of the drone: metres from the take-off point,
 // and the attitude as a quaternion.
-// FINDS and HEIGHTS are written by vision/finder.py. FINDS appears when the search is over, with one line per find:
+// FINDS and HEIGHTS are written by vision/drone/finder.py. FINDS appears when the search is over, with one line per find:
 // metres north and east. At each find the drone first flies a square with this SIDE at search altitude, so that the
 // camera sees every tree on the way from directly above. finder.py then adds a line to HEIGHTS, an altitude that clears
 // those trees. The drone descends vertically to it, flies the square backwards and climbs again.

@@ -76,7 +76,7 @@ Checked 2026-12-27 in the files, in the installed packages (`importlib.metadata`
 | Oak and pine tree from Gazebo Fuel | the forest, and so all pictures and videos of it | CC0 (seen 2026-12-25) | only as pictures from the simulator |
 | The x500 drone from PX4-gazebo-models | all flights, and seen from outside in the video | BSD-3 | only as pictures from the simulator |
 | The sky (`skybox.dds`) | the scenes seen from outside in the video | Apache-2.0, comes with gz-rendering 8.3.0 (`/usr/share/doc/libgz-rendering8-ogre2-dev/copyright`) | only as pictures from the simulator |
-| People, bushes, stones, trunks, benches and the ground | all worlds | the project's own, made in `vision/things.py` and `vision/ground.py` | yes |
+| People, bushes, stones, trunks, benches and the ground | all worlds | the project's own, made in `vision/simulator/things.py` and `vision/simulator/ground.py` | yes |
 | 20 sets of pictures from Linz | the comparison on real photographs | CC BY. Requires credit | one cut-out in `docs/pictures/real-forest.png` |
 | SARD | training and testing the model | CC BY 4.0. Requires credit | no |
 | RF-DETR Nano with weights (what the model has learned) from COCO, a large set of ordinary photographs | the trained model | Apache-2.0 | no |
@@ -87,7 +87,7 @@ Checked 2026-12-27 in the files, in the installed packages (`importlib.metadata`
 | The Geist font | the ground station | OFL-1.1 | no, it is downloaded with npm |
 | The voice in the video | ElevenLabs, model `eleven_v4`, the voice "Justin", made 2026-12-28 on a paid subscription | may be used commercially when made on a paid subscription (https://elevenlabs.io/docs/help-center/legal/can-i-publish-the-content-i-generate-on-the-platform). Whether ElevenLabs has to be named depends on the terms, so `README.md` names it | yes, `docs/pictures/voice` |
 
-Casual female, Standing person and Rescue Randy Sitting from Fuel (all CC0) are only used to try the models on figures that they were not trained on (`vision/unfamiliar.py`). Rescue Randy is not used. The project's own people are made of simple shapes.
+Casual female, Standing person and Rescue Randy Sitting from Fuel (all CC0) are only used to try the models on figures that they were not trained on (`vision/experiments/unfamiliar.py`). Rescue Randy is not used. The project's own people are made of simple shapes.
 
 ## What must hold for a public repository
 

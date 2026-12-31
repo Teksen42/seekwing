@@ -4,16 +4,16 @@ The missing person rarely looks like those that the model has practised on. So `
 
 | Function | What it does |
 |---|---|
-| [`things.py`](../../vision/things.py) `anybody` | a new person for each seed |
-| [`things.py`](../../vision/things.py) `any_bag` | a new rucksack or sports bag for each seed |
-| [`model_pictures.py`](../../vision/model_pictures.py) `around_somebody` | places in the square around a find, 25 m up, where the training pictures are taken |
-| [`unfamiliar.py`](../../vision/unfamiliar.py) `laid` | a woman and a man that others have modelled, laid down. Only for the test |
-| [`limits.py`](../../vision/limits.py) `best` `few_visits` | the two limits for a new model, found in forests that have been seen before |
-| [`both_looks.py`](../../vision/both_looks.py) `verdict_varied` | the rule: may the new model replace the old one? |
+| [`things.py`](../../vision/simulator/things.py) `anybody` | a new person for each seed |
+| [`things.py`](../../vision/simulator/things.py) `any_bag` | a new rucksack or sports bag for each seed |
+| [`model_pictures.py`](../../vision/training/model_pictures.py) `around_somebody` | places in the square around a find, 25 m up, where the training pictures are taken |
+| [`unfamiliar.py`](../../vision/experiments/unfamiliar.py) `laid` | a woman and a man that others have modelled, laid down. Only for the test |
+| [`limits.py`](../../vision/experiments/limits.py) `best` `few_visits` | the two limits for a new model, found in forests that have been seen before |
+| [`both_looks.py`](../../vision/experiments/both_looks.py) `verdict_varied` | the rule: may the new model replace the old one? |
 
 ![Twelve people made for training, seen from 25 m](../pictures/training-people.jpg)
 
-*Cut-outs of training pictures from 12 forests between seed 300 and 567, made with `python3 vision/model_pictures.py --who anybody --altitudes 40 25`.*
+*Cut-outs of training pictures from 12 forests between seed 300 and 567, made with `python3 -m vision.training.model_pictures --who anybody --altitudes 40 25`.*
 
 ## What is the same gets learned by heart
 
@@ -51,7 +51,7 @@ From 25 m a person is 40 / 25 = 1.6 times as long in the picture as from 40 m, a
 | new model, 0.41 and 0.28 | 248 | 21 | 20 |
 | new model, 0.61 and 0.28 | 246 | 16 | 0.7 |
 
-`python3 vision/limits.py trained-upright:0.6:0.16 trained-varied docs/results/model/both-steps/{new,third,varied-practice}`
+`python3 -m vision.experiments.limits trained-upright:0.6:0.16 trained-varied docs/results/model/both-steps/{new,third,varied-practice}`
 
 ## The final test
 
@@ -65,6 +65,6 @@ The limits were chosen because they look good in exactly those forests, so the n
 | someone who walks: at most 3 fewer in the search | 100 | 98 of 100 | yes |
 | real photographs: at most 3 percentage points fewer | 91.6 | 91.1 % | yes |
 
-`python3 vision/both_looks.py docs/results/model/both-steps/fourth-search docs/results/model/both-steps/fourth-again trained-upright:0.6:0.16 trained-varied:0.61:0.28`
+`python3 -m vision.experiments.both_looks docs/results/model/both-steps/fourth-search docs/results/model/both-steps/fourth-again trained-upright:0.6:0.16 trained-varied:0.61:0.28`
 
 The model was first judged in these forests with 0.41 in the search, and met all the requirements with that limit too. But the first flight with 0.41 gave 38 finds, and the drone has to go back to each of them. The practice forests had given 295 finds with nothing there in 800 forests. That did not sound like much, but a practice forest is 20 × 37 m, and a flight covers 200 × 200 m, 54 times as much. `visits` now converts the number to a whole flight, so that this mistake can be seen beforehand. The limit was raised for that reason, and not because of the numbers in the final test (`docs/decision-log.md` no. 119).

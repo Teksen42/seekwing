@@ -4,15 +4,15 @@ The methods A, B and C, tried on 20 sets of photographs from a real forest. A lo
 
 | Function | What it does |
 |---|---|
-| [`real_pictures.py`](../../vision/real_pictures.py) `fit` | finds how a picture must be moved to fit on the combined one |
-| [`real_pictures.py`](../../vision/real_pictures.py) `score_maps` | A, B and C, with a shift for each picture instead of a position |
-| [`real_pictures.py`](../../vision/real_pictures.py) `lamp_moves` | the check: the lamp must land in the same place in all ten |
-| [`real_pictures.py`](../../vision/real_pictures.py) `pixels_per_metre` | the scale |
-| [`real_pictures.py`](../../vision/real_pictures.py) `judge` `found_at` | finds and false alarms, compared with the list of people |
+| [`real_pictures.py`](../../vision/experiments/real_pictures.py) `fit` | finds how a picture must be moved to fit on the combined one |
+| [`real_pictures.py`](../../vision/experiments/real_pictures.py) `score_maps` | A, B and C, with a shift for each picture instead of a position |
+| [`real_pictures.py`](../../vision/experiments/real_pictures.py) `lamp_moves` | the check: the lamp must land in the same place in all ten |
+| [`real_pictures.py`](../../vision/experiments/real_pictures.py) `pixels_per_metre` | the scale |
+| [`real_pictures.py`](../../vision/experiments/real_pictures.py) `judge` `found_at` | finds and false alarms, compared with the list of people |
 
 ![One picture and ten pictures of the same real forest](../pictures/real-forest.png)
 
-*Set 8, made a little lighter. The photographs from Zenodo must be in `~/drone-data/aos/sets/data`. The rings are two people in blue, and the white thing is a lamp. The lower one is in too few of the pictures and does not count in the measurement. Photographs: Nathan, Kurmi, Schedl and Bimber, [zenodo.org/records/5680949](https://zenodo.org/records/5680949), [CC BY](https://creativecommons.org/licenses/by/4.0/). I made the picture on the right from their ten. `python3 vision/real_pictures.py --show SET8 docs/pictures/real-forest.png`*
+*Set 8, made a little lighter. The photographs from Zenodo must be in `~/drone-data/aos/sets/data`. The rings are two people in blue, and the white thing is a lamp. The lower one is in too few of the pictures and does not count in the measurement. Photographs: Nathan, Kurmi, Schedl and Bimber, [zenodo.org/records/5680949](https://zenodo.org/records/5680949), [CC BY](https://creativecommons.org/licenses/by/4.0/). I made the picture on the right from their ten. `python3 -m vision.experiments.real_pictures --show SET8 docs/pictures/real-forest.png`*
 
 ## Why
 

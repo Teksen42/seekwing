@@ -5,14 +5,14 @@ How to make the numbers again, and how the video is made from flights that have 
 | Function | What it does |
 |---|---|
 | [`reproduce`](../../scripts/reproduce) | the tables in `README.md` from the raw results. `--all` also makes the forests and the flights again from the beginning, but not the training, the real photographs and the practice runs for the second look |
-| [`outside.py`](../../vision/outside.py) `Flown` | a flight and the ways to look at it from outside |
-| [`outside.py`](../../vision/outside.py) `seen_from_outside` | one picture for each place where the drone and the camera are |
-| [`film.py`](../../vision/film.py) `Film` | film of one flight: the camera, the map and the finds |
-| [`story.py`](../../vision/story.py) `main` | the scenes in `docs/pictures/film.mp4` |
-| [`story.py`](../../vision/story.py) `Eye` | the drone's camera picture at a given time, with the boxes that the drone drew itself |
-| [`story.py`](../../vision/story.py) `through_the_leaves` | single pictures from the second look, those where the person is most hidden first, and then more and more of them put together. The one in the middle of the row stays beside them |
-| [`story.py`](../../vision/story.py) `Above` | the forest as a map, with the route, the places the drone pointed at, and the way to the first of them |
-| [`story.py`](../../vision/story.py) `told` | holds the pictures back until the voice is ready for the next line |
+| [`outside.py`](../../vision/film/outside.py) `Flown` | a flight and the ways to look at it from outside |
+| [`outside.py`](../../vision/film/outside.py) `seen_from_outside` | one picture for each place where the drone and the camera are |
+| [`film.py`](../../vision/film/film.py) `Film` | film of one flight: the camera, the map and the finds |
+| [`story.py`](../../vision/film/story.py) `main` | the scenes in `docs/pictures/film.mp4` |
+| [`story.py`](../../vision/film/story.py) `Eye` | the drone's camera picture at a given time, with the boxes that the drone drew itself |
+| [`story.py`](../../vision/film/story.py) `through_the_leaves` | single pictures from the second look, those where the person is most hidden first, and then more and more of them put together. The one in the middle of the row stays beside them |
+| [`story.py`](../../vision/film/story.py) `Above` | the forest as a map, with the route, the places the drone pointed at, and the way to the first of them |
+| [`story.py`](../../vision/film/story.py) `told` | holds the pictures back until the voice is ready for the next line |
 
 ## Two ways to repeat the numbers
 
@@ -25,7 +25,7 @@ A number in `README.md` is only worth something if someone else can get the same
 
 The first one only shows that the counting is right. A mistake in the measurement itself is repeated.
 
-The second gives only almost the same numbers, and the reason is the flying. When the camera is put in place without flying, the simulator stands still while the picture is taken, and the same seed gives the same picture, pixel for pixel (this is tested in `vision/test_rig.py`). When the drone flies, PX4, the simulator and the programs of this project run side by side and do not always wait for each other. The pictures are taken a few centimetres away from where they were taken the last time.
+The second gives only almost the same numbers, and the reason is the flying. When the camera is put in place without flying, the simulator stands still while the picture is taken, and the same seed gives the same picture, pixel for pixel (this is tested in `vision/tests/test_rig.py`). When the drone flies, PX4, the simulator and the programs of this project run side by side and do not always wait for each other. The pictures are taken a few centimetres away from where they were taken the last time.
 
 Two of the forests were flown four times, because the computer was too busy the first three times. Forest 2024 gave 8 false alarms every time, and the person was found after 111.8-112.4 seconds, 0.35-0.48 m from the right place. Forest 2021 gave 4 or 5 false alarms and no person (`docs/results/flights/forest.jsonl`).
 

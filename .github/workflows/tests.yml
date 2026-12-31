@@ -14,8 +14,7 @@ jobs:
       - run: python3 -m venv --system-site-packages ~/venv && ~/venv/bin/pip install -r vision/requirements.txt ruff==0.17.8
       - run: ~/venv/bin/ruff format --check vision && ~/venv/bin/ruff check --select F vision
       # test_rig starts the simulator and needs a graphics card.
-      - run: ~/venv/bin/python -m unittest $(ls test_*.py | grep -v test_rig | sed 's/\.py$//')
-        working-directory: vision
+      - run: ~/venv/bin/python -m unittest $(ls vision/tests/test_*.py | grep -v test_rig | sed 's/\.py$//; s#/#.#g')
 
   cpp:
     runs-on: ubuntu-24.04

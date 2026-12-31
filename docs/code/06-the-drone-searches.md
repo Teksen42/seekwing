@@ -4,14 +4,14 @@
 
 | Function | What it does |
 |---|---|
-| [`finder.py`](../../vision/finder.py) `main` | reads new lines from the drone and the camera and hands them to `Finder` |
-| [`finder.py`](../../vision/finder.py) `Finder` | judges each picture in the search or in the second look, and writes `finds.jsonl` and `seen.jsonl` |
-| [`finder.py`](../../vision/finder.py) `look_for_people` | RX on one picture |
-| [`finder.py`](../../vision/finder.py) `Search` | candidates and finds. `decide` settles them when the place is out of the picture |
-| [`spots.py`](../../vision/spots.py) `person_like` | removes spots that do not have the length and the colours of a person |
-| [`ground_map.py`](../../vision/ground_map.py) `GroundMap` | the map of the field with the sum and the count for each cell |
-| [`coverage.py`](../../vision/coverage.py) `seen_share` | how large a part of the field the camera has seen |
-| [`evaluate.py`](../../vision/evaluate.py) `main` | flies many seeds and counts. With `--read` it makes the table from flights that have already been flown |
+| [`finder.py`](../../vision/drone/finder.py) `main` | reads new lines from the drone and the camera and hands them to `Finder` |
+| [`finder.py`](../../vision/drone/finder.py) `Finder` | judges each picture in the search or in the second look, and writes `finds.jsonl` and `seen.jsonl` |
+| [`finder.py`](../../vision/drone/finder.py) `look_for_people` | RX on one picture |
+| [`finder.py`](../../vision/drone/finder.py) `Search` | candidates and finds. `decide` settles them when the place is out of the picture |
+| [`spots.py`](../../vision/drone/spots.py) `person_like` | removes spots that do not have the length and the colours of a person |
+| [`ground_map.py`](../../vision/drone/ground_map.py) `GroundMap` | the map of the field with the sum and the count for each cell |
+| [`coverage.py`](../../vision/flights/coverage.py) `seen_share` | how large a part of the field the camera has seen |
+| [`evaluate.py`](../../vision/flights/evaluate.py) `main` | flies many seeds and counts. With `--read` it makes the table from flights that have already been flown |
 
 ## Back and forth, so that everything is seen
 
@@ -52,7 +52,7 @@ The program only gets what a real drone has: the pictures, and the position that
 
 ## Why RX was not enough
 
-RX finds everything that is different. On a field that includes stones, tree trunks, bushes and benches. But the height is known, and with it the size of what the camera sees: one pixel is `40 m / 686 = 5.8 cm`. The things are built like this (`vision/things.py`):
+RX finds everything that is different. On a field that includes stones, tree trunks, bushes and benches. But the height is known, and with it the size of what the camera sees: one pixel is `40 m / 686 = 5.8 cm`. The things are built like this (`vision/simulator/things.py`):
 
 | Thing | Length | Colours |
 |---|---|---|

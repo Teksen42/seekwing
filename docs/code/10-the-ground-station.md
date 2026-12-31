@@ -4,8 +4,8 @@ A web page, written in TypeScript and React, that shows a flight. A small Python
 
 | Function | What it does |
 |---|---|
-| [`serve.py`](../../vision/serve.py) `lines_from` | the whole lines after a certain place in a file |
-| [`serve.py`](../../vision/serve.py) `picture_of_find` | the small pictures of a find, also the one [without leaves](17-seeing-through-the-leaves.md) |
+| [`serve.py`](../../vision/flights/serve.py) `lines_from` | the whole lines after a certain place in a file |
+| [`serve.py`](../../vision/flights/serve.py) `picture_of_find` | the small pictures of a find, also the one [without leaves](17-seeing-through-the-leaves.md) |
 | [`reader.ts`](../../ground/src/reader.ts) `Reader` | fetches only the new lines each time it is asked |
 | [`flight.ts`](../../ground/src/flight.ts) `lastBefore` `phase` `inPicture` | what was true at a certain time, and where in the picture a place is |
 | [`flight.ts`](../../ground/src/flight.ts) `chance` | how often a place with such a number is a person |
@@ -32,7 +32,7 @@ An old flight and one that is in the air right now are the same to the page, bec
 
 After a whole search flight (seed 1 on the field, 10 minutes) `flight.jsonl` takes up 2.3 MB (`ls -l`). If the page fetched the whole file every second for ten minutes, it would be more than half a gigabyte. Instead it remembers how many bytes it has, and asks for the rest. When the drone flies at five times real time, that is about 20 kB per second.
 
-The server can read the file while a line is being written, and then it gets `{"time": 48.2, "nor`. So `serve.py` only sends up to and including the last line break, and the rest comes the next time. This is tested in `vision/test_serve.py`.
+The server can read the file while a line is being written, and then it gets `{"time": 48.2, "nor`. So `serve.py` only sends up to and including the last line break, and the rest comes the next time. This is tested in `vision/tests/test_serve.py`.
 
 The page has to be careful too. At first it counted the new bytes as soon as they came. If something went wrong after that, the lines had been counted but not saved, and they never came again. Now it only counts them when everything has been saved (`ground/src/reader.ts`).
 
@@ -52,7 +52,7 @@ The model's number lies between 0 and 1 and looks like a percentage, but it is n
 chance = 1 / (1 + e^(19.9 - 24 × number))      0.78 gives 24 %      0.94 gives 93 %
 ```
 
-The two numbers in the formula were found by [`chance.py`](../../vision/chance.py) `curve` from the 135 finds on the 30 flights with somebody lying down. On the other 60 the curve expected 76 people among 303 finds, and there were 80. (`python3 vision/chance.py --read docs/results/second-look/finds-bags.jsonl --fit 2700-2729`.) It only fits forests like these, with one to three people and four things in them.
+The two numbers in the formula were found by [`chance.py`](../../vision/flights/chance.py) `curve` from the 135 finds on the 30 flights with somebody lying down. On the other 60 the curve expected 76 people among 303 finds, and there were 80. (`python3 -m vision.flights.chance --read docs/results/second-look/finds-bags.jsonl --fit 2700-2729`.) It only fits forests like these, with one to three people and four things in them.
 
 The percentage is shown at the finds and not on the orange box, which only has the number from one picture. A find has the highest number from about 28, and with so many tries even a stone gets a high number once in a while. The same number is worth less there.
 

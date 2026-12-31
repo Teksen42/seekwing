@@ -4,12 +4,12 @@ A test of the whole chain from picture to place on the ground, with plates whose
 
 | Function | What it does |
 |---|---|
-| [`worlds.py`](../../vision/worlds.py) `markers` | the field with the four plates |
-| [`recorder.py`](../../vision/recorder.py) `main` | saves each picture with the simulator's time |
-| [`flight_log.py`](../../vision/flight_log.py) `true_poses` `own_poses` | where the drone was, and where it believed it was |
-| [`poses.py`](../../vision/poses.py) `camera_pose` `attitude_at` | the place of the camera, worked out from that of the drone, and the tilt between two measurements |
-| [`markers.py`](../../vision/markers.py) `find_markers` | the middle of each plate in pixels |
-| [`measure.py`](../../vision/measure.py) `measure_markers` | the distance from the calculated place to the right one |
+| [`worlds.py`](../../vision/simulator/worlds.py) `markers` | the field with the four plates |
+| [`recorder.py`](../../vision/drone/recorder.py) `main` | saves each picture with the simulator's time |
+| [`flight_log.py`](../../vision/flights/flight_log.py) `true_poses` `own_poses` | where the drone was, and where it believed it was |
+| [`poses.py`](../../vision/drone/poses.py) `camera_pose` `attitude_at` | the place of the camera, worked out from that of the drone, and the tilt between two measurements |
+| [`markers.py`](../../vision/simulator/markers.py) `find_markers` | the middle of each plate in pixels |
+| [`measure.py`](../../vision/flights/measure.py) `measure_markers` | the distance from the calculated place to the right one |
 
 ## The test
 

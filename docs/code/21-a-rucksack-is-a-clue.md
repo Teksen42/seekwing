@@ -4,13 +4,13 @@ A rucksack in the forest is not a person, but it is not nothing either. Whoever 
 
 | Function | What it does |
 |---|---|
-| [`model_pictures.py`](../../vision/model_pictures.py) `BAGS` | which things get the name "bag" in the training pictures |
-| [`detector.py`](../../vision/detector.py) `KINDS` `Detector.found` | the two names that a box can have, and the boxes in a picture divided by name |
-| [`finder.py`](../../vision/finder.py) `BAG` `bags_alone` | searches for bags on a map of their own and keeps those that do not lie at a possible person |
-| [`finder.py`](../../vision/finder.py) `ask_for_a_second_look` | sends the drone back to all the possible people first and then to the bags |
-| [`second_look.py`](../../vision/second_look.py) `decide` `clearest` | answers person, bag or nothing |
-| [`measure.py`](../../vision/measure.py) `measure_bags` | counts afterwards how many rucksacks were reported |
-| [`limits.py`](../../vision/limits.py) `best_for_bags` | sets the two limits for a bag |
+| [`model_pictures.py`](../../vision/training/model_pictures.py) `BAGS` | which things get the name "bag" in the training pictures |
+| [`detector.py`](../../vision/drone/detector.py) `KINDS` `Detector.found` | the two names that a box can have, and the boxes in a picture divided by name |
+| [`finder.py`](../../vision/drone/finder.py) `BAG` `bags_alone` | searches for bags on a map of their own and keeps those that do not lie at a possible person |
+| [`finder.py`](../../vision/drone/finder.py) `ask_for_a_second_look` | sends the drone back to all the possible people first and then to the bags |
+| [`second_look.py`](../../vision/drone/second_look.py) `decide` `clearest` | answers person, bag or nothing |
+| [`measure.py`](../../vision/flights/measure.py) `measure_bags` | counts afterwards how many rucksacks were reported |
+| [`limits.py`](../../vision/experiments/limits.py) `best_for_bags` | sets the two limits for a bag |
 
 ## A name instead of nothing
 
@@ -40,7 +40,7 @@ A person is so large that they can be seen from most sides, so there the answer 
 
 *Practice forest 2200, simulated. The pictures were taken 25 m up from eight places around the rucksack, and all are made equally much lighter. The number is how sure the model is of a bag.*
 
-From four of the places it is almost or completely hidden. The average is 0.38, and that is far below the limit of 0.78. The two clearest are 0.94 and 0.85. They give 0.90, and then it is a bag. In 150 practice forests, 126 rucksacks were reported in this way, against 121 with the average, and 16 other things and places against 20 (`vision/limits.py`).
+From four of the places it is almost or completely hidden. The average is 0.38, and that is far below the limit of 0.78. The two clearest are 0.94 and 0.85. They give 0.90, and then it is a bag. In 150 practice forests, 126 rucksacks were reported in this way, against 121 with the average, and 16 other things and places against 20 (`vision/experiments/limits.py`).
 
 ## How good are the answers?
 
@@ -57,6 +57,6 @@ Tried once in 100 new forests (seeds 2600-2699, simulated, 300 trees per hectare
 
 Of the 17, 13 are rubbish sacks and 4 are tents. The first are also something that somebody has left behind.
 
-`python3 vision/both_looks.py docs/results/model/both-steps/clue-search docs/results/model/both-steps/clue-again trained-varied:0.61:0.28 trained-bags:0.58:0.28:0.61:0.78`
+`python3 -m vision.experiments.both_looks docs/results/model/both-steps/clue-search docs/results/model/both-steps/clue-again trained-varied:0.61:0.28 trained-bags:0.58:0.28:0.61:0.78`
 
 The rest of the results, also on real photographs, are in `docs/results/trained-model.md`.

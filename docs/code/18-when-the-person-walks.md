@@ -4,16 +4,16 @@ In the first measurements the missing person always lay down. The model in the d
 
 | Function | What it does |
 |---|---|
-| [`things.py`](../../vision/things.py) `standing` `sitting` `walking` | the same figure with the same clothes, but upright |
-| [`things.py`](../../vision/things.py) `walk_around` | sets the person going in the simulator: 1.3 m/s in a circle with a radius of 15 m |
-| [`things.py`](../../vision/things.py) `walking_at` | where the person is after a given number of seconds |
-| [`walkers.py`](../../vision/walkers.py) `walker_among` | finds someone who walks among the model's boxes from the last eight seconds |
-| [`walkers.py`](../../vision/walkers.py) `moved_on` `two_that_stay` | can the boxes be explained by things that lie still? |
-| [`finder.py`](../../vision/finder.py) `those_who_walked` | a find for each person who walks and does not have one |
-| [`second_look.py`](../../vision/second_look.py) `SecondLook` | asks `who_passed` before a find is rejected |
-| [`try_walkers.py`](../../vision/try_walkers.py) `judge` | how often someone who walks is recognised, and how often others are taken for one |
-| [`try_walkers.py`](../../vision/try_walkers.py) `again` | the model's boxes, also the weak ones, on the pictures from flights where nobody walks |
-| [`measure.py`](../../vision/measure.py) `judge_finds` | compares a find with where the person was when the picture was taken |
+| [`things.py`](../../vision/simulator/things.py) `standing` `sitting` `walking` | the same figure with the same clothes, but upright |
+| [`things.py`](../../vision/simulator/things.py) `walk_around` | sets the person going in the simulator: 1.3 m/s in a circle with a radius of 15 m |
+| [`things.py`](../../vision/simulator/things.py) `walking_at` | where the person is after a given number of seconds |
+| [`walkers.py`](../../vision/drone/walkers.py) `walker_among` | finds someone who walks among the model's boxes from the last eight seconds |
+| [`walkers.py`](../../vision/drone/walkers.py) `moved_on` `two_that_stay` | can the boxes be explained by things that lie still? |
+| [`finder.py`](../../vision/drone/finder.py) `those_who_walked` | a find for each person who walks and does not have one |
+| [`second_look.py`](../../vision/drone/second_look.py) `SecondLook` | asks `who_passed` before a find is rejected |
+| [`try_walkers.py`](../../vision/experiments/try_walkers.py) `judge` | how often someone who walks is recognised, and how often others are taken for one |
+| [`try_walkers.py`](../../vision/experiments/try_walkers.py) `again` | the model's boxes, also the weak ones, on the pictures from flights where nobody walks |
+| [`measure.py`](../../vision/flights/measure.py) `judge_finds` | compares a find with where the person was when the picture was taken |
 
 ## The boxes on the ground
 
@@ -47,7 +47,7 @@ The drone assumes that everything in the picture lies on the ground, but a branc
 
 That is exactly walking speed. So a thing 10 m up that looked like a person all the way would be reported as someone who walks straight towards the drone, and the second look cannot take that back. The program could reject all boxes that a branch can explain, but then those who really walked that way would disappear too.
 
-Instead it has been tested. On all the search pictures from 10 flights where nobody walked, the model drew 706 boxes of at least 0.4 in other places than on the person. None of them formed such a line (forests 2010-2019, `python3 vision/try_walkers.py read docs/results/model/walking/*varied.jsonl --threshold 0.4`, which also gives the numbers from the practice forests). Nor did any on 57 older flights with the two models before this one and their own limits, 0.52 and 0.60 (`docs/decision-log.md` no. 117).
+Instead it has been tested. On all the search pictures from 10 flights where nobody walked, the model drew 706 boxes of at least 0.4 in other places than on the person. None of them formed such a line (forests 2010-2019, `python3 -m vision.experiments.try_walkers read docs/results/model/walking/*varied.jsonl --threshold 0.4`, which also gives the numbers from the practice forests). Nor did any on 57 older flights with the two models before this one and their own limits, 0.52 and 0.60 (`docs/decision-log.md` no. 117).
 
 ## When the drone came back
 

@@ -4,11 +4,11 @@ The main measurement: A, B and C in the same forests in the simulator. The metho
 
 | Function | What it does |
 |---|---|
-| [`compare_simulator.py`](../../vision/compare_simulator.py) `one_seed` | one seed at all densities: takes the pictures and gives the strongest finds for A, B and C |
-| [`compare_simulator.py`](../../vision/compare_simulator.py) `what_is_there` | what lies at a find, so that the false alarms can be explained |
-| [`rig.py`](../../vision/rig.py) `take_pictures` | the pictures along the line |
-| [`table.py`](../../vision/table.py) `main_comparison` | the main number: the mean of 300 and 400 trees |
-| [`scoring.py`](../../vision/scoring.py) `difference_with_new_thresholds` | the uncertainty when the limit is uncertain too |
+| [`compare_simulator.py`](../../vision/experiments/compare_simulator.py) `one_seed` | one seed at all densities: takes the pictures and gives the strongest finds for A, B and C |
+| [`compare_simulator.py`](../../vision/experiments/compare_simulator.py) `what_is_there` | what lies at a find, so that the false alarms can be explained |
+| [`rig.py`](../../vision/simulator/rig.py) `take_pictures` | the pictures along the line |
+| [`table.py`](../../vision/experiments/table.py) `main_comparison` | the main number: the mean of 300 and 400 trees |
+| [`scoring.py`](../../vision/flights/scoring.py) `difference_with_new_thresholds` | the uncertainty when the limit is uncertain too |
 | [`compare`](../../scripts/compare) | runs the measurement and writes the finds. `table.py` makes the table afterwards |
 
 ## From drawing to simulator
@@ -36,7 +36,7 @@ Here is A at 300 trees with the limit set on two different sets of forests, coun
 | the 200 practice forests | 65.5 | 43 % | 1.6 |
 | the 100 new forests themselves | 77.9 | 40 % | 0.9 |
 
-(The second line is only an example. To set the limit on the forests that are used for the measurement is to know the answer in advance. `python3 vision/table.py docs/results/forest-final.jsonl docs/results/forest-final.jsonl`)
+(The second line is only an example. To set the limit on the forests that are used for the measurement is to know the answer in advance. `python3 -m vision.experiments.table docs/results/forest-final.jsonl docs/results/forest-final.jsonl`)
 
 To include it, the computer draws twice in each of 2,000 rounds: first 200 practice forests, which give a new limit, and then 100 forests, which are counted with that limit.
 
@@ -47,7 +47,7 @@ To include it, the computer draws twice in each of 2,000 rounds: first 200 pract
 | Found | 41 % | 34 % | 26 % |
 | Difference from B in percentage points | +7 (+1 to +14) | | −8 (−13 to −3) |
 
-100 forests at each density (seeds 1000-1099), limits from 200 (seeds 0-199). `python3 vision/table.py docs/results/forest-tuning.jsonl docs/results/forest-final.jsonl`
+100 forests at each density (seeds 1000-1099), limits from 200 (seeds 0-199). `python3 -m vision.experiments.table docs/results/forest-tuning.jsonl docs/results/forest-final.jsonl`
 
 The rule from before the measurement says: take the one that finds most, but if the difference from B is not certain, take B. Zero is not in the interval, so **the drone uses A**.
 

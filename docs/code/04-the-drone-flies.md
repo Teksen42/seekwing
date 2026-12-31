@@ -4,13 +4,13 @@ A flight is started with `scripts/run`, which calls `run.py`.
 
 | Function | What it does |
 |---|---|
-| [`run.py`](../../vision/run.py) `main` `fly` | makes the folder for the flight, starts the simulator, PX4 and the pilot, and stops them again |
-| [`run.py`](../../vision/run.py) `running` | starts a program in a group of its own, so that everything it has started itself stops too |
-| [`missions.py`](../../vision/missions.py) `MISSIONS` `PROBLEMS` | the routes, and what can go wrong on a flight |
+| [`run.py`](../../vision/flights/run.py) `main` `fly` | makes the folder for the flight, starts the simulator, PX4 and the pilot, and stops them again |
+| [`run.py`](../../vision/flights/run.py) `running` | starts a program in a group of its own, so that everything it has started itself stops too |
+| [`missions.py`](../../vision/flights/missions.py) `MISSIONS` `PROBLEMS` | the routes, and what can go wrong on a flight |
 | [`main.cpp`](../../flight/main.cpp) | the pilot: sends the route to PX4 and writes in `flight.jsonl` where the drone believes it is |
 | [`route.cpp`](../../flight/route.cpp) `square` `to_global` | the square, and from metres to degrees of latitude and longitude |
-| [`measure.py`](../../vision/measure.py) `measure_flight` `what_is_wrong` | how well the route was followed, and whether the flight counts |
-| [`route.py`](../../vision/route.py) `distance_to_route` `visits` | the distance to the route, and when each corner was reached |
+| [`measure.py`](../../vision/flights/measure.py) `measure_flight` `what_is_wrong` | how well the route was followed, and whether the flight counts |
+| [`route.py`](../../vision/flights/route.py) `distance_to_route` `visits` | the distance to the route, and when each corner was reached |
 
 ## Four programs that make the drone fly
 

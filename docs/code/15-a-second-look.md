@@ -4,12 +4,12 @@ The drone goes back to each find before it is reported (`scripts/run ... --look-
 
 | Function | What it does |
 |---|---|
-| [`things.py`](../../vision/things.py) `rucksack` `tarpaulin` `heap` | things that are not people |
-| [`unfamiliar.py`](../../vision/unfamiliar.py) `main` | puts them in the forest instead of the person and sees whether the model reports them |
-| [`finder.py`](../../vision/finder.py) `ask_for_a_second_look` | writes the finds in `again.txt` when the search is over |
+| [`things.py`](../../vision/simulator/things.py) `rucksack` `tarpaulin` `heap` | things that are not people |
+| [`unfamiliar.py`](../../vision/experiments/unfamiliar.py) `main` | puts them in the forest instead of the person and sees whether the model reports them |
+| [`finder.py`](../../vision/drone/finder.py) `ask_for_a_second_look` | writes the finds in `again.txt` when the search is over |
 | [`route.cpp`](../../flight/route.cpp) `around` | the route around each find, in the order that `ask_for_a_second_look` gives them: the one it is most sure of first. The drone flies around each find twice, first high and then low |
-| [`second_look.py`](../../vision/second_look.py) `SecondLook` | collects the scores at each find and answers yes or no |
-| [`measure.py`](../../vision/measure.py) `before_and_after` | the finds before and after the second look |
+| [`second_look.py`](../../vision/drone/second_look.py) `SecondLook` | collects the scores at each find and answers yes or no |
+| [`measure.py`](../../vision/flights/measure.py) `before_and_after` | the finds before and after the second look |
 
 ## What the model has learned
 
@@ -61,7 +61,7 @@ The rule was chosen in the practice forests, so it fits them. Only new forests c
 
 An earlier version flew to the nearest find and then to the next one. That gives the shortest flight, but the person could come last. Now the number from the search decides the order. It is too uncertain to say yes or no, but good enough to say where to begin.
 
-Calculated on 30 new flights, the person is the first place on 28 instead of 7, and the answer comes after 65 s instead of 107. On the other hand, the drone flies back and forth more, and the whole second look takes 55 s more (`python3 vision/order.py docs/results/second-look/finds.jsonl docs/results/second-look/finds-things.jsonl`, the table is in `docs/results/second-look.md`).
+Calculated on 30 new flights, the person is the first place on 28 instead of 7, and the answer comes after 65 s instead of 107. On the other hand, the drone flies back and forth more, and the whole second look takes 55 s more (`python3 -m vision.flights.order docs/results/second-look/finds.jsonl docs/results/second-look/finds-things.jsonl`, the table is in `docs/results/second-look.md`).
 
 Those numbers are from before the drone measured the trees at each find. On the two latest test flights (practice forests 5 and 7) it took 96 s on average from one find to the next, against 47 s on the 30 flights in `finds-varied.jsonl`. The first answer came after 109 s on both of them, and it was the person.
 

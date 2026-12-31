@@ -4,14 +4,14 @@ The whole flight over the forest, with one problem at a time.
 
 | Function | What it does |
 |---|---|
-| [`missions.py`](../../vision/missions.py) `PROBLEMS` | the problems that can be chosen with `--problem` |
-| [`run.py`](../../vision/run.py) `main` `sensors_for` `settings_for_px4` | set the light, the wind and the battery |
-| [`run.py`](../../vision/run.py) `wait_for_finder` | keeps the drone on the ground until the program that looks at the pictures is ready |
-| [`run.py`](../../vision/run.py) `fly_and_vanish` | stops the project's own flight program in the middle of the flight, as if the connection was lost |
-| [`measure.py`](../../vision/measure.py) `what_is_wrong` `was_disturbed` | whether the flight counts, or whether the computer was too busy |
-| [`evaluate.py`](../../vision/evaluate.py) `fly` `summary` | flies one seed, up to three times if the flight is disturbed, and adds up the results |
-| [`again.py`](../../vision/again.py) `drift` `believed` | makes the wrong positions |
-| [`again.py`](../../vision/again.py) `one_flight` | searches the same pictures again with them |
+| [`missions.py`](../../vision/flights/missions.py) `PROBLEMS` | the problems that can be chosen with `--problem` |
+| [`run.py`](../../vision/flights/run.py) `main` `sensors_for` `settings_for_px4` | set the light, the wind and the battery |
+| [`run.py`](../../vision/flights/run.py) `wait_for_finder` | keeps the drone on the ground until the program that looks at the pictures is ready |
+| [`run.py`](../../vision/flights/run.py) `fly_and_vanish` | stops the project's own flight program in the middle of the flight, as if the connection was lost |
+| [`measure.py`](../../vision/flights/measure.py) `what_is_wrong` `was_disturbed` | whether the flight counts, or whether the computer was too busy |
+| [`evaluate.py`](../../vision/flights/evaluate.py) `fly` `summary` | flies one seed, up to three times if the flight is disturbed, and adds up the results |
+| [`again.py`](../../vision/experiments/again.py) `drift` `believed` | makes the wrong positions |
+| [`again.py`](../../vision/experiments/again.py) `one_flight` | searches the same pictures again with them |
 
 ## One thing at a time
 
@@ -48,7 +48,7 @@ The simulator's receiver cannot be made worse without flying everything again. B
 | GPS error of 1.7 m each way | 14 | 1.25 m | 7.4 |
 | the compass 5 degrees wrong | 16 | 1.46 m | 7.3 |
 
-`python3 vision/again.py --out FILE <the folders of the 30 flights>`
+`python3 -m vision.experiments.again --out FILE <the folders of the 30 flights>`
 
 Method A copes well with this, because it uses one picture at a time and does not need them to fit together. The person is still seen, but is reported a little more than a metre away, and a couple of times it is more than the 3 m that count as found. With C it would have been different, because there the pictures must lie exactly on top of each other (`docs/results/drawn-forests.md`).
 
@@ -62,7 +62,7 @@ The trained model searches, and each find gets a second look. The ten forests ar
 | dim light | 10 | 10 of 10 | 0 | 0.08 and 0.30 m |
 | three people | 10 | 30 of 30 | 0 | 0.07 and 0.14 m |
 
-`python3 vision/evaluate.py --read docs/results/flights/{wind,dim-light,three-persons}-model.jsonl`, the rows "after the second look"
+`python3 -m vision.flights.evaluate --read docs/results/flights/{wind,dim-light,three-persons}-model.jsonl`, the rows "after the second look"
 
 All 30 flights landed at the first attempt. The search also pointed at 77 places where there was nobody, and the second look rejected them all. The person that the model was least sure of got 0.34, the one it was most sure of among the 77 got 0.09, and the limit is 0.28.
 

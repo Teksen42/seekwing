@@ -4,13 +4,13 @@ RX looks for colours that stand out. This page is about a model that has been tr
 
 | Function | What it does |
 |---|---|
-| [`model_pictures.py`](../../vision/model_pictures.py) `one_seed` `box_around` | training pictures from the simulator with a box around the person |
-| [`sard.py`](../../vision/sard.py) `tiles_from` `boxes_in` | the real photographs, cut up in the same way |
-| [`train_model.py`](../../vision/train_model.py) `train` | trains the model RF-DETR Nano further on the pictures |
-| [`detector.py`](../../vision/detector.py) `Detector` | runs the model on a picture in tiles and gives boxes with a score |
-| [`detector.py`](../../vision/detector.py) `confidence_map` | the boxes as a map, so that methods A, B and C can use them as before |
-| [`unfamiliar.py`](../../vision/unfamiliar.py) `main` | the same forests with another figure, forest floor or sun |
-| [`model_on_real.py`](../../vision/model_on_real.py) `main` | the model on photographs from a place that it is not trained on |
+| [`model_pictures.py`](../../vision/training/model_pictures.py) `one_seed` `box_around` | training pictures from the simulator with a box around the person |
+| [`sard.py`](../../vision/training/sard.py) `tiles_from` `boxes_in` | the real photographs, cut up in the same way |
+| [`train_model.py`](../../vision/training/train_model.py) `train` | trains the model RF-DETR Nano further on the pictures |
+| [`detector.py`](../../vision/drone/detector.py) `Detector` | runs the model on a picture in tiles and gives boxes with a score |
+| [`detector.py`](../../vision/drone/detector.py) `confidence_map` | the boxes as a map, so that methods A, B and C can use them as before |
+| [`unfamiliar.py`](../../vision/experiments/unfamiliar.py) `main` | the same forests with another figure, forest floor or sun |
+| [`model_on_real.py`](../../vision/experiments/model_on_real.py) `main` | the model on photographs from a place that it is not trained on |
 
 ## RX and the model
 

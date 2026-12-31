@@ -106,7 +106,7 @@ The drawn forest and Gazebo's forest are made in different ways and have no peop
 | Drawn forest | 46 % | 35 % | 32 % | −11 (−18 to −3) |
 | Gazebo | 41 % | 34 % | 26 % | −7 (−14 to −1) |
 
-There too, the lead shrinks when all of them get exactly the same number of false alarms (−3, from −13 to +3). `python3 vision/table.py docs/results/tuning.jsonl docs/results/final.jsonl` and the same with `final.jsonl` twice.
+There too, the lead shrinks when all of them get exactly the same number of false alarms (−3, from −13 to +3). `python3 -m vision.experiments.table docs/results/tuning.jsonl docs/results/final.jsonl` and the same with `final.jsonl` twice.
 
 ## Check: no person
 
@@ -117,7 +117,7 @@ There too, the lead shrinks when all of them get exactly the same number of fals
 | 300 | 1.6 / 1.1 / 1.2 | 1.4 / 2.0 / 1.5 |
 | 400 | 1.5 / 1.4 / 1.5 | 1.2 / 1.5 / 1.1 |
 
-The level is the same. One false alarm more or less moves the number by 0.14. `python3 vision/table.py docs/results/forest-tuning.jsonl docs/results/forest-nobody.jsonl`
+The level is the same. One false alarm more or less moves the number by 0.14. `python3 -m vision.experiments.table docs/results/forest-tuning.jsonl docs/results/forest-nobody.jsonl`
 
 ## What the numbers do not say
 
@@ -132,9 +132,9 @@ The level is the same. One false alarm more or less moves the number by 0.14. `p
 scripts/compare --densities 0,100,200,300,400,600 --seeds 0-199 --out docs/results/forest-tuning.jsonl
 scripts/compare --densities 0,100,200,300,400,600 --seeds 1000-1099 --out docs/results/forest-final.jsonl
 scripts/compare --densities 300,400 --seeds 400-499 --no-person --out docs/results/forest-nobody.jsonl
-python3 vision/table.py docs/results/forest-tuning.jsonl docs/results/forest-final.jsonl
-python3 vision/table.py docs/results/forest-tuning.jsonl docs/results/forest-final.jsonl --leave-out bush
-python3 vision/figures.py density docs/results/forest-tuning.jsonl docs/results/forest-final.jsonl docs/pictures/forest-density.png
+python3 -m vision.experiments.table docs/results/forest-tuning.jsonl docs/results/forest-final.jsonl
+python3 -m vision.experiments.table docs/results/forest-tuning.jsonl docs/results/forest-final.jsonl --leave-out bush
+python3 -m vision.film.figures density docs/results/forest-tuning.jsonl docs/results/forest-final.jsonl docs/pictures/forest-density.png
 ```
 
 They were run in parts and put together afterwards. Each line in the files is one forest at one density, with the five strongest places for each method: the score, the distance to the person, north, east and what lies there.

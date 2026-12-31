@@ -2,7 +2,7 @@
 
 In drawn forests with neat, green crowns, looking in each picture alone (A) found at least as many people as adding up the finds from each picture (B). With a few pale leaves in the crowns, A lost more than half of its finds and B hardly any. Laying the pictures on top of each other first (C) was not measurably better than B in anything that I tried.
 
-This was measured on 2026-12-25, before there was a simulator. The forest is a simple drawing made by the project's own program (`vision/simple_forest.py`), and what it leaves out is at the end. The same measurement in the simulator is in `forests-in-the-simulator.md`.
+This was measured on 2026-12-25, before there was a simulator. The forest is a simple drawing made by the project's own program (`vision/simulator/simple_forest.py`), and what it leaves out is at the end. The same measurement in the simulator is in `forests-in-the-simulator.md`.
 
 ## The answer in more detail
 
@@ -42,7 +42,7 @@ The three methods searched the same forests, so the difference can be measured f
 | 400 | −13 (−20 to −6) | −16 (−24 to −8) | −3 (−8 to +1) |
 | 600 | −9 (−17 to −2) | −19 (−28 to −10) | −10 (−16 to −5) |
 
-`python3 vision/table.py docs/results/tuning.jsonl docs/results/final.jsonl`
+`python3 -m vision.experiments.table docs/results/tuning.jsonl docs/results/final.jsonl`
 
 **A check of the order, made afterwards.** A gave more false alarms than B in the new forests, so part of its lead was paid for with false alarms. If the limits are instead set on the final forests themselves, so that all three give exactly the same number, the differences become:
 
@@ -55,7 +55,7 @@ The three methods searched the same forests, so the difference can be measured f
 | 400 | −4 (−11 to +3) | −8 (−16 to 0) | −4 (−9 to 0) |
 | 600 | −5 (−12 to +2) | −15 (−24 to −6) | −10 (−16 to −5) |
 
-C is still last. The difference between A and B is only certain at 200, so it cannot be said that A is better than B in the dense forests. `python3 vision/table.py docs/results/final.jsonl docs/results/final.jsonl`
+C is still last. The difference between A and B is only certain at 200, so it cannot be said that A is better than B in the dense forests. `python3 -m vision.experiments.table docs/results/final.jsonl docs/results/final.jsonl`
 
 ## Why does C lose here?
 
@@ -104,7 +104,7 @@ These are all the forests with trees (100-600 per hectare). The same person lies
 | tilt 2 degrees | 12 % | 17 % | 14 % | 44 % | 43 % | 22 % |
 | the same 2 m in all pictures | 45 % | 37 % | 33 % | 45 % | 38 % | 35 % |
 
-100 forests in each row. The uncertainty of each number is about ±10 percentage points. `python3 vision/table.py docs/results/position-error-tuning.jsonl docs/results/position-error-final.jsonl` gives the columns with 3 m, and with `--within 8` after it the columns with 8 m.
+100 forests in each row. The uncertainty of each number is about ±10 percentage points. `python3 -m vision.experiments.table docs/results/position-error-tuning.jsonl docs/results/position-error-final.jsonl` gives the columns with 3 m, and with `--within 8` after it the columns with 8 m.
 
 **How to read this.** The rule is that a find must lie at most 3 m from the person. With an error of 2 m, all three fall to almost nothing. They can still *see* the person, but they report the person in several places, and the reports further away than 3 m count as false alarms. If everything within 8 m is counted as right, A and B are almost as they were. C is roughly halved, because there the picture itself has become blurred. (The 8 m was chosen on the practice forests, before the final ones had been looked at: `docs/decision-log.md` number 25.)
 
@@ -119,7 +119,7 @@ The tilt matters more than it sounds, because 1 degree is 0.7 m on the ground. A
 | level | 48 % | 39 % | 35 % |
 | nose 10 degrees down | 50 % | 46 % | 40 % |
 
-There were also slightly more false alarms, about 2.5 per hectare for all three, so it is not better, only just as good. What costs is being wrong about the tilt. `python3 vision/table.py docs/results/nose-down-tuning.jsonl docs/results/nose-down-final.jsonl`
+There were also slightly more false alarms, about 2.5 per hectare for all three, so it is not better, only just as good. What costs is being wrong about the tilt. `python3 -m vision.experiments.table docs/results/nose-down-tuning.jsonl docs/results/nose-down-final.jsonl`
 
 ## When the crowns themselves look like a find
 
@@ -136,11 +136,11 @@ A falls to less than half, because one pale clump in one picture is enough for a
 
 At 5 %, C is a couple of points above B, but B gave only 2 false alarms and C 15. If the limits are set so that they give the same number, it is B 40 % and C 33 %.
 
-There are 100 forests with 300 trees per hectare in each row (seeds 1000-1099). The limits are from seeds 0-99, except in the first row, which is from the table at the top. `python3 vision/table.py docs/results/pale-leaves-tuning.jsonl docs/results/pale-leaves-final.jsonl` gives the row with 2 %. The two others are called `pale-leaves-half-` and `pale-leaves-five-`. They were added after I had seen the result with 2 %, to see whether it was only true for that one number.
+There are 100 forests with 300 trees per hectare in each row (seeds 1000-1099). The limits are from seeds 0-99, except in the first row, which is from the table at the top. `python3 -m vision.experiments.table docs/results/pale-leaves-tuning.jsonl docs/results/pale-leaves-final.jsonl` gives the row with 2 %. The two others are called `pale-leaves-half-` and `pale-leaves-five-`. They were added after I had seen the result with 2 %, to see whether it was only true for that one number.
 
 ## Check: a forest without a person
 
-100 forests with 300 trees per hectare and no person (seeds 200-299) gave 10, 15 and 15 false alarms for A, B and C. With a person in the forest it was 14, 8 and 10. The level is the same, and there is no sign that anything other than the person, for example a shadow, reveals the place. `python3 vision/table.py docs/results/tuning.jsonl docs/results/nobody.jsonl` shows it per hectare: 1.4 / 2.0 / 2.0.
+100 forests with 300 trees per hectare and no person (seeds 200-299) gave 10, 15 and 15 false alarms for A, B and C. With a person in the forest it was 14, 8 and 10. The level is the same, and there is no sign that anything other than the person, for example a shadow, reveals the place. `python3 -m vision.experiments.table docs/results/tuning.jsonl docs/results/nobody.jsonl` shows it per hectare: 1.4 / 2.0 / 2.0.
 
 ## What the numbers do not say
 
@@ -155,28 +155,28 @@ There are 100 forests with 300 trees per hectare in each row (seeds 1000-1099). 
 The tables are made from the files in this folder in a second. The files themselves take about two and a half hours to make again with three processes (from the project folder):
 
 ```
-python3 vision/compare.py --densities 0,100,200,300,400,600 --seeds 0-199 --out docs/results/tuning.jsonl
-python3 vision/compare.py --densities 0,100,200,300,400,600 --seeds 1000-1099 --out docs/results/final.jsonl
-python3 vision/compare.py --densities 300 --seeds 0-199 --errors all --out docs/results/position-error-tuning.jsonl
-python3 vision/compare.py --densities 300 --seeds 1000-1099 --errors all --out docs/results/position-error-final.jsonl
-python3 vision/compare.py --densities 300 --seeds 200-299 --no-person --out docs/results/nobody.jsonl
-python3 vision/compare.py --densities 300 --seeds 0-99 --nose-down 10 --out docs/results/nose-down-tuning.jsonl
-python3 vision/compare.py --densities 300 --seeds 1000-1099 --nose-down 10 --out docs/results/nose-down-final.jsonl
-python3 vision/compare.py --densities 300 --seeds 0-99 --pale-share 0.02 --out docs/results/pale-leaves-tuning.jsonl
-python3 vision/compare.py --densities 300 --seeds 1000-1099 --pale-share 0.02 --out docs/results/pale-leaves-final.jsonl
-python3 vision/compare.py --densities 300 --seeds 0-99 --pale-share 0.005 --out docs/results/pale-leaves-half-tuning.jsonl
-python3 vision/compare.py --densities 300 --seeds 1000-1099 --pale-share 0.005 --out docs/results/pale-leaves-half-final.jsonl
-python3 vision/compare.py --densities 300 --seeds 0-99 --pale-share 0.05 --out docs/results/pale-leaves-five-tuning.jsonl
-python3 vision/compare.py --densities 300 --seeds 1000-1099 --pale-share 0.05 --out docs/results/pale-leaves-five-final.jsonl
-python3 vision/figures.py density docs/results/tuning.jsonl docs/results/final.jsonl docs/pictures/density.png
-python3 vision/figures.py errors docs/results/position-error-tuning.jsonl docs/results/position-error-final.jsonl docs/pictures/position-error.png
+python3 -m vision.experiments.compare --densities 0,100,200,300,400,600 --seeds 0-199 --out docs/results/tuning.jsonl
+python3 -m vision.experiments.compare --densities 0,100,200,300,400,600 --seeds 1000-1099 --out docs/results/final.jsonl
+python3 -m vision.experiments.compare --densities 300 --seeds 0-199 --errors all --out docs/results/position-error-tuning.jsonl
+python3 -m vision.experiments.compare --densities 300 --seeds 1000-1099 --errors all --out docs/results/position-error-final.jsonl
+python3 -m vision.experiments.compare --densities 300 --seeds 200-299 --no-person --out docs/results/nobody.jsonl
+python3 -m vision.experiments.compare --densities 300 --seeds 0-99 --nose-down 10 --out docs/results/nose-down-tuning.jsonl
+python3 -m vision.experiments.compare --densities 300 --seeds 1000-1099 --nose-down 10 --out docs/results/nose-down-final.jsonl
+python3 -m vision.experiments.compare --densities 300 --seeds 0-99 --pale-share 0.02 --out docs/results/pale-leaves-tuning.jsonl
+python3 -m vision.experiments.compare --densities 300 --seeds 1000-1099 --pale-share 0.02 --out docs/results/pale-leaves-final.jsonl
+python3 -m vision.experiments.compare --densities 300 --seeds 0-99 --pale-share 0.005 --out docs/results/pale-leaves-half-tuning.jsonl
+python3 -m vision.experiments.compare --densities 300 --seeds 1000-1099 --pale-share 0.005 --out docs/results/pale-leaves-half-final.jsonl
+python3 -m vision.experiments.compare --densities 300 --seeds 0-99 --pale-share 0.05 --out docs/results/pale-leaves-five-tuning.jsonl
+python3 -m vision.experiments.compare --densities 300 --seeds 1000-1099 --pale-share 0.05 --out docs/results/pale-leaves-five-final.jsonl
+python3 -m vision.film.figures density docs/results/tuning.jsonl docs/results/final.jsonl docs/pictures/density.png
+python3 -m vision.film.figures errors docs/results/position-error-tuning.jsonl docs/results/position-error-final.jsonl docs/pictures/position-error.png
 ```
 
 The experiment with moving the pictures into place is two runs that were put together as `lined-up.jsonl`. They took about 10 and 6 minutes:
 
 ```
-python3 vision/compare.py --densities 300 --seeds 0-99 --errors "none,position 0.5 m,tilt 1 deg" --line-up --out a.jsonl
-python3 vision/compare.py --densities 600 --seeds 0-49 --errors "none,position 0.5 m,tilt 1 deg" --line-up --out b.jsonl
+python3 -m vision.experiments.compare --densities 300 --seeds 0-99 --errors "none,position 0.5 m,tilt 1 deg" --line-up --out a.jsonl
+python3 -m vision.experiments.compare --densities 600 --seeds 0-49 --errors "none,position 0.5 m,tilt 1 deg" --line-up --out b.jsonl
 ```
 
 The other files were made in parts of 50 forests and put together afterwards. Each line in them is one forest and one kind of error, with the five strongest places for each method and the distance to the person.

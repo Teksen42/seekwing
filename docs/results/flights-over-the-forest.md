@@ -16,7 +16,7 @@ Measured on 2026-12-30 and 31 with the model `trained-bags`. All forests were ne
 | the rucksack lies right beside the person (2960-2969) | 10 | 10 | 9 of 10 (60-98 %) | 0.08 m | 0.32 m | 0 | 644 s |
 | trees of up to 30 m (2950-2959) | 10 | 10 | 10 of 10 (72-100 %) | 0.10 m | 0.22 m | 0 | 628 s |
 
-`python3 vision/evaluate.py --read docs/results/flights/{lying,beside,tall-trees}-final.jsonl`, the rows "after the second look".
+`python3 -m vision.flights.evaluate --read docs/results/flights/{lying,beside,tall-trees}-final.jsonl`, the rows "after the second look".
 
 For somebody standing and walking, wind, dim light and three people, the flights in the next section count for this version too. They were flown before the last changes to the second look, but counted again with the new limits and the rule for bags they give the same. Two changes cannot be counted again: at a few places the drone would now fly 2 m higher, and where it stays at 40 m, the pictures from the way around the next find no longer count (numbers 144 and 147).
 
@@ -26,7 +26,7 @@ For somebody standing and walking, wind, dim light and three people, the flights
 
 **The two who lay down and were not found.** In forest 2909 the search did not see the person. In forest 2925 it did, but in the second look a tree trunk and a crown hid most of them. They got 0.207 as a person and 0.151 as a bag, which gives 0.177, and the limit is 0.21.
 
-**Twenty flights that led to the last two changes.** Ten with the rucksack beside its owner (seeds 2930-2939) gave 9 of 10 people and one false alarm, a rucksack. Ten over trees of up to 30 m (2940-2949) gave 10 of 10 and no false alarm, but one passed only 1.8 m over a treetop. Both were corrected, and the ten and ten flights in the table are flown with the corrections. `python3 vision/evaluate.py --read docs/results/flights/{beside-2930,tall-trees-2940}.jsonl`
+**Twenty flights that led to the last two changes.** Ten with the rucksack beside its owner (seeds 2930-2939) gave 9 of 10 people and one false alarm, a rucksack. Ten over trees of up to 30 m (2940-2949) gave 10 of 10 and no false alarm, but one passed only 1.8 m over a treetop. Both were corrected, and the ten and ten flights in the table are flown with the corrections. `python3 -m vision.flights.evaluate --read docs/results/flights/{beside-2930,tall-trees-2940}.jsonl`
 
 **A folding chair in a practice forest.** On a practice flight on 2026-12-31 (seed 5) the drone found the person and also took a folding chair for one. The chair got 0.286 as a person and 0.155 as a bag, which gives 0.255, and the limit is 0.21. The same chair got nearly the same the day before, when the limit was higher and turned it down. So the limits do not rule out false alarms, although there were none on the 100 flights.
 
@@ -50,13 +50,13 @@ Measured 2026-12-30 with the model `trained-bags`. The drone measures the trees 
 | dim light, a quarter (2770-2779) | 10 | 10 | 10 of 10 (72-100 %) | 0.08 m | 0.29 m | 0 | 634 s |
 | three people (2780-2789) | 10 | 10 | 30 of 30 (89-100 %) | 0.08 m | 0.21 m | 0 | 741 s |
 
-`python3 vision/evaluate.py --read docs/results/flights/{lying,beside,standing,walking,tall-trees,wind,dim-light,three-persons}-bags.jsonl`, the rows "after the second look".
+`python3 -m vision.flights.evaluate --read docs/results/flights/{lying,beside,standing,walking,tall-trees,wind,dim-light,three-persons}-bags.jsonl`, the rows "after the second look".
 
 114 of 120 people were found. The search pointed at 359 places without a person, and the second look turned down all but one, a rucksack. All flights landed, and none was disturbed.
 
 **The six who were not found.** One standing person and three walking ones were not seen in the search. Two were seen and then turned down in the second look: seed 2711 (0.279, and the limit was 0.28) and seed 2730 (0.238). A tree crown hid them from most sides.
 
-**With the limits in the drone now** both of these would have been reported, and it is 116 of 120. The rucksack in forest 2717 is no longer taken for a person, but another place is, in forest 2577 with tall trees: `python3 vision/count_again.py docs/results/second-look/answers-bags.jsonl`. The new limits were chosen when most of these flights had been seen, so they were tested in 150 new forests afterwards (`docs/decision-log.md` numbers 142 and 146).
+**With the limits in the drone now** both of these would have been reported, and it is 116 of 120. The rucksack in forest 2717 is no longer taken for a person, but another place is, in forest 2577 with tall trees: `python3 -m vision.flights.count_again docs/results/second-look/answers-bags.jsonl`. The new limits were chosen when most of these flights had been seen, so they were tested in 150 new forests afterwards (`docs/decision-log.md` numbers 142 and 146).
 
 **Bags.** On the 90 flights where the rucksack lay by itself, 77 of 90 rucksacks were reported as a bag, and 11 other places were too. When it lay beside its owner it was reported in 5 of 10.
 
@@ -83,7 +83,7 @@ Twenty flights were flown just before the rule for those who walk was changed (`
 | the person stands (seeds 2501-2509 and 2550) | 10 | 10 | 10 of 10 (72-100 %) | 0.11 m | 0.17 m | 0.10 | 590 s |
 | the person walks (the same ten forests) | 10 | 10 | 9 of 10 (60-98 %) | 0.21 m | 0.71 m | 0.10 | 601 s |
 
-`python3 vision/evaluate.py --read docs/results/flights/{things-new,beside,standing-new,walking-new,wind-model,dim-light-model,three-persons-model,standing,walking}.jsonl`, the rows "after the second look". Which forests to fly over, and what was to count, was written down beforehand (`docs/decision-log.md` numbers 116, 117 and 119-121). All 110 flights were flown before the drone began to measure the trees at each find (number 129), so the second look was from 25 m every time.
+`python3 -m vision.flights.evaluate --read docs/results/flights/{things-new,beside,standing-new,walking-new,wind-model,dim-light-model,three-persons-model,standing,walking}.jsonl`, the rows "after the second look". Which forests to fly over, and what was to count, was written down beforehand (`docs/decision-log.md` numbers 116, 117 and 119-121). All 110 flights were flown before the drone began to measure the trees at each find (number 129), so the second look was from 25 m every time.
 
 In forests 2501-2570 there is also a rucksack, two to four rubbish sacks, a folding chair and a tent. Those forests were completely new. Forests 2000-2009 had been flown over before with the first detector (further down), so there it is possible to see what has become better.
 
@@ -100,13 +100,13 @@ In forests 2501-2570 there is also a rucksack, two to four rubbish sacks, a fold
 
 The person was the only thing that the drone reported, on all 30 flights. All of them landed at the first attempt, and none was disturbed. The flights lasted 797 s in the air (median, 667-939).
 
-**The person was the first place it flew to, on all 30 flights.** The answer came 63 s after the search had ended (mean, 37-83 s). `python3 vision/order.py docs/results/second-look/finds.jsonl docs/results/second-look/finds-varied.jsonl`
+**The person was the first place it flew to, on all 30 flights.** The answer came 63 s after the search had ended (mean, 37-83 s). `python3 -m vision.flights.order docs/results/second-look/finds.jsonl docs/results/second-look/finds-varied.jsonl`
 
 **There is room on both sides of the limit of 0.28.** The least sure person got 0.42 in the second look, and the most sure thing got 0.26. The search had pointed at 11 blue things, the kind that fooled the model before, and all of them were rejected.
 
 ![Three finds from forest 2520, above from the search and below from the second look](../pictures/look-again.jpg)
 
-*Forest 2520, all three finds. Above is the best picture from 40 m, below is the clearest one from 25 m, all made equally much lighter. From 40 m the person is a few red spots between the leaves. The one in the middle is a rucksack. `python3 vision/closer.py --show <flight folder> docs/pictures/look-again.jpg`*
+*Forest 2520, all three finds. Above is the best picture from 40 m, below is the clearest one from 25 m, all made equally much lighter. From 40 m the person is a few red spots between the leaves. The one in the middle is a rucksack. `python3 -m vision.experiments.closer --show <flight folder> docs/pictures/look-again.jpg`*
 
 ### The person beside their rucksack
 
@@ -114,7 +114,7 @@ The rucksack lay 1.6-2.4 m from the person. The search also pointed at the rucks
 
 ![Five finds from forest 2540, above from the search and below from the second look](../pictures/rucksack.jpg)
 
-*Forest 2540, all five finds, shown in the same way. The first two are the person and the rucksack beside them. `python3 vision/closer.py --show <flight folder> docs/pictures/rucksack.jpg`*
+*Forest 2540, all five finds, shown in the same way. The first two are the person and the rucksack beside them. `python3 -m vision.experiments.closer --show <flight folder> docs/pictures/rucksack.jpg`*
 
 The least sure person got 0.42 in the second look, and the most sure thing got 0.22, so here too the limit of 0.28 has room on both sides.
 
@@ -167,7 +167,7 @@ These two rows were flown with two earlier models, `trained-both` and `trained-t
 | one person (seeds 2030-2059) | 30 | 30 | 30 of 30 (89-100 %) | 0.09 m | 0.32 m | 0.00 | 613 s |
 | one person and four things that somebody left behind (seeds 2060-2089) | 30 | 30 | 30 of 30 (89-100 %) | 0.09 m | 0.45 m | 0.20 | 620 s |
 
-`python3 vision/evaluate.py --read docs/results/flights/second-look.jsonl docs/results/flights/things.jsonl`, the rows "after the second look". What the second look does at each find is in `second-look.md`, and how the models are trained is in `trained-model.md`.
+`python3 -m vision.flights.evaluate --read docs/results/flights/second-look.jsonl docs/results/flights/things.jsonl`, the rows "after the second look". What the second look does at each find is in `second-look.md`, and how the models are trained is in `trained-model.md`.
 
 ### The first 30 forests where somebody had left something behind
 
@@ -184,11 +184,11 @@ Measured 2026-12-28, seeds 2060-2089. In each forest there is one person and fou
 | Error, median and largest | 0.18 and 0.80 m | 0.09 and 0.45 m |
 | Time until the person is reported, median | 309 s | 620 s |
 
-`python3 vision/evaluate.py --read docs/results/flights/things.jsonl`. What lay at each find is in `docs/results/second-look/finds-things.jsonl` (`thing`). How many there were of each colour is counted in the `truth.json` of the flights.
+`python3 -m vision.flights.evaluate --read docs/results/flights/things.jsonl`. What lay at each find is in `docs/results/second-look/finds-things.jsonl` (`thing`). How many there were of each colour is counted in the `truth.json` of the flights.
 
 All 30 flights landed at the first attempt, and none was disturbed. They lasted 802 s in the air (median, 678-897). On 25 of them the person was the only thing that the drone reported in the end.
 
-**Blue fooled this model.** 5 of the 6 things that the drone kept were blue, and the last one was a brown rucksack. It is the same as in the test without a drone (`trained-model.md`). In the pictures the six are only small blue spots between leaves, also the rucksack, because it had a blue sleeping mat. One possible reason is the clothes of the figure: one in four wears dark blue trousers, and no bush, stone or tree is blue (`TROUSERS` in `vision/simple_forest.py`). The person in forest 2089 is also seen only as a blue spot, because the trousers stick out from under a tree. This is a guess after looking at the pictures, and it has not been tested.
+**Blue fooled this model.** 5 of the 6 things that the drone kept were blue, and the last one was a brown rucksack. It is the same as in the test without a drone (`trained-model.md`). In the pictures the six are only small blue spots between leaves, also the rucksack, because it had a blue sleeping mat. One possible reason is the clothes of the figure: one in four wears dark blue trousers, and no bush, stone or tree is blue (`TROUSERS` in `vision/simulator/simple_forest.py`). The person in forest 2089 is also seen only as a blue spot, because the trousers stick out from under a tree. This is a guess after looking at the pictures, and it has not been tested.
 
 **It was close.** The 6 could just as well have been 3 or 8. Three of them got 0.12, and two things that were rejected got 0.09 and 0.10. In practice forest 11 the same rucksack was kept on one flight (0.105) and rejected on the next (0.06).
 
@@ -230,7 +230,7 @@ Measured 2026-12-27. The drone looks in each picture alone (method A), and RX gi
 
 Forests 2000-2009 were flown with every problem, except that low battery and lost connection have only 2000-2004. So the columns can be compared forest by forest.
 
-`python3 vision/evaluate.py --read docs/results/flights/*.jsonl` (it also writes the row `open-field`, 20 flights over an open field)
+`python3 -m vision.flights.evaluate --read docs/results/flights/*.jsonl` (it also writes the row `open-field`, 20 flights over an open field)
 
 **Twelve flights with RX do not count.** 92 flights were flown to get the 80, and a 93rd was only half finished when the computer crashed. All twelve were flown again, and they are in the files, marked as disturbed. Nine of them were not marked until a review found them (`docs/attempts.md`).
 
@@ -256,11 +256,11 @@ Yes. With a camera that was moved along a line, without a drone, A found 43 % at
 
 For the bushes, the noise of the camera (small random errors in the colours) can be the reason. RX compares the colours in a picture with each other, so a picture that is only darker gives almost the same answer. But the noise is just as large in dim light, and then it takes up more of the picture. When 24 pictures of false bushes were made darker, their median score fell only from 67 to 64, just under the limit of 65.5. With the noise added again it fell to 41.
 
-The same calculation also gives a fall for stones (66 to 54, measured on 12), and there were more of those on the flights. So the noise is at most a part of the explanation (`python3 vision/light.py dim`; a quarter of the light makes a pixel 0.41 times as light on average, measured on the flights over forest 2006). The dark jackets do not become easier to find.
+The same calculation also gives a fall for stones (66 to 54, measured on 12), and there were more of those on the flights. So the noise is at most a part of the explanation (`python3 -m vision.experiments.light dim`; a quarter of the light makes a pixel 0.41 times as light on average, measured on the flights over forest 2006). The dark jackets do not become easier to find.
 
 **Two and three people.** The first person is the same as in the other rows, and the second and third are added. They do not disturb each other: the first one is found in the same five forests in all three rows. Where two or three have jackets in clear colours and can be seen, each gets a find of their own. The numbers follow the clothes, 9 of 20 and 14 of 30.
 
-These flights have the only two missed people with a jacket in a clear colour: the third person in forests 2000 and 2001, both in white. They lie in the shade under the trees, and then a white jacket is grey. The lightest parts measure 127 and 114 out of 255, against 189 for two white jackets that were found in sunlight (`python3 vision/light.py jackets`). The jacket in forest 2000 can be seen almost completely and is still not found. The one in forest 2001 is also half covered by leaves. They reach at most 48 and 43, and the limit is 65.5.
+These flights have the only two missed people with a jacket in a clear colour: the third person in forests 2000 and 2001, both in white. They lie in the shade under the trees, and then a white jacket is grey. The lightest parts measure 127 and 114 out of 255, against 189 for two white jackets that were found in sunlight (`python3 -m vision.experiments.light jackets`). The jacket in forest 2000 can be seen almost completely and is still not found. The one in forest 2001 is also half covered by leaves. They reach at most 48 and 43, and the limit is 65.5.
 
 **Low battery.** The battery is empty after 10 minutes, and at 30 % the drone flies home by itself. It reached 13 of 17 places on the route and landed on all five flights that count. It found the same two of five as on a whole flight, because they lay in the part that it reached.
 
@@ -302,7 +302,7 @@ The 45 are a new kind. In the pictures most of them are pointed treetops, and ba
 
 **This holds only for this kind of forest.** The model is trained with the same figure and the same trees. On a figure that it has never seen, it found 98 of 100, but that figure is made of the same smooth shapes. On another forest floor with a lower sun it gave about five times as many false alarms. How well it manages in a real forest is not measured.
 
-`python3 vision/evaluate.py --read docs/results/flights/forest.jsonl docs/results/flights/forest-model.jsonl`
+`python3 -m vision.flights.evaluate --read docs/results/flights/forest.jsonl docs/results/flights/forest-model.jsonl`
 
 ### If the drone is more wrong about its position
 
@@ -316,7 +316,7 @@ The simulator's satellite receiver is only 2 cm wrong. So the 30 flights with RX
 | the compass 5 degrees wrong | 16 of 30 | 1.46 m | 7.33 |
 | both | 14 of 30 | 1.31 m | 8.23 |
 
-`python3 vision/again.py --out FILE <the folders from the 30 flights>`, and the lines are in `docs/results/forest-worse-position.jsonl`. Row two gives exactly the same as the flights themselves. That is the check that the search afterwards is the same as the one in the air.
+`python3 -m vision.experiments.again --out FILE <the folders from the 30 flights>`, and the lines are in `docs/results/forest-worse-position.jsonl`. Row two gives exactly the same as the flights themselves. That is the check that the search afterwards is the same as the one in the air.
 
 With GPS error the same 16 people are seen, but three of them are reported 3.6, 3.7 and 4.1 m wrong and count as missed. That agrees with the calculation: if the error is 1.7 m each way, it is over 3 m in 21 % of the cases. The real finds are then 13. The fourteenth is luck: in forest 2025 a false alarm was moved to where the person was. The 1.7 m is from the data sheet of an ordinary receiver. How fast the error drifts is my own guess.
 
@@ -354,4 +354,4 @@ scripts/evaluate --world forest --density 300 --seeds 2000-2029 --faster 3 --det
 scripts/evaluate --world forest --density 300 --seeds 2000-2009 --faster 3 --problem wind --out FILE
 ```
 
-The other rows are `--problem "dim light"`, `--persons 2`, `--persons 3`, and with `--seeds 2000-2004` it is `--problem "low battery"` and `--problem "lost connection"`. A flight that was disturbed because the computer was busy is flown again. When that applies is written in `vision/measure.py`.
+The other rows are `--problem "dim light"`, `--persons 2`, `--persons 3`, and with `--seeds 2000-2004` it is `--problem "low battery"` and `--problem "lost connection"`. A flight that was disturbed because the computer was busy is flown again. When that applies is written in `vision/flights/measure.py`.

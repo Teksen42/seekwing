@@ -11,4 +11,4 @@ if [ ! -f "$site" ] || [ -n "$(find "$here/ground" -path "$here/ground/node_modu
     npm ci --ignore-scripts --no-fund --no-audit
     npm run build
 fi
-exec "$HOME/drone-build/venv/bin/python" "$here/vision/serve.py" "$@"
+PYTHONPATH="$here" exec "$HOME/drone-build/venv/bin/python" -m vision.flights.serve "$@"

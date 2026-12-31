@@ -4,13 +4,13 @@ The drone flies down to look at each find again, and has to stay above the treet
 
 | Function | What it does |
 |---|---|
-| [`treetops.py`](../../vision/treetops.py) `follow` | finds small corners in a picture, and the same corners in a picture from 1 m further ahead |
-| [`treetops.py`](../../vision/treetops.py) `height_of` | works out how high up the two lines of sight meet |
-| [`treetops.py`](../../vision/treetops.py) `Treetops` | remembers the heights on a map and says how tall the tallest tree is |
-| [`second_look.py`](../../vision/second_look.py) `how_low` | chooses the height for the second look, and [`finder.py`](../../vision/finder.py) writes a line in `heights.txt` for each find |
+| [`treetops.py`](../../vision/drone/treetops.py) `follow` | finds small corners in a picture, and the same corners in a picture from 1 m further ahead |
+| [`treetops.py`](../../vision/drone/treetops.py) `height_of` | works out how high up the two lines of sight meet |
+| [`treetops.py`](../../vision/drone/treetops.py) `Treetops` | remembers the heights on a map and says how tall the tallest tree is |
+| [`second_look.py`](../../vision/drone/second_look.py) `how_low` | chooses the height for the second look, and [`finder.py`](../../vision/drone/finder.py) writes a line in `heights.txt` for each find |
 | [`route.cpp`](../../flight/route.cpp) `back_lower_down` | the same way back: straight down, around the find and straight up again |
 | [`main.cpp`](../../flight/main.cpp) `AfterTheSearch` | sends the drone on from find to find, and home if something is missing |
-| [`measure.py`](../../vision/measure.py) `measure_second_look` | compares the drone's true track with each tree it was above, when the flight is over |
+| [`measure.py`](../../vision/flights/measure.py) `measure_second_look` | compares the drone's true track with each tree it was above, when the flight is over |
 
 ## The idea
 
@@ -89,7 +89,7 @@ The 1.8 m came from a tree of 30.0 m that was measured to 25.9 m, on flight 2949
 
 The tallest tree in each of the ten forests is 20.0 m, and it was measured to between 19.7 and 21.3 m.
 
-`~/drone-build/venv/bin/python vision/treetops.py <flight folders>`, 11 flights (forests 2010-2019 and practice forest 5) with up to 2,247 pictures each.
+`~/drone-build/venv/bin/python -m vision.drone.treetops <flight folders>`, 11 flights (forests 2010-2019 and practice forest 5) with up to 2,247 pictures each.
 
 ## Four mistakes before it worked
 

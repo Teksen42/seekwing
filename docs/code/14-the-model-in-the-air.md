@@ -4,11 +4,11 @@ The trained model as the eyes of the drone (`scripts/run ... --detector trained`
 
 | Function | What it does |
 |---|---|
-| [`finder.py`](../../vision/finder.py) `trained_eyes` | the model instead of RX |
-| [`finder.py`](../../vision/finder.py) `MODEL` `TRAINED` | which model it is, and its limit |
-| [`finder.py`](../../vision/finder.py) `marks` | the boxes in `seen.jsonl`, which the ground station draws |
-| [`detector.py`](../../vision/detector.py) `with_middles` | makes the middle of each box a tiny bit higher than the rest |
-| [`model_on_flights.py`](../../vision/model_on_flights.py) `finds_in` | the model on pictures from flights that have been flown |
+| [`finder.py`](../../vision/drone/finder.py) `trained_eyes` | the model instead of RX |
+| [`finder.py`](../../vision/drone/finder.py) `MODEL` `TRAINED` | which model it is, and its limit |
+| [`finder.py`](../../vision/drone/finder.py) `marks` | the boxes in `seen.jsonl`, which the ground station draws |
+| [`detector.py`](../../vision/drone/detector.py) `with_middles` | makes the middle of each box a tiny bit higher than the rest |
+| [`model_on_flights.py`](../../vision/experiments/model_on_flights.py) `finds_in` | the model on pictures from flights that have been flown |
 
 ## The same program, other eyes
 
@@ -20,7 +20,7 @@ A box is flat: all the pixels in it have the same number. The highest place woul
 
 A model takes longer to calculate than RX, so this has to be measured. The drone takes 4 pictures a second, and the simulator runs 3 times faster than real time: 12 pictures a second. Each picture is 1280 × 960, and the model looks at it in 6 tiles of 640 × 640 that overlap. That is 72 tiles a second.
 
-On the graphics card it manages at least 21 pictures a second when it is alone (measured by running `vision/finder.py` again on two finished flights). During a flight, each find gets a `late_s`: how many seconds after the picture the find was ready. On the 30 flights it was 0.1 seconds (median) and at most 0.2, measured on 149 finds. So the model keeps up, also while the simulator draws on the same graphics card.
+On the graphics card it manages at least 21 pictures a second when it is alone (measured by running `vision/drone/finder.py` again on two finished flights). During a flight, each find gets a `late_s`: how many seconds after the picture the find was ready. On the 30 flights it was 0.1 seconds (median) and at most 0.2, measured on 149 finds. So the model keeps up, also while the simulator draws on the same graphics card.
 
 That is on a large graphics card on the ground. A small computer on a real drone is slower, but it also only has to manage 4 pictures a second. That has not been tried.
 
