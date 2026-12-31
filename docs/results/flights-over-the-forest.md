@@ -28,6 +28,8 @@ For somebody standing and walking, wind, dim light and three people, the flights
 
 **Twenty flights that led to the last two changes.** Ten with the rucksack beside its owner (seeds 2930-2939) gave 9 of 10 people and one false alarm, a rucksack. Ten over trees of up to 30 m (2940-2949) gave 10 of 10 and no false alarm, but one passed only 1.8 m over a treetop. Both were corrected, and the ten and ten flights in the table are flown with the corrections. `python3 vision/evaluate.py --read docs/results/flights/{beside-2930,tall-trees-2940}.jsonl`
 
+**A folding chair in a practice forest.** On a practice flight on 2026-12-31 (seed 5) the drone found the person and also took a folding chair for one. The chair got 0.286 as a person and 0.155 as a bag, which gives 0.255, and the limit is 0.21. The same chair got nearly the same the day before, when the limit was higher and turned it down. So the limits do not rule out false alarms, although there were none on the 100 flights.
+
 **Height.** The drone was at least 5.0 m above every tree in the usual forests, and at least 4.2 m over the tall ones.
 
 **When something goes wrong.** On two practice flights (seeds 6 and 7) the battery ran low and the connection was lost while the drone was down among the finds. Both times it flew home at 40 m and landed at most 0.05 m from where it started. With low battery it climbed there from 25 m by itself. With the lost connection it was already on its way up to the next find when PX4 took over.
