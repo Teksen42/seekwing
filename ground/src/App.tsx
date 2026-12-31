@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from 'react'
-import { LIST, RUNS } from './address'
 import { FindDialog } from './FindDialog'
 import { believed, chance, inPicture, isPerson, lastBefore, personAt, phase, speed, type Run } from './flight'
 import { Map } from './Map'
@@ -17,7 +16,7 @@ export function App() {
     let stopped = false
     async function ask() {
       try {
-        const list: Run[] = await (await fetch(LIST)).json()
+        const list: Run[] = await (await fetch('/api/runs')).json()
         if (stopped) return
         setRuns(list)
         setName((now) => now ?? list[0]?.name ?? null)
@@ -139,7 +138,7 @@ function Flight({ name, answer, onAnswer }: Props) {
         </dl>
         <figure className="camera">
           {frame && frame.file !== deleted ? (
-            <img src={`${RUNS}/${name}/files/${frame.file}`} alt="What the camera sees right now" onError={() => setDeleted(frame.file)} />
+            <img src={`/api/runs/${name}/files/${frame.file}`} alt="What the camera sees right now" onError={() => setDeleted(frame.file)} />
           ) : (
             <div>{frame && 'The picture has been deleted'}</div>
           )}

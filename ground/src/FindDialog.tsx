@@ -1,5 +1,4 @@
 import { useEffect, useRef } from 'react'
-import { RUNS } from './address'
 import { chance, type Answer, type Find, type Run } from './flight'
 import { A_BAG, clock, number, percent, secondLook } from './words'
 
@@ -17,7 +16,7 @@ export function FindDialog({ run, start, finds, chosen, answer, onChoose }: Prop
     else dialog.current?.close()
   }, [find])
 
-  const pictures = `${RUNS}/${run.name}/finds/${chosen}`
+  const pictures = `/api/runs/${run.name}/finds/${chosen}`
   return (
     <dialog ref={dialog} onClose={() => onChoose(null)} aria-labelledby="find-title">
       {find && chosen !== null && (
