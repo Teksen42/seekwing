@@ -62,8 +62,10 @@ python3 -m venv ~/drone-build/venv-model
 `docs/results/trained-model.md` shows how to train the model yourself, under "Run it again". This is a search with the second look, where the drone flies back to each find and looks again from lower down:
 
 ```
-bash ~/drone/scripts/run --world forest --density 300 --mission search --seed 1 --detector trained --look-again
+bash ~/drone/scripts/run --world forest --density 300 --mission search --seed 1 --detector trained --look-again --faster 3
 ```
+
+`--faster 3` runs the simulator at three times real time, as on the flights in `docs/results/`, so it takes about five minutes. At the end it prints what was measured, with `"passed": true` in the last line. If the computer was busy, it can say `"disturbed": true` and that the simulator fell behind. Then the numbers do not count. Close other programs, or try `--faster 2`.
 
 Without `--detector trained --look-again` the drone looks for colours that stand out. That needs neither the model nor its environment.
 

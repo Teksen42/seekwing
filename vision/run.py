@@ -45,7 +45,7 @@ WORLDS = {
 }
 WHO = {"lying": person, "standing": standing, "sitting": sitting, "walking": walking}
 LEFT = rucksack, sacks, chair, tent  # the model was trained with other rucksacks, and never with the rest
-ROOM = 20e9  # bytes. A flight over the forest takes 2 GB, and a full disk stops every program on the computer.
+ROOM = 20e9  # bytes. A flight over the forest takes 2-6 GB, and a full disk stops every program on the computer.
 LONGEST_SECOND_LOOK = 4000  # metres. That is enough for about 20 finds, each circled at both heights.
 FASTER = 5  # times real time, for a flight without the window on a computer that has nothing else to do
 
