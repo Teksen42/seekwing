@@ -1,0 +1,44 @@
+# Nobody found? Search once more
+
+If the drone has checked everything it found and none of it is a person, it does not fly home yet. It searches the area once more, in tracks midway between the first ones, and checks what is new. The results are in `docs/results/flights-over-the-forest.md`.
+
+| Function | What it does |
+|---|---|
+| [`tracks.py`](../../vision/tracks.py) `tracks_between` and [`route.cpp`](../../flight/route.cpp) `between` | the second set of tracks. The drone begins at the end that is nearest |
+| [`main.cpp`](../../flight/main.cpp) `nobody_was_found` | reads in `answered.txt` how many finds have an answer and how many of them are people |
+| [`main.cpp`](../../flight/main.cpp) `search_again` | sends the new tracks to the drone, at most once in a flight |
+| [`finder.py`](../../vision/finder.py) `is_searched` | is this picture from one of the two searches, or from a second look? |
+| [`finder.py`](../../vision/finder.py) `begin_a_second_look` | writes the new finds in `again.txt` after the first search and in `again-2.txt` after the second |
+| [`tracks.py`](../../vision/tracks.py) `people_who_walk` | works out how many people who walk are never in a picture |
+
+## Why the same area again
+
+A person who lies still is in about 28 pictures when the drone flies over. A person who walks can be in none. The tracks are 28 m apart and each takes 50 s. The drone passes the same line across the forest again after 50 s on average, and by then someone who walks at 1.3 m/s has moved 65 m. They can go from a strip that has not been searched into one that has, and the drone never meets them.
+
+`python3 vision/tracks.py` lets 4000 people start at random places and walk in a circle, as in the simulator, and counts the pictures they are in. It leaves out the trees.
+
+| | In no picture | In at most 10 |
+|---|---|---|
+| one search | 5.5 % | 9.0 % |
+| and a second between the tracks | 0.2 % | 0.9 % |
+
+A better detector cannot help with a person who is in no picture. A second search can, because it is unlikely to miss the same person twice.
+
+It also helps with those who lie or stand still under a tree. The camera looks straight down, so a person right under the track is seen from above and a person 14 m to the side is seen at an angle of 19°. On the second search the two have changed places, and a branch that was in the way from one side may not be from the other.
+
+## Why not always
+
+The second search takes about seven minutes, and a battery does not last forever. On most flights the drone has found the person by then. So the rule asks one question, and the drone answers it itself: is there a person among the finds I have checked? A rucksack does not count as one, so a flight that has only found a rucksack goes on searching for its owner.
+
+## Two programs that must agree
+
+The drone is flown by `fly` (C++), and the pictures are judged by `finder.py` (Python). They run at the same time and share only files:
+
+1. `finder.py` writes `2 0` in `answered.txt` when it has answered two finds and none is a person.
+2. `fly` has flown to its last find. It waits up to five seconds until the first number is as large as the number of finds. Then it reads the second number. It is 0, so it sends the new tracks and writes `searching again` in the flight log.
+3. `finder.py` reads that line and knows that the pictures from now on belong to a search.
+4. At the end of the tracks `fly` writes `searched again`. `finder.py` finishes the search and writes the new places in `again-2.txt`, and `fly` flies there.
+
+If `finder.py` has stopped, there is no `answered.txt`, and the drone flies home.
+
+A place that was found in the first search stays on the list, also if it was turned down. The second search only sends the drone to new places. Otherwise it would spend its time on the same stones and branches.
