@@ -22,7 +22,7 @@ from markers import find_markers, time_shift
 from missions import ALTITUDE, CUT_SHORT, MISSIONS, SPEED
 from route import distance_to_route, slowest_pace, visits
 from scoring import FOUND_WITHIN
-from second_look import FROM, LOWER
+from second_look import FROM, LOWER, SECOND_SEARCH
 from things import walking_at
 from tracks import path_length, pictures_of_each_place
 from worlds import CAMERA_ABOVE_FEET, FIELD, FOV_DEG, HEIGHT, WIDTH, middle_of
@@ -41,6 +41,7 @@ KEPT_UP = 0.8
 LATE = 0.05
 # The first event of the second look. Older flights went straight down and have only the second name.
 LOOKING_AGAIN = "looking from above", "looking again"
+LEFT_ROUTE = *LOOKING_AGAIN, SECOND_SEARCH[0]
 # Two events that run.py writes. The second also has the wall-clock time.
 SIMULATOR_STOPPED = "the simulator stopped by itself"
 PROGRAM_ENDED = "the program that flies has ended"
@@ -406,7 +407,7 @@ def measure(folder):
     config = json.loads((folder / "config.json").read_text())
     route, log = MISSIONS[config["mission"]][1], read_log(folder / "flight.ulg")
     written = read_lines(folder / "flight.jsonl")
-    left_route = next((event["time"] for event in written if event.get("event") in LOOKING_AGAIN), None)
+    left_route = next((event["time"] for event in written if event.get("event") in LEFT_ROUTE), None)
     result = measure_flight(log, route, config["altitude_m"], left_route)
     if result["flown"]:
         up, down = time_in_air(log)
@@ -433,6 +434,7 @@ def measure(folder):
                 else {}
             )
             result["second_look"] = {"lower_m": min(heights), "highest_m": max(heights)} | lowest | look
+            result["searched_again"] = any(event.get("event") == SECOND_SEARCH[0] for event in written)
         if result["landed"] and config["mission"] == "search":
             result["search"] = measure_search(folder, route)
             result["finds"] = after if config.get("lower_m") else measure_finds(folder, up)

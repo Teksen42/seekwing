@@ -21,13 +21,13 @@ from pathlib import Path
 
 import numpy as np
 
-from finder import AGAIN, BAG, FROM, MODEL, TRAINED, WEAKER, Lines
+from finder import AGAIN, ANSWERED, BAG, FROM, MODEL, TRAINED, WEAKER, Lines
 from forest import SEARCH, forest
 from measure import PROGRAM_ENDED, SIMULATOR_STOPPED, measure, read_lines
-from missions import ALTITUDE, MISSIONS, PROBLEMS, SPEED
+from missions import ALTITUDE, MISSIONS, PROBLEMS, SPACING, SPEED
 from second_look import AGAINST, AROUND, HIGH, LOWER, SURE, SURE_BAG, SURE_BAG_HIGH, SURE_HIGH
-from tracks import path_length
 from things import chair, person, rucksack, sacks, sitting, standing, tent, walk_around, walking
+from tracks import path_length, tracks_between
 from worlds import FIELD, draw_textures, field, markers, middle_of, world
 
 PX4 = Path.home() / "PX4-Autopilot/build/px4_sitl_default"
@@ -238,8 +238,9 @@ def words_for_the_pilot(folder, config, number):
     pilot += [str(folder / "flight.jsonl"), *map(str, words)]
     metres = path_length(route)
     if config["lower_m"]:
-        pilot += [str(folder / AGAIN), str(folder / FROM), str(2 * AROUND)]
-        metres += LONGEST_SECOND_LOOK
+        pilot += [*(str(folder / name) for name in (AGAIN[0], FROM)), str(2 * AROUND)]
+        pilot += [str(folder / ANSWERED), str(folder / AGAIN[1])]
+        metres += path_length(tracks_between(FIELD, FIELD, SPACING)) + 2 * LONGEST_SECOND_LOOK
     # Twice the time the flight should take, and two minutes to start.
     return pilot, 120 + 2 * metres / SPEED / config["times_real_time"]
 

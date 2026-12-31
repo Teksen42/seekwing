@@ -5,7 +5,7 @@ import unittest
 import numpy as np
 
 from geometry import Camera, Pose
-from tracks import parallel_tracks, path_length, pictures_of_each_place
+from tracks import parallel_tracks, path_length, pictures_of_each_place, tracks_between
 
 CAMERA = Camera(width=1280, height=960, fov_deg=50)
 
@@ -29,6 +29,16 @@ class ParallelTracks(unittest.TestCase):
 
     def test_a_field_narrower_than_the_spacing_gets_one_track_in_the_middle(self):
         self.assertEqual(parallel_tracks(width=20, length=50, spacing=28), [(0, 10), (50, 10)])
+
+
+class BetweenTheFirstTracks(unittest.TestCase):
+    def test_they_lie_midway_between_the_first_ones(self):
+        path = tracks_between(200, 200, 28)
+        self.assertEqual([east for _, east in path[::2]], [16, 44, 72, 100, 128, 156, 184])
+        self.assertEqual(path[:3], [(0, 16), (200, 16), (200, 44)])
+
+    def test_there_is_nothing_between_one_track(self):
+        self.assertEqual(tracks_between(20, 50, 28), [])
 
 
 class Coverage(unittest.TestCase):

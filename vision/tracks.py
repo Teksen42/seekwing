@@ -20,6 +20,11 @@ def parallel_tracks(width, length, spacing):
     return path
 
 
+def tracks_between(width, length, spacing):
+    """The tracks midway between those above. From there the camera sees each place at another angle."""
+    return [(north, east + spacing / 2) for north, east in parallel_tracks(width, length, spacing)[:-2]]
+
+
 def path_length(path):
     return sum(np.hypot(b[0] - a[0], b[1] - a[1]) for a, b in zip(path, path[1:]))
 

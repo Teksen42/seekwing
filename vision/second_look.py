@@ -18,7 +18,10 @@ from geometry import Camera, pixel_to_place, place_to_pixel
 from walkers import Walkers
 from worlds import FOV_DEG, HEIGHT, WIDTH
 
-AGAIN = "again.txt"  # the file in which the finder tells `fly` where to go back to
+# The files in which the finder tells `fly` where to go back to, after the first search and after the second.
+AGAIN = "again.txt", "again-2.txt"
+SECOND_SEARCH = "searching again", "searched again"  # the events when `fly` begins one and when it is over
+ANSWERED = "answered.txt"  # how many of these places it has an answer for, and how many of them are people
 FROM = "heights.txt"  # and the one that says from how high, with a line for each find once its trees are measured
 
 # All of these are metres.
@@ -65,8 +68,10 @@ def looked_from(folder, north, east):
     """The height of the second look at the find at this place in a recorded flight. Early flights always used LOWER."""
     if not (folder / FROM).exists():
         return float(LOWER)
+    written = {name: (folder / name).read_text() for name in (FROM, *AGAIN) if (folder / name).exists()}
     heights, places = (
-        np.array([line.split() for line in (folder / name).read_text().splitlines()], float) for name in (FROM, AGAIN)
+        np.array([line.split() for name in names for line in written.get(name, "").splitlines()], float)
+        for names in ([FROM], AGAIN)
     )
     return float(heights[np.argmin(np.hypot(*(places[: len(heights)] - (north, east)).T)), 0])
 
@@ -120,9 +125,24 @@ class SecondLook:
         self.times = times or [0.0] * len(places)
         self.walkers = walkers or Walkers()
         self.lower = lower or [LOWER] * len(places)
-        self.places, self.seen, self.bags, self.decided = places, [[] for _ in places], [[] for _ in places], set()
+        self.places, self.seen, self.bags, self.decided = (
+            list(places),
+            [[] for _ in places],
+            [[] for _ in places],
+            set(),
+        )
         self.corners_left = [corners(*place) for place in places]
         self.last_corner = [None] * len(places)  # that the drone was at
+
+    def ask(self, places, times):
+        """Adds finds. Their heights are not known yet."""
+        self.places += places
+        self.times += times
+        self.lower += [None] * len(places)
+        self.seen += [[] for _ in places]
+        self.bags += [[] for _ in places]
+        self.corners_left += [corners(*place) for place in places]
+        self.last_corner += [None] * len(places)
 
     def add(self, pose, file, closer):
         """Adds a picture and returns the answers that are ready. closer(file, corner) gives the boxes of each kind in a

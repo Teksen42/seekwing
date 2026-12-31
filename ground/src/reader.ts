@@ -7,7 +7,7 @@ export class Reader {
   private bytes = { flight: 0, frames: 0, finds: 0, answers: 0, seen: 0 }
   private asked = false // for the right answer
   private read: Omit<Recording, 'run'> = {
-    flight: { moments: [], armed: null, lookingAgain: null, landed: null, failed: null }, frames: [], finds: [], answers: [], seen: [], persons: [],
+    flight: { moments: [], armed: null, lookingAgain: null, searchingAgain: null, landed: null, failed: null }, frames: [], finds: [], answers: [], seen: [], persons: [],
   }
 
   constructor(private address: string, private get: (address: string) => Promise<Response> = (address) => fetch(address)) {}

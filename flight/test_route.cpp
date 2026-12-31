@@ -48,6 +48,17 @@ static void search_covers_the_field_and_goes_home()
                 {{0, 10}, {50, 10}, {0, 0}});
 }
 
+static void a_second_search_goes_between_the_first_tracks()
+{
+    // The first tracks are 2, 30, 58, 86, 114, 142, 170 and 198 m east.
+    const std::vector<Place> eastwards{{0, 16}, {200, 16}, {200, 44}, {0, 44}, {0, 72}, {200, 72}, {200, 100},
+                                       {0, 100}, {0, 128}, {200, 128}, {200, 156}, {0, 156}, {0, 184}, {200, 184}};
+    check_route("between the tracks, from the west", between({50, 60}, 200, 200, 28), eastwards);
+    check_route("between the tracks, from the east", between({150, 160}, 200, 200, 28),
+                {eastwards.rbegin(), eastwards.rend()});
+    check_route("nothing between one track", between({0, 0}, 20, 50, 28), {});
+}
+
 // From (0, 198), where the search ends, (94, 56) is the nearest corner of the square around (100, 50), and that square
 // ends at (94, 44). From there the nearest corner around (10, 190) is (16, 184), although that find was nearer at
 // first.
@@ -122,6 +133,7 @@ int main()
 {
     square_goes_north_east_south_west();
     search_covers_the_field_and_goes_home();
+    a_second_search_goes_between_the_first_tracks();
     finds_are_looked_at_again_in_the_order_given();
     the_way_back_is_the_same_but_lower();
     each_find_has_its_own_height();

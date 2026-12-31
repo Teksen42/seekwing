@@ -5,7 +5,7 @@ const RUN: Run = {
   name: 'a', world: 'field', mission: 'search', seed: 1, density: 0, persons: 1, who: 'lying', problem: 'none', detector: 'rx', model: null, altitude: 40, started: '', route: [],
   flying: false, closed: true, passed: true,
 }
-const EMPTY: Flight = { moments: [], armed: null, lookingAgain: null, landed: null, failed: null }
+const EMPTY: Flight = { moments: [], armed: null, lookingAgain: null, searchingAgain: null, landed: null, failed: null }
 const NORTH: [number, number, number, number] = [1, 0, 0, 0]
 
 test('a quarter turn to the right is east', () => {
@@ -37,7 +37,7 @@ test('the last thing before a time', () => {
 
 test('up, along the route and down', () => {
   const flight = {
-    armed: 1, lookingAgain: null, landed: 50, failed: null,
+    armed: 1, lookingAgain: null, searchingAgain: null, landed: 50, failed: null,
     moments: [0, 5, 10, 30, 40, 45, 50].map((time, i) => ({ time, north: 0, east: 0, heading: 0, q: NORTH, altitude: [0, 20, 40, 38, 40, 20, 0][i]! })),
   }
   expect(flight.moments.map((_, i) => phase(RUN, flight, i)))
@@ -50,6 +50,15 @@ test('back to the finds, lower down', () => {
     { time: 19, event: 'looking again' }, { time: 20, altitude: 25, q: NORTH }, { time: 90, altitude: 12, q: NORTH },
   ])
   expect([0, 1, 2, 3].map((at) => phase(RUN, flight, at))).toEqual(['Searching', 'Looking at the finds again', 'Looking at the finds again', 'Landing'])
+})
+
+test('it searches again when nobody was found', () => {
+  const flight = addLines(EMPTY, [
+    { time: 1, event: 'armed' }, { time: 9, altitude: 40, q: NORTH }, { time: 10, event: 'looking from above' }, { time: 15, altitude: 25, q: NORTH },
+    { time: 19, event: 'searching again' }, { time: 20, altitude: 40, q: NORTH }, { time: 30, event: 'searched again' }, { time: 31, altitude: 40, q: NORTH },
+  ])
+  expect([0, 1, 2, 3].map((at) => phase(RUN, flight, at)))
+    .toEqual(['Searching', 'Looking at the finds again', 'Nobody found yet: searching again', 'Looking at the finds again'])
 })
 
 test('a flight that stopped says so, also when there is no place to show', () => {

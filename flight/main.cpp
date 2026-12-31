@@ -1,7 +1,7 @@
 // Flies one mission in the simulator: takes off, follows the route, lands.
 //
 //   fly PORT LATITUDE LONGITUDE ALTITUDE SPEED LOG square SIDE
-//   fly PORT LATITUDE LONGITUDE ALTITUDE SPEED LOG search WIDTH LENGTH SPACING [FINDS HEIGHTS SIDE]
+//   fly PORT LATITUDE LONGITUDE ALTITUDE SPEED LOG search WIDTH LENGTH SPACING [FINDS HEIGHTS SIDE ANSWERED FINDS_2]
 //
 // PORT is where PX4 sends its messages: 14540 for the first drone, 14541 for the next. LATITUDE and LONGITUDE are the
 // take-off point. The rest are metres and metres per second.
@@ -11,6 +11,8 @@
 // metres north and east. At each find the drone first flies a square with this SIDE at search altitude, so that the
 // camera sees every tree on the way from directly above. finder.py then adds a line to HEIGHTS, an altitude that clears
 // those trees. The drone descends vertically to it, flies the square backwards and climbs again.
+// ANSWERED has two numbers: how many finds have been answered, and how many of them are people. If all are answered and
+// nobody was found, the drone searches once more, midway between the first tracks, and goes back to what is in FINDS_2.
 
 #include "route.hpp"
 
@@ -141,6 +143,11 @@ struct SecondLook {
     std::string finds;
     std::string heights;
     double side;
+    std::string answered;
+    std::string more_finds;
+    double width;
+    double length;
+    double spacing;
 };
 
 // Metres. The second look has never been tested from lower down, so a lower altitude is treated as an error.
@@ -180,24 +187,56 @@ struct AfterTheSearch {
     std::vector<Place> finds{};
     std::size_t done = 0;  // how many of them the drone has been sent down to
     std::vector<Stop> there{};  // the square around the next find at search altitude. Empty when none is under way
+    bool searching_again = false;
+    bool searched_twice = false;
 
-    void read_finds()
+    void read_finds(const std::string& path)
     {
-        const auto numbers = read_numbers(look.finds, 0);
+        const auto numbers = read_numbers(path, 0);
+        const auto before = finds.size();
         for (std::size_t i = 0; i + 1 < numbers.size(); i += 2) {
             finds.push_back({numbers[i], numbers[i + 1]});
         }
-        if (finds.empty()) {
-            log.event("not looking again", std::filesystem::exists(look.finds) ? "nothing was found" : "no finds file");
+        if (finds.size() == before) {
+            log.event("not looking again", std::filesystem::exists(path) ? "nothing was found" : "no finds file");
         }
+    }
+
+    // Whether every find has been answered and none was a person. Without the file the answer is no.
+    bool nobody_was_found() const
+    {
+        std::vector<double> numbers;
+        for (int waited = 0; waited < 50; ++waited) {
+            numbers = read_numbers(look.answered, 2);
+            if (numbers.size() != 2 || numbers[0] >= static_cast<double>(finds.size())) {
+                break;
+            }
+            std::this_thread::sleep_for(100ms);
+        }
+        return numbers.size() == 2 && numbers[1] == 0;
+    }
+
+    bool search_again()
+    {
+        const auto tracks = between(at, look.width, look.length, look.spacing);
+        if (searched_twice || tracks.empty() || !nobody_was_found()) {
+            return false;
+        }
+        searched_twice = searching_again = true;
+        at = tracks.back();
+        return send(level(tracks, altitude), "searching again", "nobody was found");
     }
 
     // Called when the drone has turned for home. Sends it on to the next step, or returns false if it is to go home.
     bool next()
     {
+        if (std::exchange(searching_again, false)) {
+            log.event("searched again");
+            read_finds(look.more_finds);
+        }
         if (there.empty()) {
             if (done == finds.size()) {
-                return false;
+                return search_again();
             }
             there = level(around(at, {finds[done]}, look.side), altitude);
             at = there.front().place;  // the way back ends where this one begins
@@ -250,7 +289,7 @@ static std::vector<Place> read_route(const std::vector<std::string>& words)
     if (words.size() == 2 && words[0] == "square") {
         return square(std::stod(words[1]));
     }
-    if ((words.size() == 4 || words.size() == 7) && words[0] == "search") {
+    if ((words.size() == 4 || words.size() == 9) && words[0] == "search") {
         return search(std::stod(words[1]), std::stod(words[2]), std::stod(words[3]));
     }
     return {};
@@ -263,15 +302,16 @@ int main(int argc, char** argv)
     if (route.empty()) {
         std::cerr << "Usage: fly PORT LATITUDE LONGITUDE ALTITUDE SPEED LOG square SIDE\n"
                      "       fly PORT LATITUDE LONGITUDE ALTITUDE SPEED LOG "
-                     "search WIDTH LENGTH SPACING [FINDS HEIGHTS SIDE]\n";
+                     "search WIDTH LENGTH SPACING [FINDS HEIGHTS SIDE ANSWERED FINDS_2]\n";
         return EXIT_FAILURE;
     }
     const GlobalPlace origin{std::stod(words[1]), std::stod(words[2])};
     const double altitude = std::stod(words[3]);
     const double speed = std::stod(words[4]);
     std::optional<SecondLook> second_look;
-    if (words.size() == 13) {
-        second_look = {words[10], words[11], std::stod(words[12])};
+    if (words.size() == 15) {
+        second_look = {words[10], words[11], std::stod(words[12]), words[13], words[14],
+                       std::stod(words[7]), std::stod(words[8]), std::stod(words[9])};
     }
     Log log(words[5], origin);
 
@@ -344,7 +384,7 @@ int main(int argc, char** argv)
             if (!after) {
                 after.emplace(AfterTheSearch{log, mission, action, telemetry, origin, altitude, speed, going_home,
                                              *second_look, route[route.size() - 2]});
-                after->read_finds();
+                after->read_finds(second_look->finds);
             }
             if (!after->next()) {
                 second_look.reset();

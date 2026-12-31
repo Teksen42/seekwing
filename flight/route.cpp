@@ -29,6 +29,19 @@ static double metres_between(Place a, Place b)
     return std::hypot(a.north - b.north, a.east - b.east);
 }
 
+std::vector<Place> between(Place start, double width, double length, double spacing)
+{
+    auto route = search(width, length, spacing);
+    route.resize(route.size() - 3);  // without the way home and the last track
+    for (auto& place : route) {
+        place.east += spacing / 2;
+    }
+    if (!route.empty() && metres_between(start, route.back()) < metres_between(start, route.front())) {
+        std::reverse(route.begin(), route.end());
+    }
+    return route;
+}
+
 std::vector<Place> around(Place start, const std::vector<Place>& finds, double side)
 {
     const double half = side / 2;

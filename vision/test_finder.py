@@ -238,6 +238,46 @@ class WholeFlight(unittest.TestCase):
             self.assertTrue(all(round(pose.altitude) == 40 for pose in self.looked_at))
             self.assertEqual(self.asked, [(pictures, OVER) for pictures in seen])
 
+    def test_it_searches_again_when_nobody_was_found(self):
+        """The first search sees nothing, or only something that is no person. Someone at (60, 64) is first seen on the
+        second search, and is looked at again like the others. Pictures 100-114 are from the second search."""
+
+        def eyes(first):
+            def look_at(path):
+                seen = np.zeros((CAMERA.height, CAMERA.width))
+                for i, north, east, track in ((7, 60, 50, 48), (107, 60, 64, 62)):
+                    if path.stem == str(i) and (first or i > 100):
+                        u, v = place_to_pixel(CAMERA, Pose(60, track, 40), north, east)
+                        row, column = round(float(v)), round(float(u))
+                        seen[row - 13 : row + 13, column - 13 : column + 13] = 0.9
+                return only_persons(seen)
+
+            def look_closer(path, corner):
+                sure = 0.9 if path.stem == "second" else 0.1
+                return {"person": ([np.array([310.0, 310.0, 330.0, 330.0])], [sure]), "bag": ([], [])}
+
+            return lambda: (look_at, look_closer)
+
+        for first in (True, False):
+            with mock.patch.object(finder, "trained_eyes", eyes(first)):
+                finds, answers, places = self.finds(
+                    "trained", lower=True, around=[(60, 50)] if first else [], second=(60, 64)
+                )
+            self.assertEqual([round(find["east"]) for find in finds], [50, 64] if first else [64])
+            self.assertEqual([answer["person"] for answer in answers], [False, True] if first else [True])
+            self.assertEqual([answer["find"] for answer in answers], [0, 1] if first else [0])
+            self.assertEqual(len(places.splitlines()), int(first))
+            self.assertEqual(len(self.places_2.splitlines()), 1)
+            self.assertEqual(len(self.heights.splitlines()), len(finds))
+            self.assertEqual(self.answered, f"{len(finds)} 1\n")
+
+    def test_the_drone_can_read_how_many_people_were_found(self):
+        """`fly` searches again when all finds have been answered and nobody was found."""
+        blind = lambda: (lambda path: only_persons(np.zeros((CAMERA.height, CAMERA.width))), None)
+        with mock.patch.object(finder, "trained_eyes", blind):
+            finds, answers, places = self.finds("trained", lower=True, around=[])
+        self.assertEqual((finds, answers, places, self.answered), ([], [], "", "0 0\n"))
+
     def test_a_drone_that_goes_home_before_it_has_seen_the_trees_never_goes_down(self):
         def eyes():
             def look_at(path):
@@ -324,8 +364,9 @@ class WholeFlight(unittest.TestCase):
             finder.ask_for_a_second_look(Path(folder) / "again.txt", finds)
             self.assertEqual((Path(folder) / "again.txt").read_text(), "30.12 40\n10 20\n50 60\n")
 
-    def finds(self, detector, lower=False, broken_off=False, tallest=(17.0,), around=((60, 50),)):
-        """What the finder writes on a flight past the person."""
+    def finds(self, detector, lower=False, broken_off=False, tallest=(17.0,), around=((60, 50),), second=None):
+        """What the finder writes on a flight past the person. second is a place that the drone goes back to after it has
+        searched again."""
         with tempfile.TemporaryDirectory() as folder:
             folder = Path(folder)
             (folder / "config.json").write_text(
@@ -342,23 +383,35 @@ class WholeFlight(unittest.TestCase):
             def event(name):
                 flight.append({"time": len(frames) - 0.5, "event": name})
 
+            def look_around(i, north, east, file="frames/14.png"):
+                for corner in corners(north, east):
+                    picture(*corner, 40)
+                if not tallest:  # the drone goes home before the trees are measured
+                    return
+                event("seen from above")
+                height = how_low(tallest[i], 40)
+                *three, last = corners(north, east)
+                for place in [*three, *[(north, east)] * 46, last]:
+                    picture(*place, height, file)
+                picture(20, east, 40)
+
             for i in range(15):
                 picture(53 + i, 48, 40, f"frames/{i}.png")
             if lower and not broken_off:
                 event("route flown")
+                if not around:
+                    picture(20, 48, 40)
                 # To the four corners at 40 m, again lower down and over the find, and away. The later pictures all show
                 # the same file, because the fake model does not look at them.
-                for i, (north, east) in enumerate(around):
-                    for corner in corners(north, east):
-                        picture(*corner, 40)
-                    if not tallest:  # the drone goes home before the trees are measured
-                        break
-                    event("seen from above")
-                    height = how_low(tallest[i], 40)
-                    *three, last = corners(north, east)
-                    for place in [*three, *[(north, east)] * 46, last]:
-                        picture(*place, height)
-                    picture(20, east, 40)
+                for i, place in enumerate(around):
+                    look_around(i, *place)
+                if second:
+                    event("searching again")
+                    for i in range(15):
+                        picture(53 + i, 62, 40, f"frames/{100 + i}.png")
+                    event("searched again")
+                    picture(20, 62, 40)
+                    look_around(0, *second, "frames/second.png")
             event("landed")
             (folder / "flight.jsonl").write_text("".join(json.dumps(line) + "\n" for line in flight))
             (folder / "frames.jsonl").write_text("".join(json.dumps(line) + "\n" for line in frames))
@@ -370,7 +423,7 @@ class WholeFlight(unittest.TestCase):
 
                 def tallest(self, place, within):
                     asked.append((len(looked_at), within))
-                    return tallest[int(np.argmin([np.hypot(*np.subtract(place, one)) for one in around]))]
+                    return tallest[int(np.argmin([np.hypot(*np.subtract(place, one)) for one in around or [second]]))]
 
             with mock.patch.object(finder, "Treetops", Trees):
                 main(folder)
@@ -378,7 +431,10 @@ class WholeFlight(unittest.TestCase):
             finds = [json.loads(line) for line in (folder / "finds.jsonl").read_text().splitlines()]
             if not lower or broken_off:
                 return finds
-            self.heights = (folder / "heights.txt").read_text() if (folder / "heights.txt").exists() else None
+            self.heights, self.answered, self.places_2 = (
+                (folder / name).read_text() if (folder / name).exists() else None
+                for name in ("heights.txt", "answered.txt", "again-2.txt")
+            )
             return (
                 finds,
                 [json.loads(line) for line in (folder / "answers.jsonl").read_text().splitlines()],

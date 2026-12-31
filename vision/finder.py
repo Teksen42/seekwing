@@ -38,7 +38,7 @@ from finding import Grid, look
 from geometry import Camera, pixel_to_place, place_to_pixel
 from ground_map import GroundMap
 from poses import attitude_at, camera_pose
-from second_look import AGAIN, FROM, OVER, TILE, SecondLook, how_low
+from second_look import AGAIN, ANSWERED, FROM, OVER, SECOND_SEARCH, TILE, SecondLook, how_low
 from spots import person_like
 from treetops import Treetops
 from walkers import Walkers
@@ -269,16 +269,18 @@ def is_searching(pose, altitude):
 
 class Finder:
     """What is known so far on one flight. Each picture is judged in the order it was taken: until the route is flown it
-    is searched, and after that it belongs to the second look."""
+    is searched, and after that it belongs to the second look. If the second look finds nobody, the drone searches once
+    more and looks again at what is new."""
 
-    def __init__(self, folder, config, settings, look_closer, pool):
+    def __init__(self, folder, config, settings, look_at, look_closer, pool):
         self.folder, self.altitude, self.goes_lower = folder, config["altitude_m"], bool(config.get("lower_m"))
-        self.threshold, self.look_closer, self.pool = settings[1], look_closer, pool
+        self.threshold, self.look_at, self.look_closer, self.pool = settings[1], look_at, look_closer, pool
         self.poses, self.search, self.bags = Poses(), Search(*settings), Search(*BAG)
         self.walkers, self.treetops = Walkers(), Treetops()
         self.taken, self.drawn = {}, {}  # when each picture of the search was taken, and the boxes in it on the ground
-        # When the search was over, whether the drone is down, and what comes between.
-        self.route_flown, self.down, self.second_look, self.order = np.inf, False, None, []
+        self.route_flown, self.second_search, self.down = np.inf, [np.inf, np.inf], False
+        self.second_look, self.persons = SecondLook([], [], self.walkers, []), 0
+        self.asked, self.order = [], []  # how many finds after each search, and the order they are looked at in
         # When the trees around each find had been seen from above, and the height chosen for each of these finds.
         self.from_above, self.heights = deque(), []
 
@@ -290,22 +292,33 @@ class Finder:
         self.down |= event in ("landed", "failed")
         if self.goes_lower and event == ROUTE_FLOWN:
             self.route_flown = line["time"]
+        if event in SECOND_SEARCH:
+            self.second_search[SECOND_SEARCH.index(event)] = line["time"]
         if event == SEEN_FROM_ABOVE:
             self.from_above.append(line["time"])
+
+    def is_searched(self, moment):
+        begins, ends = self.second_search
+        return moment <= self.route_flown or begins < moment <= ends
+
+    def start_looking(self, frame):
+        """Starts the detector on a picture from the search. It works on several at once, ahead of judge()."""
+        return self.pool.submit(self.look_at, self.folder / frame["file"]) if self.is_searched(frame["time"]) else None
 
     def knows_the_pose_at(self, moment):
         return bool(self.poses.time) and (self.down or self.poses.time[-1] >= moment)
 
     def judge(self, frame, odd):
-        """odd is what the detector is about to say about the picture. None after the search, where a find gets a closer
-        look instead."""
+        """odd is what start_looking() gave. It is None if the search was over, and also for the first pictures of a
+        second search, when they are read before the event that begins it."""
         pose, boxes, weaker = self.poses.at(frame["time"]), [], []
-        if frame["time"] > self.route_flown:
+        if not self.is_searched(frame["time"]):
             boxes = self.look_again(frame, pose)
         elif is_searching(pose, self.altitude):
-            boxes, weaker = self.look_for_the_first_time(frame, pose, odd.result())
+            boxes, weaker = self.look_for_the_first_time(frame, pose, (odd or self.start_looking(frame)).result())
         else:  # the last candidates are decided when the search is over
-            odd.cancel()
+            if odd:
+                odd.cancel()
             self.write_finds(self.search.decide(self.search.candidates), frame)
         self.write("seen.jsonl", [{"file": frame["file"], "boxes": boxes, "weaker": weaker}], frame)
 
@@ -322,8 +335,8 @@ class Finder:
         return boxes, weaker
 
     def look_again(self, frame, pose):
-        if self.second_look is None:
-            self.begin_the_second_look(frame)
+        if len(self.asked) < 1 + (frame["time"] > self.second_search[1]):
+            self.begin_a_second_look(frame)
         if self.from_above and frame["time"] > self.from_above[0]:
             self.from_above.popleft()
             self.choose_a_height()
@@ -338,23 +351,23 @@ class Finder:
             close.append(confidence_map((CAMERA.height, CAMERA.width), moved, confidences))
             return found
 
-        self.write("answers.jsonl", self.second_look.add(pose, frame["file"], closer), frame)
+        self.write_answers(self.second_look.add(pose, frame["file"], closer), frame)
         return marks(np.max(close, axis=0), self.threshold) if close else []
 
-    def begin_the_second_look(self, frame):
+    def begin_a_second_look(self, frame):
         self.write_finds(self.search.decide(self.search.candidates), frame)
         rest = self.the_rest()
         self.write_finds(rest, frame)
         self.search.finds += rest
-        finds = self.search.finds
-        self.second_look = SecondLook(
+        before, path = len(self.order), self.folder / AGAIN[len(self.asked)]
+        finds = self.search.finds[before:]
+        self.second_look.ask(
             [(find.north, find.east) for find in finds],
             [None if find.kind == "bag" else self.taken[find.file] for find in finds],
-            self.walkers,
-            [None] * len(finds),
         )
-        self.order = ask_for_a_second_look(self.folder / AGAIN, finds)
-        (self.folder / "answers.jsonl").touch()
+        self.write_answers([], frame)
+        self.order += [before + i for i in ask_for_a_second_look(path, finds)]
+        self.asked.append(len(self.order))
 
     def choose_a_height(self):
         """For the next find on the way, now that the trees around it have been seen from above."""
@@ -365,18 +378,24 @@ class Finder:
 
     def the_rest(self):
         """The finds that need the whole search: people who walked, and bags."""
-        walked = those_who_walked(self.walkers, self.search.finds, self.taken, self.drawn)
+        persons = [find for find in self.search.finds if find.kind == "person"]
+        walked = those_who_walked(self.walkers, persons, self.taken, self.drawn)
         self.bags.decide(self.bags.candidates)
         return walked + bags_alone(self.bags.finds, self.search.finds + walked)
 
     def finish(self, frame):
         """frame is the last picture."""
-        if self.search.candidates:  # the log ended while the drone was still searching
+        if self.is_searched(frame["time"]):  # the flight ended without a second look at these
             self.write_finds(self.search.decide(self.search.candidates), frame)
-        if self.second_look:
-            self.write("answers.jsonl", self.second_look.decide(), frame)
-        elif rest := self.the_rest():  # the flight ended without a second look
-            self.write_finds(rest, frame)
+            self.write_finds(self.the_rest(), frame)
+        if self.asked:
+            self.write_answers(self.second_look.decide(), frame)
+
+    def write_answers(self, answers, frame):
+        self.write("answers.jsonl", answers, frame)
+        self.persons += sum(answer["person"] for answer in answers)
+        if answers or not self.asked:  # `fly` reads this to see whether it should search again
+            write_at_once(self.folder / ANSWERED, f"{len(self.second_look.decided)} {self.persons}\n")
 
     def write(self, path, lines, frame):
         # late_s is how long after the picture the line is ready, in wall-clock time.
@@ -410,13 +429,12 @@ def main(folder):
         look_at = partial(only_persons, altitude=config["altitude_m"], whole_person=whole_person)
         look_closer, pool = None, ProcessPoolExecutor(AT_ONCE)
     flight, frames = Lines(folder / "flight.jsonl"), Lines(folder / "frames.jsonl")
-    finder, waiting, frame = Finder(folder, config, settings, look_closer, pool), deque(), None
+    finder, waiting, frame = Finder(folder, config, settings, look_at, look_closer, pool), deque(), None
     (folder / "finds.jsonl").touch()  # run.py waits for this file before the drone takes off
     with pool:
         while not finder.down or waiting:
             for new in frames.new():  # read before the flight log, so that no picture is left over when it ends
-                searched = new["time"] <= finder.route_flown
-                waiting.append((new, pool.submit(look_at, folder / new["file"]) if searched else None))
+                waiting.append((new, finder.start_looking(new)))
             for line in flight.new():
                 finder.hear(line)
             while waiting and finder.knows_the_pose_at(waiting[0][0]["time"]):

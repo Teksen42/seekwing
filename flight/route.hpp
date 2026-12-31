@@ -29,6 +29,10 @@ std::vector<Place> square(double side);
 // point. vision/tracks.py does the same calculation, and test_route.cpp checks that the two agree.
 std::vector<Place> search(double width, double length, double spacing);
 
+// The tracks midway between those of search(), for a second search at another angle. They begin at the end nearest to
+// `start`, and do not go home. Empty for a field with only one track.
+std::vector<Place> between(Place start, double width, double length, double spacing);
+
 // A square with this side around each find, in the order given. Each square begins at its nearest corner.
 std::vector<Place> around(Place start, const std::vector<Place>& finds, double side);
 
