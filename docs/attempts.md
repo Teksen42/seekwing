@@ -312,7 +312,7 @@ PX4 looks for a world only for a moment when it starts. If it finds none, it sta
 
 **Changed:** Each large job now gets a limit on its memory, so that only the job itself can be closed. Training no longer runs at the same time as flights, because it also lowered the speed of the simulator from 3.6 to 2.2-2.8 times real time.
 
-**Solved:** It happened once more, on 31 December: two programs that went through the same recorded flight used about 4.5 GB each, and the system closed one of them. The limit had been set by hand, and it was higher than what was free. Now `scripts/make-box` gives the box three fifths of the memory in the computer, and `scripts/run` waits for the lock in `scripts/with-lock` like the other heavy jobs do, so two of them no longer run together.
+**Solved:** It happened twice more, on 31 December. Two programs that went through the same recorded flight used about 4.5 GB each, and later three measurements with 2.4 GB each filled what the desktop had left. The limit had been set by hand to 9 GB, and that was more than what was free. Three things keep it from happening again: `scripts/make-box` gives the box half of the memory in the computer, `scripts/run` waits for the lock in `scripts/with-lock` like the other heavy jobs do, and a job that runs under that lock is the first one the system closes if the memory still runs out, so the desktop stays up.
 
 ## 2026-12-27: The computer crashed when two projects shared the graphics card
 

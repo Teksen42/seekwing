@@ -47,4 +47,6 @@ done
 look "$queue"
 if [ "$pid" = "$$" ]; then rm -f "$queue"; fi
 
+# If the computer runs out of memory, the system closes this job instead of the desktop or another program.
+echo 900 >/proc/self/oom_score_adj
 "$@"
