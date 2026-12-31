@@ -61,6 +61,9 @@ class Bags(unittest.TestCase):
         self.assertEqual([told([line], 0.5, sure, 0.5, 0.2) for sure in (0.13, 0.15)], [({1}, 0), (set(), 0)])
         self.assertEqual([told_bags([line], 0.5, sure, 0.5, 0.7, 0.2) for sure in (0.13, 0.15)], [(set(), 0), ({1}, 0)])
 
+    def test_an_older_model_has_no_name_for_a_bag(self):
+        self.assertEqual(told([find(1, 0.9, 0.5, [0.6] * 9) | {"as_bag": {}}], 0.5, 0.3), ({1}, 0))
+
     def test_a_bag_right_beside_a_person_is_no_find_of_its_own(self):
         bag = {"kind": "bag", "as_bag": {"25": [0.8] * 9}}
 

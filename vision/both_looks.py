@@ -58,7 +58,7 @@ def all_around(looks):
 
 
 def as_a_bag(line):
-    return clearest(from_the_sides(line["as_bag"])) if "as_bag" in line else 0.0
+    return clearest(from_the_sides(line["as_bag"])) if line.get("as_bag") else 0.0
 
 
 def as_a_person(line, against):
