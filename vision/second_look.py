@@ -24,6 +24,8 @@ FROM = "heights.txt"  # and the one that says from how high, with a line for eac
 # All of these are metres.
 LOWER = 25  # the height of the second look. Never lower, because the limits below were set at this height.
 ROOM = 6  # between the drone and the tallest tree there, which is measured a little too low (treetops.py)
+TALL = 22  # as measured. Taller tops were up to 4.2 m too low on 20 flights, so there the drone keeps ROOM_TALL.
+ROOM_TALL = 8
 TOO_TALL = 30  # taller tops are so close to the camera that tracking loses them, and they are measured too low
 OVER = 12  # from the find to the trees that count. The drone comes 6 m from it, and a crown is up to 9 m across.
 AROUND = 6  # to each side of the find. From 25 m it is then seen 13 degrees from straight above, and 19 from a corner.
@@ -54,7 +56,9 @@ def like_a_person(sure, as_bag, against):
 def how_low(tallest, search):
     """The height for the second look. search is the height of the search, which is known to be clear. The drone stays
     there if the trees are too tall or were not measured."""
-    return float(search if tallest is None or tallest > TOO_TALL else min(max(LOWER, tallest + ROOM), search))
+    if tallest is None or tallest > TOO_TALL:
+        return float(search)
+    return float(min(max(LOWER, tallest + (ROOM_TALL if tallest > TALL else ROOM)), search))
 
 
 def looked_from(folder, north, east):
@@ -171,9 +175,12 @@ class SecondLook:
             as_bag = clearest([one for one, _, _ in self.bags[i]])
             enough, enough_bag = (SURE_HIGH, SURE_BAG_HIGH) if self.lower[i] > HIGH else (SURE, SURE_BAG)
             alike = like_a_person(sure, as_bag, AGAINST) > enough
-            walker = None if alike or self.times[i] is None else self.walkers.who_passed(self.places[i], self.times[i])
+            bag = not alike and as_bag > enough_bag
+            # Somebody who walked is gone now. A bag that still lies there was most likely the find itself: weak boxes on
+            # it and on something beside it can look like a walk.
+            still = alike or bag or self.times[i] is None
+            walker = None if still else self.walkers.who_passed(self.places[i], self.times[i])
             person = alike or walker is not None
-            bag = not person and as_bag > enough_bag
             it = self.bags[i] if bag else self.seen[i]
             where = [place for _, place, _ in it if place]
             north, east = np.median(where, axis=0) if where else self.places[i]

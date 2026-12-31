@@ -47,13 +47,14 @@ So it is never low above a place that it has not just seen from above.
 
 A few points are always wrong, and one of them must not decide the height. The map is divided into cells of 4 × 4 m, and a cell is as high as at least four of its points say. The highest cell within 12 m of the find is the tallest tree.
 
-The drone looks at the finds again from 6 m above the tree that it measured as the tallest, but never below 25 m, because that is where the limit between yes and no was set. If it is in doubt, it stays at the search height of 40 m, where nothing was in the way. There are two reasons for doubt: a tree is measured to more than 30 m, because so close to the camera a top moves too much to be followed, or the drone has been above a cell without being able to measure anything in it.
+The drone looks at the finds again from 6 m above the tree that it measured as the tallest, or 8 m if that tree is more than 22 m tall, but never below 25 m, because that is where the limit between yes and no was set. If it is in doubt, it stays at the search height of 40 m, where nothing was in the way. There are two reasons for doubt: a tree is measured to more than 30 m, because so close to the camera a top moves too much to be followed, or the drone has been above a cell without being able to measure anything in it.
 
 | The tallest tree at the find | It looks again from |
 |---|---|
 | 12 m | 25 m |
 | 19 m | 25 m |
-| 27.3 m | 33.3 m |
+| 22 m | 28 m |
+| 27.5 m | 35.5 m |
 | more than 30 m | 40 m |
 | it does not know | 40 m |
 
@@ -74,19 +75,31 @@ The trees on ten old flights, and on the test flight with trees of up to 30 m, h
 | 99 out of 100 | less than 2.8 m |
 | the worst | 3.4 m |
 
-The tallest trees are the ones measured most too low: 49 of the trees are 27-30 m tall, all in practice forest 5, and they were measured 2.1 m too low (median). That is why there is 6 m of air. On two test flights with the finished rules, the drone was 3.2 m above the nearest tree in the forest with trees of up to 30 m, and 5.6 m in the usual one.
+The tallest trees are the ones measured most too low: 49 of the trees are 27-30 m tall, all in practice forest 5, and they were measured 2.1 m too low (median). That is why there is 6 m of air, and 8 m over the tall ones (`ROOM` and `ROOM_TALL`).
+
+The drone's true distance to the treetops on the measured flights (`over_the_trees_m` in `docs/results/flights`):
+
+| | Flights | Smallest gap to a treetop |
+|---|---|---|
+| trees of up to 20 m, 6 m of air | 130 | 5.0 m |
+| trees of up to 30 m, 6 m of air | 20 | 1.8 m |
+| trees of up to 30 m, 8 m of air | 10 | 4.2 m |
+
+The 1.8 m came from a tree of 30.0 m that was measured to 25.9 m, on flight 2949, and is the reason for the 8 m (`docs/decisions.md` number 147).
 
 The tallest tree in each of the ten forests is 20.0 m, and it was measured to between 19.7 and 21.3 m.
 
 `~/drone-build/venv/bin/python vision/treetops.py <flight folders>`, 11 flights (forests 2010-2019 and practice forest 5) with up to 2,247 pictures each.
 
-## Three mistakes before it worked
+## Four mistakes before it worked
 
 The first version measured the trees during the search and flew only once around the finds. On ten old flights that looked right, because in each forest there was also a tall tree close to a track. Working out what the camera can see revealed the gap between the tracks.
 
 The second mistake showed on the first test flight with trees of up to 30 m, where the drone was only 2.6 m above the tallest. There were 2 m between the two pictures, and then a top at 30 m moves 137 pixels. Many were lost, and the tall trees were measured 5 m too low. With 1 m between the pictures it moves half as far.
 
 The third was found by drawing pointed crowns and letting the code measure them. When the top is more than 34 m up, it is again measured several metres too low. The drone therefore stays at 40 m when the trees are that tall (`TOO_TALL`).
+
+The fourth was to keep the same 6 m above all trees. The taller the tree, the lower it was measured. The likely reason is that few points are found on the narrow tip close to the camera, and four are needed.
 
 ## When something goes wrong
 

@@ -40,9 +40,11 @@ def answers_of(folder):
 def judged(line):
     """What the drone would report now."""
     sure, sure_bag = (SURE_HIGH, SURE_BAG_HIGH) if line["height"] > HIGH else (SURE, SURE_BAG)
-    if line["walked"] or like_a_person(line["score"], line["as_bag"], AGAINST) > sure:
+    if like_a_person(line["score"], line["as_bag"], AGAINST) > sure:
         return "person"
-    return "bag" if line["as_bag"] > sure_bag else "nothing"
+    if line["as_bag"] > sure_bag:
+        return "bag"
+    return "person" if line["walked"] else "nothing"
 
 
 def count(lines, answer):

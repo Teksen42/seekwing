@@ -32,7 +32,7 @@ The training made the model much better at finding, but it almost stopped tellin
 
 In the search, the best picture of a place is the one that counts (method A). That is good for a person who can only be seen in one single gap between the leaves. But it also gives a bush behind a branch many chances to look like an arm and a body in one picture.
 
-So the drone goes back to each find. It flies around the place in a square of 12 × 12 m, 25 m up, and gets about 80 pictures from all sides. Now the average counts. Something that is there by chance only looks right from one angle, while a person looks right from several.
+So the drone goes back to each find. It flies around the place in a square of 12 × 12 m, at 25 m or a little above the tallest tree there (chapter [20](20-the-height-of-the-trees.md)), and gets 70-80 pictures from all sides. Now the average counts. Something that is there by chance only looks right from one angle, while a person looks right from several.
 
 An example from forest 2039, the flight that was closest to going wrong:
 

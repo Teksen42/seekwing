@@ -53,6 +53,8 @@ Instead it has been tested. On all the search pictures from 10 flights where nob
 
 A find is normally rejected if the model is not sure enough from 25 m (chapter [15](15-a-second-look.md)). If someone who walked was at most 2 m from the place when the picture of the find was taken (`went_past`), it stays as a person instead. `answers.jsonl` then also says how fast they walked, in which direction, and where they were last seen. The ground station writes this beside the find.
 
+If a rucksack lies there now, the find is reported as a rucksack, whatever seemed to walk. On flight 2934 a person lay 2.3 m from their rucksack, and weak boxes now on the one and now on the other looked like a walk of 0.9 m/s. Somebody who walked is gone when the drone comes back, so a place that still is clearly a bag is reported as one (`decide` in `second_look.py`). The price is that somebody who walks past a rucksack at the very moment of its find can be lost. That has not been tested: none of the 114 finds of people who walked was within 6 m of a rucksack.
+
 There is only one find for each place. Someone who walks past a place where something was found before does not give a new find, and would be forgotten. `those_who_walked` in `finder.py` therefore gives each person who walks and has no find one from the last picture of them.
 
 The drone does not fly after them. After five minutes at walking pace they can be 400 m away in any direction.

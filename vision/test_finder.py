@@ -228,7 +228,7 @@ class WholeFlight(unittest.TestCase):
 
         # seen: how many pictures had been taken at search altitude when each height was chosen. They are from the four
         # corners and the way there, and in the second case also from the second look at the first find.
-        for tallest, heights, seen in (((17.0, 27.0), (25, 33), (4, 9)), ((None, 17.0), (40, 25), (4, 59))):
+        for tallest, heights, seen in (((17.0, 27.0), (25, 35), (4, 9)), ((None, 17.0), (40, 25), (4, 59))):
             with mock.patch.object(finder, "trained_eyes", eyes):
                 finds, answers, places = self.finds("trained", lower=True, tallest=tallest, around=[(60, 50), (60, 36)])
             np.testing.assert_allclose([find["east"] for find in finds], [36, 50], atol=1)

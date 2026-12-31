@@ -23,6 +23,7 @@ class CountAgain(unittest.TestCase):
         self.assertEqual(judged(find(0.29, 0.8)), "bag")
         self.assertEqual([judged(find(0.19, height=height)) for height in (25.0, 33.0)], ["nothing", "person"])
         self.assertEqual(judged(find(0.0, walked=True)), "person")
+        self.assertEqual(judged(find(0.06, 0.94, walked=True)), "bag")
 
     def test_a_person_counts_once_and_everything_else_is_a_false_alarm(self):
         lines = [

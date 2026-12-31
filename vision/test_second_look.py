@@ -47,7 +47,7 @@ class Sees(unittest.TestCase):
 
 class HowLow(unittest.TestCase):
     def test_a_little_over_the_tallest_tree_but_never_under_25_metres_or_over_the_search(self):
-        for tallest, metres in ((19.0, 25.0), (12.0, 25.0), (27.3, 33.3), (30.0, 36.0), (30.1, 40.0)):
+        for tallest, metres in ((19.0, 25.0), (12.0, 25.0), (22.0, 28.0), (27.5, 35.5), (30.0, 38.0), (30.1, 40.0)):
             self.assertEqual(how_low(tallest, 40.0), metres)
         self.assertEqual(how_low(None, 40.0), 40.0)  # the trees could not be measured
         self.assertEqual(how_low(22.5, 28.0), 28.0)  # never above the search
@@ -157,6 +157,16 @@ class TheSecondLook(unittest.TestCase):
             walkers.add(i / 4, [(1.3 * i / 4, 0)])
         _, ((_, answer),) = self.fly(lambda _: 0.05, walkers=walkers, when=None, bag=lambda _: 0.93)
         self.assertEqual((answer["person"], answer["bag"], "walked" in answer), (False, True, False))
+
+    def test_a_bag_that_seemed_to_walk_is_still_a_bag(self):
+        """Weak boxes on a person who lies beside a rucksack, now on one and now on the other, look like a walk. What is
+        still there afterwards is clearly a bag, and somebody who walked would be gone."""
+        for as_bag, person in ((0.93, False), (0.04, True)):
+            walkers = Walkers()
+            for i in range(28):
+                walkers.add(i / 4, [(1.3 * i / 4, 0)])
+            _, ((_, answer),) = self.fly(lambda _: 0.05, walkers=walkers, when=1.0, bag=lambda _: as_bag)
+            self.assertEqual((answer["person"], answer["bag"], "walked" in answer), (person, not person, person))
 
     def test_a_box_beside_the_find_is_something_else(self):
         _, ((_, answer),) = self.fly(lambda _: 0.9, box_at=(3.0, 0.0))
