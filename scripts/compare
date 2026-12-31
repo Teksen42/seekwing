@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
 # Methods A, B and C over forests in the simulator: scripts/compare --densities 0,300 --seeds 0-9 --out finds.jsonl
+set -euo pipefail
+
+project=$(cd "$(dirname "$0")/.." && pwd)
 export OPENBLAS_NUM_THREADS=1
-PYTHONPATH="$(dirname "$0")/.." exec "$HOME/drone-build/venv/bin/python" -m vision.experiments.compare_simulator "$@"
+PYTHONPATH="$project" exec bash "$project/scripts/with-lock" "$HOME/drone-build/venv/bin/python" -m vision.experiments.compare_simulator "$@"

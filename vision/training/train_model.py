@@ -1,7 +1,7 @@
 """Fine-tunes a small detector, RF-DETR Nano, on pictures with a box around each person.
 
     cd ~/drone-data/model
-    ~/drone-build/venv-model/bin/python -m vision.training.train_model trained simulated real
+    PYTHONPATH=~/drone ~/drone-build/venv-model/bin/python -m vision.training.train_model trained simulated real
 
 The first folder gets the trained model. The others have pictures from model_pictures.py and sard.py.
 

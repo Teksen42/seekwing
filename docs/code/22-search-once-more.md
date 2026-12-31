@@ -29,7 +29,7 @@ It also helps with those who lie or stand still under a tree. The camera looks s
 
 ## Why not always
 
-The second search takes about seven minutes, and a battery does not last forever. On most flights the drone has found the person by then. So the rule asks one question, and the drone answers it itself: is there a person among the finds I have checked? A rucksack does not count as one, so a flight that has only found a rucksack goes on searching for its owner. The owner may lie right beside it. A place that has been found keeps other finds 2 m away, but a bag does not keep a person away (`Search.persons`).
+The tracks of the second search take almost eight minutes, the drone flies back to what it finds there too, and a battery does not last forever. On most flights the drone has found the person by then. So the rule asks one question, and the drone answers it itself: is there a person among the finds I have checked? A rucksack does not count as one, so a flight that has only found a rucksack goes on searching for its owner. The owner may lie right beside it. Two finds less than 2 m apart normally count as the same thing. A bag is the exception: a person found right beside it is a find of its own (`Search.persons`).
 
 ## Two programs that must agree
 

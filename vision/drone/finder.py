@@ -12,7 +12,9 @@ train_model.py, and then it needs the packages in ~/drone-build/venv-model.
 
 With "lower_m" in config.json the drone returns to each find after the search. The finder writes the places in
 again.txt. At each place it measures the treetops from search altitude and writes a height that clears them in
-heights.txt. The answers after the closer look go in answers.jsonl.
+heights.txt. The answers after the closer look go in answers.jsonl. answered.txt has two numbers: the finds answered so
+far, and how many of them are people. If all are answered and none is a person, the drone searches once more, and the
+places to return to after that go in again-2.txt.
 """
 
 import faulthandler

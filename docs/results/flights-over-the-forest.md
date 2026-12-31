@@ -36,7 +36,7 @@ For somebody standing and walking, wind, dim light and three people, the flights
 | the person stands (3050-3059) | 10 | 10 | 10 of 10 (72-100 %) | 0.20 m | 0.26 m | 1 |
 | nobody is missing (3070-3073) | 4 | 4 | | | | 1 |
 
-They were flown with the same detector and limits, and one addition that is not in the drone yet: if nobody is found, it searches once more, between the first tracks. That happened on 3 of the 30 flights with a person, and all three were then found. 70 flights were planned. They were stopped after 34, because the rule from before the flights allowed at most one false alarm, and more flights could not change that. `python3 vision/evaluate.py --read docs/results/flights/{walking,standing,nobody}-again.jsonl`
+They were flown with the same detector and limits, and one addition that is not in the drone yet: if nobody is found, it searches once more, between the first tracks. That happened on 3 of the 30 flights with a person, and all three were then found. 70 flights were planned. They were stopped after 34, because the rule from before the flights allowed at most one false alarm, and more flights could not change that. `python3 -m vision.flights.evaluate --read docs/results/flights/{walking,standing,nobody}-again.jsonl`
 
 **Height.** The drone was at least 5.0 m above every tree in the usual forests, and at least 4.2 m over the tall ones.
 

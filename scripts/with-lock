@@ -27,7 +27,7 @@ let_go() {
   done
 }
 trap let_go EXIT
-trap 'exit 143' TERM INT
+trap 'exit 143' TERM INT HUP
 
 said=
 while true; do
@@ -49,4 +49,23 @@ if [ "$pid" = "$$" ]; then rm -f "$queue"; fi
 
 # If the computer runs out of memory, the system closes this job instead of the desktop or another program.
 echo 900 >/proc/self/oom_score_adj
-"$@"
+
+# The job gets a process group of its own (set -m), so that a stop reaches everything it has started. A flight then
+# closes its simulator, and the lock is held until that is done.
+stop() {
+  trap '' TERM INT HUP
+  kill -TERM -- "-$job" 2>/dev/null || true
+  for _ in {1..150}; do
+    kill -0 -- "-$job" 2>/dev/null || break
+    sleep 0.1
+  done
+  exit 143
+}
+set -m
+"$@" <&0 &
+job=$!
+set +m
+trap stop TERM INT HUP
+code=0
+wait "$job" || code=$?
+exit "$code"

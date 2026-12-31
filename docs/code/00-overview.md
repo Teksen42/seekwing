@@ -7,7 +7,7 @@ Five programs run side by side during a flight: the simulator Gazebo, the flight
 | Folder | What is in it |
 |---|---|
 | `flight/` | the pilot program `fly`: plans the route, flies it and brings the drone home |
-| `vision/drone/` | what runs while the drone is in the air: `recorder.py`, `finder.py` and what they use. On a real drone this part would come along, with a real camera in the place of `recorder.py` |
+| `vision/drone/` | what runs while the drone is in the air: `recorder.py`, `finder.py` and what they use. On a real drone this part would come along, with a real camera in the place of `recorder.py`. The numbers of the camera and the size of the field are in `vision/simulator/worlds.py`, because the simulated camera is made from them |
 | `vision/simulator/` | makes the forests, the people and the things in them |
 | `vision/flights/` | starts a flight, measures what came of it and shows it |
 | `vision/training/` | makes the training pictures and trains the detector |
@@ -30,6 +30,7 @@ A Python file is started from the folder of the project: `python3 -m vision.flig
   Gazebo  <-->  PX4  <-->  fly (C++)  -->  flight.jsonl  --+
      |                       ^                             |
      | camera                | again.txt, heights.txt,     |
+     |                       | answered.txt, again-2.txt,  |
      |                       | only with --look-again      v
      |                       +------------------------  finder.py  -->  finds.jsonl
      v                                                     ^            seen.jsonl
@@ -50,6 +51,8 @@ A Python file is started from the folder of the project: `python3 -m vision.flig
 | `finds.jsonl` | `finder.py` | the places that the drone reports |
 | `again.txt`, `heights.txt` | `finder.py` | the places to look at again, and how high to fly above each of them once the trees there have been measured |
 | `answers.jsonl` | `finder.py` | yes or no to each find after the second look |
+| `answered.txt` | `finder.py` | two numbers: how many finds have been answered, and how many of them are people. If all are answered and none is a person, the drone searches once more, between the first tracks (`22-search-once-more.md`) |
+| `again-2.txt` | `finder.py` | the places to look at again after that second search |
 | `flight.ulg` | PX4 | PX4's own log, which also has the true position |
 | `result.json` | `measure.py` | the numbers for the flight, and whether it counts |
 

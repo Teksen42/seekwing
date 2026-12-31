@@ -29,7 +29,7 @@ search() {  # <name of the row> <words for evaluate>
   bash scripts/evaluate --faster 3 --out "$raw/flights/$1.jsonl" "${@:2}" >&2
 }
 forests() {  # <name> <seeds>
-  bash scripts/with-lock bash scripts/compare --densities 0,100,200,300,400,600 --seeds "$2" --out "$raw/$1.jsonl" >&2
+  bash scripts/compare --densities 0,100,200,300,400,600 --seeds "$2" --out "$raw/$1.jsonl" >&2
 }
 
 if [ "${1:-}" = --all ]; then
@@ -42,7 +42,7 @@ if [ "${1:-}" = --all ]; then
   search open-field --world field --at-once 2 --seeds 0-19
   forests forest-tuning 0-199
   forests forest-final 1000-1099
-  bash scripts/with-lock bash scripts/compare --densities 300,400 --seeds 400-499 --no-person --out "$raw/forest-nobody.jsonl" >&2
+  bash scripts/compare --densities 300,400 --seeds 400-499 --no-person --out "$raw/forest-nobody.jsonl" >&2
   # One at a time: a flight over a forest takes 3.6 GB.
   wood=(--world forest --density 300 --at-once 1 --seeds)
   now=(--detector trained --look-again)
