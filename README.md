@@ -145,7 +145,8 @@ With the trained detector, a search like those in the first row of the table is:
 scripts/run --world forest --density 300 --mission search --seed 1 --left --detector trained --look-again
 ```
 
-The trained model is not in the repository. [`docs/results/trained-model.md`](docs/results/trained-model.md) shows how to train it.
+The trained model (122 MB) is a [separate download](https://github.com/Teksen42/seekwing/releases), and [`START_HERE.md`](START_HERE.md) says where to put it.
+[`docs/results/trained-model.md`](docs/results/trained-model.md) shows how to train it yourself.
 How to run the tests is in [`docs/code/00-overview.md`](docs/code/00-overview.md#the-tests).
 
 ## Limits
@@ -179,10 +180,11 @@ How to run the tests is in [`docs/code/00-overview.md`](docs/code/00-overview.md
 - [`docs/code/`](docs/code/00-overview.md): how the code works, part by part
 - [`docs/results/`](docs/results/flights-over-the-forest.md): the numbers, how they were made, and the raw results
 - [`docs/attempts.md`](docs/attempts.md): what did not work
-- [`docs/decisions.md`](docs/decisions.md): what was chosen and why
+- [`docs/decisions.md`](docs/decisions.md): the most important choices and why. Every choice with its date is in the [log](docs/decision-log.md)
 - [`docs/research/`](docs/research): sources, formulas and licences
 
 ## Licence
 
 [MIT](LICENSE): anyone may use, change and share the code, also commercially, as long as the copyright line with my name and the text of
-the licence go with it. It covers what I made myself. What others made is listed under "Work by others" and keeps its own licence.
+the licence go with it. It covers what I made myself. The trained model is Apache-2.0,
+like the RF-DETR weights it started from. What others made is listed under "Work by others" and keeps its own licence.

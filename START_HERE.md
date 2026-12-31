@@ -50,14 +50,16 @@ A window opens. The drone takes off, flies a square of 40 × 40 m and lands, and
 
 ## Search over the forest
 
-The drone searches with a trained model: a program that has learned from pictures what a person looks like from above. The model is not in the project, and it has its own Python environment (a folder with the Python packages it needs) of a few GB:
+The drone searches with a trained model: a program that has learned from pictures what a person looks like from above. The model is a download of 122 MB, and it has its own Python environment (a folder with the Python packages it needs) of a few GB:
 
 ```
+mkdir -p ~/drone-data/model/trained-bags
+curl -fL -o ~/drone-data/model/trained-bags/checkpoint_best_total.pth https://github.com/Teksen42/seekwing/releases/download/v1.0/trained-bags.pth
 python3 -m venv ~/drone-build/venv-model
 ~/drone-build/venv-model/bin/pip install -r ~/drone/vision/requirements-model.txt
 ```
 
-`docs/results/trained-model.md` shows how the model is trained, under "Run it again". After that, this is a search with the second look, where the drone flies back to each find and looks again from lower down:
+`docs/results/trained-model.md` shows how to train the model yourself, under "Run it again". This is a search with the second look, where the drone flies back to each find and looks again from lower down:
 
 ```
 bash ~/drone/scripts/run --world forest --density 300 --mission search --seed 1 --detector trained --look-again

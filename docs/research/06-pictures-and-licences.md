@@ -8,7 +8,7 @@ Which pictures and models could be used, their licences, and what the project us
 2. **Real photographs from the research group in Linz.** 361 MB, taken to answer the same question that this project asks.
 3. **RF-DETR Nano**, a small ready-made model that finds things in pictures, **trained further** on part of NOMAD and on the project's own pictures. Only if there was time.
 
-NOMAD could not be downloaded, so SARD was used instead (decision 58 in [`decisions.md`](../decisions.md)). Both are in the table below.
+NOMAD could not be downloaded, so SARD was used instead (decision 58 in [`decision-log.md`](../decision-log.md)). Both are in the table below.
 
 ## Datasets with people seen from the air
 
@@ -80,6 +80,7 @@ Checked 2026-12-27 in the files, in the installed packages (`importlib.metadata`
 | 20 sets of pictures from Linz | the comparison on real photographs | CC BY. Requires credit | one cut-out in `docs/pictures/real-forest.png` |
 | SARD | training and testing the model | CC BY 4.0. Requires credit | no |
 | RF-DETR Nano with weights (what the model has learned) from COCO, a large set of ordinary photographs | the trained model | Apache-2.0 | no |
+| `trained-bags`, the detector that the drone uses, trained here from RF-DETR Nano with SARD and simulated pictures | all searches with `--detector trained` | Apache-2.0, like the weights it started from. Requires credit to RF-DETR and SARD | no, a download under Releases |
 | PX4, MAVSDK, pyulog, NumPy | | BSD-3 | no |
 | Gazebo, OpenCV, PyTorch, TypeScript | | Apache-2.0 (PyTorch has more than one) | no |
 | Pillow, React, Vite, Vitest | | MIT or MIT-CMU | no |
