@@ -88,3 +88,5 @@ The test for a file has the same name with `test_` in front: `vision/geometry.py
 | Python | `cd ~/drone/vision && ~/drone-build/venv/bin/python -m unittest` (`test_rig.py` starts the simulator and uses the graphics card) |
 | C++ | `ctest --test-dir ~/drone-build/flight` |
 | The ground station | `PATH=~/drone-build/node/bin:$PATH npm test` in `ground/` |
+
+GitHub runs all of them except `test_rig.py` at every push ([`tests.yml`](../../.github/workflows/tests.yml)).
