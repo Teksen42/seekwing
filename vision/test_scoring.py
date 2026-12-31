@@ -13,6 +13,7 @@ class Wilson(unittest.TestCase):
         self.assertEqual([round(100 * x) for x in wilson(80, 100)], [71, 87])
 
     def test_none_found_is_not_the_same_as_impossible(self):
+        self.assertEqual(wilson(0, 0), (0, 1))  # nobody was missing, so nothing is known
         low, high = wilson(0, 100)
         self.assertEqual(low, 0)
         self.assertAlmostEqual(high, 0.037, delta=0.001)

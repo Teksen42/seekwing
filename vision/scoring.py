@@ -11,6 +11,8 @@ FOUND_WITHIN = 3.0  # metres
 
 def wilson(k, n, z=1.96):
     """The 95 % confidence interval (Wilson) for the share k of n."""
+    if n == 0:
+        return 0.0, 1.0
     p = k / n
     middle = (p + z * z / (2 * n)) / (1 + z * z / n)
     half = z * np.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / (1 + z * z / n)
