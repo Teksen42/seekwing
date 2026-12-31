@@ -478,3 +478,33 @@ The rule also measured only the search, and the drone does not report until afte
 **Changed:** Nothing, and the sign is not used. The drone now saves the numbers from each picture of the second look (`each` in `answers.jsonl`), so that the next idea can be tried on flights that have already been flown.
 
 **Learned:** Something that is measured with fixed cameras must be tried on the pictures from a flight before it is built in.
+
+## 2026-12-31: The same 6 m of air over every tree
+
+**Tried:** In the second look the drone stayed 6 m above the tallest tree it had measured, however tall it was.
+
+**Happened:** On 130 flights over trees of up to 20 m it was never closer than 5.0 m to a top. On 20 flights over trees of up to 30 m the smallest gap was 1.8 m. There, a tree of 30.0 m had been measured to 25.9 m.
+
+**Changed:** 8 m of air when the tallest tree is measured to more than 22 m (`docs/decisions.md` number 147).
+
+**Learned:** Look at the smallest gap on every flight, and not only at whether the flight passed. The first ten flights over tall trees all passed, and their smallest gap of 2.6 m already showed that the measurement was too low.
+
+## 2026-12-31: A rucksack that walked
+
+**Tried:** A find where somebody had walked past during the search was reported as a person, also when nobody was there in the second look.
+
+**Happened:** In forest 2934 the person lay 2.3 m from their rucksack. Weak boxes jumped between the two, and the program saw somebody walking. In the second look the rucksack got 0.94 as a bag and 0.06 as a person, and was still reported as a person.
+
+**Changed:** What is clearly a bag in the second look is reported as a bag (`docs/decisions.md` number 148).
+
+**Learned:** When two rules answer the same question, the order matters. The rule for walkers was tested before the drone knew bags, and nobody had tried the two together.
+
+## 2026-12-31: A search with nobody looking
+
+**Tried:** Gazebo, the camera recorder and the finder were started at the same time, and the drone took off when Gazebo was ready.
+
+**Happened:** On flight 2967 the finder hung while it started. The drone flew the whole route, landed and had seen nothing. The program waited five minutes for the finder and then stopped without a result.
+
+**Changed:** The drone waits on the ground until the finder is ready (`docs/decisions.md` number 149).
+
+**Learned:** A part that is needed must say that it is ready. That it had been ready in time on every earlier flight was luck and not a check.

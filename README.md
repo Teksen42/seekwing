@@ -6,51 +6,54 @@ the position and lands.
 
 [![The drone over the forest. Click to download and view the video](docs/pictures/film.jpg)](docs/pictures/film.mp4?raw=true)
 
-*One minute, with sound. One flight over the simulated forest from seed 2063, then the person in each of the 30 forests in
-the first row below. The orange boxes are the drone's own. The outside views were rendered afterwards along the track it
+*One minute, with sound. One flight over the simulated forest from seed 2063, then the person in each of 30
+other forests (seeds 2510-2539). The orange boxes are the drone's own. The outside views were rendered afterwards along the track it
 flew. The flight is sped up, some pictures are brightened, and where leaves cover the person, the most hidden pictures are
 shown first. The voice is computer generated.*
 
 ## Results
 
-**On 30 flights over 30 simulated forests it had never seen, the drone found the missing person every time, raised no false
-alarms, and landed.** Each forest also contained a rucksack, a heap of rubbish sacks, a folding chair and a tent.
+**On 100 flights over 100 simulated forests it had never seen, the drone found 113 of 120 missing people, raised no false alarms, and landed
+every time.** Each forest also contained a rucksack, a heap of rubbish sacks, a folding chair and a tent.
 
 | | Flights | People found | False alarms |
 |---|---|---|---|
-| **person lying down** | **30** | **30 of 30** | **0** |
-| with their rucksack right beside them | 10 | 10 of 10 | 0 |
-| standing | 10 | 10 of 10 | 2 |
-| walking | 10 | 9 of 10 | 1 |
+| **person lying down** | **30** | **28 of 30** | **0** |
+| with their rucksack right beside them | 10 | 9 of 10 | 0 |
+| under trees of up to 30 m | 10 | 10 of 10 | 0 |
+| three people missing | 10 | 30 of 30 | 0 |
 | wind of 8 m/s with gusts | 10 | 10 of 10 | 0 |
 | a quarter of the light | 10 | 10 of 10 | 0 |
-| three people missing | 10 | 30 of 30 | 0 |
+| standing | 10 | 9 of 10 | 0 |
+| walking | 10 | 7 of 10 | 0 |
 
-- All 90 flights landed. All three false alarms were rucksacks.
-- The reported position was 9 cm from the middle of the body (median of the 30 flights, 16 cm at most).
-- Searching 200 x 200 m with 300 trees per hectare, and checking every find, takes about 13 minutes.
+- A rucksack is reported as a bag whose owner may be near: 77 of the 90 that lay by themselves, and 10 other places.
+- The reported position was 11 cm from the middle of the body (median of the 30 flights with one person lying down, 17 cm at most).
+- Searching 200 x 200 m with 300 trees per hectare, measuring the trees and checking every find, takes about 22 minutes.
 
-"Found" means reported within 3 m of the person or, if they were walking, of where they were when the picture was taken. The last
-three rows use ten forests that earlier versions had already flown over; all the others were new. Thirty out of thirty means that the
-true rate in forests like these is at least 89 % (95 % confidence interval).
+"Found" means reported within 3 m of the person or, if they were walking, of where they were when the picture was taken. 113 of 120 means
+that the true rate over a mix like this is between 88 and 97 % (95 % confidence interval).
+The last five rows were flown just before the final adjustments of the second look, and counted again with the new limits they give the same.
+On one flight the detector did not start. The drone landed, and the person counts as not found. Now it waits for the detector before it takes off.
 
 ```
-~/drone-build/venv/bin/python vision/evaluate.py --read docs/results/flights/{things-new,beside,standing-new,walking-new,wind-model,dim-light-model,three-persons-model}.jsonl
+~/drone-build/venv/bin/python vision/evaluate.py --read docs/results/flights/{lying-final,beside-final,tall-trees-final,three-persons-bags,wind-bags,dim-light-bags,standing-bags,walking-bags}.jsonl
 ```
 
 ## A second look
 
 From 40 m, a person under a tree can be a few coloured spots between the leaves, and so can a rucksack. So after the search
-the drone returns to each find, the most likely one first, drops to 25 m and flies a 12 x 12 m square around it. The find
-only counts if the detector is sure enough on average over about 80 pictures from all sides. On the 30 flights this removed all
-95 false alarms and none of the people.
+the drone returns to each find, the most likely one first, and flies a 12 x 12 m square around it at 40 m to measure the treetops.
+Then it drops to 6-8 m above the tallest, but never below 25 m, and flies the square again. The find only counts if the detector is
+sure enough on average over about 70 pictures from all sides. On the 100 flights this removed 367 false alarms, and one
+of the 114 people that the search had seen.
 
 ![Three finds in one forest, from the search and from the second look](docs/pictures/look-again.jpg)
 
 *Seed 2520. Top: three finds as seen from 40 m, with the detector's score. Bottom: the clearest picture of each from 25 m, with the
 average score. The person is on the right, and the find in the middle is a rucksack.*
 
-On all 30 flights the first place it returned to was the person, confirmed on average 63 seconds after the search ended (83 at most).
+On 27 of the 28 flights where it found somebody lying down, that person was the first place it returned to.
 More in [`docs/results/second-look.md`](docs/results/second-look.md).
 
 ## Seeing through the leaves
@@ -83,7 +86,6 @@ RTX 3070 on the ground, fast enough to keep up with the camera in the air.
 *Seed 2540. The rucksack lies 2 m from its owner. The drone reports the owner (first column) and rejects the rucksack (second column)
 and three other places.*
 
-The 90 flights in the table were flown with the version before this one, which had no name for a bag.
 More in [`docs/results/trained-model.md`](docs/results/trained-model.md).
 
 ## Which method finds the most people?
@@ -153,8 +155,8 @@ How to run the tests is in [`docs/code/00-overview.md`](docs/code/00-overview.md
   from an ordinary receiver, the median error of the finds rose from 0.26 to 1.25 m, and 3 of 16 people were reported more than 3 m away
   (tested with an earlier detector).
 - The detector was trained on single pictures and not on combined ones, which puts C at a disadvantage.
-- The drone now measures the treetops at each find and stays 6 m above the tallest. The flights in the table were flown before that,
-  always from 25 m over trees of up to 20 m. The measuring adds about 50 seconds per find (two test flights).
+- The treetops are measured from the camera alone, and tall ones up to 4.2 m too low, so the drone keeps 6-8 m of air above them. On the
+  100 flights it was never closer than 4.2 m to a treetop.
 - Flights disturbed by the computer were flown again and do not count ([`docs/attempts.md`](docs/attempts.md)).
 
 ## Work by others

@@ -10,6 +10,10 @@ project=$(cd "$(dirname "$0")/.." && pwd)
 python="$HOME/drone-build/venv/bin/python"
 raw="$project/docs/results"
 flights=(
+  # The drone as it is now
+  lying-final beside-final tall-trees-final
+  # Just before the last two changes (docs/decisions.md numbers 147 and 148)
+  beside-2930 tall-trees-2940
   # With the trees measured and bags as an answer of their own
   lying-bags beside-bags standing-bags walking-bags tall-trees-bags wind-bags dim-light-bags three-persons-bags
   # The version before
@@ -42,6 +46,11 @@ if [ "${1:-}" = --all ]; then
   # One at a time: a forest takes 3.6 GB, and the box has 6.
   wood=(--world forest --density 300 --at-once 1 --seeds)
   now=(--detector trained --look-again)
+  search lying-final "${wood[@]}" 2900-2929 "${now[@]}" --left
+  search beside-final "${wood[@]}" 2960-2969 "${now[@]}" --left --beside
+  search tall-trees-final "${wood[@]}" 2950-2959 "${now[@]}" --left --tallest 30
+  search beside-2930 "${wood[@]}" 2930-2939 "${now[@]}" --left --beside
+  search tall-trees-2940 "${wood[@]}" 2940-2949 "${now[@]}" --left --tallest 30
   search lying-bags "${wood[@]}" 2700-2729 "${now[@]}" --left
   search beside-bags "${wood[@]}" 2730-2739 "${now[@]}" --left --beside
   search standing-bags "${wood[@]}" 2740-2749 "${now[@]}" --left --who standing
@@ -57,6 +66,8 @@ if [ "${1:-}" = --all ]; then
   search wind-model "${wood[@]}" 2000-2009 "${now[@]}" --problem wind
   search dim-light-model "${wood[@]}" 2000-2009 "${now[@]}" --problem "dim light"
   search three-persons-model "${wood[@]}" 2000-2009 "${now[@]}" --persons 3
+  # beside-2930 and tall-trees-2940 were flown before the corrections in docs/decisions.md numbers 147 and 148, and the
+  # flights called -bags before numbers 142-148. They will not come out quite the same.
   # Five of the rest were flown with an earlier version of the drone and will not come out quite the same. standing and
   # walking had an earlier rule for walking, forest-model and second-look the model trained-both, and things the model
   # trained-things. In second-look and things the drone went to the nearest find first.
@@ -115,8 +126,8 @@ echo
 echo "trained-varied against trained-bags, the model in the drone, in 100 new forests"
 "$python" vision/both_looks.py "$project/docs/results/model/both-steps/"{clue-search,clue-again} trained-varied:0.61:0.28 trained-bags:0.58:0.28:0.61:0.78
 echo
-echo "How much a bag counts against a person in the second look, and the limits from 40 m, from the forests above"
-"$python" vision/against.py "$project/docs/results/model/both-steps/clue-practice-again,$project/docs/results/model/both-steps/clue-again" "$project/docs/results/model/both-steps/"{clue-practice-high,clue-practice-wide} trained-bags:0.58:0.28:0.61 0.26
+echo "How much a bag counts against a person in the second look, and the limits from higher up, from the forests above"
+"$python" vision/against.py "$project/docs/results/model/both-steps/clue-practice-again,$project/docs/results/model/both-steps/clue-again" "$project/docs/results/model/both-steps/clue-practice-high" trained-bags:0.58:0.28:0.61 0.26
 echo
 echo "The limits before and after what looks like a bag counts against a person, in 100 new forests. Then the same from 40 m"
 "$python" vision/both_looks.py "$project/docs/results/model/both-steps/"{rule-search,rule-again} trained-bags:0.58:0.28:0.61:0.78 trained-bags:0.58:0.21:0.61:0.78:0.2
