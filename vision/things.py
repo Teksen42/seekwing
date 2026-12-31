@@ -360,6 +360,33 @@ def bent(back, front, angle):
     return np.cos(angle) * back + np.sin(angle) * front
 
 
+def as_shapes(parts, axes, size, turn, north, east, glow):
+    """The parts of a person as SDF. They are made around the hip, and are turned, scaled and put on the ground here."""
+    # The lowest part touches the ground, even when the person sits on a stump or lies on their bag.
+    low = min(
+        min(start[2], start[2] if end is None else end[2]) - (thick if end is not None else min(thick)) / 2
+        for *_, start, end, thick in parts
+    )
+    middle = np.mean([start for *_, start, _, _ in parts], axis=0) * (1, 1, 0) + (0, 0, low)
+    text = ""
+    around = np.array([[np.cos(turn), -np.sin(turn), 0], [np.sin(turn), np.cos(turn), 0], [0, 0, 1]])
+    for name, kind, colour, start, end, thick in parts:
+        if end is not None:
+            way, long = around @ (end - start), np.linalg.norm(end - start)
+            geometry, turns = (
+                capsule(size * max(long - thick / 2, 0.01), size * thick / 2),
+                (0, np.arccos(np.clip(way[2] / long, -1, 1)), np.arctan2(way[1], way[0])),
+            )
+        else:
+            geometry, turns = (
+                (box if kind == "box" else ellipsoid)(*(size * np.array(thick))),
+                as_turns(*(around @ axis for axis in axes)),
+            )
+        put = size * (around @ ((start if end is None else (start + end) / 2) - middle)) + (east, north, 0)
+        text += shape(f"person_{name}", geometry, colour, *put, turns, glow)
+    return text
+
+
 def anybody(rng, north, east, glow=False):
     """A different person every time: from 1.1 to 1.95 m tall, thin or stout, lying on any side, sitting, crouching or
     standing, with random joint angles and clothes. The lengths below are for a person of 1.7 m."""
@@ -444,29 +471,7 @@ def anybody(rng, north, east, glow=False):
     if rng.random() < 0.2:
         parts.append(("bag", "box", cloth(rng), hip + 0.3 * head - 0.24 * front, None, (0.45, 0.3, 0.2)))
 
-    # The lowest part touches the ground, even when the person sits on a stump or lies on their bag.
-    low = min(
-        min(start[2], start[2] if end is None else end[2]) - (thick if end is not None else min(thick)) / 2
-        for *_, start, end, thick in parts
-    )
-    middle = np.mean([start for *_, start, _, _ in parts], axis=0) * (1, 1, 0) + (0, 0, low)
-    turn, text = rng.uniform(0, 2 * np.pi), ""
-    around = np.array([[np.cos(turn), -np.sin(turn), 0], [np.sin(turn), np.cos(turn), 0], [0, 0, 1]])
-    for name, kind, colour, start, end, thick in parts:
-        if end is not None:
-            way, long = around @ (end - start), np.linalg.norm(end - start)
-            geometry, turns = (
-                capsule(size * max(long - thick / 2, 0.01), size * thick / 2),
-                (0, np.arccos(np.clip(way[2] / long, -1, 1)), np.arctan2(way[1], way[0])),
-            )
-        else:
-            geometry, turns = (
-                (box if kind == "box" else ellipsoid)(*(size * np.array(thick))),
-                as_turns(around @ head, around @ side, around @ front),
-            )
-        put = size * (around @ ((start if end is None else (start + end) / 2) - middle)) + (east, north, 0)
-        text += shape(f"person_{name}", geometry, colour, *put, turns, glow)
-    return text, does
+    return as_shapes(parts, (head, side, front), size, rng.uniform(0, 2 * np.pi), north, east, glow), does
 
 
 def any_bag(rng, north, east, glow=False):

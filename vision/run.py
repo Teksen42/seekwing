@@ -309,7 +309,7 @@ def fly(folder, config, window, number):
     logs[-1].rename(folder / "flight.ulg")
 
 
-def main():
+def read_the_command_line():
     parser = argparse.ArgumentParser()
     parser.add_argument("--mission", choices=list(MISSIONS), default="square")
     parser.add_argument("--world", choices=list(ALTITUDE), default="empty")
@@ -339,19 +339,12 @@ def main():
         parser.error("--beside is for --left")
     if arguments.look_again and (arguments.mission != "search" or arguments.detector != "trained"):
         parser.error("--look-again is for --mission search with --detector trained")
+    return arguments
 
-    if subprocess.run(["pgrep", "-f", rf"^\S*/px4 -i {arguments.number} "], capture_output=True).returncode == 0:
-        sys.exit(f"Drone number {arguments.number} is already flying. Stop it, or choose another --number.")
-    RUNS.mkdir(parents=True, exist_ok=True)
-    if shutil.disk_usage(RUNS).free < ROOM:
-        sys.exit(f"Less than {ROOM / 1e9:.0f} GB free on the disk. Old flights are in {RUNS}")
-    # Exits normally on these signals, so that the simulator is stopped too. HUP comes when the terminal is closed.
-    for stop in (signal.SIGTERM, signal.SIGHUP):
-        signal.signal(stop, lambda *_: sys.exit("Stopped"))
 
-    folder = RUNS / f"{datetime.now():%Y-%m-%d_%H%M%S}-{arguments.world}-{arguments.mission}-{arguments.seed}"
-    folder.mkdir(parents=True)
-    config = {
+def as_config(arguments):
+    """Everything that was chosen for the flight, for config.json."""
+    return {
         "mission": arguments.mission,
         "world": arguments.world,
         "seed": arguments.seed,
@@ -383,6 +376,22 @@ def main():
         "lower_m": LOWER if arguments.look_again else None,
         "times_real_time": 1 if arguments.window else arguments.faster,
     }
+
+
+def main():
+    arguments = read_the_command_line()
+    if subprocess.run(["pgrep", "-f", rf"^\S*/px4 -i {arguments.number} "], capture_output=True).returncode == 0:
+        sys.exit(f"Drone number {arguments.number} is already flying. Stop it, or choose another --number.")
+    RUNS.mkdir(parents=True, exist_ok=True)
+    if shutil.disk_usage(RUNS).free < ROOM:
+        sys.exit(f"Less than {ROOM / 1e9:.0f} GB free on the disk. Old flights are in {RUNS}")
+    # Exits normally on these signals, so that the simulator is stopped too. HUP comes when the terminal is closed.
+    for stop in (signal.SIGTERM, signal.SIGHUP):
+        signal.signal(stop, lambda *_: sys.exit("Stopped"))
+
+    folder = RUNS / f"{datetime.now():%Y-%m-%d_%H%M%S}-{arguments.world}-{arguments.mission}-{arguments.seed}"
+    folder.mkdir(parents=True)
+    config = as_config(arguments)
     (folder / "config.json").write_text(json.dumps(config, indent=2) + "\n")
     models, truth = WORLDS[arguments.world](config)
     draw_textures(arguments.seed)
