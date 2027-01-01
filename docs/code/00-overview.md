@@ -111,7 +111,7 @@ What came of it is in `docs/results/`: [the flights over the forest](../results/
 
 ## The tests
 
-The test for a file has the same name with `test_` in front: `vision/drone/geometry.py` has `vision/tests/test_geometry.py`. `test_missing_options.py` covers several programs at once. Every function outside the tests has types, and mypy checks them (`mypy.ini`). The tests run in the Distrobox box, a small Ubuntu system inside the computer (see [START_HERE.md](../../START_HERE.md)). Where a document says `python3 -m vision...`, it means `~/drone-build/venv/bin/python` in the box, which has the packages that are needed, and the command is run from `~/drone`.
+A test has the name of the file it tests, with `test_` in front: `vision/tests/test_geometry.py` tests `vision/drone/geometry.py`. Two belong to no single file there: `test_missing_options.py` covers several programs at once, and `test_with_lock.py` covers `scripts/with-lock`. `recorder.py`, `one_frame.py`, `drawings.py`, `figures.py` and some of the programs in `vision/experiments/` have no test of their own. Every function outside the tests has types, and mypy checks them (`mypy.ini`). The tests run in the Distrobox box, a small Ubuntu system inside the computer (see [START_HERE.md](../../START_HERE.md)). Where a document says `python3 -m vision...`, it means `~/drone-build/venv/bin/python` in the box, which has the packages that are needed, and the command is run from `~/drone`.
 
 | Part | Command |
 |---|---|
