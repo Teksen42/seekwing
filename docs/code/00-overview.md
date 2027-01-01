@@ -7,7 +7,7 @@ Five programs run side by side during a flight: the simulator Gazebo, the flight
 | Folder | What is in it |
 |---|---|
 | `flight/` | the pilot program `fly`: plans the route, flies it and brings the drone home |
-| `vision/drone/` | what runs while the drone is in the air: `recorder.py`, `finder.py` and what they use. On a real drone this part would come along, with a real camera in the place of `recorder.py`. The numbers of the camera and the size of the field are in `vision/simulator/worlds.py`, because the simulated camera is made from them |
+| `vision/drone/` | what runs while the drone is in the air: `recorder.py`, `finder.py` and what they use. On a real drone this part would be on board, with a real camera in the place of `recorder.py`. The camera's picture size and angle and the size of the field are in `vision/simulator/worlds.py`, because the simulated camera is made from them |
 | `vision/simulator/` | makes the forests, the people and the things in them |
 | `vision/flights/` | starts a flight, measures what came of it and shows it |
 | `vision/training/` | makes the training pictures and trains the detector |
@@ -42,7 +42,7 @@ A Python file is started from the folder of the project: `python3 -m vision.flig
 
 | File | Written by | Content |
 |---|---|---|
-| `config.json` | `run.py` | what was flown: the seed (the number that the world is made from), the density of the trees, the route, the problem |
+| `config.json` | `run.py` | what was flown: the seed (the number that the world is made from), the density of the trees, the route, and the problem that was simulated, if any, such as a low battery |
 | `world.sdf` | `run.py` | the world for Gazebo |
 | `truth.json` | `run.py` | the right answers: where people and things lie. `finder.py` never opens it |
 | `flight.jsonl` | `fly` | where the drone itself believes it is, and what happens on the flight. `run.py` adds a line if something goes wrong |
@@ -119,4 +119,4 @@ A test has the name of the file it tests, with `test_` in front: `vision/tests/t
 | C++ | `ctest --test-dir ~/drone-build/flight` |
 | The ground station | `PATH=~/drone-build/node/bin:$PATH npm test` in `ground/` |
 
-GitHub runs all of them except `test_rig.py` at every push ([`tests.yml`](../../.github/workflows/tests.yml)).
+GitHub runs all of them except `test_rig.py` on every push to `main` and on every pull request ([`tests.yml`](../../.github/workflows/tests.yml)).
