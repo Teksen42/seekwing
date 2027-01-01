@@ -63,7 +63,7 @@ WHO: dict[str, Maker] = {"lying": person, "standing": standing, "sitting": sitti
 # The model was trained with other rucksacks, and never with the rest.
 LEFT: tuple[Maker, ...] = rucksack, sacks, chair, tent
 ROOM = 20e9  # bytes. A flight over the forest takes 2-6 GB, and a full disk stops every program on the computer.
-LONGEST_SECOND_LOOK = 4000  # metres. That is enough for about 20 finds, each circled at both heights.
+LONGEST_SECOND_LOOK = 8000  # metres, with both squares at each find. The most finds on one flight were 17.
 FASTER = 5  # times real time, for a flight without the window on a computer that has nothing else to do
 
 DIM = 0.25  # the share of the light on a clear day
@@ -259,7 +259,7 @@ def words_for_the_pilot(folder: Path, config: Config, number: int) -> tuple[list
         metres += LONGEST_SECOND_LOOK
         if config["search_twice"]:
             pilot += [str(folder / ANSWERED), str(folder / AGAIN[1])]
-            metres += path_length(tracks_between(FIELD, FIELD, SPACING)) + LONGEST_SECOND_LOOK
+            metres += path_length(tracks_between(FIELD, FIELD, SPACING))
     # Twice the time the flight should take, and two minutes to start.
     return pilot, 120 + 2 * metres / SPEED / config["times_real_time"]
 
