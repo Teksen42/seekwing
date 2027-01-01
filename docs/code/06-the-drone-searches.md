@@ -25,7 +25,7 @@ For each new picture, the finder does this:
 
 1. [RX](02-three-ways-to-search.md) gives each pixel a number for how much its colour stands out. With `--detector trained` the number comes from [the detector](14-the-model-in-the-air.md) instead.
 2. On the open field, spots that cannot be a whole person are set to 0. In the forest a whole person can seldom be seen, so there this step is skipped.
-3. The numbers are put on a map of the field, at the place where the pixel hits the ground. The cells are 10 × 10 cm, and each cell remembers the sum, the highest number and the number of pictures. The field uses the mean (method B) and the forest the highest number (method A).
+3. The numbers are put on a map of the field, at the place where the pixel hits the ground. The cells are 10 × 10 cm, and each cell remembers the sum, the highest number and the number of pictures. The field uses the mean and the forest the highest number (methods B and A in [Three ways to search](02-three-ways-to-search.md)).
 4. A cell that has been in at least 10 pictures and is above the limit is a **candidate**. It is settled when the drone has flown past and the cell is out of the picture. If it is still above the limit then, it is a **find** and is written down with north and east. The finder waits because a bush can look like a person from one side and not from another, and the last pictures must count too.
 
 The method and the limit are in `SETTINGS` and `TRAINED` in `finder.py`:
@@ -36,7 +36,9 @@ The method and the limit are in `SETTINGS` and `TRAINED` in `finder.py`:
 | forest | RX | A | 65.5 |
 | both | the trained detector | A | 0.58 for a person, 0.61 for a bag |
 
-The finder only gets what a real drone has: the pictures, and the position that the drone itself believes in. The right answers are in a file that it never opens, and `measure.py` reads that file after the landing.
+The limits for RX are on a scale of its own. The detector's numbers go from 0 to 1.
+
+The finder only gets what a real drone has: the pictures, and where the drone believes it is. The right answers are in a file that it never opens, and `measure.py` reads that file after the landing.
 
 ## Length and colours, on the open field
 

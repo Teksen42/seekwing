@@ -4,7 +4,7 @@ This is how to get the drone flying on your own computer, and how to look at a f
 
 ## What you need
 
-- Ubuntu 24.04, which the flight software PX4 needs. On another Ubuntu, or on Debian, the script `make-box` makes a box: a small Ubuntu 24.04 inside the computer, next to your own system.
+- Ubuntu 24.04, which the flight software PX4 needs. On another Ubuntu, or on Debian, the script `make-box` makes a box with the program Distrobox: a small Ubuntu 24.04 inside the computer, next to your own system.
 - An NVIDIA graphics card. The project is built and measured on an RTX 3070 with 8 GB.
 - 16 GB of memory and 40 GB of free space on the disk (`df -h ~` shows how much is free).
 

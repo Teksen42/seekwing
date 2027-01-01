@@ -34,7 +34,7 @@ sound, 39 MB.*
 
 1. **Search.** The drone flies parallel tracks at 40 m over 200 × 200 m of forest. A detector, RF-DETR Nano, which I trained further on
    simulated forests and real drone photographs, looks at every picture. Each hit is turned into a place on the ground from the drone's own
-   position and tilt.
+   position and tilt, and is called a find.
 2. **Second look.** From 40 m a person under a tree can be a few coloured spots, and so can a rucksack. So the drone returns to each
    find, measures the treetops, drops to just above them and flies a small square. The find only counts if the detector is sure enough on
    average over about 70 pictures from all sides.
@@ -62,7 +62,7 @@ agree on removes the tree. The ground station shows this picture to whoever has 
 | `vision/training/`, `vision/experiments/`, `vision/film/`, `vision/tests/` | train the detector, compare the methods, make the film and test it all |
 | `ground/` | the ground station: TypeScript, React |
 
-The simulator is Gazebo. One flight is one folder of files, and nothing that flies can read the right answers.
+The simulator is Gazebo. One flight is one folder of files. The file with the right answers is opened only when the flight is over.
 
 ## Is one picture enough?
 
@@ -74,11 +74,12 @@ colour method, adding up found the most: 22 of 35 people, against 20 and 17 ([re
 
 ## Run it
 
-You need an NVIDIA graphics card and Ubuntu 24.04, or a Distrobox box with it. [`START_HERE.md`](START_HERE.md) has the installation and
-the [trained model](https://github.com/Teksen42/seekwing/releases).
+You need an NVIDIA graphics card and Ubuntu 24.04, or a box with it, made with Distrobox. [`START_HERE.md`](START_HERE.md) has the
+installation and the [trained model](https://github.com/Teksen42/seekwing/releases).
 
 ```
 scripts/run --mission square --seed 1 --window     # a short flight you can watch
+# a whole search, about eight minutes. --left puts a rucksack, rubbish bags, a folding chair and a tent in the forest
 scripts/run --world forest --density 300 --mission search --seed 1 --left --detector trained --look-again --faster 3
 scripts/ground                                     # the ground station, at http://localhost:8130
 ```
@@ -86,9 +87,11 @@ scripts/ground                                     # the ground station, at http
 ## Limits
 
 - Everything except the photographs is simulated: flat ground, two kinds of tree and one sun. The detector was trained in other forests from
-  the same program, and over another forest floor an earlier one gave about five times as many false alarms.
+  the same program. Over another forest floor and under another sun, an earlier detector gave about five times as many
+  false alarms ([results](docs/results/trained-model.md)).
 - The simulated position is more precise than an ordinary satellite receiver gives. With an error of 1.7 m each way, finds were 1.25 m
-  off instead of 0.26 (median, with an earlier detector).
+  off instead of 0.26: the median of 30 flights that searched by colour
+  ([results](docs/results/earlier-flights.md#if-the-drone-is-more-wrong-about-its-position)).
 
 ## More
 

@@ -29,7 +29,7 @@ The camera is treated as a point. Each pixel is a ray going out from it, and the
         /   |   \
    ----+----+----+----  the ground
             |    |
-        just below   here
+    straight below   here
 ```
 
 The picture is 1280 pixels wide and covers 50 degrees. That gives the **focal length**, which is the distance from the point to the picture, measured in pixels: `640 / tan(25°) = 1372.5`.
@@ -47,7 +47,7 @@ For each metre down, the ray goes 0.189 m to the right and 0.131 m forward. From
 
 If the drone tilts, all the rays turn with it. There are three angles: roll (to the side), pitch (nose up or down) and compass direction. Each angle becomes a small table of 3 × 3 numbers, a matrix, that the direction is multiplied by. The three can be combined into one, which turns the ray from the drone's "forward, right, down" to the world's "north, east, down".
 
-With the nose 5 degrees down, the middle of the picture looks at a place **3.50 m behind** the drone: `40 · tan(5°) = 3.50`. A drone that flies forward always has its nose a little down. An error of only 1 degree in the angle moves the place 0.70 m in the middle of the picture, so each picture must be stored with its own tilt.
+With the nose 5 degrees down, the middle of the picture looks at a place **3.50 m behind** the drone: `40 · tan(5°) = 3.50`. A drone that flies forward has its nose a little down. This one points its nose north all the way, so on every second track it flies backwards with the nose a little up. An error of only 1 degree in the angle moves the place 0.70 m in the middle of the picture, so each picture must be stored with its own tilt.
 
 ## The other way
 

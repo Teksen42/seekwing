@@ -14,7 +14,7 @@ How the detector is used during a flight (`scripts/run ... --detector trained`),
 
 [The finder](06-the-drone-searches.md) has three parts: look at the picture, place what was seen on the ground, and report the spot when it has left the picture. The detector replaces only the first part. RX gives each pixel a number for how rare its colour is. The detector draws boxes around what looks like a person, and gives each box a number between 0 and 1. The box is laid down as an area filled with that number, so the rest of the program is the same for both.
 
-A box is flat: all the pixels in it have the same number. The highest place would then be an accidental corner, half a metre from the person. To avoid that, the middle of the box gets 0.001 extra.
+A box is flat: all the pixels in it have the same number. The highest place would then be a random corner, half a metre from the person. To avoid that, the middle of the box gets 0.001 extra.
 
 ## Speed
 
@@ -26,7 +26,7 @@ A small computer on a real drone is slower, but it also only has to manage 4 pic
 
 ## The limit comes from practice forests
 
-The detector never says yes or no, only how sure it is, and a limit decides what counts as a find. The limit is set in practice forests and never by the flights it is used on. In the search it is 0.58 for a person now: the lowest one that, in the practice forests, sends the drone back to at most one empty place per flight on average ([how it is set](19-no-two-alike.md#setting-the-two-limits)).
+The detector never says yes or no, only how sure it is, and a limit decides what counts as a find. The limit is set in practice forests and never by the flights it is used on. In the search it is now 0.58 for a person: the lowest one that, in the practice forests, sends the drone back to at most one empty place per flight on average ([how it is set](19-no-two-alike.md#setting-the-two-limits)).
 
 ## What came of it
 

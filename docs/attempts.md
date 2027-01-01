@@ -2,7 +2,7 @@
 
 This is a log of the problems that came up while the simulated search drone was built, and of the ideas that were tried, with what came of each. Of the 38 entries, 32 are solved, 5 are ideas that were left out, and 1 is still open.
 
-The table says where each one stands, checked against the code on 2026-12-31. **Solved** means that the problem is gone, and the last column says what removed it. **Left out** means that the idea was tried and did no better than what is used instead. **Open** means that it can still happen, and the end of its section says what it would take. "Log" is a row in the [decision log](decision-log.md).
+The table says where each one stands, checked against the code on 2026-12-31. **Solved** means that it no longer happens or no longer does any harm, and the last column says why. Where the cause was never found, it says so. **Left out** means that the idea was tried and did no better than what is used instead. **Open** means that it can still happen, and the end of its section says what it would take. "Log" is a row in the [decision log](decision-log.md).
 
 | Date | What happened | State | What solved it, or is used instead |
 |---|---|---|---|
@@ -47,7 +47,7 @@ The table says where each one stands, checked against the code on 2026-12-31. **
 
 The sections below are in the order that things happened, with the newest at the bottom. Each has a date, what was tried, what happened and what was changed. The numbers are from that day.
 
-Some words are used all the way down. **A**, **B** and **C** are the three methods that the project compares: A looks in each picture alone, B adds up what is found in each picture at the same spot on the ground, and C lays the pictures on top of each other and looks once. A **seed** is the number that a forest is made from. The **limit** is how sure a method must be before something counts as a find. Seeds under 1000 were kept for practice.
+Some words are used throughout. **A**, **B** and **C** are the three methods that the project compares: A looks in each picture alone, B adds up what is found in each picture at the same spot on the ground, and C lays the pictures on top of each other and looks once. A **seed** is the number that a forest is made from. The **limit** is how sure a method must be before something counts as a find. Seeds under 1000 were kept for practice.
 
 The first tests here were run on practice forests, while the measurement in the drawn forest was being built. The programs that tried several versions at once are not saved, so those numbers cannot be made again. The final ones are in [A, B and C in a drawn forest](results/drawn-forests.md).
 
@@ -57,7 +57,7 @@ The first tests here were run on practice forests, while the measurement in the 
 
 **Happened:** Even in an open field, only 3 of 10 were found. A bright stone stood out more than a red or yellow jacket, and to avoid false alarms the limit had to be so high that the people were lost too.
 
-**Changed:** First there were half as many stones, fewer logs and ferns, and most of them mossy and dark. That gave 31 of 100. Then the brightest stones and logs were made a little darker and warmer in colour, and the red and the yellow jacket a little clearer. That gave 65 of 100: everyone with a red, yellow, blue, white and grey jacket, and almost nobody with a black, brown and green one.
+**Changed:** First there were half as many stones, fewer logs and ferns, and most of them mossy and dark. That gave 31 of 100. Then the brightest stones and logs were made a little darker and warmer in colour, and the red and the yellow jacket a little clearer. That gave 65 of 100: everyone with a red, yellow, blue, white or grey jacket, and almost nobody with a black, brown or green one.
 
 **Learned:** The result depends on what else is lying in the forest. I only adjusted the version without trees, where the three methods are almost the same, so the choice did not help one of them.
 

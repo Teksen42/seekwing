@@ -73,9 +73,9 @@ The trees on ten old flights, and on the test flight with trees of up to 30 m, h
 | half of the trees | less than 0.8 m |
 | 19 out of 20 | less than 1.9 m |
 | 99 out of 100 | less than 2.8 m |
-| the worst | 3.4 m |
+| the worst on these 11 flights | 3.4 m |
 
-The tallest trees are the ones measured most too low: 49 of the trees are 27-30 m tall, all in practice forest 5, and they were measured 2.1 m too low (median). That is why there is 6 m of air, and 8 m over the tall ones (`ROOM` and `ROOM_TALL`).
+The tallest trees have the largest error: 49 of the trees are 27-30 m tall, all in practice forest 5, and they were measured 2.1 m too low (median). That is why there is 6 m of air, and 8 m over the tall ones (`ROOM` and `ROOM_TALL`).
 
 The drone's true distance to the treetops on the flights that count (`over_the_trees_m` in `docs/results/flights`):
 
@@ -102,4 +102,4 @@ The tallest tree in each of the ten forests is 20.0 m, and it was measured to be
 
 PX4 flies home by itself if the battery is low or the connection is lost. It first climbs to a fixed height, and that is 30 m for a drone of this kind. A tree can be taller, so `run.py` sets it to the search height, 40 m (`RTL_RETURN_ALT`).
 
-If the finder does not send a height, or if it is below 25 or above 40 m (`height_for` in `route.cpp`), the drone flies home without going down. If it hangs still in the air for 15 seconds without a route, it is told to fly home, and told again every 15 seconds until it does.
+If the finder does not send a height, or if it is below 25 or above 40 m (`height_for` in `route.cpp`), the drone flies home without going down. If it hovers for 15 seconds without a route, it is told to fly home, and told again every 15 seconds until it does.

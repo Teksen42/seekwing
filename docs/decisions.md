@@ -26,7 +26,7 @@ These are the choices that shape the project. Every choice, with its date, is in
 
 **The detector is RF-DETR Nano, because of its licence.** It is Apache-2.0. Ultralytics YOLO is AGPL-3.0, which would bind the whole public project. (log 11)
 
-**It is trained on simulated forests and on real drone photographs.** The photographs are from the SARD collection, and those from a quarry are kept for testing. After I added simulated people where no two are alike, a figure outside the training was reported 98 times in 100 new forests, against 82 before. (log 58, 113, 118, 119)
+**It is trained on simulated forests and on real drone photographs.** The photographs are from the SARD collection, and those from a quarry are kept for testing. After I added simulated people where no two are alike, a human figure that was not in the training pictures was reported in 98 of 100 new forests, against 82 before. (log 58, 113, 118, 119)
 
 **A bag is an answer of its own.** Almost every false alarm had been a rucksack, and a rucksack is a clue that its owner may be near. In 100 new forests the new detector reported 88 rucksacks as a bag and took 4 for a person, against 9 before. (log 125, 138)
 

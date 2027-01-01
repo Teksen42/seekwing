@@ -19,7 +19,7 @@ The first trained detector also took things for people. When I put a rucksack in
 
 ## Around each find
 
-The drone flies around the place in a square of 12 × 12 m, at 25 m or [a little above the tallest tree there](20-the-height-of-the-trees.md), and gets 70-80 pictures from all sides. Now the average counts. Something that looks right by chance only does so from one angle, while a person looks right from several.
+The drone flies around the place in a square of 12 × 12 m, at 25 m or [a little above the tallest tree there](20-the-height-of-the-trees.md), and gets about 70 pictures from all sides. Now the average counts. Something that looks right by chance only does so from one angle, while a person looks right from several.
 
 An example from forest 2039, flown with the first trained detector:
 
@@ -36,13 +36,13 @@ An example from forest 2039, flown with the first trained detector:
 
 In the search the detector was more sure of a branch than of the person, so no limit could have separated them. The average can.
 
-The person only scored 0.31, because a tree covers them from several sides: quarter by quarter of the round, the numbers were 0.03, 0.25, 0.72 and 0.20. So the limit must not be the same as in the search. Here it was 0.2 against 0.65 in the search. It lies closest to the false ones, because a missed person costs more than a false alarm. Each new detector needs [new limits](16-person-or-thing.md#a-new-detector-needs-new-limits).
+The person only scored 0.31, because a tree covers them from several sides: quarter by quarter of the round, the numbers were 0.03, 0.25, 0.72 and 0.20. So the limit must not be the same as in the search. Here it was 0.2 against 0.65 in the search. It was set close to the false ones, because a missed person costs more than a false alarm. Each new detector needs [new limits](16-person-or-thing.md#a-new-detector-needs-new-limits).
 
 On the 30 flights that tested this, the second look rejected all 100 false alarms from the search and kept all 30 people. It took about 2½ minutes more in the air ([the results](../results/second-look.md#the-result)).
 
 ## The one it is most sure of first
 
-An earlier version flew to the nearest find and then to the next one. That gives the shortest flight, but the person could come last. Now the number from the search decides the order. It is too uncertain to say yes or no, but good enough to say where to begin. Calculated on 30 flights, the person is the first place on 28 instead of 7, and the whole second look takes 55 s more ([the order of the finds](../results/second-look.md#the-order-of-the-finds)).
+An earlier version flew to the nearest find and then to the next one. That gives the shortest flight, but the person could come last. Now the number from the search decides the order. It is too uncertain to say yes or no, but good enough to say where to begin. Calculated on 30 flights, the person is the first stop on 28 of them instead of 7, and the whole second look takes 55 s more ([the order of the finds](../results/second-look.md#the-order-of-the-finds)).
 
 ## When a find gets its answer
 
@@ -50,7 +50,7 @@ A find must be seen from all sides before it is judged, and two rules see to tha
 
 The drone must be more than 12 m away. The first version gave its answer as soon as the find had left the picture. But the drone brakes and tilts in each corner, and then for a moment the camera points to the side of the find. On the test flight, all six answers came after one side of the square. That would have cost 2 of the 30 people, one of them the person in forest 2039.
 
-The drone must also have been at all four corners around the find (`corners_left` in `second_look.py`), without having been more than 12 m away in the meantime. If two finds lie close together, the drone sees one of them from the side while it flies around the other, and that does not count as a round. A find that never gets its own round stays.
+The drone must also have been at all four corners around the find (`corners_left` in `second_look.py`), without having been more than 12 m away in the meantime. If two finds lie close together, the drone sees one of them from the side while it flies around the other, and that does not count as a round. A find that never gets a round of its own gets no answer, and is still reported.
 
 [Problems and ideas along the way](../attempts.md#2026-12-27-the-second-look-saw-the-find-from-only-one-side) has both cases.
 
@@ -66,6 +66,6 @@ With `APART` at 2 m the person gets their own find and their own round. `--left 
 
 ## Every route ends with a landing
 
-Each route ends with a landing, and the new route is only sent when the search is over and the drone is on its way home. PX4 keeps to the old route until it has the whole of the new one. If no new one comes, the drone simply flies home.
+The new route is only sent when the search is over and the drone is on its way home. PX4 keeps to the old route until it has the whole of the new one. If no new one comes, the drone simply flies home.
 
 It goes down to 25 m when the tallest tree at the find is 19 m or lower, and stays higher up when the trees are taller. It [measures them itself](20-the-height-of-the-trees.md), from 40 m, just before it goes down.

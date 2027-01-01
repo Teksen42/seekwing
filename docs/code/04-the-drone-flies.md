@@ -22,6 +22,8 @@ A flight is started with `scripts/run`, which calls `run.py`.
   camera, GPS         flies to points      and land"          measures afterwards
 ```
 
+`recorder.py` and `finder.py` run at the same time, and are described in [The drone searches](06-the-drone-searches.md).
+
 **Gazebo** works out what would happen in the real world: the propellers lift, gravity pulls, and the camera takes a picture. **PX4** is the flight software used in real drones. It does not know that it is in a simulator. It receives numbers from a GPS and a gyroscope (which measures how fast the drone turns), and answers with how fast each propeller must spin, 250 times a second or more. **fly** is the project's own program in C++. It says where the drone must go, and leaves the propellers to PX4.
 
 ## The route is sent to the drone in advance
