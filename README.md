@@ -5,8 +5,10 @@ flies, goes back for a closer look at whatever it finds, reports the position an
 
 ![The drone flies over the forest, draws a box around a person, and the leaves above them disappear when the pictures are put together](docs/pictures/search.webp)
 
-*Seed 3083, sped up. The orange box is the drone's own. [Download the whole film](docs/pictures/film.mp4?raw=true): one minute, with
-sound, 39 MB.*
+*Seed 3083, sped up. The orange box is the drone's own.*
+
+**[Play the whole flight in the browser](https://teksen42.github.io/seekwing/)**, or [download the film](docs/pictures/film.mp4?raw=true): one
+minute, with sound, 39 MB.
 
 ## Results
 
