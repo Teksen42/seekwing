@@ -40,12 +40,14 @@ An example from forest 2039, the flight that was closest to going wrong:
 
 | Find | The search, best picture | Average from 25 m | Answer |
 |---|---|---|---|
-| 1, bush between two spruce tops | 0.73 | 0.01 | no |
-| 2, branches and a spruce top | 0.69 | 0.02 | no |
-| 3, bush at a spruce top | 0.69 | 0.02 | no |
+| 1, bush between two pine tops | 0.73 | 0.01 | no |
+| 2, branches and a pine top | 0.69 | 0.02 | no |
+| 3, bush at a pine top | 0.69 | 0.02 | no |
 | 4, the foot of a tree | 0.82 | 0.02 | no |
 | 5, branch in front of a bush | 0.87 | 0.05 | no |
 | 6, the person | 0.74 | 0.31 | yes |
+
+The limits on this page are those of the flights it describes. The present ones are in [chapter 16](16-person-or-thing.md).
 
 In the search the model was more sure of a branch than of the person, so no limit could have separated them. The average can.
 
@@ -63,7 +65,7 @@ An earlier version flew to the nearest find and then to the next one. That gives
 
 Calculated on 30 new flights, the person is the first place on 28 instead of 7, and the answer comes after 65 s instead of 107. On the other hand, the drone flies back and forth more, and the whole second look takes 55 s more (`python3 -m vision.flights.order docs/results/second-look/finds.jsonl docs/results/second-look/finds-things.jsonl`, the table is in `docs/results/second-look.md`).
 
-Those numbers are from before the drone measured the trees at each find. On the two latest test flights (practice forests 5 and 7) it took 96 s on average from one find to the next, against 47 s on the 30 flights in `finds-varied.jsonl`. The first answer came after 109 s on both of them, and it was the person.
+Those numbers are from before the drone measured the trees at each find. On the first two test flights that measured the trees (practice forests 5 and 7) it took 96 s on average from one find to the next, against 47 s on the 30 flights in `finds-varied.jsonl`. The first answer came after 109 s on both of them, and it was the person.
 
 ## Two mistakes in when the answer comes
 

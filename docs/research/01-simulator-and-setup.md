@@ -18,7 +18,7 @@ Three scripts, which can be run again if something is interrupted:
 
 | Script | What it installs |
 |---|---|
-| `scripts/download-tools` | PX4 at the tag v1.18.0, and the package for MAVSDK (a library for talking to the drone) [4], which is checked against its checksum |
+| `scripts/download-tools` | PX4 at the tag v1.18.0, MAVSDK (a library for talking to the drone) [4], Node for the ground station, and the models of trees and people. Everything but PX4 is checked against its checksum |
 | `scripts/install-tools` | PX4's own `ubuntu.sh --no-nuttx`, which installs Gazebo Harmonic, and then MAVSDK and Gazebo's Python packages. Uses `sudo` and asks for the password |
 | `scripts/build-tools` | PX4 and the virtual environment (a separate set of Python packages for this project) |
 

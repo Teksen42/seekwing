@@ -1,6 +1,6 @@
 # When the person stands, sits or walks
 
-In the first measurements the missing person always lay down. The model in the drone is also trained on people who stand, sit and walk, and reports 95 of 100 who stand and 99 of 100 who sit in new forests (`docs/results/trained-model.md`). Seen from above, someone who stands is much smaller: a head and two shoulders, about 30 × 50 cm instead of 1.7 m. Someone who walks has another problem: they are gone when the drone comes back to check.
+In the first measurements the missing person always lay down. The detector in the drone is also trained on people who stand, sit and walk. In 100 new forests it reported 93 of 100 who stand and 97 of 100 who sit ([results](../results/trained-model.md)). Seen from above, someone who stands is much smaller: a head and two shoulders, about 30 × 50 cm instead of 1.7 m. Someone who walks has another problem: they are gone when the drone comes back to check.
 
 | Function | What it does |
 |---|---|

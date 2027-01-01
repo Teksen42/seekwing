@@ -24,9 +24,9 @@ The table says where each one stands, checked against the code on 2026-12-31. **
 | 2026-12-27 | [Many forests in one program filled the memory](#2026-12-27-many-forests-in-the-same-program-filled-the-memory) | solved | Each seed gets its own process (`for_each_seed` in [`visibility.py`](../vision/simulator/visibility.py)). |
 | 2026-12-27 | [Four errors in how the first 20 flights were measured](#2026-12-27-the-first-20-flights-over-the-field-had-to-be-flown-again) | solved | All four were corrected and the 20 were flown again ([log 51-53](decision-log.md)). |
 | 2026-12-27 | [A forest of 1,728 trees would not start](#2026-12-27-the-large-forest-would-not-start) | solved | All trees share one link ([`forest.py`](../vision/simulator/forest.py)), and [`run.py`](../vision/flights/run.py) waits for the world. |
-| 2026-12-27 | [A grey dot made the box around a person far too large](#2026-12-27-a-grey-dot-became-a-person-of-712-pixels) | solved | A pixel must be pink to count (`glowing` in [`visibility.py`](../vision/simulator/visibility.py)). |
+| 2026-12-27 | [A grey dot made the box around a person far too large](#2026-12-27-a-grey-dot-became-a-person-of-712-pixels) | solved | A pixel must be clearly magenta to count (`glowing` in [`visibility.py`](../vision/simulator/visibility.py)). |
 | 2026-12-27 | [The computer ran out of memory](#2026-12-27-the-computer-ran-out-of-memory) | solved | The box has a limit on its memory, set by [`make-box`](../scripts/make-box), and [`with-lock`](../scripts/with-lock) lets one heavy job run at a time. |
-| 2026-12-27 | [The computer crashed when two projects shared the graphics card](#2026-12-27-the-computer-crashed-when-two-projects-shared-the-graphics-card) | solved | [`with-lock`](../scripts/with-lock) lets one job at a time use the card. Not seen since. What in the computer gave in is not known. |
+| 2026-12-27 | [The computer crashed when two heavy jobs shared the graphics card](#2026-12-27-the-computer-crashed-when-two-heavy-jobs-shared-the-graphics-card) | solved | [`with-lock`](../scripts/with-lock) lets one job at a time use the card. Not seen since. What in the computer gave in is not known. |
 | 2026-12-27 | [Nine disturbed flights were not written down](#2026-12-27-nine-disturbed-flights-were-not-written-down-anywhere) | solved | [`evaluate.py`](../vision/flights/evaluate.py) writes every attempt, and only a sign from the computer makes a flight count as disturbed ([log 69](decision-log.md)). |
 | 2026-12-27 | [The disk became full during a flight](#2026-12-27-the-disk-became-full-in-the-middle-of-a-flight) | solved | [`run.py`](../vision/flights/run.py) does not start with less than 20 GB free. |
 | 2026-12-27 | [The picture saved as proof of a find showed only leaves](#2026-12-27-the-proof-of-a-find-showed-leaves) | solved | A find points to the picture where it was clearest (`clearest` in [`ground_map.py`](../vision/drone/ground_map.py)). |
@@ -295,13 +295,13 @@ PX4 looks for a world only for a moment when it starts. If it finds none, it sta
 
 ## 2026-12-27: A grey dot became a person of 712 pixels
 
-**Tried:** Making training pictures for a model. The right answers are made by drawing the same forest again with the person glowing in pink, and measuring where it glows.
+**Tried:** Making training pictures for a model. The right answers are made by drawing the same forest again with the person glowing in magenta, and measuring where it glows.
 
 **Happened:** The training stopped with `ValueError: low >= high`. One of the boxes around the person was 712 pixels high, which is almost the whole picture.
 
-**Why:** The rule for "glows" looked only at the difference from the picture without the glow. The camera has noise, and one grey pixel far away had by chance become brighter. The box was stretched all the way to it.
+**Why:** The rule was red and blue above 128 and green below. A grey pixel far away was close to 128 in all three, and the noise of the camera pushed it over. The box was stretched all the way to it.
 
-**Changed:** A pixel now counts only if it is also pink: red and blue must both be more than 32 above green (`glowing` in `vision/simulator/visibility.py`, the test was written first). The pictures were made again. The largest box is now 63 pixels, and 50 boxes have been checked by eye.
+**Changed:** A pixel now counts only if it is clearly magenta: red and blue must both be more than 32 above green (`glowing` in `vision/simulator/visibility.py`, the test was written first). The pictures were made again. The largest box is now 63 pixels, and 50 boxes have been checked by eye.
 
 **Learned:** The right answers must be checked in the same way as the result. The error was also there when I measured how much of the person can be seen, but there one pixel out of 800 makes no difference.
 
@@ -315,9 +315,9 @@ PX4 looks for a world only for a moment when it starts. If it finds none, it sta
 
 **Solved:** It happened twice more, on 31 December. Two programs that went through the same recorded flight used about 4.5 GB each, and later three measurements with 2.4 GB each filled what the desktop had left. The limit had been set by hand to 9 GB, and that was more than what was free. Three things keep it from happening again: `scripts/make-box` gives the box half of the memory in the computer, `scripts/run` waits for the lock in `scripts/with-lock` like the other heavy jobs do, and a job that runs under that lock is the first one the system closes if the memory still runs out, so the desktop stays up.
 
-## 2026-12-27: The computer crashed when two projects shared the graphics card
+## 2026-12-27: The computer crashed when two heavy jobs shared the graphics card
 
-**Tried:** Flying over the forest while something else on the same computer trained a language model. There was room in the memory of the card (7.1 of 8 GB), and the simulator kept its speed.
+**Tried:** Flying over the forest while another heavy job used the same graphics card. There was room in the memory of the card (7.1 of 8 GB), and the simulator kept its speed.
 
 **Happened:** After 50 minutes the graphics card disappeared: `Xid 79, GPU has fallen off the bus` in the log of the system at 14:12:46. The simulator's own log ends with a crash inside NVIDIA's program. Shortly after, the computer had to be started again.
 
@@ -364,13 +364,7 @@ The drone probably finished the flight and landed, because `run.py` only waits f
 
 **Why:** Nobody looked at the space. 157 folders with flights took up about 200 GB.
 
-**Changed:** `scripts/run` refuses to start a flight when there is less than 20 GB free. 102,181 pictures from 72 old flights have been deleted (60 GB):
-
-- test flights and disturbed flights,
-- four of the flights over the open field (seeds 1, 5, 6 and 18),
-- the flights with wind, dim light, low battery and lost connection, except forest 2006 in wind and in dim light, which the video uses.
-
-From the 72 flights there is still the picture in which each find was seen, and all positions, finds, logs, right answers and results. Eight of the disturbed flights, over forests 2000, 2021, 2022 and 2024, had already lost all their pictures before this (the table above has only those that were not written down). The pictures from the 30 flights without problems, the 30 with the model and the flights with two and three people are all there.
+**Changed:** `scripts/run` refuses to start a flight when there is less than 20 GB free. The pictures from 72 old flights were deleted. Their positions, finds, logs and results are kept, and so is the picture in which each find was seen.
 
 **How the flight counts:** `was_disturbed` does not look at the disk, so the flight stood as "no result", and that counts as a failure. I have marked it as disturbed by hand, because the log shows that the cause was the computer (`recorder.txt` and `px4.txt` report 0 free space). I did not know whether the person would have been found: the pictures stop after 284 seconds, and on the new flight the person was found after 310 (`docs/decision-log.md` number 72). Forest 2020 has been flown again, and both lines are in `docs/results/flights/forest-model.jsonl`.
 
@@ -386,7 +380,7 @@ From the 72 flights there is still the picture in which each find was seen, and 
 
 **Changed:** For each spot, the map now remembers which picture gave the highest number, and that is the one the find points to (`clearest` in `vision/drone/ground_map.py`, the test was written first). The position and the number for a find are the same as before.
 
-For the 30 people that the model found, the right picture has been found afterwards, among those from before the report, and corrected in the flights' own files. The old files lie next to them as `finds-foer.jsonl`. The false alarms and the older flights still point to the old picture.
+For the 30 people that the model found, the right picture has been found afterwards, among those from before the report, and corrected in the flights' own files. The false alarms and the older flights still point to the old picture.
 
 **Learned:** It is not enough that the number is right. Whoever has to use it must also be able to see why.
 

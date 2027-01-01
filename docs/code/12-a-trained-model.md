@@ -31,11 +31,11 @@ To show what helps, the model was trained in three ways. They are compared with 
 | simulated | + the project's own forests, seed 300-599 | 2,349 |
 | both | + all of them | 4,208 |
 
-For the simulated pictures the right answers are free. The same forest is photographed twice, and the second time the person glows purple. The purple pixels are the person, also between the leaves, and the box is the smallest one that reaches around them.
+For the simulated pictures the right answers are free. The same forest is photographed twice, and the second time the person glows in magenta. The magenta pixels are the person, also between the leaves, and the box is the smallest one that reaches around them.
 
 ## One pixel can ruin a box
 
-The first time, the program stopped at forest 509. The box around the person was 204 × 712 pixels, and a person is at most 64. Far down in the corner lay one grey pixel with noise in it: red 132, green 126, blue 129. The rule for purple was red and blue above 128 and green below, so the pixel was counted, and the box was stretched all the way down there.
+The first time, the program stopped at forest 509. The box around the person was 204 × 712 pixels, and a person is at most 64. Far down in the corner lay one grey pixel with noise in it: red 132, green 126, blue 129. The rule for magenta was red and blue above 128 and green below, so the pixel was counted, and the box was stretched all the way down there.
 
 That mistake did no harm when the program only counted pixels, because one out of 783 is nothing. But a box is decided by the *outermost* pixel, and then one is enough. Now red and blue have to be more than 32 above green. The noise is 3, so a grey pixel never gets that far. Afterwards the largest box was 63 pixels, and I looked at 50 of them.
 

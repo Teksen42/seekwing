@@ -52,9 +52,9 @@ The simulator's receiver cannot be made worse without flying everything again. B
 
 Method A copes well with this, because it uses one picture at a time and does not need them to fit together. The person is still seen, but is reported a little more than a metre away, and a couple of times it is more than the 3 m that count as found. With C it would have been different, because there the pictures must lie exactly on top of each other (`docs/results/drawn-forests.md`).
 
-## The result with the drone as it is now
+## The result with a trained model and the second look
 
-The trained model searches, and each find gets a second look. The ten forests are the same as below, so the rows can be compared with each other:
+These flights were flown with the model `trained-varied`. The newest flights are in [the results](../results/flights-over-the-forest.md). The ten forests are the same as below, so the rows can be compared with each other:
 
 | | Flights | Found | False alarms per flight | Error, median and largest |
 |---|---|---|---|---|

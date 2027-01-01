@@ -22,7 +22,7 @@ The drone tilts and turns a little from picture to picture, so the code does not
 
 ![A picture from forest 2010 with a dot for each corner](../pictures/treetops.jpg)
 
-*Forest 2010, simulated. The dots are worked out from two pictures. Dark is the ground, blue is 5 m, green is 10 m, and red is 18 m. The spruces can be seen rising towards the top.*
+*Forest 2010, simulated. The dots are worked out from two pictures. Dark is the ground, blue is 5 m, green is 10 m, and red is 18 m. The pines can be seen rising towards the top.*
 
 ## Why two rounds
 
@@ -81,7 +81,7 @@ The drone's true distance to the treetops on the measured flights (`over_the_tre
 
 | | Flights | Smallest gap to a treetop |
 |---|---|---|
-| trees of up to 20 m, 6 m of air | 130 | 5.0 m |
+| trees of up to 20 m, 6 m of air | 139 | 4.9 m |
 | trees of up to 30 m, 6 m of air | 20 | 1.8 m |
 | trees of up to 30 m, 8 m of air | 10 | 4.2 m |
 

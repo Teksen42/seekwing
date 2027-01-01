@@ -38,12 +38,11 @@ For somebody standing and walking, wind, dim light and three people, the flights
 
 They were flown with the same detector and limits, and one addition that is not in the drone yet: if nobody is found, it searches once more, between the first tracks. That happened on 3 of the 30 flights with a person, and all three were then found. 70 flights were planned. They were stopped after 34, because the rule from before the flights allowed at most one false alarm, and more flights could not change that. `python3 -m vision.flights.evaluate --read docs/results/flights/{walking,standing,nobody}-again.jsonl`
 
-**Height.** The drone was at least 5.0 m above every tree in the usual forests, and at least 4.2 m over the tall ones.
+**Height.** The drone was at least 4.9 m above every tree in the usual forests, and at least 4.2 m over the tall ones.
 
 **When something goes wrong.** On two practice flights (seeds 6 and 7) the battery ran low and the connection was lost while the drone was down among the finds. Both times it flew home at 40 m and landed at most 0.05 m from where it started. With low battery it climbed there from 25 m by itself. With the lost connection it was already on its way up to the next find when PX4 took over.
 
 ## A hundred flights with the version before
-
 
 Measured 2026-12-30 with the model `trained-bags`. The drone measures the trees at each find before the second look, and a bag is an answer of its own. What to fly and what was to count was written down beforehand (`docs/decision-log.md` number 140). All forests were new, and in each lay a rucksack, rubbish sacks, a folding chair and a tent. These are the flights as they were flown, before the last changes (numbers 142-148).
 
@@ -238,7 +237,7 @@ Measured 2026-12-27. The drone looks in each picture alone (method A), and RX gi
 
 Forests 2000-2009 were flown with every problem, except that low battery and lost connection have only 2000-2004. So the columns can be compared forest by forest.
 
-`python3 -m vision.flights.evaluate --read docs/results/flights/*.jsonl` (it also writes the row `open-field`, 20 flights over an open field)
+`python3 -m vision.flights.evaluate --read docs/results/flights/{forest,forest-model,wind,dim-light,two-persons,three-persons,low-battery,lost-connection}.jsonl`
 
 **Twelve flights with RX do not count.** 92 flights were flown to get the 80, and a 93rd was only half finished when the computer crashed. All twelve were flown again, and they are in the files, marked as disturbed. Nine of them were not marked until a review found them (`docs/attempts.md`).
 

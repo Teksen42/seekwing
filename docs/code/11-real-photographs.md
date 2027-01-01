@@ -12,7 +12,7 @@ The methods A, B and C, tried on 20 sets of photographs from a real forest. A lo
 
 ![One picture and ten pictures of the same real forest](../pictures/real-forest.png)
 
-*Set 8, made a little lighter. The photographs from Zenodo must be in `~/drone-data/aos/sets/data`. The rings are two people in blue, and the white thing is a lamp. The lower one is in too few of the pictures and does not count in the measurement. Photographs: Nathan, Kurmi, Schedl and Bimber, [zenodo.org/records/5680949](https://zenodo.org/records/5680949), [CC BY](https://creativecommons.org/licenses/by/4.0/). I made the picture on the right from their ten. `python3 -m vision.experiments.real_pictures --show SET8 docs/pictures/real-forest.png`*
+*Set 8, made a little lighter. The photographs from Zenodo must be in `~/drone-data/aos/sets/data`. The rings are two people in blue, and the white thing is a lamp. The lower one is in too few of the pictures and does not count in the measurement. Photographs: Nathan, Kurmi, Schedl and Bimber, [zenodo.org/records/5680949](https://zenodo.org/records/5680949), [CC BY 3.0 AT](https://creativecommons.org/licenses/by/3.0/at/). I made the picture on the right from their ten. `python3 -m vision.experiments.real_pictures --show SET8 docs/pictures/real-forest.png`*
 
 ## Why
 

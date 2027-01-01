@@ -14,9 +14,9 @@ These are the choices that shape the project. Every choice, with its date, is in
 
 ## The search
 
-**The drone looks at every find twice.** After the search it flies a square of 12 x 12 m around each find, and the detector judges the pictures from all sides together. From one side only, 2 of 30 people would have been lost in an early test. (log 75, 89)
+**The drone looks at every find twice.** After the search it flies a square of 12 × 12 m around each find, and the detector judges the pictures from all sides together. From one side only, 2 of 30 people would have been lost in an early test. (log 75, 77, 89)
 
-**It goes to the most likely find first.** Calculated on 30 flights, the person is then the first stop on 29, against 8 with the nearest find first. It costs about 40 seconds. (log 86)
+**It goes to the most likely find first.** Calculated on 30 flights that were not used to choose the rule, the person is then the first stop on 28, against 7 with the nearest find first. It costs about 55 seconds. (log 86)
 
 **The trees decide how low it goes.** The drone measures the treetops around the find with its camera at 40 m. Then it goes down to 6 m above the tallest, or 8 m if that is over 22 m, but never below 25 m. The 8 m came after a flight passed 1.8 m over a treetop. On the 10 flights that tested it, the smallest gap was 4.2 m. (log 129, 147)
 
@@ -26,7 +26,7 @@ These are the choices that shape the project. Every choice, with its date, is in
 
 **The detector is RF-DETR Nano, because of its licence.** It is Apache-2.0. Ultralytics YOLO is AGPL-3.0, which would bind the whole public project. (log 11)
 
-**It is trained on simulated forests and on real drone photographs.** The photographs are from the SARD collection, and those from a quarry are kept for testing. After I added simulated people where no two are alike, a figure outside the training was reported 99 times in 100 new forests, against 82 before. (log 58, 113, 118)
+**It is trained on simulated forests and on real drone photographs.** The photographs are from the SARD collection, and those from a quarry are kept for testing. After I added simulated people where no two are alike, a figure outside the training was reported 98 times in 100 new forests, against 82 before. (log 58, 113, 118, 119)
 
 **A bag is an answer of its own.** Almost every false alarm had been a rucksack, and a rucksack is a clue that its owner may be near. In 100 new forests the new detector reported 88 rucksacks as a bag and took 4 for a person, against 9 before. (log 125, 138)
 
@@ -38,6 +38,6 @@ These are the choices that shape the project. Every choice, with its date, is in
 
 **A change stays only if it passes a test that was written down first.** One new detector found more people who stand, sit or walk, but took things for people 189 times out of 500, against 92. At most 15 more were allowed, so I kept the old one. The new one passed on its third attempt, with new limits in new forests. A wider square over tall trees failed: 13 false reports against 7. (log 95, 104, 111, 143)
 
-**The rule for comparing A, B and C was written before the test.** A looks in each picture alone, B adds up the finds at each spot, and C combines the pictures first. The highest average share of people found at 300 and 400 trees per hectare wins, or B if its difference is uncertain. With the trained detector A and B both found 97 % and C 76 % ([results](results/trained-model.md)). A had already won with the simple colour detector that came before it, so the drone uses A. (log 9, 55, 62)
+**The rule for comparing A, B and C was written before the test.** A looks in each picture alone, B adds up the finds at each spot, and C combines the pictures first. The rule was written for the simple colour detector, and there A won with 41 % of the people found, against 34 % and 26 %. With the trained detector A and B both find 97 % and C 76 % ([results](results/trained-model.md)). A then gives fewer false alarms than B, so the drone still uses A. (log 9, 55, 62)
 
 **A flight that the computer disturbed is flown again, whether or not the person was found.** The signs are a simulator that stops or falls more than 20 % behind, gaps in the log, late position data, or PX4 refusing take-off. A failure in my own programs counts: on one flight the detector never started, and the person counts as not found. (log 52, 69, 149)

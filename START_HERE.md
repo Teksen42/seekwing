@@ -12,7 +12,7 @@ This is how to get the drone flying on your own computer, and how to look at a f
 
 Type the commands in a terminal, in this order.
 
-1. Download the project. The folder must be called `~/drone` (the folder `drone` in your home folder), because the programs expect it to be there.
+1. Download the project. Put it in `~/drone` (the folder `drone` in your home folder), because all commands in the documents use that folder.
 
    ```
    sudo apt update && sudo apt install -y git curl

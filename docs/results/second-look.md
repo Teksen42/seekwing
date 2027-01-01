@@ -85,7 +85,7 @@ So the person is looked at about 40 s sooner, and the flight gets about 40-55 s 
 
 ## What it cannot do
 
-**With this model it cannot tell a person from a rucksack.** In 10 practice forests the model still took 9 of 9 heaps of shapes, 9 of 9 rucksacks and 6 of 7 tarpaulins for a person, also from 25 m. The second look removes the forest's own things: bushes, branches and treetops that look like a person in a single picture. Later models do better (`trained-model.md`). With `trained-things`, 6 of 120 things got through on 30 flights, most of them blue, and with `trained-varied`, which is in the drone now, none of 120 (`flights-over-the-forest.md`).
+**With this model it cannot tell a person from a rucksack.** In 10 practice forests the model still took 9 of 9 heaps of shapes, 9 of 9 rucksacks and 6 of 7 tarpaulins for a person, also from 25 m. The second look removes the forest's own things: bushes, branches and treetops that look like a person in a single picture. Later models do better (`trained-model.md`). With `trained-things`, 6 of 120 things got through on 30 flights, most of them blue, and with `trained-varied`, the one after it, none of 120 (`flights-over-the-forest.md`).
 
 `python3 -m vision.experiments.closer --threshold 0.6543 --read docs/results/second-look/practice-forests-rucksack.jsonl`, and `-heap` and `-tarpaulin` for the others. The program calls the thing "person".
 

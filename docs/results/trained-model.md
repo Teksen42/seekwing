@@ -348,7 +348,7 @@ cd ~/drone-data/model
 ~/drone-build/venv-model/bin/python -m vision.training.train_model trained-bags simulated real things upright anybody bags bags-more known
 ~/drone-build/venv-model/bin/python -m vision.training.train_model trained-seats simulated real things upright anybody bags bags-more known seats
 cd ~/drone
-~/drone-build/venv-model/bin/python -m vision.experiments.compare_model --models ordinary ~/drone-data/model/trained-*/checkpoint_best_total.pth --like docs/results/forest-final.jsonl --densities 300,400 --out ~/drone-data/model/maalt/final
+~/drone-build/venv-model/bin/python -m vision.experiments.compare_model --models ordinary ~/drone-data/model/trained-*/checkpoint_best_total.pth --like docs/results/forest-final.jsonl --densities 300,400 --out ~/drone-data/model/measured/final
 ~/drone-build/venv-model/bin/python -m vision.experiments.model_on_real ~/drone-data/model/downloaded/sard/SARD-fixed.zip ordinary ~/drone-data/model/trained-*/checkpoint_best_total.pth
 ```
 
