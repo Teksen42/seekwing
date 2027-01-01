@@ -10,23 +10,26 @@ sound, 39 MB.*
 
 ## Results
 
-**On 100 flights over 100 simulated forests it had never seen, the drone found 113 of 120 missing people and landed every time.**
+**On 76 flights over 76 simulated forests it had never seen, the drone found 80 of 81 missing people and landed every time.**
 
 | | People found |
 |---|---|
-| **lying down** (30 flights) | **28 of 30** |
-| lying down, rucksack right beside them | 9 of 10 |
-| lying down, under trees of up to 30 m | 10 of 10 |
-| lying down, three people missing | 30 of 30 |
-| lying down, wind of 8 m/s with gusts | 10 of 10 |
-| lying down, a quarter of the light | 10 of 10 |
-| standing | 9 of 10 |
-| walking | 7 of 10 |
+| **lying down** (30 flights) | **30 of 30** |
+| lying down, rucksack right beside them (6 flights) | 6 of 6 |
+| lying down, under trees of up to 30 m (6 flights) | 6 of 6 |
+| lying down, three people missing (5 flights) | 15 of 15 |
+| lying down, wind of 8 m/s with gusts (6 flights) | 6 of 6 |
+| lying down, a quarter of the light (6 flights) | 5 of 6 |
+| standing (6 flights) | 6 of 6 |
+| walking (6 flights) | 6 of 6 |
+| nobody missing (5 flights) | nobody reported |
 
-- **Rucksacks** are reported as bags whose owner may be near. Each forest also contained rubbish sacks, a folding chair and a tent.
-- **Position.** Half of the people lying down alone were reported within 11 cm, and all within 17 cm.
-- The last five rows were flown just before the final adjustments. Counted again with the final limits they give the same, but two
-  small changes to the flying cannot be counted again.
+- **Rucksacks** are reported as bags whose owner may be near: 62 of 70. Each forest also contained rubbish sacks, a folding chair
+  and a tent.
+- **Position.** Half of the people lying down alone were reported within 10 cm, and all within 21 cm.
+- **False alarms.** One on the 76 flights: a red folding chair half hidden under a tree.
+- **Before these flights** the same detector flew over 134 other forests. The drone found 143 of 150 people there and gave four false
+  alarms, all of them folding chairs half hidden by leaves.
 
 [All flights, with uncertainty, failures and raw data](docs/results/flights-over-the-forest.md). `scripts/reproduce` counts the tables again.
 
@@ -38,7 +41,9 @@ sound, 39 MB.*
 2. **Second look.** From 40 m a person under a tree can be a few coloured spots, and so can a rucksack. So the drone returns to each
    find, measures the treetops, drops to just above them and flies a small square. The find only counts if the detector is sure enough on
    average over about 70 pictures from all sides.
-3. **Report.** The ground station shows the map, the camera picture and the finds, live or as a replay.
+3. **Second search.** If no find is a person, the drone searches once more, midway between the first tracks. On these flights that
+   found two people who walked.
+4. **Report.** The ground station shows the map, the camera picture and the finds, live or as a replay.
 
 ![The ground station: the route and the finds on a map, and the camera picture with a box around the person](docs/pictures/ground-station.jpg)
 
@@ -80,8 +85,8 @@ installation and the [trained model](https://github.com/Teksen42/seekwing/releas
 
 ```
 scripts/run --mission square --seed 1 --window     # a short flight you can watch
-# a whole search, about eight minutes. --left puts a rucksack, rubbish bags, a folding chair and a tent in the forest
-scripts/run --world forest --density 300 --mission search --seed 1 --left --detector trained --look-again --faster 3
+# a whole search, about ten minutes. --left puts a rucksack, rubbish bags, a folding chair and a tent in the forest
+scripts/run --world forest --density 300 --mission search --seed 1 --left --detector trained --look-again --search-twice --faster 3
 scripts/ground                                     # the ground station, at http://localhost:8130
 ```
 

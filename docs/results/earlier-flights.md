@@ -4,6 +4,42 @@ These are all the flights over the forest before [the last ones](flights-over-th
 
 Everything is simulated. A person is found when a find lies at most 3 m away. If the person walks, it is 3 m from where they were when the picture was taken.
 
+## The same drone without the second search
+
+Measured on 2026-12-30 and 31 with the model `trained-bags`. All forests were new, and in each lay a rucksack, rubbish sacks, a folding chair and a tent. What to fly and what was to count was written down beforehand (`docs/decision-log.md` numbers 142, 143 and 146-148).
+
+| Flights | Number | Landed | Found (95 % uncertainty) | Error, median | Error, largest | False alarms | Time to the find, median |
+|---|---|---|---|---|---|---|---|
+| the person lies down (seeds 2900-2929) | 30 | 30 | 28 of 30 (79-98 %) | 0.11 m | 0.17 m | 0 | 639 s |
+| the rucksack lies right beside the person (2960-2969) | 10 | 10 | 9 of 10 (60-98 %) | 0.08 m | 0.32 m | 0 | 644 s |
+| trees of up to 30 m (2950-2959) | 10 | 10 | 10 of 10 (72-100 %) | 0.10 m | 0.22 m | 0 | 628 s |
+
+`python3 -m vision.flights.evaluate --read docs/results/flights/{lying,beside,tall-trees}-final.jsonl`, the rows "after the second look".
+
+For somebody standing and walking, wind, dim light and three people, the flights in the next section count for this version too. They were flown before the last changes to the second look, but counted again with the new limits and the rule for bags they give the same. Two changes cannot be counted again: at a few places the drone would now fly 2 m higher, and where it stays at 40 m, the pictures from the way around the next find no longer count (numbers 144 and 147).
+
+**Together with the next section that is 100 flights:** 113 of 120 people, and no false alarm. The search pointed at 367 places without a person that the second look turned down. All flights landed. One more was cut off because the computer went to sleep (seed 2918). It was flown again and does not count.
+
+**A flight without eyes.** On flight 2967 the program that looks at the pictures never got started. The drone flew the whole search without it and landed 0.01 m from where it began, but it reported nothing. By the rule from before the flights (number 69) such a flight counts, and the person counts as not found. It has no result file, so `evaluate.py` counts it as not landed. It has not happened again in 100 starts that were made to find out why (`docs/attempts.md`). Now the drone stays on the ground until the program is running (number 149).
+
+**The two who lay down and were not found.** In forest 2909 the search did not see the person. In forest 2925 it did, but in the second look a tree trunk and a crown hid most of them. They got 0.207 as a person and 0.151 as a bag, which gives 0.177, and the limit is 0.21.
+
+**Twenty flights that led to the last two changes.** Ten with the rucksack beside its owner (seeds 2930-2939) gave 9 of 10 people and one false alarm, a rucksack. Ten over trees of up to 30 m (2940-2949) gave 10 of 10 and no false alarm, but one passed only 1.8 m over a treetop. Both were corrected, and the ten and ten flights in the table are flown with the corrections. `python3 -m vision.flights.evaluate --read docs/results/flights/{beside-2930,tall-trees-2940}.jsonl`
+
+**A folding chair can pass for a person.** That happened on none of the 100 flights, but on 4 of 34 later ones (2026-12-31, below), and with 2 of 100 chairs seen from fixed cameras in forests 2800-2899 (`scripts/reproduce`, the table for the rule about bags). Each time leaves hid most of the chair, and what showed was cloth in the colour of a jacket. The detector had never been trained on a chair.
+
+| Later flights | Number | Landed | Found (95 % uncertainty) | Error, median | Error, largest | False alarms |
+|---|---|---|---|---|---|---|
+| the person walks (seeds 3060-3069 and 3010-3019) | 20 | 20 | 20 of 20 (84-100 %) | 0.33 m | 0.65 m | 2 |
+| the person stands (3050-3059) | 10 | 10 | 10 of 10 (72-100 %) | 0.20 m | 0.26 m | 1 |
+| nobody is missing (3070-3073) | 4 | 4 | | | | 1 |
+
+They were flown with the same detector and limits, and one addition, [the second search](../code/22-search-once-more.md): if nobody is found, the drone searches once more, between the first tracks. That happened on 3 of the 30 flights with a person, and all three were then found. 70 flights were planned. They were stopped after 34, because the rule from before the flights allowed at most one false alarm, and more flights could not change that. `python3 -m vision.flights.evaluate --read docs/results/flights/{walking,standing,nobody}-again.jsonl`
+
+**Height.** The drone was at least 4.9 m above every tree in the usual forests, and at least 4.2 m over the tall ones.
+
+**When something goes wrong.** On two practice flights (seeds 6 and 7) the battery ran low and the connection was lost while the drone was down among the finds. Both times it flew home at 40 m and landed at most 0.05 m from where it started. With low battery it climbed there from 25 m by itself. With the lost connection it was already on its way up to the next find when PX4 took over.
+
 ## A hundred flights with the version before
 
 Measured 2026-12-30 with the model `trained-bags`. The drone measures the trees at each find before the second look, and a bag is an answer of its own. What to fly and what was to count was written down beforehand (`docs/decision-log.md` number 140). All forests were new, and in each lay a rucksack, rubbish sacks, a folding chair and a tent. These are the flights as they were flown, before the last changes (numbers 142-148).

@@ -81,9 +81,9 @@ The drone's true distance to the treetops on the flights that count (`over_the_t
 
 | | Flights | Smallest gap to a treetop |
 |---|---|---|
-| trees of up to 20 m, 6 m of air | 203 | 4.9 m |
+| trees of up to 20 m, 6 m of air | 243 | 4.9 m |
 | trees of up to 30 m, 6 m of air | 20 | 1.8 m |
-| trees of up to 30 m, 8 m of air | 10 | 4.2 m |
+| trees of up to 30 m, 8 m of air | 16 | 4.2 m |
 
 The 1.8 m came from a tree of 30.0 m that was measured to 25.9 m, on flight 2949, and is the reason for the 8 m ([log 147](../decision-log.md)).
 
