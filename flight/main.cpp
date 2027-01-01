@@ -158,19 +158,30 @@ static std::optional<std::vector<double>> read_numbers(const std::string& path, 
     return numbers;
 }
 
-// Reads the files that finder.py writes: FINDS, HEIGHTS, and for a second search ANSWERED and FINDS_2.
-static Finder files_from_the_finder(const std::vector<std::string>& words)
+// The files and the square for going back to each find, named as at the top of this file.
+struct SecondLook {
+    std::string finds;
+    std::string heights;
+    double side;
+};
+
+struct SecondSearch {
+    std::string answered;
+    std::string finds;
+};
+
+// Reads the files that finder.py writes.
+static Finder files_from_the_finder(const SecondLook& look, const std::optional<SecondSearch>& search)
 {
-    const bool twice = words.size() == 15;
     return {
-        .finds = [first = words[10], second = twice ? words[14] : ""](bool second_search) {
+        .finds = [first = look.finds, second = search ? search->finds : ""](bool second_search) {
             return read_numbers(second_search ? second : first, 0);
         },
-        .heights = [path = words[11]](std::size_t least) {
+        .heights = [path = look.heights](std::size_t least) {
             return read_numbers(path, least).value_or(std::vector<double>{});
         },
         // Waits up to 5 seconds for the last answer.
-        .answered = [path = twice ? words[13] : ""](std::size_t finds) {
+        .answered = [path = search ? search->answered : ""](std::size_t finds) {
             std::vector<double> answered;
             for (int waited = 0; waited < 50; ++waited) {
                 answered = read_numbers(path, 2).value_or(std::vector<double>{});
@@ -250,49 +261,69 @@ static double number(const std::string& word)
     return value;
 }
 
-// Parses the arguments after LOG. The route is empty if they are not one of the two kinds at the top of this file.
-static std::vector<Place> read_route(const std::vector<std::string>& words)
+struct Arguments {
+    std::string port;
+    GlobalPlace origin;
+    double altitude;
+    double speed;
+    std::string log;
+    std::vector<Place> route{};
+    std::optional<Field> field{};  // the rest is for a search only
+    std::optional<SecondLook> second_look{};
+    std::optional<SecondSearch> second_search{};
+};
+
+// Empty if the words are not one of the two kinds at the top of this file.
+static std::optional<Arguments> read_arguments(const std::vector<std::string>& words)
 {
-    if (words.size() == 2 && words[0] == "square") {
-        return square(number(words[1]));
+    const auto count = words.size();
+    const bool is_square = count == 8 && words[6] == "square";
+    const bool is_search = (count == 10 || count == 13 || count == 15) && words[6] == "search";
+    if (!is_square && !is_search) {
+        return {};
     }
-    if ((words.size() == 4 || words.size() == 7 || words.size() == 9) && words[0] == "search") {
-        return search(number(words[1]), number(words[2]), number(words[3]));
+    Arguments arguments{words[0], {number(words[1]), number(words[2])}, number(words[3]), number(words[4]), words[5]};
+    if (is_square) {
+        arguments.route = square(number(words[7]));
+        return arguments;
     }
-    return {};
+    const Field field{number(words[7]), number(words[8]), number(words[9])};
+    arguments.field = field;
+    arguments.route = search(field.width, field.length, field.spacing);
+    if (count >= 13) {
+        arguments.second_look = {words[10], words[11], number(words[12])};
+    }
+    if (count == 15) {
+        arguments.second_search = {words[13], words[14]};
+    }
+    return arguments;
 }
 
 int main(int argc, char** argv)
 {
-    const std::vector<std::string> words(argv + 1, argv + argc);
-    const auto route = words.size() < 7 ? std::vector<Place>{} : read_route({words.begin() + 6, words.end()});
-    if (route.empty()) {
+    const auto arguments = read_arguments({argv + 1, argv + argc});
+    if (!arguments) {
         std::cerr << "Usage: fly PORT LATITUDE LONGITUDE ALTITUDE SPEED LOG square SIDE\n"
                      "       fly PORT LATITUDE LONGITUDE ALTITUDE SPEED LOG "
                      "search WIDTH LENGTH SPACING [FINDS HEIGHTS SIDE [ANSWERED FINDS_2]]\n";
         return EXIT_FAILURE;
     }
-    const GlobalPlace origin{number(words[1]), number(words[2])};
-    const double altitude = number(words[3]);
-    const double speed = number(words[4]);
-    Log log(words[5], origin);
+    const auto& [port, origin, altitude, speed, log_file, route, field, second_look, second_search] = *arguments;
+    Log log(log_file, origin);
     if (!log.opened()) {
-        std::cerr << "Cannot write to " << words[5] << '\n';
+        std::cerr << "Cannot write to " << log_file << '\n';
         return EXIT_FAILURE;
     }
     std::optional<AfterTheSearch> after;
-    if (words.size() >= 13) {
-        std::optional<Field> again;
-        if (words.size() == 15) {
-            again = {number(words[7]), number(words[8]), number(words[9])};
-        }
-        after.emplace(route[route.size() - 2], altitude, number(words[12]), again, files_from_the_finder(words),
+    if (second_look) {
+        after.emplace(route[route.size() - 2], altitude, second_look->side, second_search ? field : std::nullopt,
+                      files_from_the_finder(*second_look, second_search),
                       [&log](const std::string& name, const std::string& text) { log.event(name, text); });
     }
 
     // PX4 refuses to take off without a ground station, so this program acts as one.
     Mavsdk mavsdk{Mavsdk::Configuration{ComponentType::GroundStation}};
-    require(log, "listening", mavsdk.add_any_connection("udpin://0.0.0.0:" + words[0]));
+    require(log, "listening", mavsdk.add_any_connection("udpin://0.0.0.0:" + port));
     const auto system = mavsdk.first_autopilot(60);
     if (!system) {
         log.event("failed", "no drone within 60 seconds");
