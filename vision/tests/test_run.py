@@ -88,6 +88,7 @@ class TheCommandLine(unittest.TestCase):
             ("--world markers --mission search", "--mission search is for"),
             (f"{forest} --who walking --persons 2", "only one person can walk"),
             (f"{forest} --beside", "--beside is for --left"),
+            (f"{forest} --left --beside --persons 0", "--beside is for --left"),
             (f"{forest} --look-again", "--look-again is for"),
             ("--world markers --detector trained --look-again", "--look-again is for"),
             (f"{forest} --search-twice", "--search-twice is for --look-again"),

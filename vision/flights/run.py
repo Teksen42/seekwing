@@ -357,8 +357,8 @@ def read_the_command_line() -> argparse.Namespace:
         parser.error("--mission search is for --world field and --world forest")
     if arguments.who == "walking" and arguments.persons != 1:
         parser.error("only one person can walk")
-    if arguments.beside and not arguments.left:
-        parser.error("--beside is for --left")
+    if arguments.beside and not (arguments.left and arguments.persons):
+        parser.error("--beside is for --left, and for a flight with somebody to lie beside")
     if arguments.look_again and (arguments.mission != "search" or arguments.detector != "trained"):
         parser.error("--look-again is for --mission search with --detector trained")
     if arguments.search_twice and not arguments.look_again:
