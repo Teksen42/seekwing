@@ -1,11 +1,19 @@
 import type { Answer, Find, Run } from './flight'
 
-const WORLDS: Record<Run['world'], string> = { empty: 'Empty world', markers: 'Practice markers', field: 'Field', forest: 'Forest' }
+const WORLDS: Record<Run['world'], string> = {
+  empty: 'Empty world',
+  markers: 'Practice markers',
+  field: 'Field',
+  forest: 'Forest',
+}
 
 const worldName = (world: Run['world']) => WORLDS[world] ?? world
 
 const PROBLEMS: Record<string, string> = {
-  wind: 'wind', 'dim light': 'dim light', 'low battery': 'low battery', 'lost connection': 'lost connection',
+  wind: 'wind',
+  'dim light': 'dim light',
+  'low battery': 'low battery',
+  'lost connection': 'lost connection',
 }
 
 const DOES: Record<string, string> = { standing: 'who stands', sitting: 'who sits', walking: 'who walks' }
@@ -19,12 +27,17 @@ export function what(run: Run): string {
     PROBLEMS[run.problem],
     run.detector === 'trained' && 'trained model',
     `seed ${run.seed}`,
-  ].filter(Boolean).join(', ')
+  ]
+    .filter(Boolean)
+    .join(', ')
 }
 
 // Adding 0 turns -0 into 0.
 export const number = (value: number, decimals = 1) =>
-  (+value.toFixed(decimals) + 0).toLocaleString('en-GB', { minimumFractionDigits: decimals, maximumFractionDigits: decimals })
+  (+value.toFixed(decimals) + 0).toLocaleString('en-GB', {
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
+  })
 
 export const percent = (share: number) => (share < 0.01 ? 'under 1 %' : `${Math.round(share * 100)} %`)
 
@@ -37,7 +50,9 @@ export const A_BAG = 'Looks like a bag that somebody has left'
 
 /** kind is what the search took it for. */
 export function secondLook({ person, bag, walked }: Answer, kind?: Find['kind']): string {
-  if (walked) return `Walked ${towards(walked.heading)} at ${number(walked.speed)} m/s and was gone when the drone came back`
+  if (walked) {
+    return `Walked ${towards(walked.heading)} at ${number(walked.speed)} m/s and was gone when the drone came back`
+  }
   if (bag) return 'Second look: a bag. Whoever carried it may be near'
   return person ? 'Second look: a person' : kind === 'bag' ? 'Second look: nothing' : 'Second look: not a person'
 }

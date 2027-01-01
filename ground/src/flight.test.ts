@@ -1,9 +1,39 @@
 import { expect, test } from 'vitest'
-import { believed, addLines, chance, corners, heading, inPicture, isPerson, personAt, lastBefore, parse, phase, speed, type Find, type Flight, type Run } from './flight'
+import {
+  believed,
+  addLines,
+  chance,
+  corners,
+  heading,
+  inPicture,
+  isPerson,
+  personAt,
+  lastBefore,
+  parse,
+  phase,
+  speed,
+  type Find,
+  type Flight,
+  type Run,
+} from './flight'
 
 const RUN: Run = {
-  name: 'a', world: 'field', mission: 'search', seed: 1, density: 0, persons: 1, who: 'lying', problem: 'none', detector: 'rx', model: null, altitude: 40, started: '', route: [],
-  flying: false, closed: true, passed: true,
+  name: 'a',
+  world: 'field',
+  mission: 'search',
+  seed: 1,
+  density: 0,
+  persons: 1,
+  who: 'lying',
+  problem: 'none',
+  detector: 'rx',
+  model: null,
+  altitude: 40,
+  started: '',
+  route: [],
+  flying: false,
+  closed: true,
+  passed: true,
 }
 const EMPTY: Flight = { moments: [], armed: null, lookingAgain: null, searchingAgain: null, landed: null, failed: null }
 const NORTH: [number, number, number, number] = [1, 0, 0, 0]
@@ -22,7 +52,9 @@ test('events and places are read from the same file, and close moments are skipp
       { time: 2.03, north: 0.1, east: 0, altitude: 10, q: NORTH },
       { time: 3, north: 4, east: 0, altitude: 40, q: NORTH },
       { time: 9, event: 'landed' },
-    ].map((line) => JSON.stringify(line)).join('\n') + '\n',
+    ]
+      .map((line) => JSON.stringify(line))
+      .join('\n') + '\n',
   )
   const flight = addLines(EMPTY, lines)
   expect(flight.moments.map((moment) => moment.time)).toEqual([2, 3])
@@ -37,34 +69,74 @@ test('the last thing before a time', () => {
 
 test('up, along the route and down', () => {
   const flight = {
-    armed: 1, lookingAgain: null, searchingAgain: null, landed: 50, failed: null,
-    moments: [0, 5, 10, 30, 40, 45, 50].map((time, i) => ({ time, north: 0, east: 0, heading: 0, q: NORTH, altitude: [0, 20, 40, 38, 40, 20, 0][i]! })),
+    armed: 1,
+    lookingAgain: null,
+    searchingAgain: null,
+    landed: 50,
+    failed: null,
+    moments: [0, 5, 10, 30, 40, 45, 50].map((time, i) => ({
+      time,
+      north: 0,
+      east: 0,
+      heading: 0,
+      q: NORTH,
+      altitude: [0, 20, 40, 38, 40, 20, 0][i]!,
+    })),
   }
-  expect(flight.moments.map((_, i) => phase(RUN, flight, i)))
-    .toEqual(['Getting ready', 'Climbing', 'Searching', 'Searching', 'Searching', 'Landing', 'Landed'])
+  expect(flight.moments.map((_, i) => phase(RUN, flight, i))).toEqual([
+    'Getting ready',
+    'Climbing',
+    'Searching',
+    'Searching',
+    'Searching',
+    'Landing',
+    'Landed',
+  ])
 })
 
 test('back to the finds, lower down', () => {
   const flight = addLines(EMPTY, [
-    { time: 1, event: 'armed' }, { time: 9, altitude: 40, q: NORTH }, { time: 10, event: 'looking from above' }, { time: 15, altitude: 40, q: NORTH },
-    { time: 19, event: 'looking again' }, { time: 20, altitude: 25, q: NORTH }, { time: 90, altitude: 12, q: NORTH },
+    { time: 1, event: 'armed' },
+    { time: 9, altitude: 40, q: NORTH },
+    { time: 10, event: 'looking from above' },
+    { time: 15, altitude: 40, q: NORTH },
+    { time: 19, event: 'looking again' },
+    { time: 20, altitude: 25, q: NORTH },
+    { time: 90, altitude: 12, q: NORTH },
   ])
-  expect([0, 1, 2, 3].map((at) => phase(RUN, flight, at))).toEqual(['Searching', 'Looking at the finds again', 'Looking at the finds again', 'Landing'])
+  expect([0, 1, 2, 3].map((at) => phase(RUN, flight, at))).toEqual([
+    'Searching',
+    'Looking at the finds again',
+    'Looking at the finds again',
+    'Landing',
+  ])
 })
 
 test('it searches again when nobody was found', () => {
   const flight = addLines(EMPTY, [
-    { time: 1, event: 'armed' }, { time: 9, altitude: 40, q: NORTH }, { time: 10, event: 'looking from above' }, { time: 15, altitude: 25, q: NORTH },
-    { time: 19, event: 'searching again' }, { time: 20, altitude: 40, q: NORTH }, { time: 30, event: 'searched again' }, { time: 31, altitude: 40, q: NORTH },
+    { time: 1, event: 'armed' },
+    { time: 9, altitude: 40, q: NORTH },
+    { time: 10, event: 'looking from above' },
+    { time: 15, altitude: 25, q: NORTH },
+    { time: 19, event: 'searching again' },
+    { time: 20, altitude: 40, q: NORTH },
+    { time: 30, event: 'searched again' },
+    { time: 31, altitude: 40, q: NORTH },
   ])
-  expect([0, 1, 2, 3].map((at) => phase(RUN, flight, at)))
-    .toEqual(['Searching', 'Looking at the finds again', 'Nobody found yet: searching again', 'Looking at the finds again'])
+  expect([0, 1, 2, 3].map((at) => phase(RUN, flight, at))).toEqual([
+    'Searching',
+    'Looking at the finds again',
+    'Nobody found yet: searching again',
+    'Looking at the finds again',
+  ])
 })
 
 test('a flight that stopped says so, also when there is no place to show', () => {
   expect(phase(RUN, addLines(EMPTY, [{ time: 0, event: 'failed', text: 'no drone' }]), -1)).toBe('Stopped')
   const lost = addLines(EMPTY, [
-    { time: 1, event: 'armed' }, { time: 9, altitude: 40, q: NORTH }, { time: 20, altitude: 40, q: NORTH },
+    { time: 1, event: 'armed' },
+    { time: 9, altitude: 40, q: NORTH },
+    { time: 20, altitude: 40, q: NORTH },
     { time: 20, event: 'failed', text: 'lost the connection' },
   ])
   expect([0, 1].map((at) => phase(RUN, lost, at))).toEqual(['Searching', 'Stopped'])
@@ -91,7 +163,14 @@ test('where in the picture a place is, as a share of its width and height', () =
 
 test('the nose is up in the picture, and a drone that leans to the right looks to the left', () => {
   const half = Math.tan((25 * Math.PI) / 180)
-  const east = { time: 0, north: 0, east: 0, altitude: 40, heading: 90, q: [Math.SQRT1_2, 0, 0, Math.SQRT1_2] as typeof NORTH }
+  const east = {
+    time: 0,
+    north: 0,
+    east: 0,
+    altitude: 40,
+    heading: 90,
+    q: [Math.SQRT1_2, 0, 0, Math.SQRT1_2] as typeof NORTH,
+  }
   const [x, y] = inPicture(east, { north: 0, east: 10 })!
   expect(x).toBeCloseTo(0.5, 6)
   expect(y).toBeCloseTo(0.5 - 10 / 40 / half / 0.75 / 2, 6)
@@ -101,14 +180,16 @@ test('the nose is up in the picture, and a drone that leans to the right looks t
 })
 
 test('a score of 0.73 is a stone far more often than a person', () => {
-  // 1 / (1 + exp(16.7 - 19.4 x 0.73)) = 1 / (1 + exp(2.538)) and 1 / (1 + exp(16.7 - 19.4 x 0.94)) = 1 / (1 + exp(-1.536))
+  // 1 / (1 + exp(16.7 - 19.4 x 0.73)) = 1 / (1 + exp(2.538))
+  // 1 / (1 + exp(16.7 - 19.4 x 0.94)) = 1 / (1 + exp(-1.536))
   const flown = { ...RUN, detector: 'trained', model: 'trained-things' }
   expect(chance(flown, 0.73)).toBeCloseTo(0.0732, 4)
   expect(chance(flown, 0.94)).toBeCloseTo(0.8229, 4)
 })
 
 test('the model in the drone has a curve of its own', () => {
-  // 1 / (1 + exp(19.9 - 24 x 0.73)) = 1 / (1 + exp(2.38)) and 1 / (1 + exp(19.9 - 24 x 0.94)) = 1 / (1 + exp(-2.66))
+  // 1 / (1 + exp(19.9 - 24 x 0.73)) = 1 / (1 + exp(2.38))
+  // 1 / (1 + exp(19.9 - 24 x 0.94)) = 1 / (1 + exp(-2.66))
   const flown = { ...RUN, detector: 'trained', model: 'trained-bags' }
   expect(chance(flown, 0.73)).toBeCloseTo(0.0847, 4)
   expect(chance(flown, 0.94)).toBeCloseTo(0.9346, 4)
@@ -121,9 +202,23 @@ test('there is no chance for a detector that it was not measured for', () => {
 })
 
 test('a find is right within 3 metres of a person', () => {
-  const persons = [{ north: 100, east: 100 }, { north: 10, east: 20 }]
-  expect([[12, 22], [10, 23], [10, 23.1], [50, 50]].map(([north, east]) => isPerson({ north: north!, east: east! }, persons)))
-    .toEqual([true, true, false, false])
+  const persons = [
+    { north: 100, east: 100 },
+    { north: 10, east: 20 },
+  ]
+  const right = (north: number, east: number) => isPerson({ north, east }, persons, [])
+  expect([right(12, 22), right(10, 23), right(10, 23.1), right(50, 50)]).toEqual([true, true, false, false])
+})
+
+// The same case as in vision/tests/test_measure.py: a rucksack lies 2 m from the person.
+test('a find is not of a person when something that was left behind is closer', () => {
+  const [person, rucksack] = [
+    { north: 50, east: 50 },
+    { north: 52, east: 50 },
+  ]
+  const right = (north: number) => isPerson({ north, east: 50 }, [person], [rucksack])
+  expect([50.4, 51.9].map(right)).toEqual([true, false])
+  expect(right(51)).toBe(true) // as close to both
 })
 
 test('someone who walks in a circle, in the same places as walking_at in things.py', () => {
@@ -137,8 +232,15 @@ test('someone who walks in a circle, in the same places as walking_at in things.
 })
 
 test('what the drone takes a find for, before and after it has looked again', () => {
-  const [seen, bag] = [{ north: 1, east: 2 }, { north: 1, east: 2, kind: 'bag' }] as Find[]
+  const [seen, bag] = [
+    { north: 1, east: 2 },
+    { north: 1, east: 2, kind: 'bag' },
+  ] as Find[]
   const answer = { time: 9, find: 0, person: false }
   expect([believed(seen!, undefined), believed(bag!, undefined)]).toEqual(['person', 'bag'])
-  expect([believed(seen!, answer), believed(seen!, { ...answer, bag: true }), believed(bag!, { ...answer, person: true })]).toEqual(['nothing', 'bag', 'person'])
+  expect([
+    believed(seen!, answer),
+    believed(seen!, { ...answer, bag: true }),
+    believed(bag!, { ...answer, person: true }),
+  ]).toEqual(['nothing', 'bag', 'person'])
 })

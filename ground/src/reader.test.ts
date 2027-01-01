@@ -31,7 +31,10 @@ test('the next question only brings the new lines', async () => {
 })
 
 test('a question that fails loses nothing', async () => {
-  const files = { 'flight.jsonl': line({ time: 1, north: 0, east: 0, altitude: 9, q: Q }), 'finds.jsonl': line({ time: 1 }) }
+  const files = {
+    'flight.jsonl': line({ time: 1, north: 0, east: 0, altitude: 9, q: Q }),
+    'finds.jsonl': line({ time: 1 }),
+  }
   const good = server(files)
   let broken = true
   const reader = new Reader('/run', async (address) => {
@@ -45,8 +48,14 @@ test('a question that fails loses nothing', async () => {
 })
 
 test('where the person is can be read while the drone flies, and a run without that file still opens', async () => {
-  const files = { 'truth.json': JSON.stringify({ persons: [{ north: 1, east: 2 }] }) }
-  expect((await new Reader('/run', server(files)).ask()).persons).toHaveLength(1)
-  expect((await new Reader('/run', server(files, true)).ask()).persons).toHaveLength(1)
-  expect((await new Reader('/run', server({}, true)).ask()).persons).toEqual([])
+  const truth = (value: object) => ({ 'truth.json': JSON.stringify(value) })
+  const files = truth({ persons: [{ north: 1, east: 2 }], left: [{ kind: 'bag', north: 3, east: 4 }] })
+  for (const closed of [false, true]) {
+    const recording = await new Reader('/run', server(files, closed)).ask()
+    expect([recording.persons, recording.left]).toEqual([[{ north: 1, east: 2 }], [{ kind: 'bag', north: 3, east: 4 }]])
+  }
+  // The first flights had nothing left behind, and their file does not say so.
+  expect((await new Reader('/run', server(truth({ persons: [] }), true)).ask()).left).toEqual([])
+  const without = await new Reader('/run', server({}, true)).ask()
+  expect([without.persons, without.left]).toEqual([[], []])
 })

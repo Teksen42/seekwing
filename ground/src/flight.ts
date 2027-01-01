@@ -26,12 +26,21 @@ export type Moment = { time: number; north: number; east: number; altitude: numb
 export type Frame = { time: number; file: string }
 /** kind is what the search took it for. The first flights only looked for people, and do not say. */
 export type Find = { time: number; north: number; east: number; score: number; file: string; kind?: 'person' | 'bag' }
-/** From the second look. find counts from 0, bag is a clue that somebody may be near, and walked is there if they had been seen to
- *  walk and were gone. */
-export type Answer = { time: number; find: number; person: boolean; bag?: boolean; walked?: { speed: number; heading: number; north: number; east: number } }
-/** What the drone itself took for a person in a picture: left, top, width and height in shares of it, and how sure it was. */
+/** From the second look. find counts from 0, bag is a clue that somebody may be near, and walked is there if they had
+ *  been seen to walk and were gone. */
+export type Answer = {
+  time: number
+  find: number
+  person: boolean
+  bag?: boolean
+  walked?: { speed: number; heading: number; north: number; east: number }
+}
+/** What the drone itself took for a person in a picture: left, top, width and height in shares of it, and how sure it
+ *  was. */
 export type Seen = { time: number; file: string; boxes: [number, number, number, number, number][] }
-export type Person = { north: number; east: number; walks?: { speed: number; radius: number; heading: number; turn: number } }
+/** Where something is: a person, a find, or what somebody has left behind. */
+export type Thing = { north: number; east: number }
+export type Person = Thing & { walks?: { speed: number; radius: number; heading: number; turn: number } }
 
 export type Flight = {
   moments: Moment[]
@@ -54,7 +63,10 @@ type Line = {
 
 /** The lines of a file so far. The last one may be missing its end. */
 export function parse<T>(text: string): T[] {
-  return text.split('\n').filter(Boolean).map((line) => JSON.parse(line) as T)
+  return text
+    .split('\n')
+    .filter(Boolean)
+    .map((line) => JSON.parse(line) as T)
 }
 
 /** Degrees clockwise from north. */
@@ -112,7 +124,16 @@ export function speed(moments: Moment[], at: number): number {
   return Math.hypot(now.north - before.north, now.east - before.east) / (now.time - before.time)
 }
 
-export type Phase = 'Stopped' | 'Getting ready' | 'Climbing' | 'Searching' | 'Flying the route' | 'Looking at the finds again' | 'Nobody found yet: searching again' | 'Landing' | 'Landed'
+export type Phase =
+  | 'Stopped'
+  | 'Getting ready'
+  | 'Climbing'
+  | 'Searching'
+  | 'Flying the route'
+  | 'Looking at the finds again'
+  | 'Nobody found yet: searching again'
+  | 'Landing'
+  | 'Landed'
 
 const BELOW_THE_TREETOPS = 20 // metres. The second look is above them.
 const NEARLY_UP = 3 // metres below the planned height. The drone dips a little when it turns.
@@ -124,7 +145,9 @@ export function phase(run: Run, flight: Flight, at: number): Phase {
   if (flight.landed !== null && now.time >= flight.landed - 1) return 'Landed'
   const again = flight.searchingAgain
   if (again && now.time >= again.from && now.time < (again.to ?? Infinity)) return 'Nobody found yet: searching again'
-  if (flight.lookingAgain !== null && now.time >= flight.lookingAgain) return now.altitude > BELOW_THE_TREETOPS ? 'Looking at the finds again' : 'Landing'
+  if (flight.lookingAgain !== null && now.time >= flight.lookingAgain) {
+    return now.altitude > BELOW_THE_TREETOPS ? 'Looking at the finds again' : 'Landing'
+  }
   const up = (moment: Moment) => moment.altitude > run.altitude - NEARLY_UP
   if (up(now)) return run.mission === 'search' ? 'Searching' : 'Flying the route'
   return flight.moments.slice(0, at).some(up) ? 'Landing' : 'Climbing'
@@ -138,13 +161,20 @@ export function corners({ north, east, altitude, heading }: Moment): Place[] {
   const across = altitude * HALF_WIDTH
   const ahead = across * 0.75
   const turn = (heading * Math.PI) / 180
-  return ([[ahead, -across], [ahead, across], [-ahead, across], [-ahead, -across]] as Place[]).map(([a, b]) => [
+  const level: Place[] = [
+    [ahead, -across],
+    [ahead, across],
+    [-ahead, across],
+    [-ahead, -across],
+  ]
+  return level.map(([a, b]) => [
     north + a * Math.cos(turn) - b * Math.sin(turn),
     east + a * Math.sin(turn) + b * Math.cos(turn),
   ])
 }
 
-/** Where a person is. The same as walking_at in vision/simulator/things.py: they walk in a circle, and heading is from east towards north. */
+/** Where a person is. The same as walking_at in vision/simulator/things.py: they walk in a circle, and heading is from
+ *  east towards north. */
 export function personAt({ north, east, walks }: Person, time: number): Person {
   if (!walks) return { north, east }
   const radius = walks.turn * walks.radius
@@ -156,7 +186,10 @@ export function personAt({ north, east, walks }: Person, time: number): Person {
 }
 
 /** Where the camera sees a place on the ground, as shares of the picture from its top left corner. Null outside it. */
-export function inPicture({ north, east, altitude, q: [w, x, y, z] }: Moment, place: Person): [across: number, down: number] | null {
+export function inPicture(
+  { north, east, altitude, q: [w, x, y, z] }: Moment,
+  place: Person,
+): [across: number, down: number] | null {
   const [n, e] = [place.north - north, place.east - east]
   // The turn backwards: from north, east and down to forward, right and below.
   const forward = (1 - 2 * (y * y + z * z)) * n + 2 * (x * y + w * z) * e + 2 * (x * z - w * y) * altitude
@@ -168,16 +201,18 @@ export function inPicture({ north, east, altitude, q: [w, x, y, z] }: Moment, pl
   return across >= 0 && across <= 1 && down >= 0 && down <= 1 ? [across, down] : null
 }
 
-// From vision/flights/chance.py: the slope and the start of the curve, each from 15 flights over forests with one person and four things,
-// and the limit of the search. Under the limit a find is only there because somebody was seen to walk.
+// From vision/flights/chance.py: the slope and the start of the curve, each from 15 flights over forests with one
+// person and four things, and the limit of the search. Under the limit a find is only there because somebody was seen
+// to walk.
 const CURVES: Record<string, { slope: number; start: number; limit: number }> = {
   'trained-things': { slope: 19.4, start: -16.7, limit: 0.5229 },
   'trained-varied': { slope: 25.5, start: -21.5, limit: 0.61 },
   'trained-bags': { slope: 24.0, start: -19.9, limit: 0.58 },
 }
 
-/** How often a find with this score was a person. The score itself is no chance: of 247 finds with 0.6 to 0.8, six were.
- *  It holds for finds, until the drone has looked again and knows better. A box in one picture has a score from that picture alone. */
+/** How often a find with this score was a person. The score itself is no chance: of 247 finds with 0.6 to 0.8, six
+ *  were. It holds for finds, until the drone has looked again and knows better. A box in one picture has a score from
+ *  that picture alone. */
 export function chance({ model }: Run, score: number): number | null {
   const curve = model ? CURVES[model] : undefined
   return curve && score >= curve.limit ? 1 / (1 + Math.exp(-(curve.slope * score + curve.start))) : null
@@ -191,8 +226,12 @@ export function believed(find: Find, answer: Answer | undefined): Kind {
   return answer.person ? 'person' : answer.bag ? 'bag' : 'nothing'
 }
 
-const NEAR = 3 // metres. The same rule as in vision/flights/measure.py.
+const NEAR = 3 // metres
 
-export function isPerson(find: Person, persons: Person[]): boolean {
-  return persons.some(({ north, east }) => Math.hypot(find.north - north, find.east - east) <= NEAR)
+/** Whether a find is of a person. The same rule as judge_finds in vision/flights/measure.py: one that is closer to a
+ *  thing in left than to the person is a find of that thing. */
+export function isPerson(find: Thing, persons: Thing[], left: Thing[]): boolean {
+  const metresFrom = (one: Thing) => Math.hypot(find.north - one.north, find.east - one.east)
+  const toThing = Math.min(...left.map(metresFrom)) // Infinity if there are none
+  return persons.some((person) => metresFrom(person) <= Math.min(NEAR, toThing))
 }
