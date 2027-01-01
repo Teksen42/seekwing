@@ -1,6 +1,6 @@
-# How tall are the trees?
+# Measuring the height of the trees
 
-The drone flies down to look at each find again, and has to stay above the treetops, also in a forest that nobody has measured. So it first flies around each find at the search height and measures the trees below it, and then flies the same way back lower down.
+The drone flies down for the second look, and has to stay above the treetops in a forest that nobody has measured. So it first flies around each find at the search height of 40 m and measures the trees with its own camera. Then it flies the same way back lower down, 6 to 8 m above the tallest tree there.
 
 | Function | What it does |
 |---|---|
@@ -14,9 +14,9 @@ The drone flies down to look at each find again, and has to stay above the treet
 
 ## The idea
 
-From the window of a train, the trees close by rush past, and the church far away almost stands still. From a drone, the treetops are what is close by.
+When the drone flies forward, what is close to the camera moves further in the picture than what is far away. The treetops are closer than the ground, so they move further.
 
-An example from 40 m: in half size, the focal length of the camera is 686 pixels (chapter [01](01-from-pixel-to-ground.md)). If the drone flies 1 m forward, the ground moves 686 × 1 / 40 = 17 pixels in the picture. A treetop at 20 m is only 20 m away and moves 686 × 1 / 20 = 34 pixels. So the height can be worked out from how far something moves.
+An example from 40 m: in half size, [the focal length](01-from-pixel-to-ground.md#a-pixel-is-a-direction) of the camera is 686 pixels. If the drone flies 1 m forward, the ground moves 686 × 1 / 40 = 17 pixels in the picture. A treetop at 20 m is only 20 m away and moves 686 × 1 / 20 = 34 pixels. So the height can be worked out from how far something moves.
 
 The drone tilts and turns a little from picture to picture, so the code does not calculate with pixels. It draws the line from each picture through the corner and down towards the ground, and finds the height where the two lines are closest to each other. If they are more than 25 cm apart there, it was not the same leaf, and the point is thrown away.
 
@@ -38,7 +38,7 @@ The search sees the whole forest floor, but not all the treetops. The tracks are
 Right below the drone everything is in the picture. At each find it does this:
 
 1. It flies there at 40 m, where nothing is in the way, and around the find. Now it has seen every treetop on the way from right above.
-2. It waits 4 seconds over the corner, goes straight down to the new height and flies the same way back. That is where the model looks at the find again.
+2. It waits 4 seconds over the corner, goes straight down to the new height and flies the same way back. That is where the detector looks at the find again.
 3. It climbs straight up to 40 m and flies on to the next one.
 
 So it is never low above a place that it has not just seen from above.
@@ -47,7 +47,7 @@ So it is never low above a place that it has not just seen from above.
 
 A few points are always wrong, and one of them must not decide the height. The map is divided into cells of 4 × 4 m, and a cell is as high as at least four of its points say. The highest cell within 12 m of the find is the tallest tree.
 
-The drone looks at the finds again from 6 m above the tree that it measured as the tallest, or 8 m if that tree is more than 22 m tall, but never below 25 m, because that is where the limit between yes and no was set. If it is in doubt, it stays at the search height of 40 m, where nothing was in the way. There are two reasons for doubt: a tree is measured to more than 30 m, because so close to the camera a top moves too much to be followed, or the drone has been above a cell without being able to measure anything in it.
+The drone looks at the finds again from 6 m above the tree that it measured as the tallest, or 8 m if that tree is more than 22 m tall, but never below 25 m, because that is where the limit between yes and no was set. In two cases it stays at the search height of 40 m: when a tree is measured to more than 30 m, because so close to the camera a top moves too much to be followed, and when it has been above a cell without being able to measure anything in it.
 
 | The tallest tree at the find | It looks again from |
 |---|---|
@@ -58,13 +58,13 @@ The drone looks at the finds again from 6 m above the tree that it measured as t
 | more than 30 m | 40 m |
 | it does not know | 40 m |
 
-From higher up a person covers fewer pixels, and the model is less sure. So from more than 29 m the second look has its own limits: 0.17 for a person and 0.85 for a bag, against 0.21 and 0.78 (`docs/decision-log.md` numbers 139 and 142).
+From higher up a person covers fewer pixels, and the detector is less sure. So from more than 29 m the second look has its own limits: 0.17 for a person and 0.85 for a bag, against 0.21 and 0.78 ([log 139 and 142](../decision-log.md)).
 
-If the drone stays at 40 m, it is at the same height on the way around the next find. So the pictures of a find only count until its own round is over (`is_round` in `second_look.py`). A wider square from 40 m, which sees in under the crowns at a better angle, was tried and gave more false reports (`docs/attempts.md`, 30 December).
+If the drone stays at 40 m, it is at the same height on the way around the next find. So the pictures of a find only count until its own round is over (`is_round` in `second_look.py`). A wider square from 40 m, which sees in under the crowns at a better angle, was tried and [gave more false reports](../attempts.md#2026-12-30-a-wider-square-over-tall-trees).
 
-The height is measured from the place where the drone took off. That is the same height that it flies by, so for a tree on a hill the hill is included.
+The height is measured from the place where the drone took off. That is the same height that it flies by, so for a tree on a hill the hill would be included.
 
-## How close does it get?
+## How precise it is
 
 The trees on ten old flights, and on the test flight with trees of up to 30 m, have been measured again from the pictures. 1,930 trees of more than 16 m stood at most 3 m from the drone's path:
 
@@ -77,32 +77,29 @@ The trees on ten old flights, and on the test flight with trees of up to 30 m, h
 
 The tallest trees are the ones measured most too low: 49 of the trees are 27-30 m tall, all in practice forest 5, and they were measured 2.1 m too low (median). That is why there is 6 m of air, and 8 m over the tall ones (`ROOM` and `ROOM_TALL`).
 
-The drone's true distance to the treetops on the measured flights (`over_the_trees_m` in `docs/results/flights`):
+The drone's true distance to the treetops on the flights that count (`over_the_trees_m` in `docs/results/flights`):
 
 | | Flights | Smallest gap to a treetop |
 |---|---|---|
-| trees of up to 20 m, 6 m of air | 139 | 4.9 m |
+| trees of up to 20 m, 6 m of air | 203 | 4.9 m |
 | trees of up to 30 m, 6 m of air | 20 | 1.8 m |
 | trees of up to 30 m, 8 m of air | 10 | 4.2 m |
 
-The 1.8 m came from a tree of 30.0 m that was measured to 25.9 m, on flight 2949, and is the reason for the 8 m (`docs/decision-log.md` number 147).
+The 1.8 m came from a tree of 30.0 m that was measured to 25.9 m, on flight 2949, and is the reason for the 8 m ([log 147](../decision-log.md)).
 
 The tallest tree in each of the ten forests is 20.0 m, and it was measured to between 19.7 and 21.3 m.
 
 `~/drone-build/venv/bin/python -m vision.drone.treetops <flight folders>`, 11 flights (forests 2010-2019 and practice forest 5) with up to 2,247 pictures each.
 
-## Four mistakes before it worked
+## What the first versions got wrong
 
-The first version measured the trees during the search and flew only once around the finds. On ten old flights that looked right, because in each forest there was also a tall tree close to a track. Working out what the camera can see revealed the gap between the tracks.
-
-The second mistake showed on the first test flight with trees of up to 30 m, where the drone was only 2.6 m above the tallest. There were 2 m between the two pictures, and then a top at 30 m moves 137 pixels. Many were lost, and the tall trees were measured 5 m too low. With 1 m between the pictures it moves half as far.
-
-The third was found by drawing pointed crowns and letting the code measure them. When the top is more than 34 m up, it is again measured several metres too low. The drone therefore stays at 40 m when the trees are that tall (`TOO_TALL`).
-
-The fourth was to keep the same 6 m above all trees. The taller the tree, the lower it was measured. The likely reason is that few points are found on the narrow tip close to the camera, and four are needed.
+- **Measuring only during the search.** On ten old flights that looked right, because in each forest there was also a tall tree close to a track. The drawing above shows the gap between the tracks, and now there are two rounds.
+- **2 m between the two pictures.** A top at 30 m then moves 137 pixels. Many were lost, tall trees were measured 5 m too low, and on the first test flight with trees of up to 30 m the drone was only 2.6 m above the tallest. With 1 m between the pictures a top moves half as far.
+- **Very tall trees.** I drew pointed crowns and let the code measure them. When the top is more than 34 m up, it is again measured several metres too low. So the drone stays at 40 m when a tree is measured to more than 30 m (`TOO_TALL`).
+- **The same 6 m above all trees.** The taller the tree, the lower it was measured. The likely reason is that few points are found on the narrow tip close to the camera, and four are needed.
 
 ## When something goes wrong
 
 PX4 flies home by itself if the battery is low or the connection is lost. It first climbs to a fixed height, and that is 30 m for a drone of this kind. A tree can be taller, so `run.py` sets it to the search height, 40 m (`RTL_RETURN_ALT`).
 
-If the height does not arrive, or if it is below 25 or above 40 m (`height_for` in `route.cpp`), the drone flies home without going down. If it hangs still in the air for 15 seconds without a route, it also flies home.
+If the finder does not send a height, or if it is below 25 or above 40 m (`height_for` in `route.cpp`), the drone flies home without going down. If it hangs still in the air for 15 seconds without a route, it is told to fly home, and told again every 15 seconds until it does.

@@ -33,6 +33,8 @@ B is best in every row. Why A is behind can only be seen when the sets are divid
 
 With one limit for dark and another for bright, A and B are almost equally good. So part of B's lead is that **B's limit holds when the light changes, and A's does not**. That matters for a drone, which does not know the light beforehand. But it is not the same as B seeing more people.
 
+What raises the limit of A is a yellow treetop that only looks strange from some angles. In an average, which B uses, that counts for less. In [the drawn forest](drawn-forests.md) A was best as long as the treetops were green, and fell behind B when they had pale leaves, so these photographs are like the drawn forest with pale leaves. What C takes for a person is mostly a tree trunk on the ground, which is sharp in all the pictures. Adding pictures together removes what is there by chance, but not what stands out in every one of them.
+
 The difference between B and C is one to four people. So few cannot settle which of them is better.
 
 ## How it was done
@@ -55,4 +57,4 @@ The authors measure something else: how large a share of the pixels that were po
 
 ## Corrected after the review
 
-The first version estimated 50 pixels per metre from the width of a person's shoulders, and got A 20, B 25 and C 23 at zero false alarms. C's strongest "false alarm" was a real person, who was in too few pictures to count.
+The first version estimated 50 pixels per metre from the width of a person's shoulders, which gave A 20, B 25 and C 23 people at zero false alarms. C's strongest "false alarm" was a real person, who was in too few pictures to count.

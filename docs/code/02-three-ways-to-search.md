@@ -15,7 +15,7 @@ The code on this page turns the pictures from a flight into a map of how much ea
 
 *Drawn forest, seed 31, 300 trees per hectare: `python3 -m vision.film.figures idea --seed 31 --density 300 docs/pictures/the-idea.png`. The forest was chosen because it shows the idea well.*
 
-## What stands out? (RX)
+## RX: colours that stand out
 
 RX does not know what a person is. It looks for colours that are unlike their surroundings, which takes no training.
 
@@ -34,8 +34,8 @@ At the end the numbers are averaged over half a metre, because a person is large
 
 The ground is divided into a grid. For each cell, the program looks up which pixel sees it in every picture.
 
-- **A:** The highest number that the cell has got in any picture.
-- **B:** The mean of the numbers that the cell has got in all the pictures.
+- **A:** The highest number that the cell has in any picture.
+- **B:** The mean of the numbers that the cell has in all the pictures.
 - **C:** The mean of the *colours* first. RX is then run once on the combined picture.
 
 The only difference is when the pictures are put together.
@@ -66,10 +66,10 @@ With all the pictures put together, the three methods give:
 
 The numbers cannot be compared from one method to another. What can be compared is how far the person is above the next place: 12 times in A, 7 times in B and 5 times in C. All three find the person here, and C has the smallest margin.
 
-## Why do the trees disappear in C?
+## Why the trees disappear in C
 
 A branch 10 m up slides across the ground when the drone moves. If the drone moves 28 m, the branch slides `28 · 10 / (40 − 10) = 9.3 m`. It is mixed with something new in each picture and turns into a green fog, while a person who lies still stays in place. A bush of 1 m slides only 0.7 m, less than its own width, so it stays visible.
 
-The drawback is that the person is mixed with other things too. If they are hidden in half of the pictures, half of the colour is leaves. In the drawn forests that cost more than it gave: C was not measurably better than B in anything that was tried (`docs/results/drawn-forests.md`).
+The drawback is that the person is mixed with other things too. If they are hidden in half of the pictures, half of the colour is leaves. In the drawn forests that cost more than it gave: C was [not measurably better than B](../results/drawn-forests.md) in anything that was tried.
 
-If the drone is wrong about where it was, the person lands in a new place in each picture, and C is blurred. `vision/experiments/lining_up.py` tries to correct this by moving the pictures until they fit together. It works when enough of the ground can be seen. In a dense forest it is the leaves that are fitted together, and the result gets worse (`docs/attempts.md`).
+If the drone is wrong about where it was, the person lands in a new place in each picture, and C is blurred. `vision/experiments/lining_up.py` tries to correct this by moving the pictures until they fit together. It works when enough of the ground can be seen. In a dense forest it is the leaves that are fitted together, and the result [gets worse](../attempts.md#2026-12-25-the-pictures-moved-into-place-to-fit-each-other).

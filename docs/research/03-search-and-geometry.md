@@ -1,8 +1,8 @@
 # Search and geometry
 
-How much the camera sees, how the search tracks are laid out, and how a pixel becomes a place on the ground. Written 2026-12-25. The numbers are for the project's camera: 1280 × 960 pixels, with an angle of view of 50 degrees across the wide side. The worked examples are also tests in the code (`vision/tests/test_geometry.py` and `vision/tests/test_tracks.py`).
+How much the camera sees, which search patterns exist, and how a pixel becomes a place on the ground. Written 2026-12-25. The numbers are for the project's camera: 1280 × 960 pixels, with an angle of view of 50 degrees across the wide side. The worked examples are also tests in the code (`vision/tests/test_geometry.py` and `vision/tests/test_tracks.py`).
 
-## How much does the camera see?
+## How much the camera sees
 
 At a height of *h*, the width of the picture on the ground is `2 · h · tan(25°)`.
 
@@ -26,12 +26,9 @@ The project uses parallel tracks. The expanding square has not been built.
 
 ## Worked example: 200 × 200 m
 
-- Distance between the tracks: 28 m. The picture is 37.3 m wide, so two tracks overlap by 25 %.
-- Number of tracks: 200 / 28 = 7.1, so 8. They are centred on the field, so the first is 2 m from one edge and the last is 2 m from the other.
-- Length of the route: 8 tracks of 200 m and 7 stretches of 28 m between them, 8 · 200 + 7 · 28 = 1,796 m.
-- Time at 4 m/s: 449 seconds, plus time to brake and turn.
+With 28 m between the tracks, the field takes 8 tracks and a route of 1,796 m, which is 449 seconds at 4 m/s plus the time to brake and turn. [The search tracks](../code/01-from-pixel-to-ground.md#the-search-tracks) has the calculation and the reason for the 28 m.
 
-## How good is a search?
+## How good a search is
 
 Search theory sums it up in two numbers [1]. **Sweep width** *W* is how wide a strip the search in practice finds things in. It is measured, and is not the same as the width of the picture. **Coverage** is `C = W · L / A`, where *L* is the length and *A* the area. If the drone flies around at random, the chance of finding the person is `1 − e^(−C)`. Regular tracks do better than that.
 
@@ -41,7 +38,7 @@ In the forest *W* falls, because the trees hide things. If it is measured, it is
 
 ## From pixel to place on the ground
 
-A pixel is a direction. The camera is a point, and each pixel is a ray going out from it. The task is to find where the ray hits the ground.
+A pixel is a direction. The camera is a point, and each pixel is a ray going out from it. The place is where the ray hits the ground. [From pixel to place on the ground](../code/01-from-pixel-to-ground.md) has a drawing of it.
 
 **1. Pixel to direction.** The focal length (how strongly the lens enlarges) in pixels is `f = 640 / tan(25°) = 1372.5`. Pixel (u, v) gives
 
@@ -65,11 +62,11 @@ Examples at 40 m height:
 | (900, 300) | level, nose to the east | 7.58 m south, 5.25 m east |
 | (640, 480) | nose 5 degrees down, facing north | 3.50 m south |
 
-The last one is easy to forget. A drone that flies forward dips its nose, and then the camera looks backwards.
+The last one is for a drone that flies forward: it dips its nose, and then the camera looks backwards.
 
 **The axes:** Gazebo (the simulator) uses east-north-up, and PX4 (the autopilot) uses north-east-down. The conversion should be in one place in the code and in no other.
 
-## Where does the error come from?
+## Where the error comes from
 
 At 40 m height, at the edge of the picture, 18.7 m from the middle:
 

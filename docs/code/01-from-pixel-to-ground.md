@@ -1,6 +1,6 @@
 # From pixel to place on the ground
 
-Every program that needs to know where on the ground something in a picture is uses the functions on this page.
+How a pixel in a picture is turned into a place on the ground, and how the search tracks are laid out. Every program that needs a place uses these functions.
 
 | Function | What it does |
 |---|---|
@@ -14,11 +14,11 @@ Every program that needs to know where on the ground something in a picture is u
 
 ## The problem
 
-The drone sees a person in pixel (900, 300). Where on the ground is that? The answer depends on where the drone is, how high it is, and how it tilts.
+The drone sees a person in pixel (900, 300). Where that is on the ground depends on where the drone is, how high it is, and how it tilts.
 
 ## A pixel is a direction
 
-Think of the camera as a point. Each pixel is a ray going out from it, and the place is where that ray hits the ground.
+The camera is treated as a point. Each pixel is a ray going out from it, and the place is where that ray hits the ground.
 
 ```
         the drone, 40 m up
@@ -32,7 +32,7 @@ Think of the camera as a point. Each pixel is a ray going out from it, and the p
         just below   here
 ```
 
-How slanted is the ray? The picture is 1280 pixels wide and covers 50 degrees. That gives the **focal length**, which is the distance from the point to the picture, measured in pixels: `640 / tan(25°) = 1372.5`.
+The picture is 1280 pixels wide and covers 50 degrees. That gives the **focal length**, which is the distance from the point to the picture, measured in pixels: `640 / tan(25°) = 1372.5`.
 
 The middle of the picture is (640, 480). Pixel (900, 300) lies 260 to the right of the middle and 180 above it:
 
@@ -51,17 +51,25 @@ With the nose 5 degrees down, the middle of the picture looks at a place **3.50 
 
 ## The other way
 
-The maps of the ground are made in the opposite direction: which pixel sees this place on the ground? The steps are the same, taken backwards. The test sends nine pixels down to the ground from a tilted drone and back again, and requires that they land where they came from.
+The maps of the ground are made in the opposite direction, from a place on the ground to the pixel that sees it. The steps are the same, taken backwards. The test sends nine pixels down to the ground from a tilted drone and back again, and requires that they land where they came from.
 
 ## The search tracks
 
-From 40 m the picture is 37.3 m wide. With 28 m between the tracks, two pictures overlap by 9.3 m. A field of 200 × 200 m takes 8 tracks and 1,796 m, which is 449 seconds at 4 m/s.
+The drone flies back and forth in parallel tracks. From 40 m the picture is 37.3 m wide. With 28 m between the tracks, two pictures overlap by 9.3 m:
 
-Why not put them further apart? `python3 -m vision.flights.tracks` works out the worst case, where the drone tilts one way on one track and the opposite way on the next:
+```
+      track 1       track 2       track 3
+         |<-- 28 m -->|<-- 28 m -->|
+|<---- 37 m ---->|
+              |<---- 37 m ---->|
+                            |<---- 37 m ---->|
+```
+
+A field of 200 × 200 m takes 8 tracks. They are centred on the field, so the first is 2 m from one edge and the last is 2 m from the other. The route is 8 · 200 + 7 · 28 = 1,796 m, which is 449 seconds at 4 m/s, plus the time to brake and turn.
+
+The overlap makes up for the tilt: if the drone tilts 5 degrees to the side, the picture moves `40 · tan(5°) = 3.5 m`. With tracks further apart there would be gaps. `python3 -m vision.flights.tracks` works out the worst case, where the drone tilts one way on one track and the opposite way on the next:
 
 | Between the tracks | Seen, level | Seen, 5 degrees of roll | Seen, 10 degrees of roll |
 |---|---|---|---|
 | 28 m | 100 % | 100 % | 88 % |
 | 34 m | 100 % | 94 % | 82 % |
-
-The overlap makes up for the tilt.

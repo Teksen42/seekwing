@@ -1,14 +1,14 @@
-# What finds the most people in the simulator's forest?
+# A, B and C in the simulator
 
 Looking in each picture alone (A) found the most: 41 % of the people on average at 300 and 400 trees per hectare. Adding up the finds from each picture (B) found 34 %, and laying the pictures on top of each other first (C) found 26 %. The lead of A over B is uncertain, C came last at every density, and the clothes matter more than the method.
 
-All three use RX here, a calculation that finds colours that are rare in the picture. With a model trained on simulated forests they find far more (`trained-model.md`).
+All three use RX here, a calculation that finds colours that are rare in the picture. With [a detector trained on simulated forests](trained-model.md#a-b-and-c-with-the-first-detectors) they find far more, and there A and B are equally good.
 
-Measured on 2026-12-27 in the simulator Gazebo. No drone flies: the camera is moved along a line at a height of 40 m, with one picture for each metre. The rules are in `docs/research/04-measurement.md`, and what counts as the answer was written down beforehand in `docs/decision-log.md` number 55.
+Measured on 2026-12-27 in the simulator Gazebo. No drone flies: the camera is moved along a line at a height of 40 m, with one picture for each metre. [The rules](../research/04-measurement.md), and what counts as the answer ([log 55](../decision-log.md)), were written down beforehand. [Comparing A, B and C in the simulator](../code/08-what-finds-most.md) explains the code.
 
 ## The answer in more detail
 
-- **The drone uses A.** The difference from A to B is 7 percentage points (1 to 14), and the rule from before the measurement looks at the 100 new forests alone.
+- **The drone uses A.** The rule from before the measurement looks at the 100 new forests alone, and takes the method that finds most if its difference from B is certain. A is 7 percentage points ahead of B (1 to 14).
 - **The lead over B is uncertain.** On the 200 practice forests the difference is 1 point, and over all 300 forests it is 2 (−2 to +7). With exactly the same number of false alarms in the new forests it is 5 (−1 to +14). These numbers come from `table.py` with the same file in both places: the practice forests, all 300, and the new ones.
 - **C is last** at all six densities, in the practice forests as well as in the new ones.
 - **A wins on those who are almost hidden.** If less than a quarter is visible on average, A finds 33 %, B 9 % and C none. If the person is not hidden, the three are equally good.
@@ -56,11 +56,11 @@ The main question is the mean of 300 and 400 trees. There the forests are drawn 
 
 The false alarms are bushes and stones that I put in the forest myself. In dense forest they are mostly bushes, and without trees they are mostly white stones. Counted for each method at each density there are 188, and not one of them lies in a place where there is nothing.
 
-The crowns gave none. In the earlier measurement in a drawn forest (`drawn-forests.md`), they were what could make A fail: a few pale leaves in the crowns made A fall from 48 to 10-22 %. Gazebo's two tree models have nothing that stands out in that way. **So the answer holds for a forest where the crowns are uniform.** In a real forest the sun can be mirrored in the leaves, and on real photographs B found the most (`docs/results/real-photographs.md`).
+The crowns gave none. In the earlier measurement in [a drawn forest](drawn-forests.md), they were what could make A fail: a few pale leaves in the crowns made A fall from 48 to 10-22 %. Gazebo's two tree models have nothing that stands out in that way. **So the answer holds for a forest where the crowns are uniform.** In a real forest the sun can be reflected by the leaves, and on [real photographs](real-photographs.md) B found the most.
 
 The bushes are smooth balls in one colour. Without the finds that lie on a bush, the order is the same, and A's lead over B grows to 9 percentage points (3 to 15). Then all the false alarms are stones.
 
-## When is A best?
+## When A is best
 
 All forests with trees, divided by how much of the person the pictures show on average:
 
@@ -94,7 +94,7 @@ The numbers were calculated again from the raw results with separate code, writt
 
 - The 300 forests were divided at random into 200 for practice and 100 for measuring, 300 times. The rule chose B 277 times, A 23 times and C never. The new forests were denser around the person than the practice forests (45 % hidden against 36 % at 300 trees), and that is where A is best. It looks like a coincidence, because the code is the same.
 - 12 people were found by A and not by B, and 3 the other way round. If the one of the 12 who counts most for A is left out, the interval just reaches zero.
-- 300 and 400 trees are not two proofs. They are the same people and the same trees, only with more trees added.
+- 300 and 400 trees are not two separate tests. They are the same people and the same trees, only with more trees added.
 - Without false alarms on any of the things that I put in the forest, A's lead disappears completely. So the order is about how RX handles smooth things in one colour.
 
 ## The same order as in the drawn forest
@@ -123,7 +123,7 @@ The level is the same. One false alarm more or less moves the number by 0.14. `p
 
 - The forest is simulated: flat ground, one sun, two tree models, stones and bushes in one colour, and a doll that lies still.
 - Only five different pictures of the forest floor are used again and again, so the forests are not completely independent.
-- The camera is exactly where it is believed to be. What happens when the drone is wrong was measured on whole flights (`flights-over-the-forest.md`).
+- The camera is exactly where it is believed to be. What happens when the drone is wrong was measured on [whole flights](earlier-flights.md#if-the-drone-is-more-wrong-about-its-position).
 - A limit of at most one false alarm per hectare is my choice.
 
 ## Run it again

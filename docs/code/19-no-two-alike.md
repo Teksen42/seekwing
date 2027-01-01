@@ -1,6 +1,6 @@
 # People where no two are alike
 
-The missing person rarely looks like those that the model has practised on. So `trained-varied` is trained on people and bags that a program makes up, with a new size, a new position and new colours every time. The numbers are in `docs/results/trained-model.md`.
+A missing person rarely looks like those that the detector has practised on. So `trained-varied`, and the detectors after it, are trained on people and bags that a program makes up, with a new size, a new position and new colours every time. [The trained detector](../results/trained-model.md#when-no-two-people-are-alike) has the results.
 
 | Function | What it does |
 |---|---|
@@ -8,18 +8,18 @@ The missing person rarely looks like those that the model has practised on. So `
 | [`things.py`](../../vision/simulator/things.py) `any_bag` | a new rucksack or sports bag for each seed |
 | [`model_pictures.py`](../../vision/training/model_pictures.py) `around_somebody` | places in the square around a find, 25 m up, where the training pictures are taken |
 | [`unfamiliar.py`](../../vision/experiments/unfamiliar.py) `laid` | a woman and a man that others have modelled, laid down. Only for the test |
-| [`limits.py`](../../vision/experiments/limits.py) `best` `few_visits` | the two limits for a new model, found in forests that have been seen before |
-| [`both_looks.py`](../../vision/experiments/both_looks.py) `verdict_varied` | the rule: may the new model replace the old one? |
+| [`limits.py`](../../vision/experiments/limits.py) `best` `few_visits` | the two limits for a new detector, found in forests that have been seen before |
+| [`both_looks.py`](../../vision/experiments/both_looks.py) `verdict_varied` | the rule for whether the new detector may replace the old one |
 
 ![Twelve people made for training, seen from 25 m](../pictures/training-people.jpg)
 
 *Cut-outs of training pictures from 12 forests between seed 300 and 567, made with `python3 -m vision.training.model_pictures --who anybody --altitudes 40 25`.*
 
-## What is the same gets learned by heart
+## A new person every time
 
-Until then, all the people in the training pictures had the same height and one of the same eight jackets, and the model only saw them from 40 m. It could get away with learning exactly that figure. In 100 new forests the search found the unfamiliar figure 97 times, but the second look from 25 m rejected 24 of them again. Of the unfamiliar figures in olive and beige clothes, 19 of 36 were reported, and of the rest 54 of 64.
+Until then, all the people in the training pictures had the same height and one of the same eight jackets, and the detector only saw them from 40 m. An unfamiliar figure was found in the search in 97 of 100 new forests, but the second look from 25 m rejected 24 of them again, most often those in olive and beige clothes.
 
-Instead, `anybody` draws lots for almost everything:
+Now `anybody` draws lots for almost everything:
 
 | | Can be |
 |---|---|
@@ -30,11 +30,11 @@ Instead, `anybody` draws lots for almost everything:
 | jacket, trousers, shoes | each its own colour, from black to white and from grey to strong |
 | bag on the back | one in five |
 
-The only thing that is always there is what makes it a person: a head, a body and four limbs with the right lengths, put together in the right way. That is what the model has to learn.
+What is always there is a head, a body and four limbs with the right lengths, put together in the right way. That is what the detector has to learn.
 
 ## Bags made the same way
 
-If the model learns that anything with a strong colour can be a person, it also reports every rucksack. To prevent that, there are almost as many pictures of bags, and they have no box (chapter [16](16-person-or-thing.md)). `any_bag` uses the same `cloth` for the colours as `anybody`, so the colour cannot tell them apart, and only the shape is left.
+If the detector learns that anything with a strong colour can be a person, it also reports every rucksack. To prevent that, there are almost as many pictures of bags. For `trained-varied` they had no box, and for the detectors after it they have [a box with the name "bag"](21-a-rucksack-is-a-clue.md). `any_bag` uses the same `cloth` for the colours as `anybody`, so the colour cannot tell them apart, and only the shape is left.
 
 ## The same height as the second look
 
@@ -42,29 +42,17 @@ From 25 m a person is 40 / 25 = 1.6 times as long in the picture as from 40 m, a
 
 ## Setting the two limits
 
-`limits.py` tries all pairs of limits in forests that have been seen before, and takes the pair that reports most people without reporting more things than the old model. Then the limit in the search is raised until the drone, on average, has to go back to at most one place per flight where there is nothing (`few_visits`). Each of those costs 40-50 seconds in the air:
+`limits.py` tries all pairs of limits in forests that have been seen before, one for the search and one for the second look, and takes the pair that reports most people without reporting more things than the old detector. Then the limit in the search is raised until the drone, on average, has to go back to at most one place per flight where there is nothing (`few_visits`). Each of those costs 40-50 seconds in the air. For `trained-varied` it went like this:
 
 | Limits | People of 250 | Things of 550 | Places with nothing per flight |
 |---|---|---|---|
-| old model, 0.60 and 0.16 | 234 | 32 | 0.5 |
-| new model, 0.30 and 0.28 | 249 | 24 | 56 |
-| new model, 0.41 and 0.28 | 248 | 21 | 20 |
-| new model, 0.61 and 0.28 | 246 | 16 | 0.7 |
+| old detector, 0.60 and 0.16 | 234 | 32 | 0.5 |
+| new detector, 0.30 and 0.28 | 249 | 24 | 56 |
+| new detector, 0.41 and 0.28 | 248 | 21 | 20 |
+| new detector, 0.61 and 0.28 | 246 | 16 | 0.7 |
 
 `python3 -m vision.experiments.limits trained-upright:0.6:0.16 trained-varied docs/results/model/both-steps/{new,third,varied-practice}`
 
-## The final test
+`visits` converts from a practice forest, which is 20 × 37 m, to a flight over 200 × 200 m, which is 54 times as much. The first limit for `trained-varied`, 0.41, was set before this was done, and [the first flight with it gave 38 finds](../attempts.md#2026-12-29-38-finds-on-one-flight).
 
-The limits were chosen because they look good in exactly those forests, so the numbers above do not count as a result. The final test was made in 100 other forests that nobody had opened, and the rule for it was in `docs/decision-log.md` no. 113 before the training began. With 0.61 and 0.28:
-
-| Requirement | Old | New | Answer |
-|---|---|---|---|
-| the unfamiliar figure is reported more often, and not by chance | 82 | 98 of 100 | yes |
-| five other kinds of people: at most 8 fewer | 492 | 492 of 500 | yes |
-| five kinds of things: at most 10 more | 20 | 9 of 500 | yes |
-| someone who walks: at most 3 fewer in the search | 100 | 98 of 100 | yes |
-| real photographs: at most 3 percentage points fewer | 91.6 | 91.1 % | yes |
-
-`python3 -m vision.experiments.both_looks docs/results/model/both-steps/fourth-search docs/results/model/both-steps/fourth-again trained-upright:0.6:0.16 trained-varied:0.61:0.28`
-
-The model was first judged in these forests with 0.41 in the search, and met all the requirements with that limit too. But the first flight with 0.41 gave 38 finds, and the drone has to go back to each of them. The practice forests had given 295 finds with nothing there in 800 forests. That did not sound like much, but a practice forest is 20 × 37 m, and a flight covers 200 × 200 m, 54 times as much. `visits` now converts the number to a whole flight, so that this mistake can be seen beforehand. The limit was raised for that reason, and not because of the numbers in the final test (`docs/decision-log.md` no. 119).
+These numbers come from the forests that the limits were chosen in, so they are not a result. The final test was made in 100 forests that nobody had opened, and its rule was written down before the training began ([log 113](../decision-log.md)). The unfamiliar figure was reported in 98 of them, against 82 before, and all five requirements were met ([the results](../results/trained-model.md#when-no-two-people-are-alike)).

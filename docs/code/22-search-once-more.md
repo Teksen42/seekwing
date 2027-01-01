@@ -1,13 +1,13 @@
-# Nobody found? Search once more
+# The second search
 
-If the drone has checked everything it found and none of it is a person, it does not fly home yet. It searches the area once more, in tracks midway between the first ones, and checks what is new. The results are in `docs/results/flights-over-the-forest.md`.
+If the drone has checked everything it found and none of it is a person, it does not fly home yet. It searches the area once more, in tracks midway between the first ones, and checks what is new. What it found that way is in [the flights over the forest](../results/flights-over-the-forest.md).
 
 | Function | What it does |
 |---|---|
 | [`tracks.py`](../../vision/flights/tracks.py) `tracks_between` and [`route.cpp`](../../flight/route.cpp) `between` | the second set of tracks. The drone begins at the end that is nearest |
 | [`main.cpp`](../../flight/main.cpp) `nobody_was_found` | reads in `answered.txt` how many finds have an answer and how many of them are people |
 | [`main.cpp`](../../flight/main.cpp) `search_again` | sends the new tracks to the drone, at most once in a flight |
-| [`finder.py`](../../vision/drone/finder.py) `is_searched` | is this picture from one of the two searches, or from a second look? |
+| [`finder.py`](../../vision/drone/finder.py) `is_searched` | whether a picture is from one of the two searches or from a second look |
 | [`finder.py`](../../vision/drone/finder.py) `begin_a_second_look` | writes the new finds in `again.txt` after the first search and in `again-2.txt` after the second |
 | [`tracks.py`](../../vision/flights/tracks.py) `people_who_walk` | works out how many people who walk are never in a picture |
 
@@ -27,11 +27,11 @@ A better detector cannot help with a person who is in no picture. A second searc
 
 It also helps with those who lie or stand still under a tree. The camera looks straight down, so a person right under the track is seen from above and a person 14 m to the side is seen at an angle of 19°. On the second search the two have changed places, and a branch that was in the way from one side may not be from the other.
 
-## Why not always
+## Only when nobody is found
 
-The tracks of the second search take almost eight minutes, the drone flies back to what it finds there too, and a battery does not last forever. On most flights the drone has found the person by then. So the rule asks one question, and the drone answers it itself: is there a person among the finds I have checked? A rucksack does not count as one, so a flight that has only found a rucksack goes on searching for its owner. The owner may lie right beside it. Two finds less than 2 m apart normally count as the same thing. A bag is the exception: a person found right beside it is a find of its own (`Search.persons`).
+The tracks of the second search take almost eight minutes, the drone flies back to what it finds there too, and that takes battery. On most flights the drone has found the person by then. So it only searches again when there is no person among the finds it has checked. A rucksack does not count as one, so a flight that has only found a rucksack goes on searching for its owner. The owner may lie right beside it. Two finds less than 2 m apart normally count as the same thing. A bag is the exception: a person found right beside it is a find of its own (`Search.persons`).
 
-## Two programs that must agree
+## How the two programs share it
 
 The drone is flown by `fly` (C++), and the pictures are judged by `finder.py` (Python). They run at the same time and share only files:
 
@@ -40,6 +40,6 @@ The drone is flown by `fly` (C++), and the pictures are judged by `finder.py` (P
 3. `finder.py` reads that line and knows that the pictures from now on belong to a search.
 4. At the end of the tracks `fly` writes `searched again`. `finder.py` finishes the search and writes the new places in `again-2.txt`, and `fly` flies there.
 
-If an answer is missing after the five seconds, or `finder.py` never wrote what it found, the drone flies home (`nobody_among` in `route.cpp`). A second search with nobody looking would be flown for nothing.
+If an answer is missing after the five seconds, or `finder.py` never wrote what it found, the drone flies home (`nobody_among` in `route.cpp`). Without the finder, a second search would find nothing.
 
 A place that was found in the first search stays on the list, also if it was turned down. The second search only sends the drone to new places. Otherwise it would spend its time on the same stones and branches.

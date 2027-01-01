@@ -43,9 +43,9 @@ The route is written in metres, such as "40 m north", but PX4 wants degrees of l
 
 The Earth is slightly flattened. If it is treated as a perfect ball, the result is 75,268 m per degree east. The two look almost the same, but over 200 m the error is 0.6 m, and a person is 1.7 m long.
 
-## How is it known that it flew correctly?
+## Checking that it flew the route
 
-The drone believes something about where it is. The simulator knows. The measurement uses the simulator's answer, because a drone that is wrong about its place still believes that it is on the line. For each moment the program finds the distance to the nearest of the four lines. The largest was **0.85 m**, about 5 m after the third corner and on the inside of the square. The drone turned just before it reached the corner, moved further inside while it picked up speed, and then came back towards the line. Outside the square it was at most 0.34 m away, just after it had set off for the first corner.
+The measurement uses the true position from the simulator and not the drone's own, because a drone that is wrong about its place still believes that it is on the line. For each moment the program finds the distance to the nearest of the four lines. The largest was **0.85 m**, about 5 m after the third corner and on the inside of the square. The drone turned just before it reached the corner, moved further inside while it picked up speed, and then came back towards the line. Outside the square it was at most 0.34 m away, just after it had set off for the first corner.
 
 That number alone is not enough. A drone that only goes straight up and down is 0 m from the place where the lines begin, the whole time. So the drone must also have been close to each corner (here at most 0.39 m).
 

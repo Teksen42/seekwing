@@ -13,7 +13,7 @@ A test of the whole chain from picture to place on the ground, with plates whose
 
 ## The test
 
-`01-from-pixel-to-ground.md` calculates from a pixel to a place on the ground. Is the calculation also right when the picture comes from a drone that is flying? To find out, the simulator puts four coloured plates of 1 × 1 m on the field, in places that are known to the centimetre. The drone flies over them at a height of 40 m. A small program finds the plates in each picture, works out where each of them lies, and compares that with the right answer.
+This tests [the calculation from a pixel to a place on the ground](01-from-pixel-to-ground.md) with pictures from a drone that is flying. The simulator puts four coloured plates of 1 × 1 m on the field, in places that are known to the centimetre. The drone flies over them at a height of 40 m. A small program finds the plates in each picture, works out where each of them lies, and compares that with the right answer.
 
 ## The picture and the position must use the same clock
 
@@ -48,6 +48,6 @@ The first time, the drone's own answer was up to 2.7 m wrong. Splitting the erro
 
 The middle of the picture does not move when the compass is wrong. But 16 m out towards the edge, the point turns with it: `16 · tan(9.6°) = 2.7 m`. A small angle becomes metres when the distance is large.
 
-The compass in Gazebo is mirrored in the version used here. The flights now use the simulated compass that comes with PX4 instead, and with that one the error is at most 0.6 degrees (`docs/attempts.md`).
+The compass in Gazebo is mirrored in the version used here. The flights now use the simulated compass that comes with PX4 instead, and with that one [the error is at most 0.6 degrees](../attempts.md#2026-12-27-the-drone-did-not-know-where-north-was).
 
-That is better than a real drone can expect, because its motors disturb the compass. `09-when-something-goes-wrong.md` adds a compass error and measures what it does.
+That is better than a real drone can expect, because its motors disturb the compass. What a larger compass error does is measured in [When something goes wrong](09-when-something-goes-wrong.md).

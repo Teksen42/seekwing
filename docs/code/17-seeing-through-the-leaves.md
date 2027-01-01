@@ -1,6 +1,6 @@
 # See through the leaves
 
-When the drone has flown around a find, the program makes one picture of the place without the leaves above it. It is for whoever has to check whether it is a person.
+When the drone has flown around a find, the program makes one picture of the place without the leaves above it. It helps whoever has to check whether it is a person.
 
 | Function | What it does |
 |---|---|
@@ -35,11 +35,11 @@ The jacket wins although fewer than half saw it, because the 60 agree and the 72
 
 If the same tree covers the place from all sides, there is no ground to agree on, and the picture shows branches. A person who walks must disappear together with the leaves, because they are not in the same place twice either. This has only been tried on the pictures from the second look and not on those from the search.
 
-## Is it also better for the model?
+## The drone still judges the single pictures
 
-No. The drone still decides from the single pictures (chapter [15](15-a-second-look.md)), and [`clearer.py`](../../vision/experiments/clearer.py) has tried whether it should look at the picture without leaves instead. The test is the 60 flights over forests 2030-2089: the person from each flight, and the find that looked most like a person without being one. The numbers are how sure the model is, from 0 to 1.
+In [the second look](15-a-second-look.md) the detector looks at each picture by itself. [`clearer.py`](../../vision/experiments/clearer.py) has tried the picture without leaves instead, and it lost a person. The test is the 60 flights over forests 2030-2089: the person from each flight, and the find that looked most like a person without being one. The numbers are how sure the detector is, from 0 to 1.
 
-| The model looks at | The person it is least sure of | The person in the middle (median) | The highest of the others | People above all the others |
+| The detector looks at | The person it is least sure of | The median person | The highest of the others | People above all the others |
 |---|---|---|---|---|
 | each picture, and then the average of the answers | 0.15 | 0.51 | 0.15 | 60 of 60 |
 | the average of the pictures | 0.01 | 0.59 | 0.04 | 56 of 60 |
@@ -47,4 +47,4 @@ No. The drone still decides from the single pictures (chapter [15](15-a-second-l
 
 `python3 -m vision.experiments.clearer read docs/results/second-look/without-leaves.jsonl`
 
-The picture without leaves is the best at saying no to a bush, but it loses one person completely (forest 2034), whom the model saw clearly in some of the single pictures. A short glimpse between the leaves counts for more to the model than to the eye. The model is also trained on single pictures, and never on one that is made of several put together.
+The picture without leaves is the best at saying no to a bush, but it loses one person completely (forest 2034), whom the detector saw clearly in some of the single pictures. A short glimpse between the leaves counts for more to the detector than to the eye. The detector is also trained on single pictures, and never on one that is made of several put together.

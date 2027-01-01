@@ -27,11 +27,9 @@ Two rough rules follow:
 
 The last paper is the reason why the project compares three methods and not two: A looks in each picture alone, B looks in each picture and adds up the finds, and C looks once in the combined picture.
 
-## Can it be done with an ordinary camera and an ordinary computer?
+## With an ordinary camera and an ordinary computer
 
-Yes, with reservations.
-
-**For:** once the program can calculate from a pixel to a place on the ground, which has to be built anyway, the rest is short. It needs no training and no large graphics card. RX is only a few lines. In the simulator the drone's true position is known, so it is possible to see how much error the method tolerates. And there are real colour photographs to try it on afterwards.
+**For:** the calculation from a pixel to a place on the ground has to be built anyway, and the rest is short. It needs no training and no large graphics card. In the simulator the drone's true position is known, so it is possible to see how much error the method tolerates. There are also real colour photographs to try it on.
 
 **Against:**
 
@@ -55,33 +53,19 @@ A simple calculation was made to see whether the idea has any visible effect at 
 
 The number in brackets is how many forests that is. At 200 trees there were 7 forests where C found the person and B did not, and none the other way round. At 400 the run was stopped early, and 18 forests are too few to say anything.
 
-**Correction the same day:** the calculation was then built properly, with fixed rules and more forests, and there C is not measurably better than B at any density (`docs/results/drawn-forests.md`). The table here is only kept because it was the reason to try.
+The table is only kept because it was the reason to try. The number for A is the average over the single pictures. A drone gets 10 tries, so A is better than here. B was only tried in simple versions, and the code has not been saved.
 
-The number for A is the average over the single pictures. A drone gets 10 tries, so A is better in reality than here. B was only tried in simple versions. The calculation therefore says that the idea is worth trying, and not that C wins. The code has not been saved, and the numbers must not be used elsewhere. The measurement in Gazebo starts again from the beginning, with fixed rules (`docs/results/forests-in-the-simulator.md`).
+The measurement was then built with fixed rules and more forests, first in [a drawn forest](../results/drawn-forests.md) and then [in Gazebo](../results/forests-in-the-simulator.md). In the drawn forest C is not measurably better than B at any density, and in Gazebo it found the fewest at all six.
 
-## How to build it
+## RX on the nearest surroundings
 
-1. Make a grid on the ground with 3 cm between the points.
-2. For each point and each picture, find the pixel that sees it. This is the calculation from `03-search-and-geometry.md` run backwards.
-3. Read the colour. Only count the pictures that have the point inside their edges.
-4. **C:** take the average of the colours, and run RX on the result.
-5. **B:** first run RX on each picture, and then add up those numbers on the grid. Try at least two ways: the average, and the number of pictures over a limit.
-
-**RX** measures how far a colour is from the average colour, taking into account how the colours normally vary. A red jacket is far from the browns and greens of the forest floor. The group in Linz found that a version that compares with the nearest surroundings, with colours written as HSV (hue, saturation and brightness), worked best in forest [6]. The simple version comes first.
-
-When the code is tested, the person should lie in a corner of the picture and not in the middle, where mistakes in the axes do not show.
-
-## The plan if it does not work
-
-- **The combined pictures are blurred on the ground:** the position or the time is wrong. First try with the true position and a mark on the ground.
-- **C is not better than A:** then that is the answer. Show how little of the person can be visible before each method stops working. The drone then uses B.
-- **None of them works above 200 trees per hectare:** use a thinner forest, and say where the limit is.
+RX measures how far a colour is from the average colour, taking into account how the colours normally vary. A red jacket is far from the browns and greens of the forest floor. The group in Linz found that a version that compares with the nearest surroundings, with colours written as HSV (hue, saturation and brightness), worked best in forest [6]. This project compares with the nearest 3 metres, in red, green and blue. [Three ways to search](../code/02-three-ways-to-search.md) shows how A, B and C are built.
 
 ## Rights
 
 The code from Linz is on GitHub with a licence that allows research and teaching, but not commercial use [7]. The project does not use it and refers to the papers. A search on the web found no patent, but the patent database could not be read, and this is not a legal investigation. One must be made before anyone uses the method commercially.
 
-Their data may be used when the source is named. See `06-pictures-and-licences.md`.
+Their data may be used when the source is named ([Pictures, models and licences](06-pictures-and-licences.md)).
 
 ## Sources
 

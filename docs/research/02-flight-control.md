@@ -30,7 +30,7 @@ PX4 has rules of its own [2], and this is how they can be tried in the simulator
 | Low battery | `COM_LOW_BAT_ACT`, `BAT_LOW_THR`, `BAT_CRIT_THR` | set `SIM_BAT_DRAIN` (seconds until empty) and `SIM_BAT_MIN_PCT` |
 | Lost GPS | | `failure gps off`, when `SYS_FAILURE_EN` is switched on |
 
-By default the simulated battery stops at 50 %, so a low battery never happens by itself. The plan was that the drone flies home and lands with a low battery, and finishes the flight and lands with a lost connection. In the finished project it flies home in both cases. How that went is in [`09-when-something-goes-wrong.md`](../code/09-when-something-goes-wrong.md).
+By default the simulated battery stops at 50 %, so a low battery never happens by itself. In this project the drone flies home with a low battery and with a lost connection ([When something goes wrong](../code/09-when-something-goes-wrong.md)).
 
 ## The log
 

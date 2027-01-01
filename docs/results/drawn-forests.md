@@ -1,8 +1,8 @@
-# What finds the most people in a drawn forest?
+# A, B and C in a drawn forest
 
 In drawn forests with neat, green crowns, looking in each picture alone (A) found at least as many people as adding up the finds from each picture (B). With a few pale leaves in the crowns, A lost more than half of its finds and B hardly any. Laying the pictures on top of each other first (C) was not measurably better than B in anything that I tried.
 
-This was measured on 2026-12-25, before there was a simulator. The forest is a simple drawing made by the project's own program (`vision/simulator/simple_forest.py`), and what it leaves out is at the end. The same measurement in the simulator is in `forests-in-the-simulator.md`.
+This was measured on 2026-12-25, before there was a simulator. The forest is a simple drawing made by the project's own program (`vision/simulator/simple_forest.py`), and what it leaves out is at the end. The same measurement was made again [in the simulator](forests-in-the-simulator.md).
 
 ## The answer in more detail
 
@@ -12,7 +12,7 @@ This was measured on 2026-12-25, before there was a simulator. The forest is a s
 - **C suffers the most when the drone is wrong.** If the tilt is wrong by 1 degree from picture to picture, C finds 19 %, while A finds 46 % and B 42 %.
 - **The clothes matter more than the method.** None of them finds very many people in a black, brown or green jacket.
 
-So B was the safest choice at this point. It was at most 13 percentage points behind the best, while A was up to 32 behind when the crowns got pale leaves. B also still works with errors of up to 1 m and 1 degree. That is not what I expected: a small calculation in `docs/research/05-seeing-through-the-trees.md` pointed to C.
+So B was the safest choice at this point. It was at most 13 percentage points behind the best, while A was up to 32 behind when the crowns had pale leaves. B also still works with errors of up to 1 m and 1 degree. [A small calculation](../research/05-seeing-through-the-trees.md#a-small-calculation-before-anything-was-built) before the measurement had pointed to C.
 
 ## When the forest gets denser
 
@@ -57,7 +57,7 @@ The three methods searched the same forests, so the difference can be measured f
 
 C is still last. The difference between A and B is only certain at 200, so it cannot be said that A is better than B in the dense forests. `python3 -m vision.experiments.table docs/results/final.jsonl docs/results/final.jsonl`
 
-## Why does C lose here?
+## Why C loses here
 
 The forests divided by how much of the person can be seen in the *best* of the pictures:
 
@@ -106,11 +106,11 @@ These are all the forests with trees (100-600 per hectare). The same person lies
 
 100 forests in each row. The uncertainty of each number is about ±10 percentage points. `python3 -m vision.experiments.table docs/results/position-error-tuning.jsonl docs/results/position-error-final.jsonl` gives the columns with 3 m, and with `--within 8` after it the columns with 8 m.
 
-**How to read this.** The rule is that a find must lie at most 3 m from the person. With an error of 2 m, all three fall to almost nothing. They can still *see* the person, but they report the person in several places, and the reports further away than 3 m count as false alarms. If everything within 8 m is counted as right, A and B are almost as they were. C is roughly halved, because there the picture itself has become blurred. (The 8 m was chosen on the practice forests, before the final ones had been looked at: `docs/decision-log.md` number 25.)
+**How to read this.** The rule is that a find must lie at most 3 m from the person. With an error of 2 m, all three fall to almost nothing. They can still *see* the person, but they report the person in several places, and the reports further away than 3 m count as false alarms. If everything within 8 m is counted as right, A and B are almost as they were. C is roughly halved, because there the picture itself has become blurred. (The 8 m was chosen on the practice forests, before the final ones had been looked at: [log 25](../decision-log.md).)
 
 If all pictures are wrong in the same way, almost nothing happens. They still fit each other, and the place is only shifted.
 
-The tilt matters more than it sounds, because 1 degree is 0.7 m on the ground. And if C is to be used, the pictures must probably first be moved into place so that they fit each other. That was tried on the practice forests afterwards. It helped at 300 trees, but not at 600 (`docs/attempts.md`).
+The tilt matters more than it sounds, because 1 degree is 0.7 m on the ground. And if C is to be used, the pictures must probably first be moved into place so that they fit each other. That was tried on the practice forests afterwards. It [helped at 300 trees, but not at 600](../attempts.md#2026-12-25-the-pictures-moved-into-place-to-fit-each-other).
 
 **A tilt that the drone knows about makes no difference.** Here the nose pointed 10 degrees down all the way, and the calculation knew it:
 
@@ -123,7 +123,7 @@ There were also slightly more false alarms, about 2.5 per hectare for all three,
 
 ## When the crowns themselves look like a find
 
-In the drawn forest the crowns are only green and yellow, and there is nothing in them that A can mistake for a person. In a real forest the sun can be mirrored in the leaves, and dead branches can be almost white. So I made a few of the leaves almost white:
+In the drawn forest the crowns are only green and yellow, and there is nothing in them that A can mistake for a person. In a real forest the sun can be reflected by the leaves, and dead branches can be almost white. So I made a few of the leaves almost white:
 
 | Pale leaves | A | B | C | B minus A | C minus B | False alarms per hectare (A / B / C) |
 |---|---|---|---|---|---|---|
@@ -146,8 +146,8 @@ There are 100 forests with 300 trees per hectare in each row (seeds 1000-1099). 
 
 - **The forest is drawn.** It has no trunks and branches, no bushes, hills or haze, and the leaves stand still. The camera has no lens errors and no motion blur. The shadows are simpler than in reality.
 - **How many are found depends on the forest floor.** I chose the number of stones and the colours of the jackets myself. The order of the methods is worth more than the percentages.
-- **The order may be different in a real forest.** Articles that use a thermal camera find that the combined picture is far better than single pictures. That fits the test with pale leaves, where A also loses. One of the articles also finds that B beats C. See `docs/research/05-seeing-through-the-trees.md`.
-- **C may be possible to improve,** for example by using only the pictures where the place is not covered by leaves. That has not been tried. Moving the pictures into place has only been tried on practice forests. It removes most of the loss from a wrong position at 300 trees, but does not lift C above B (`docs/attempts.md`).
+- **The order may be different in a real forest.** Articles that use a thermal camera find that the combined picture is far better than single pictures. That fits the test with pale leaves, where A also loses. One of the articles also finds that B beats C ([the research](../research/05-seeing-through-the-trees.md#what-the-research-says)).
+- **C may be possible to improve,** for example by using only the pictures where the place is not covered by leaves. That has not been tried. Moving the pictures into place has only been tried on practice forests. It removes most of the loss from a wrong position at 300 trees, but does not lift C above B.
 - The pictures are 640 × 480 pixels, half the width and height of those in the simulator.
 
 ## Run it again

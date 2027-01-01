@@ -1,6 +1,6 @@
 # Simulator and setup
 
-What was looked up about the simulator, the installation, the graphics and the camera before anything was built. Written 2026-12-25, and updated 2026-12-27 when the project moved to a desktop computer with Linux. How to install it today is in [`START_HERE.md`](../../START_HERE.md).
+What was looked up about the simulator, the installation, the graphics and the camera before anything was built. Written 2026-12-25, and updated 2026-12-27 when the project moved to a desktop computer with Linux. How to install it today is in [START_HERE.md](../../START_HERE.md).
 
 ## Versions
 
@@ -40,7 +40,7 @@ Gazebo draws the camera's picture with OpenGL, also when it runs without a windo
 
 If it goes wrong, try these in this order:
 
-1. **NVIDIA:** is the computer's own driver running? `nvidia-smi` should answer, also in the box. If the box was made without `--nvidia`, delete it and make it again. The home folder is not touched.
+1. **NVIDIA:** `nvidia-smi` should answer, also in the box, if the computer's own driver is running. If the box was made without `--nvidia`, delete it and make it again. The home folder is not touched.
 2. **Two graphics cards** (one in the processor and a separate one): `__NV_PRIME_RENDER_OFFLOAD=1 __GLX_VENDOR_LIBRARY_NAME=nvidia` in front of the command selects NVIDIA, and `DRI_PRIME=1` selects the second card on AMD.
 3. The older drawing engine, with `PX4_GZ_SIM_RENDER_ENGINE=ogre` [6].
 4. `LIBGL_ALWAYS_SOFTWARE=1` with fewer pictures per second. The comparison of the methods can run slowly without becoming wrong.
@@ -59,7 +59,7 @@ With a new camera, check that the drone's own legs are not in the picture. In Py
 
 ## Time
 
-Gazebo controls the clock. At every step PX4 sets its clock by Gazebo's (`GZBridge::clockCallback` in v1.18.0), so the time on a picture and the time in PX4's log should be the same. This was checked later: the drone's own position was 0.1 seconds too far ahead, and this was corrected (decision 36 in [`decision-log.md`](../decision-log.md)).
+Gazebo controls the clock. At every step PX4 sets its clock by Gazebo's (`GZBridge::clockCallback` in v1.18.0), so the time on a picture and the time in PX4's log should be the same. This was checked later: the drone's own position was 0.1 seconds too far ahead, and this was corrected ([log 36](../decision-log.md)).
 
 The simulator can only run faster than real time as long as the processor can keep up. When it cannot, the height suffers: on ten search flights where it kept up, the furthest that the drone got from 40 m was 0.44-0.92 m, and on 14 flights where it did not, 0.75-3.94 m (`slowest_pace` and `height_wrong_m` in the `result.json` of the flights). `scripts/run` therefore measures the speed through the whole flight and says so when it falls below 80 % of the wanted speed.
 
