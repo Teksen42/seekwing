@@ -40,6 +40,10 @@ sound, 39 MB.*
    average over about 70 pictures from all sides.
 3. **Report.** The ground station shows the map, the camera picture and the finds, live or as a replay.
 
+![The ground station: the route and the finds on a map, and the camera picture with a box around the person](docs/pictures/ground-station.jpg)
+
+*Seed 3083. The drone has gone back to its surest find and looks at it from 25 m. Yellow is what it takes for a bag.*
+
 ![Three finds in one forest, from the search and from the second look](docs/pictures/look-again.jpg)
 
 *Seed 2520. Top: three finds from 40 m, with the detector's score. Bottom: the same from 25 m, with the average score. The person is on
