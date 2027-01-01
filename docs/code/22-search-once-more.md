@@ -1,9 +1,10 @@
 # The second search
 
-If the drone has checked everything it found and none of it is a person, it does not fly home yet. It searches the area once more, in tracks midway between the first ones, and checks what is new. What it found that way is in [the flights over the forest](../results/flights-over-the-forest.md).
+With `--search-twice`, the drone does not fly home when it has checked everything it found and none of it is a person. It searches the area once more, in tracks midway between the first ones, and checks what is new. What it found that way is in [the flights over the forest](../results/flights-over-the-forest.md).
 
 | Function | What it does |
 |---|---|
+| [`run.py`](../../vision/flights/run.py) `words_for_the_pilot` | tells `fly` which files to read, and only with `--search-twice` the two that a second search needs |
 | [`tracks.py`](../../vision/flights/tracks.py) `tracks_between` and [`route.cpp`](../../flight/route.cpp) `between` | the second set of tracks. The drone begins at the end that is nearest |
 | [`main.cpp`](../../flight/main.cpp) `nobody_was_found` | reads in `answered.txt` how many finds have an answer and how many of them are people |
 | [`main.cpp`](../../flight/main.cpp) `search_again` | sends the new tracks to the drone, at most once in a flight |

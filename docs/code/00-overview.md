@@ -51,7 +51,7 @@ A Python file is started from the folder of the project: `python3 -m vision.flig
 | `finds.jsonl` | `finder.py` | the places that the drone reports |
 | `again.txt`, `heights.txt` | `finder.py` | the places to look at again, and how high to fly above each of them once the trees there have been measured |
 | `answers.jsonl` | `finder.py` | yes or no to each find after the second look |
-| `answered.txt` | `finder.py` | two numbers: how many finds have been answered, and how many of them are people. If all are answered and none is a person, the drone [searches once more](22-search-once-more.md), between the first tracks |
+| `answered.txt` | `finder.py` | two numbers: how many finds have been answered, and how many of them are people. With `--search-twice`, if all are answered and none is a person, the drone [searches once more](22-search-once-more.md), between the first tracks |
 | `again-2.txt` | `finder.py` | the places to look at again after that second search |
 | `flight.ulg` | PX4 | PX4's own log, which also has the true position |
 | `result.json` | `measure.py` | the numbers for the flight, and whether it counts |

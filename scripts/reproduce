@@ -11,7 +11,9 @@ python="$HOME/drone-build/venv/bin/python"
 raw="$project/docs/results"
 flights=(
   # The drone as it is now
-  lying-final beside-final tall-trees-final
+  lying-last beside-last tall-trees-last three-persons-last wind-last dim-light-last standing-last walking-last nobody-last
+  # Before the last check of the whole drone. The ones called -again could search a second time
+  walking-again standing-again nobody-again lying-final beside-final tall-trees-final
   # Just before the last two changes (docs/decision-log.md numbers 147 and 148)
   beside-2930 tall-trees-2940
   # With the trees measured and bags as an answer of their own
@@ -46,6 +48,19 @@ if [ "${1:-}" = --all ]; then
   # One at a time: a flight over a forest takes 3.6 GB.
   wood=(--world forest --density 300 --at-once 1 --seeds)
   now=(--detector trained --look-again)
+  twice=("${now[@]}" --search-twice)
+  search lying-last "${wood[@]}" 3080-3109 "${twice[@]}" --left
+  search beside-last "${wood[@]}" 3110-3119 "${twice[@]}" --left --beside
+  search standing-last "${wood[@]}" 3120-3129 "${twice[@]}" --left --who standing
+  search walking-last "${wood[@]}" 3130-3139 "${twice[@]}" --left --who walking
+  search tall-trees-last "${wood[@]}" 3140-3149 "${twice[@]}" --left --tallest 30
+  search wind-last "${wood[@]}" 3150-3159 "${twice[@]}" --left --problem wind
+  search dim-light-last "${wood[@]}" 3160-3169 "${twice[@]}" --left --problem "dim light"
+  search three-persons-last "${wood[@]}" 3170-3179 "${twice[@]}" --left --persons 3
+  search nobody-last "${wood[@]}" 3180-3189 "${twice[@]}" --left --persons 0
+  search walking-again "${wood[@]}" 3060-3069,3010-3019 "${twice[@]}" --left --who walking
+  search standing-again "${wood[@]}" 3050-3059 "${twice[@]}" --left --who standing
+  search nobody-again "${wood[@]}" 3070-3073 "${twice[@]}" --left --persons 0
   search lying-final "${wood[@]}" 2900-2929 "${now[@]}" --left
   search beside-final "${wood[@]}" 2960-2969 "${now[@]}" --left --beside
   search tall-trees-final "${wood[@]}" 2950-2959 "${now[@]}" --left --tallest 30
