@@ -1,6 +1,10 @@
 name: Tests
 
-on: [push, pull_request]
+# A branch is tested through its pull request, so that its commits are not tested twice.
+on:
+  push:
+    branches: [main]
+  pull_request:
 
 permissions:
   contents: read
@@ -22,9 +26,12 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
+      # The package must have the sum that is written in scripts/download-tools.
       - run: |
-          curl -fsSLO https://github.com/mavlink/MAVSDK/releases/download/v4.7.0/libmavsdk-dev_4.7.0_ubuntu24.04_amd64.deb
-          sudo apt-get install -y ./libmavsdk-dev_4.7.0_ubuntu24.04_amd64.deb
+          package=libmavsdk-dev_4.7.0_ubuntu24.04_amd64.deb
+          curl -fsSLO "https://github.com/mavlink/MAVSDK/releases/download/v4.7.0/$package"
+          echo "$(sed -n 's/^package_sum=//p' scripts/download-tools)  $package" | sha256sum --check
+          sudo apt-get install -y "./$package"
       - run: cmake -S flight -B build && cmake --build build -j4
       - run: ctest --test-dir build --output-on-failure
 
@@ -39,5 +46,6 @@ jobs:
         with:
           node-version: 26
       - run: npm ci
+      - run: npx prettier --check .
       - run: npm test
       - run: npm run build

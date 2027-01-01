@@ -1,2 +1,6 @@
-pyulog==1.4.0
+# Ubuntu has NumPy and Pillow too (scripts/install-tools), but its NumPy is older than what OpenCV needs. These are the
+# versions that the flights were measured with.
+numpy==2.5.5
+pillow==13.0.0
 opencv-python-headless==5.1.0.95
+pyulog==1.4.0
