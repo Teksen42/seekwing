@@ -19,8 +19,8 @@ jobs:
       - run: ~/venv/bin/ruff format --check vision && ~/venv/bin/ruff check --select F,I vision
       # The types of NumPy are used too, so this has its own environment with the pinned version.
       - run: python3 -m venv ~/types && ~/types/bin/pip install mypy==2.5.0 numpy==2.5.5 && ~/types/bin/mypy
-      # test_rig starts the simulator and needs a graphics card.
-      - run: ~/venv/bin/python -m unittest $(ls vision/tests/test_*.py | grep -v test_rig | sed 's/\.py$//; s#/#.#g')
+      # test_rig.py needs the simulator and a graphics card, and skips itself here.
+      - run: ~/venv/bin/python -m unittest discover -s vision/tests -t .
 
   cpp:
     runs-on: ubuntu-24.04
