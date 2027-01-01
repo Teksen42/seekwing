@@ -11,10 +11,10 @@ import argparse
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import cast
 
 import numpy as np
 
+from vision.drone.geometry import Place
 from vision.simulator.simple_forest import EAST, FERNS, LOGS, NORTH, PERSON_EAST, PERSON_NORTH, STONES
 from vision.simulator.things import Thing, Truth, bush, is_free, log, person, scatter, stone
 from vision.simulator.worlds import FIELD, draw_textures, ground_tiles, model, world
@@ -33,12 +33,16 @@ class Site:
     ground: tuple[float, float]  # from and to, the same for north and east
     clearing: float = 0  # metres around (0, 0) without trunks, for a drone to take off from
 
+    @property
+    def hectares(self) -> float:
+        return np.ptp(self.north) * np.ptp(self.east) / 10_000
+
 
 # The 96 x 60 m that the camera sees along a line of 48 m. Every place where the person can lie is in about 28 pictures.
 LINE = Site(NORTH, EAST, PERSON_NORTH, PERSON_EAST, ground=(-60, 60))
 # The same field as in worlds.py. The forest continues for 20 m outside it, because the camera sees that far.
-AROUND = (-20, FIELD + 20)
-SEARCH = Site(AROUND, AROUND, (5, FIELD - 5), (5, FIELD - 5), ground=AROUND, clearing=6)
+WITH_EDGE = (-20, FIELD + 20)
+SEARCH = Site(WITH_EDGE, WITH_EDGE, (5, FIELD - 5), (5, FIELD - 5), ground=WITH_EDGE, clearing=6)
 
 MODELS = Path.home() / "drone-data/fuel"
 # The original size of each model in metres: the width of the crown, and the height.
@@ -106,6 +110,75 @@ def draw_tree(tree: Tree, number: int) -> str:
     return parts
 
 
+def draw_trees(trees: list[Tree]) -> str:
+    """The model with all the trees. They share one link, because Gazebo takes minutes to start with a link for each of
+    1,728 trees."""
+    return model("trees", "".join(draw_tree(tree, i) for i, tree in enumerate(trees))) if trees else ""
+
+
+def somewhere(rng: np.random.Generator, site: Site) -> Place:
+    """A random place where a person can lie."""
+    north, east = (round(float(rng.uniform(*side)), 2) for side in (site.person_north, site.person_east))
+    return north, east
+
+
+def somewhere_near(rng: np.random.Generator, one: Thing) -> Place:
+    """A random place 1.5 to 2.5 m from a person."""
+    way, metres = rng.uniform(0, 2 * np.pi), rng.uniform(1.5, 2.5)
+    return (
+        round(float(one["north"] + metres * np.cos(way)), 2),
+        round(float(one["east"] + metres * np.sin(way)), 2),
+    )
+
+
+def places_of(things: list[Thing], metres: float) -> list[tuple[float, float, float]]:
+    """The places to keep free around these things, as in things.is_free."""
+    return [(thing["north"], thing["east"], metres) for thing in things]
+
+
+def put_persons(
+    rng: np.random.Generator, site: Site, number: int, somebody: Maker, glow: bool
+) -> tuple[str, list[Thing]]:
+    bodies = ""
+    persons: list[Thing] = []
+    while len(persons) < number:
+        place = somewhere(rng, site)
+        if is_free(place, places_of(persons, 10)):
+            body, jacket = somebody(rng, *place, glow=glow)
+            bodies += body.replace('"person_', f'"person{len(persons)}_') if persons else body
+            persons.append({"north": place[0], "east": place[1], "jacket": jacket})
+    return bodies, persons
+
+
+def put_left_behind(
+    rng: np.random.Generator, site: Site, left: Sequence[Maker], persons: list[Thing], beside: bool
+) -> tuple[str, list[Thing]]:
+    litter = ""
+    lies: list[Thing] = []
+    while len(lies) < len(left):
+        beside_somebody = beside and not lies
+        place = somewhere_near(rng, persons[0]) if beside_somebody else somewhere(rng, site)
+        if beside_somebody or is_free(place, places_of(persons + lies, 10)):
+            thing = left[len(lies)]
+            text, colour = thing(rng, *place)
+            litter += text.replace('"person_', f'"left{len(lies)}_')
+            lies.append({"kind": thing.__name__, "north": place[0], "east": place[1], "colour": colour})
+    return litter, lies
+
+
+def put_stones_logs_and_bushes(
+    rng: np.random.Generator, site: Site, keep_free: list[tuple[float, float, float]]
+) -> tuple[str, list[Thing]]:
+    visuals = ""
+    things: list[Thing] = []
+    for make, per_hectare in ((stone, STONES), (log, LOGS), (bush, FERNS)):
+        places = scatter(rng, round(per_hectare * site.hectares), site.north, site.east, keep_free)
+        for i, where in enumerate(places):
+            visuals += make(rng, *where, f"{make.__name__}_{i}")
+            things.append({"kind": make.__name__, "north": round(where[0], 2), "east": round(where[1], 2)})
+    return visuals, things
+
+
 def forest(
     seed: int,
     density: int,
@@ -124,82 +197,31 @@ def forest(
     left: things that somebody has left behind, such as (tent, chair). Each lies in one place, at least 10 m from
     everybody. beside: puts the first of them 1.5 to 2.5 m from the first person instead.
     """
-    # Each part has its own random stream, so that the ground and the person are the same at every density.
-    for_person, for_things, for_trees = (np.random.default_rng([seed, i]) for i in range(3))
-    north, east, hectares = site.north, site.east, np.ptp(site.north) * np.ptp(site.east) / 10_000
-    found: list[Thing]
-    bodies, found = "", []
-    while len(found) < persons:
-        place = tuple(round(float(for_person.uniform(*side)), 2) for side in (site.person_north, site.person_east))
-        if is_free(place, [(other["north"], other["east"], 10) for other in found]):
-            body, jacket = somebody(for_person, *place, glow=glow)
-            bodies += body.replace('"person_', f'"person{len(found)}_') if found else body
-            found.append({"north": place[0], "east": place[1], "jacket": jacket})
-    lies: list[Thing]
-    litter, lies, for_left = "", [], np.random.default_rng([seed, 3])
-    while len(lies) < len(left):
-        near = beside and not lies
-        if near:
-            way, metres = for_left.uniform(0, 2 * np.pi), for_left.uniform(1.5, 2.5)
-            place = (
-                round(float(found[0]["north"] + metres * np.cos(way)), 2),
-                round(float(found[0]["east"] + metres * np.sin(way)), 2),
-            )
-        else:
-            place = tuple(round(float(for_left.uniform(*side)), 2) for side in (site.person_north, site.person_east))
-        if near or is_free(place, [(other["north"], other["east"], 10) for other in found + lies]):
-            thing = left[len(lies)]
-            text, colour = thing(for_left, *place)
-            litter += text.replace('"person_', f'"left{len(lies)}_')
-            lies.append({"kind": thing.__name__, "north": place[0], "east": place[1], "colour": colour})
-    places = [(one["north"], one["east"]) for one in found + lies]
-    right_answers: list[Thing]
-    things, right_answers = "", []
-    for make, per_hectare in ((stone, STONES), (log, LOGS), (bush, FERNS)):
-        for i, where in enumerate(
-            scatter(for_things, round(per_hectare * hectares), north, east, [(*place, 1.5) for place in places])
-        ):
-            things += make(for_things, *where, f"{make.__name__}_{i}")
-            right_answers.append({"kind": make.__name__, "north": round(where[0], 2), "east": round(where[1], 2)})
-    planted = plant(
-        for_trees,
-        round(density * hectares),
-        north,
-        east,
-        # 1 m, although a root may then touch a person. 2 m makes a clearing around everyone, and then 68 % of a person
-        # is visible among 300 trees per hectare instead of 58 %.
-        [(0, 0, site.clearing)] + [(*place, 1) for place in places],
-        tallest,
-    )
-    # All the trees share one link, because Gazebo takes minutes to start with a link for each of 1,728 trees.
-    trees = "".join(draw_tree(tree, i) for i, tree in enumerate(planted))
+    # Each part has its own random stream, so that the ground and the person are the same at every density. The order of
+    # the draws within a stream decides the world, so a change to it gives every seed another one.
+    for_persons, for_things, for_trees, for_left = (np.random.default_rng([seed, i]) for i in range(4))
+    bodies, found = put_persons(for_persons, site, persons, somebody, glow)
+    litter, lies = put_left_behind(for_left, site, left, found, beside)
+    visuals, things = put_stones_logs_and_bushes(for_things, site, places_of(found + lies, 1.5))
+    # 1 m, although a root may then touch a person. 2 m makes a clearing around everyone, and then 68 % of a person is
+    # visible among 300 trees per hectare instead of 58 %.
+    without_trunks = [(0, 0, site.clearing), *places_of(found + lies, 1)]
+    trees = plant(for_trees, round(density * site.hectares), site.north, site.east, without_trunks, tallest)
     models = (
         ground_tiles("forest floor", seed, *site.ground)
-        + model("things", things)
+        + model("things", visuals)
         + model("person", bodies)
         + (model("left", litter) if left else "")
-        + (
-            f"""
-    <model name="trees">
-      <static>true</static>
-      <link name="link">{trees}
-      </link>
-    </model>"""
-            if trees
-            else ""
-        )
+        + draw_trees(trees)
     )
-    return models, cast(
-        Truth,
-        {
-            "persons": found,
-            "things": right_answers,
-            "trees": [
-                [round(number, 2) for number in (tree.north, tree.east, tree.height, tree.radius)] for tree in planted
-            ],
-        }
-        | ({"left": lies} if left else {}),
-    )
+    truth: Truth = {
+        "persons": found,
+        "things": things,
+        "trees": [[round(number, 2) for number in (tree.north, tree.east, tree.height, tree.radius)] for tree in trees],
+    }
+    if left:
+        truth["left"] = lies
+    return models, truth
 
 
 def main() -> None:
