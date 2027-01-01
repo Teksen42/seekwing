@@ -68,14 +68,11 @@ static void it_searches_again_only_when_every_answer_is_no()
     check("nothing has been written", nobody_among({}, 0), false, 0);
 }
 
-// From (0, 198), where the search ends, (94, 56) is the nearest corner of the square around (100, 50), and that square
-// ends at (94, 44). From there the nearest corner around (10, 190) is (16, 184), although that find was nearer at
-// first.
-static void finds_are_looked_at_again_in_the_order_given()
+// The search ends at (0, 198). The square around the first find ends at (94, 44), and the drone goes on from there.
+static void a_square_around_a_find_begins_at_the_nearest_corner()
 {
-    check_route("around two finds", around({0, 198}, {{100, 50}, {10, 190}}, 12),
-                {{94, 56}, {106, 56}, {106, 44}, {94, 44}, {16, 184}, {4, 184}, {4, 196}, {16, 196}});
-    check_route("around nothing", around({0, 198}, {}, 12), {});
+    check_route("around the first find", around({0, 198}, {100, 50}, 12), {{94, 56}, {106, 56}, {106, 44}, {94, 44}});
+    check_route("around the next find", around({94, 44}, {10, 190}, 12), {{16, 184}, {4, 184}, {4, 196}, {16, 196}});
 }
 
 static void check_stops(const std::string& name, const std::vector<Stop>& got, const std::vector<Stop>& expected)
@@ -100,8 +97,8 @@ static void the_way_back_is_the_same_but_lower()
     check_stops("back from nowhere", back_lower_down({}, 25), {});
 }
 
-// The heights arrive one at a time, in the order the finds are visited. Whenever a height is missing or implausible the
-// drone stays at search altitude.
+// The heights arrive one at a time, in the order the finds are visited. If one is missing or implausible the drone does
+// not descend: it drops the finds that are left and flies home at search altitude.
 static void each_find_has_its_own_height()
 {
     const struct { std::string name; std::vector<double> heights; std::size_t find; double expected; } table[] = {
@@ -144,7 +141,7 @@ int main()
     search_covers_the_field_and_goes_home();
     a_second_search_goes_between_the_first_tracks();
     it_searches_again_only_when_every_answer_is_no();
-    finds_are_looked_at_again_in_the_order_given();
+    a_square_around_a_find_begins_at_the_nearest_corner();
     the_way_back_is_the_same_but_lower();
     each_find_has_its_own_height();
     a_degree_has_the_known_length();
@@ -152,5 +149,5 @@ int main()
     if (failures == 0) {
         std::cout << "All tests passed\n";
     }
-    return failures;
+    return failures ? 1 : 0;
 }

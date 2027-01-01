@@ -16,3 +16,9 @@ target_link_libraries(fly PRIVATE MAVSDK::mavsdk)
 add_executable(test_route test_route.cpp route.cpp)
 enable_testing()
 add_test(NAME route COMMAND test_route)
+
+# A mistake in the arguments stops the program before it looks for a drone.
+add_test(NAME not_a_number COMMAND fly 0 60 8.5 40 five flight.jsonl square 40)
+set_tests_properties(not_a_number PROPERTIES PASS_REGULAR_EXPRESSION "Not a number: five")
+add_test(NAME no_folder_for_the_log COMMAND fly 0 60 8.5 40 5 no/such/folder/flight.jsonl square 40)
+set_tests_properties(no_folder_for_the_log PROPERTIES PASS_REGULAR_EXPRESSION "Cannot write to no/such/folder")

@@ -47,20 +47,15 @@ bool nobody_among(const std::vector<double>& answered, std::size_t finds)
     return answered.size() == 2 && answered[0] >= static_cast<double>(finds) && answered[1] == 0;
 }
 
-std::vector<Place> around(Place start, const std::vector<Place>& finds, double side)
+std::vector<Place> around(Place start, Place find, double side)
 {
     const double half = side / 2;
-    std::vector<Place> route;
-    for (const auto find : finds) {
-        const auto nearer = [&start](Place a, Place b) { return metres_between(start, a) < metres_between(start, b); };
-        // In flying order. The rotation below puts the nearest corner first.
-        std::vector<Place> corners{{find.north - half, find.east - half}, {find.north - half, find.east + half},
-                                   {find.north + half, find.east + half}, {find.north + half, find.east - half}};
-        std::rotate(corners.begin(), std::min_element(corners.begin(), corners.end(), nearer), corners.end());
-        route.insert(route.end(), corners.begin(), corners.end());
-        start = corners.back();
-    }
-    return route;
+    const auto nearer = [&start](Place a, Place b) { return metres_between(start, a) < metres_between(start, b); };
+    // In flying order. The rotation below puts the nearest corner first.
+    std::vector<Place> corners{{find.north - half, find.east - half}, {find.north - half, find.east + half},
+                               {find.north + half, find.east + half}, {find.north + half, find.east - half}};
+    std::rotate(corners.begin(), std::min_element(corners.begin(), corners.end(), nearer), corners.end());
+    return corners;
 }
 
 std::vector<Stop> level(const std::vector<Place>& route, double altitude)
