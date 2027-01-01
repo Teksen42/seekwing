@@ -1,13 +1,11 @@
-import tempfile
 import unittest
-from pathlib import Path
 from unittest.mock import patch
 
 import numpy as np
 
 from vision.drone.detector import TILE
 from vision.drone.geometry import Pose, place_to_pixel
-from vision.drone.second_look import CAMERA, LOWER, SecondLook, how_low, looked_from, sees, tile_at
+from vision.drone.second_look import CAMERA, LOWER, SecondLook, how_low, sees, tile_at
 from vision.drone.walkers import Walkers
 from vision.experiments.closer import around
 from vision.simulator.worlds import HEIGHT, WIDTH
@@ -52,18 +50,6 @@ class HowLow(unittest.TestCase):
             self.assertEqual(how_low(tallest, 40.0), metres)
         self.assertEqual(how_low(None, 40.0), 40.0)  # the trees could not be measured
         self.assertEqual(how_low(22.5, 28.0), 28.0)  # never above the search
-
-    def test_the_flights_from_before_always_looked_from_25_metres(self):
-        with tempfile.TemporaryDirectory() as folder:
-            self.assertEqual(looked_from(Path(folder), 10, 20), 25)
-            (Path(folder) / "again.txt").write_text("30.12 40\n10 20\n50 60\n")
-            self.assertEqual(looked_from(Path(folder), 10, 20), 25)
-            (Path(folder) / "heights.txt").write_text("31.5\n26.0\n")  # it did not reach the last one
-            self.assertEqual([looked_from(Path(folder), *place) for place in ((30.4, 39), (10.5, 20))], [31.5, 26])
-            # The finds of a second search are in a file of their own, and their heights come after the first ones.
-            (Path(folder) / "again-2.txt").write_text("60 70\n")
-            (Path(folder) / "heights.txt").write_text((Path(folder) / "heights.txt").read_text() + "28.0\n")
-            self.assertEqual([looked_from(Path(folder), *place) for place in ((60, 70), (30.4, 39))], [28, 31.5])
 
 
 class TheSecondLook(unittest.TestCase):
@@ -123,7 +109,7 @@ class TheSecondLook(unittest.TestCase):
 
     def test_the_way_around_it_as_high_as_the_search_does_not_count(self):
         """First at 40 m, before the height is chosen, then at 33, and away again at 40."""
-        look, answers = SecondLook([(0.0, 0.0)], lower=[None]), []
+        look, answers = SecondLook([(0.0, 0.0)], heights=[None]), []
 
         def fly(route, altitude):
             for north, east in route:
@@ -133,7 +119,7 @@ class TheSecondLook(unittest.TestCase):
 
         square = [corner for corner in ((-6, -6), (-6, 6), (6, 6), (6, -6)) for _ in range(10)]
         fly(square, 40)
-        look.lower[0] = 33
+        look.visits[0].height = 33
         fly(square, 33)
         self.assertEqual(answers, [])
         fly([(6, -6), (6, -20)], 40)
@@ -179,7 +165,7 @@ class TheSecondLook(unittest.TestCase):
 
     def test_every_picture_is_written_down_so_that_another_rule_can_be_tried_later(self):
         look, ((_, answer),) = self.fly(lambda i: 0.9 if i % 2 else 0.1, bag=lambda i: 0.4)
-        self.assertEqual(len(answer["each"]), len(look.seen[0]))
+        self.assertEqual(len(answer["each"]), len(look.visits[0].person))
         self.assertEqual(sorted({(person, bag) for person, bag, *_ in answer["each"]}), [(0.1, 0.4), (0.9, 0.4)])
         for _, _, north, east in answer["each"]:
             self.assertLess(np.hypot(north, east), 0.01)
@@ -265,7 +251,7 @@ class TheSecondLook(unittest.TestCase):
         person can be hidden from that side, so a find has to wait for its own round."""
         look, answers = self.fly(lambda _: 0.9, route=self.BESIDE)
         self.assertEqual(answers, [])
-        self.assertEqual(len(look.seen[0]), 9 + 12 + 10)
+        self.assertEqual(len(look.visits[0].person), 9 + 12 + 10)
         _, ((_, answer),) = self.fly(lambda _: 0.9, route=self.BESIDE + self.ROUND)
         self.assertEqual(answer["pictures"], 31 + 43)
 

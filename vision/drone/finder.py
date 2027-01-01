@@ -47,7 +47,7 @@ from vision.simulator.worlds import FIELD
 GRID = Grid(north=(0, FIELD), east=(0, FIELD), cell=0.1)
 # The method, its threshold, and whether to test the length and colours of a spot. That test needs a whole person in
 # view, which is rare among trees. The values for the field were chosen with sweep.py. The forest has the method that
-# found most people among 300 and 400 trees per hectare, with its threshold at 300.
+# found the most people at 300 and 400 trees per hectare, with its threshold at 300.
 SETTINGS = {"field": ("B", 35.0, True), "forest": ("A", 65.5, False)}
 # The model trained-bags: trained on real photographs and on simulated people and things in great variety, from 40 and
 # 25 m, with a name for bags. limits.py chose the thresholds on the forests in docs/results/model/both-steps. 0.40 finds
@@ -76,8 +76,8 @@ def look_for_people(picture: Image.Image, altitude: float, whole_person: bool = 
     """The RX score of each pixel of a full-size picture, in half size. With whole_person it is 0 outside the spots that
     could be a person."""
     small = np.asarray(picture.reduce(SMALLER))
-    odd = look(CAMERA, [small], altitude)[0]
-    return person_like(odd, small, altitude / CAMERA.focal) if whole_person else odd
+    scores = look(CAMERA, [small], altitude)[0]
+    return person_like(scores, small, altitude / CAMERA.focal) if whole_person else scores
 
 
 def look_at_file(path: Path, altitude: float, whole_person: bool) -> np.ndarray:
@@ -107,18 +107,18 @@ def trained_eyes() -> tuple[LookAt, LookCloser]:
     return look_at, look_closer
 
 
-def marks(odd: np.ndarray, threshold: float) -> list[list[float]]:
+def marks(scores: np.ndarray, threshold: float) -> list[list[float]]:
     """A box around each spot over the threshold: left, top, width and height as shares of the picture, and the highest
     score."""
-    number, labels, about, _ = cv2.connectedComponentsWithStats((odd > threshold).astype(np.uint8))
-    height, width = odd.shape
+    number, labels, about, _ = cv2.connectedComponentsWithStats((scores > threshold).astype(np.uint8))
+    height, width = scores.shape
     return [
         [
             round(left / width, 4),
             round(top / height, 4),
             round(wide / width, 4),
             round(high / height, 4),
-            round(float(odd[labels == i].max()), 3),
+            round(float(scores[labels == i].max()), 3),
         ]
         for i, (left, top, wide, high, _) in enumerate(about.tolist())
         if i > 0
@@ -146,9 +146,9 @@ class Search:
         self.candidates: list[Find] = []
         self.finds: list[Find] = []
 
-    def add(self, odd: np.ndarray, pose: Pose, file: str) -> list[Find]:
+    def add(self, scores: np.ndarray, pose: Pose, file: str) -> list[Find]:
         """Adds a picture to the map and returns the new finds."""
-        self.ground.add(CAMERA, odd, pose, file)
+        self.ground.add(CAMERA, scores, pose, file)
         return self.after(pose)
 
     def after(self, pose: Pose) -> list[Find]:
@@ -298,8 +298,8 @@ class Finder:
     def knows_the_pose_at(self, moment: float) -> bool:
         return bool(self.poses.time) and (self.down or self.poses.time[-1] >= moment)
 
-    def judge(self, frame: Frame, odd: Future[dict[str, np.ndarray]] | None) -> None:
-        """odd is what start_looking() gave. It is None if the search was over, and also for the first pictures of a
+    def judge(self, frame: Frame, looking: Future[dict[str, np.ndarray]] | None) -> None:
+        """looking is what start_looking() gave. It is None if the search was over, and also for the first pictures of a
         second search, when they are read before the event that begins it."""
         pose = self.poses.at(frame["time"])
         boxes: list[list[float]] = []
@@ -307,22 +307,22 @@ class Finder:
         if not self.is_searched(frame["time"]):
             boxes = self.look_again(frame, pose)
         elif is_searching(pose, self.altitude):
-            boxes, weaker = self.look_for_the_first_time(frame, pose, (odd or self.start_looking(frame)).result())
+            boxes, weaker = self.look_for_the_first_time(frame, pose, (looking or self.start_looking(frame)).result())
         else:  # the last candidates are decided when the search is over
-            if odd:
-                odd.cancel()
+            if looking:
+                looking.cancel()
             self.write_finds(self.search.decide(self.search.candidates), frame)
         self.write("seen.jsonl", [{"file": frame["file"], "boxes": boxes, "weaker": weaker}], frame)
 
     def look_for_the_first_time(
-        self, frame: Frame, pose: Pose, odd: dict[str, np.ndarray]
+        self, frame: Frame, pose: Pose, scores: dict[str, np.ndarray]
     ) -> tuple[list[list[float]], list[list[float]]]:
         self.taken[frame["file"]] = frame["time"]
-        self.write_finds(self.search.add(odd["person"], pose, frame["file"]), frame)
-        boxes, weaker = marks(odd["person"], self.threshold), []
+        self.write_finds(self.search.add(scores["person"], pose, frame["file"]), frame)
+        boxes, weaker = marks(scores["person"], self.threshold), []
         if self.goes_lower:
-            self.bags.add(odd["bag"], pose, frame["file"])
-            weaker = marks(odd["person"], WEAKER)
+            self.bags.add(scores["bag"], pose, frame["file"])
+            weaker = marks(scores["person"], WEAKER)
             places = [middle_on_the_ground(pose, box) for box in weaker]
             self.walkers.add(frame["time"], places)
             self.drawn[frame["time"]] = frame["file"], [(box[-1], *place) for box, place in zip(weaker, places)]
@@ -365,9 +365,9 @@ class Finder:
 
     def choose_a_height(self) -> None:
         """For the next find on the way, now that the trees around it have been seen from above."""
-        i = self.order[len(self.heights)]
-        self.heights.append(how_low(self.treetops.tallest(self.second_look.places[i], OVER), self.altitude))
-        self.second_look.lower[i] = self.heights[-1]
+        visit = self.second_look.visits[self.order[len(self.heights)]]
+        self.heights.append(how_low(self.treetops.tallest(visit.place, OVER), self.altitude))
+        visit.height = self.heights[-1]
         write_at_once(self.folder / FROM, "".join(f"{height:.1f}\n" for height in self.heights))
 
     def the_rest(self) -> list[Find]:
@@ -388,7 +388,9 @@ class Finder:
         self.write("answers.jsonl", answers, frame)
         self.persons += sum(answer["person"] for answer in answers)
         if answers or not self.asked:  # `fly` reads this to see whether it should search again
-            write_at_once(self.folder / ANSWERED, f"{len(self.second_look.decided)} {self.persons}\n")
+            write_at_once(
+                self.folder / ANSWERED, f"{sum(visit.answered for visit in self.second_look.visits)} {self.persons}\n"
+            )
 
     def write(self, path: str, lines: Sequence[Any], frame: Frame) -> None:
         # late_s is how long after the picture the line is ready, in wall-clock time.
@@ -438,8 +440,8 @@ def main(folder: str | Path) -> None:
             for line in flight.new():
                 finder.hear(line)
             while waiting and finder.knows_the_pose_at(waiting[0][0]["time"]):
-                frame, odd = waiting.popleft()
-                finder.judge(frame, odd)
+                frame, looking = waiting.popleft()
+                finder.judge(frame, looking)
             if not finder.down:
                 time.sleep(0.05)
         if frame:
@@ -449,6 +451,6 @@ def main(folder: str | Path) -> None:
 
 
 if __name__ == "__main__":
-    # Has it not started after 100 s, it writes where every thread is in finder.txt and stops. run.py waits 120 s.
+    # If it has not started after 100 s, it writes where every thread is to finder.txt and stops. run.py waits 120 s.
     faulthandler.dump_traceback_later(100, exit=True)
     main(sys.argv[1])

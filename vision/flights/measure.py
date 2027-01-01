@@ -19,7 +19,7 @@ from pyulog import ULog
 
 from vision.drone.geometry import Camera, Place, pixel_to_place
 from vision.drone.poses import Frame
-from vision.drone.second_look import FROM, LOWER, SECOND_SEARCH, Answer
+from vision.drone.second_look import AGAIN, FROM, LOWER, SECOND_SEARCH, Answer
 from vision.files import write_at_once
 from vision.flights.coverage import field_places, seen_share
 from vision.flights.drawings import draw_coverage, draw_route
@@ -251,6 +251,18 @@ def what_is_wrong(result: Result, times_real_time: float, altitude: float, cut_s
 
 def read_lines(path: Path) -> list[Any]:
     return [json.loads(line) for line in path.read_text().splitlines()]
+
+
+def looked_from(folder: Path, north: float, east: float) -> float:
+    """The height of the second look at the find at this place in a recorded flight. Early flights always used LOWER."""
+    if not (folder / FROM).exists():
+        return float(LOWER)
+    written = {name: (folder / name).read_text() for name in (FROM, *AGAIN) if (folder / name).exists()}
+    heights, places = (
+        np.array([line.split() for name in names for line in written.get(name, "").splitlines()], float)
+        for names in ([FROM], AGAIN)
+    )
+    return float(heights[np.argmin(np.hypot(*(places[: len(heights)] - (north, east)).T)), 0])
 
 
 def measure_search(folder: Path, route: Sequence[Place], altitude: float) -> dict[str, Any]:

@@ -19,8 +19,8 @@ import numpy as np
 
 from vision.drone.finder import ROUTE_FLOWN, LookCloser, trained_eyes
 from vision.drone.poses import Poses
-from vision.drone.second_look import SURE, SecondLook, looked_from, sees
-from vision.flights.measure import read_lines
+from vision.drone.second_look import SURE, SecondLook, sees
+from vision.flights.measure import looked_from, read_lines
 from vision.flights.scoring import FOUND_WITHIN
 
 ONE_SIDE = 25  # pictures. The first version of the rule gave an answer after this many.
@@ -39,7 +39,7 @@ def judge_again(folder: Path, look_closer: LookCloser) -> list[dict[str, Any]]:
     finds = read_lines(folder / "finds.jsonl")
     person = json.loads((folder / "truth.json").read_text())["persons"][0]
     places = [(find["north"], find["east"]) for find in finds]
-    look, one_side = SecondLook(places, lower=[looked_from(folder, *place) for place in places]), {}
+    look, one_side = SecondLook(places, heights=[looked_from(folder, *place) for place in places]), {}
     again = []
     for frame in read_lines(folder / "frames.jsonl"):
         pose = poses.at(frame["time"])
@@ -47,9 +47,9 @@ def judge_again(folder: Path, look_closer: LookCloser) -> list[dict[str, Any]]:
             continue
         if (folder / frame["file"]).exists():
             again += look.add(pose, frame["file"], lambda file, corner: look_closer(folder / file, corner))
-        for i, seen in enumerate(look.seen):
-            if i not in one_side and len(seen) >= ONE_SIDE and not sees(pose, *look.places[i]):
-                one_side[i] = round(float(np.mean([score for score, _, _ in seen])), 3)
+        for i, visit in enumerate(look.visits):
+            if i not in one_side and len(visit.person) >= ONE_SIDE and not sees(pose, *visit.place):
+                one_side[i] = round(float(np.mean([score for score, _, _ in visit.person])), 3)
     again = {answer["find"]: answer for answer in again + look.decide()}
     rows = []
     for answer in read_lines(folder / "answers.jsonl"):
@@ -65,7 +65,7 @@ def judge_again(folder: Path, look_closer: LookCloser) -> list[dict[str, Any]]:
                 "again": again[i]["score"],
                 "pictures": [answer["pictures"], again[i]["pictures"]],
                 "one_side": one_side.get(i, again[i]["score"]),
-                "quarters": quarters([score for score, _, _ in look.seen[i]]),
+                "quarters": quarters([score for score, _, _ in look.visits[i].person]),
             }
         )
     return rows

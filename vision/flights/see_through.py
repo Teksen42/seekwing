@@ -19,9 +19,9 @@ from PIL import Image, ImageDraw
 from vision.drone.finding import Grid
 from vision.drone.geometry import Pose, place_to_pixel
 from vision.drone.poses import Frame, Poses
-from vision.drone.second_look import CAMERA, looked_from
+from vision.drone.second_look import CAMERA
 from vision.flights.drawings import INK, PAPER, font
-from vision.flights.measure import read_lines
+from vision.flights.measure import looked_from, read_lines
 
 SHOWN = 2.0  # metres to each side of the find
 CELL = 0.0125  # metres per pixel. The camera has 0.018 from 25 m, but many pictures together show a little more detail.
