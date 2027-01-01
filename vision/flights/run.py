@@ -38,7 +38,7 @@ from vision.drone.second_look import (
     SURE_BAG_HIGH,
     SURE_HIGH,
 )
-from vision.files import Lines, write_at_once
+from vision.files import RUNS, Lines, write_at_once
 from vision.flights.measure import PROGRAM_ENDED, SIMULATOR_STOPPED, measure, read_lines
 from vision.flights.missions import ALTITUDE, MISSIONS, PROBLEMS, SPACING, SPEED
 from vision.flights.tracks import path_length, tracks_between
@@ -48,7 +48,6 @@ from vision.simulator.worlds import FIELD, draw_textures, field, markers, middle
 
 PX4 = Path.home() / "PX4-Autopilot/build/px4_sitl_default"
 FLY = Path.home() / "drone-build/flight/fly"
-RUNS = Path.home() / "drone-data/runs"
 MODEL_PYTHON = Path.home() / "drone-build/venv-model/bin/python"  # has the packages that the trained model needs
 
 CAMERA_TOPIC = "/world/{}/model/search_drone/link/camera_link/sensor/camera/image"

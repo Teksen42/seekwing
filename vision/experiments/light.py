@@ -21,10 +21,10 @@ from vision.drone.finding import PERSON_WIDTH, average_nearby
 from vision.drone.geometry import place_to_pixel
 from vision.drone.poses import CAMERA, SMALLER, Poses
 from vision.experiments.compare_simulator import what_is_there
+from vision.files import RUNS
 from vision.flights.evaluate import counted
 from vision.flights.measure import read_lines
 from vision.flights.missions import ALTITUDE
-from vision.flights.run import RUNS
 from vision.flights.scoring import FOUND_WITHIN
 from vision.simulator.grain import SPREAD
 from vision.simulator.things import Truth

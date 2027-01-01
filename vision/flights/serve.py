@@ -25,11 +25,11 @@ from PIL import Image
 from vision.drone.finding import Grid
 from vision.drone.geometry import Place, Pose, place_to_pixel
 from vision.drone.poses import CAMERA, SMALLER, Poses
+from vision.files import RUNS
 from vision.flights.measure import read_lines
 from vision.flights.missions import MISSIONS
 from vision.flights.see_through import of_a_find, without_leaves
 
-RUNS = Path.home() / "drone-data/runs"
 SITE = Path.home() / "drone-build/ground"
 PORT = 8130
 STILL_FLYING = 20  # seconds. A run counts as flying if something was written this recently.
@@ -43,7 +43,7 @@ FILE = re.compile(
 ONE_RUN = re.compile(RUN)
 FIND = re.compile(RUN + r"/finds/(\d+)/(one|all|clear)\.png")
 NUMBER = re.compile(r"[0-9]{1,12}")
-AROUND = 4.0  # metres to each side of a find in the two small pictures
+SHOWN = 4.0  # metres to each side of a find in the two small pictures
 CELL = 0.03
 
 
@@ -129,7 +129,7 @@ def picture_of_find(folder: Path, number: int, which: str) -> bytes | None:
     if which == "one":
         chosen = [min(chosen, key=lambda one: one[0])]
     pictures = (np.asarray(Image.open(folder / file).reduce(SMALLER)) for _, file, _ in chosen)
-    grid = Grid((find["north"] - AROUND, find["north"] + AROUND), (find["east"] - AROUND, find["east"] + AROUND), CELL)
+    grid = Grid((find["north"] - SHOWN, find["north"] + SHOWN), (find["east"] - SHOWN, find["east"] + SHOWN), CELL)
     return png(on_the_ground(pictures, [pose for *_, pose in chosen], grid))
 
 

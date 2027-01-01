@@ -27,12 +27,13 @@ from vision.drone.finder import GRID, LEAST, SETTINGS, Search, look_for_people
 from vision.drone.geometry import Pose
 from vision.drone.ground_map import GroundMap
 from vision.drone.poses import CAMERA
+from vision.flights.missions import ALTITUDE, SPACING
 from vision.flights.scoring import FOUND_WITHIN
 from vision.flights.tracks import parallel_tracks
 from vision.simulator.forest import SEARCH, forest
 from vision.simulator.worlds import FIELD, draw_textures, field, world
 
-ALTITUDE, SPACING = 40, 28
+HEIGHT = ALTITUDE["forest"]  # the same as over the open field
 SAFE = get_context("spawn")  # fork can deadlock once Gazebo's threads are running
 THRESHOLDS = (10, 15, 25, 35, 50, 70, 100, 140, 200, 280, 400)
 
@@ -41,7 +42,7 @@ def along_the_tracks(rng: np.random.Generator, step: float) -> list[Pose]:
     """The pose of a picture every step metres. A drone is never completely still, so there is some random movement."""
     turns = parallel_tracks(FIELD, FIELD, SPACING)
     return [
-        Pose(north, east + rng.normal(0, 0.2), ALTITUDE + rng.normal(0, 0.2), *rng.normal(0, 1, 3))
+        Pose(north, east + rng.normal(0, 0.2), HEIGHT + rng.normal(0, 0.2), *rng.normal(0, 1, 3))
         for (start, east), (end, _) in zip(turns[::2], turns[1::2])
         for north in np.arange(start, end + np.sign(end - start) / 2, np.sign(end - start) * step)
     ]
@@ -49,7 +50,7 @@ def along_the_tracks(rng: np.random.Generator, step: float) -> list[Pose]:
 
 def look_at(picture: np.ndarray, whole_person: bool) -> np.ndarray:
     """Does the same as the finder does with a picture from a flight."""
-    return look_for_people(Image.fromarray(picture), ALTITUDE, whole_person)
+    return look_for_people(Image.fromarray(picture), HEIGHT, whole_person)
 
 
 def one_field(

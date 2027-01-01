@@ -1,8 +1,10 @@
-"""Files that one program writes while another one reads them."""
+"""Where the flights are kept, and files that one program writes while another one reads them."""
 
 import json
 from pathlib import Path
 from typing import Any
+
+RUNS = Path.home() / "drone-data/runs"  # one folder for each flight
 
 
 class Lines:

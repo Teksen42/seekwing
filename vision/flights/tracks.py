@@ -9,9 +9,9 @@ import numpy as np
 
 from vision.drone.geometry import Camera, Place, Pose, footprint, place_to_pixel
 from vision.simulator.things import ROUND, WALKS, Walk, turn_towards, way_of
+from vision.simulator.worlds import FIELD, FOV_DEG, HEIGHT, PICTURES_PER_SECOND, WIDTH
 
 TURN = 3.5  # seconds that each turn costs. With it the search takes 500 s, as on the flights.
-PICTURES = 4  # per second
 
 
 def parallel_tracks(width: float, length: float, spacing: float) -> list[Place]:
@@ -49,7 +49,7 @@ def flown(path: Sequence[Place], speed: float, begins: float = 0.0) -> np.ndarra
     pictures = []
     for start, end in zip(path, path[1:]):
         lasts = float(np.hypot(end[0] - start[0], end[1] - start[1])) / speed
-        share = np.arange(0, lasts, 1 / PICTURES)[:, None] / lasts
+        share = np.arange(0, lasts, 1 / PICTURES_PER_SECOND)[:, None] / lasts
         pictures.append(np.hstack([begins + share * lasts, start + share * np.subtract(end, start)]))
         begins += lasts + TURN
     return np.vstack(pictures)
@@ -100,29 +100,32 @@ def people_who_walk(
 
 
 def main() -> None:
-    camera, altitude, speed, size = Camera(1280, 960, 50), 40, 4, 200
+    # Not at the top of the file, because missions.py needs this file for its routes.
+    from vision.flights.missions import ALTITUDE, SPACING, SPEED
 
-    north, east = np.meshgrid(np.arange(size) + 0.5, np.arange(size) + 0.5, indexing="ij")
+    camera = Camera(WIDTH, HEIGHT, FOV_DEG)
+    altitude = ALTITUDE["field"]
+    north, east = np.meshgrid(np.arange(FIELD) + 0.5, np.arange(FIELD) + 0.5, indexing="ij")
     print(f"picture from {altitude} m: {footprint(camera, altitude)[0]:.1f} m across")
     print("spacing  tracks  metres  seconds  seen, level  seen, roll 5 deg  seen, roll 10 deg")
-    for spacing in (28, 34, 40):
-        path = parallel_tracks(size, size, spacing)
+    for spacing in (SPACING, 34, 40):
+        path = parallel_tracks(FIELD, FIELD, spacing)
         shares = []
         for roll in (0, 5, 10):
             # The worst case: neighbouring tracks lean away from each other.
             poses = [
                 Pose(n, east_of_track, altitude, roll=roll if i % 2 == 0 else -roll)
                 for i, (_, east_of_track) in enumerate(path[::2])
-                for n in range(0, size + 1, 4)
+                for n in range(0, FIELD + 1, 4)
             ]
             seen = pictures_of_each_place(camera, poses, north, east)
             shares.append(100 * (seen > 0).mean())
         metres = path_length(path)
         print(
-            f"{spacing:5} m {len(path) // 2:7} {metres:7.0f} {metres / speed:8.0f}"
+            f"{spacing:5} m {len(path) // 2:7} {metres:7.0f} {metres / SPEED:8.0f}"
             f" {shares[0]:10.1f} % {shares[1]:14.1f} % {shares[2]:15.1f} %"
         )
-    people_who_walk(camera, altitude, speed, size, 28)
+    people_who_walk(camera, altitude, SPEED, FIELD, SPACING)
 
 
 if __name__ == "__main__":

@@ -17,24 +17,27 @@ from typing import Any
 import numpy as np
 
 from vision.drone.geometry import Place
+from vision.drone.second_look import AROUND
 from vision.flights.measure import read_lines
+from vision.flights.missions import SPACING
+from vision.flights.tracks import parallel_tracks
+from vision.simulator.worlds import FIELD
 
-HALF = 6  # metres: half the side of the square around a find
-END = (0, 198)  # metres north and east: the end of the search over 200 x 200 m
+END = parallel_tracks(FIELD, FIELD, SPACING)[-1]  # where the search is over, (0, 198)
 
 
 def metres_between(a: Place, b: Place) -> float:
     return hypot(a[0] - b[0], a[1] - b[1])
 
 
-def corners(at: Place, find: dict[str, Any]) -> list[Place]:
+def corners_in_order(at: Place, find: dict[str, Any]) -> list[Place]:
     """The four corners around a find in the order that flight/route.cpp flies them, from the nearest one."""
     north, east = find["north"], find["east"]
     square = [
-        (north - HALF, east - HALF),
-        (north - HALF, east + HALF),
-        (north + HALF, east + HALF),
-        (north + HALF, east - HALF),
+        (north - AROUND, east - AROUND),
+        (north - AROUND, east + AROUND),
+        (north + AROUND, east + AROUND),
+        (north + AROUND, east - AROUND),
     ]
     first = min(range(4), key=lambda i: metres_between(at, square[i]))
     return square[first:] + square[:first]
@@ -55,7 +58,7 @@ def legs(
     at, left, order, metres = END, list(range(len(finds))), [], []
     while left:
         i = choose(at, left, finds)
-        square = corners(at, finds[i])
+        square = corners_in_order(at, finds[i])
         metres.append(metres_between(at, square[0]))
         order.append(i)
         left.remove(i)
