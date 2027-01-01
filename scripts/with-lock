@@ -19,6 +19,8 @@ look() {
 remove_if_dead() {
   look "$1"
   if [ -n "$pid" ] && ! kill -0 "$pid" 2>/dev/null; then rm -f "$1"; fi
+  # Empty is how a job leaves it that was stopped, or ran out of disk, before it could write its line.
+  find "$1" -empty -mmin +1 -delete 2>/dev/null || true
 }
 remove_if_mine() {
   look "$1"

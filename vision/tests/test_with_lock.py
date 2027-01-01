@@ -77,6 +77,18 @@ class WithLock(unittest.TestCase):
         self.assertIsNone(second.poll())
         self.assertEqual(self.lock.read_text().split()[1], str(first.pid))
 
+    def test_an_empty_lock_is_only_removed_when_it_is_old(self):
+        """A job creates the file and then writes its line. If it is stopped in between, nobody else can remove it."""
+        self.lock.touch()
+        job = self.start("echo", "started")
+        time.sleep(0.5)
+        self.assertTrue(self.lock.exists())
+        self.assertIsNone(job.poll())
+        job.kill()
+        self.lock.touch()
+        os.utime(self.lock, (time.time() - 120,) * 2)
+        self.assertEqual(self.start("echo", "started").wait(5), 0)
+
     def test_it_waits_for_a_job_that_runs_and_for_one_that_came_first(self):
         self.instead_of("sleep", "exec /bin/sleep 0.05")
         for file in self.lock, self.queue:
