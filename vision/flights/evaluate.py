@@ -17,8 +17,9 @@ from typing import Any
 import numpy as np
 
 from vision import PROJECT
+from vision.files import RUNS
 from vision.flights.measure import Result
-from vision.flights.run import LEFT, RUNS
+from vision.flights.run import LEFT
 from vision.flights.scoring import wilson
 
 NAMES = {"rucksack": "a rucksack", "sacks": "rubbish sacks", "chair": "a folding chair", "tent": "a tent"}
@@ -216,12 +217,103 @@ def walked_or_not(flights: list[Result]) -> str:
     return f". The same person was found {sum(each) / len(each):.1f} times on average."
 
 
+def with_digits(value: float | None, digits: int) -> str:
+    return "-" if value is None else f"{value:.{digits}f}"
+
+
+def print_rows(name: str, flights: list[Result]) -> None:
+    """The row for a file of flights. Flights with a second look have two: before it and after."""
+    versions = {name: flights}
+    if any("second_look" in flight for flight in flights):
+        versions = {
+            f"{name}, finds from the search": before_second_look(flights),
+            f"{name}, after the second look": flights,
+        }
+    for version, some in versions.items():
+        got = summary(some)
+        print(
+            f"| {version} | {got['flights']} | {got['landed']} | {got['found']} "
+            f"| {with_digits(got['median_metres_wrong'], 2)} m | {with_digits(got['largest_metres_wrong'], 2)} m "
+            f"| {with_digits(got['false_alarms'] / got['flights'], 2)} "
+            f"| {with_digits(got['median_seconds_to_find'], 0)} s |"
+        )
+
+
+def print_second_look(name: str, flights: list[Result]) -> None:
+    if not any("second_look" in flight for flight in flights):
+        return
+    got = second_look(flights)
+    print(
+        f"{name}: {got['answers']} of {got['asked']} finds were seen again, "
+        f"and {got['alarms_gone']} false alarms were turned down. "
+        f"Persons lost by it: {', '.join(f'seed {seed}' for seed in got['persons_lost']) or 'none'}. "
+        f"The flights took {got['seconds_in_air']:.0f} s (median)."
+        + (
+            f" {got['walked']} finds were kept because somebody seemed to walk there{walked_or_not(flights)}"
+            if got["walked"]
+            else ""
+        )
+    )
+
+
+def print_second_search(name: str, flights: list[Result]) -> None:
+    got = second_search(flights)
+    if got["flights"]:
+        print(
+            f"{name}: {got['flights']} flights had found nobody and searched once more. "
+            f"That gave {got['found']} people and {got['false_alarms']} false alarms."
+        )
+
+
+def print_left_behind(name: str, flights: list[Result]) -> None:
+    for kind, (lay, before, after) in left_behind(flights).items():
+        if kind == "nothing":
+            print(
+                f"{name}: {before} other false alarms in the {lay} forests after the search "
+                f"and {after} after the second look."
+            )
+        else:
+            print(
+                f"{name}: {NAMES[kind]} lay in {lay} forests and was taken for a person in {before} by the search "
+                f"and in {after} after the second look."
+            )
+
+
+def print_bags(name: str, flights: list[Result]) -> None:
+    lay, found, elsewhere = bags_of(flights).values()
+    if lay or found or elsewhere:
+        print(
+            f"{name}: {lay} rucksacks lay in the forests, {found} were reported as a bag, "
+            f"and {elsewhere} other places were reported as a bag too."
+        )
+
+
+def print_heights(name: str, flights: list[Result]) -> None:
+    """How high the drone was during the second look, where the trees were measured."""
+    looks = [flight["second_look"] for flight in flights if "over_the_trees_m" in flight.get("second_look", {})]
+    if looks:
+        heights = [look[end] for look in looks for end in ("lower_m", "highest_m")]
+        room = min(look["over_the_trees_m"] for look in looks)
+        print(
+            f"{name}: the drone chose to look again from {min(heights):.1f}-{max(heights):.1f} m "
+            f"and was at least {room:.1f} m over every tree on the way."
+        )
+
+
+def print_forest_by_forest(rows: dict[str, list[Result]]) -> None:
+    print(
+        "\nForest by forest: found/persons\n\n| Seed | Jacket | "
+        + " | ".join(rows)
+        + " |\n|"
+        + "---|" * (len(rows) + 2)
+    )
+    for seed, jacket, cells in forest_by_forest(rows):
+        print(f"| {seed} | {jacket} | " + " | ".join(cells) + " |")
+
+
 def table(files: list[Path]) -> None:
-    """One row for each file of flights. A file where no flight counts has no row, and is named below the table."""
-
-    def number(value: float | None, digits: int) -> str:
-        return "-" if value is None else f"{value:.{digits}f}"
-
+    """One row for each file of flights, and below the table what else there is to say about them. A file where no
+    flight counts has no row, and is named below."""
     print(
         "| Flights | Number | Landed | Found (95 % limits) | Error, median | Error, largest "
         "| False alarms per flight | Time to the find, median |"
@@ -232,77 +324,18 @@ def table(files: list[Path]) -> None:
         lines = [json.loads(line) for line in path.read_text().splitlines()]
         flights, missing[path.stem] = counted(lines)
         disturbed[path.stem] = [str(line["seed"]) for line in lines if line.get("disturbed")]
-        if not flights:
-            continue
-        rows[path.stem] = flights
-        versions = {path.stem: flights}
-        if any("second_look" in flight for flight in flights):
-            versions = {
-                f"{path.stem}, finds from the search": before_second_look(flights),
-                f"{path.stem}, after the second look": flights,
-            }
-        for name, some in versions.items():
-            got = summary(some)
-            print(
-                f"| {name} | {got['flights']} | {got['landed']} | {got['found']} "
-                f"| {number(got['median_metres_wrong'], 2)} m | {number(got['largest_metres_wrong'], 2)} m "
-                f"| {number(got['false_alarms'] / got['flights'], 2)} "
-                f"| {number(got['median_seconds_to_find'], 0)} s |"
-            )
+        if flights:
+            rows[path.stem] = flights
+            print_rows(path.stem, flights)
     print()
     for name, flights in rows.items():
-        if any("second_look" in flight for flight in flights):
-            got = second_look(flights)
-            print(
-                f"{name}: {got['answers']} of {got['asked']} finds were seen again, "
-                f"and {got['alarms_gone']} false alarms were turned down. "
-                f"Persons lost by it: {', '.join(f'seed {seed}' for seed in got['persons_lost']) or 'none'}. "
-                f"The flights took {got['seconds_in_air']:.0f} s (median)."
-                + (
-                    f" {got['walked']} finds were kept because somebody seemed to walk there{walked_or_not(flights)}"
-                    if got["walked"]
-                    else ""
-                )
-            )
-        if (got := second_search(flights))["flights"]:
-            print(
-                f"{name}: {got['flights']} flights had found nobody and searched once more. "
-                f"That gave {got['found']} people and {got['false_alarms']} false alarms."
-            )
+        print_second_look(name, flights)
+        print_second_search(name, flights)
     for name, flights in rows.items():
-        for kind, (lay, before, after) in left_behind(flights).items():
-            if kind == "nothing":
-                print(
-                    f"{name}: {before} other false alarms in the {lay} forests after the search "
-                    f"and {after} after the second look."
-                )
-            else:
-                print(
-                    f"{name}: {NAMES[kind]} lay in {lay} forests and was taken for a person in {before} by the search "
-                    f"and in {after} after the second look."
-                )
+        print_left_behind(name, flights)
     for name, flights in rows.items():
-        if any(bags := bags_of(flights).values()):
-            print(
-                "{}: {} rucksacks lay in the forests, {} were reported as a bag, "
-                "and {} other places were reported as a bag too.".format(name, *bags)
-            )
-        room = [
-            flight["second_look"]["over_the_trees_m"]
-            for flight in flights
-            if "over_the_trees_m" in flight.get("second_look", {})
-        ]
-        if room:
-            heights = [
-                flight["second_look"][end]
-                for flight in flights
-                if "over_the_trees_m" in flight.get("second_look", {})
-                for end in ("lower_m", "highest_m")
-            ]
-            print(
-                f"{name}: the drone chose to look again from {number(min(heights), 1)}-{number(max(heights), 1)} m "
-                f"and was at least {number(min(room), 1)} m over every tree on the way."
-            )
+        print_bags(name, flights)
+        print_heights(name, flights)
     for name, seeds in disturbed.items():
         if seeds:
             print(f"{name}: {len(seeds)} disturbed flights are not counted (seed {', '.join(seeds)}).")
@@ -313,14 +346,7 @@ def table(files: list[Path]) -> None:
             print(f"{name}: seed {', '.join(map(str, seeds))} has no flight that counts.")
     forests = {name: flights for name, flights in rows.items() if flights[0]["config"]["world"] == "forest"}
     if len(forests) > 1:
-        print(
-            "\nForest by forest: found/persons\n\n| Seed | Jacket | "
-            + " | ".join(forests)
-            + " |\n|"
-            + "---|" * (len(forests) + 2)
-        )
-        for seed, jacket, cells in forest_by_forest(forests):
-            print(f"| {seed} | {jacket} | " + " | ".join(cells) + " |")
+        print_forest_by_forest(forests)
 
 
 def main() -> None:
