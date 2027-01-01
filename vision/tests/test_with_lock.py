@@ -19,17 +19,32 @@ class WithLock(unittest.TestCase):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.home = Path(folder.name)
+        self.lock, self.queue = self.home / ".gpu-laas", self.home / ".gpu-venter"
 
     def start(self, *command):
-        return subprocess.Popen(
-            ["bash", WITH_LOCK, *command], cwd=self.home, env=os.environ | {"HOME": str(self.home)}, text=True,
-            stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+        job = subprocess.Popen(
+            ["bash", WITH_LOCK, *command], cwd=self.home, text=True, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+            env=os.environ | {"HOME": str(self.home), "PATH": f"{self.home}/bin:{os.environ['PATH']}"},
         )  # fmt: skip
+        self.addCleanup(job.communicate)  # closes the pipes
+        self.addCleanup(job.kill)
+        return job
+
+    def instead_of(self, name, script):
+        """Puts a script in front of a command that with-lock uses."""
+        command = self.home / "bin" / name
+        command.parent.mkdir(exist_ok=True)
+        command.write_text(f"#!/bin/bash\n{script}\n")
+        command.chmod(0o755)
+
+    def wait_for(self, file):
+        while not (self.home / file).exists():
+            time.sleep(0.02)
 
     def test_the_lock_is_there_while_the_job_runs_and_gone_afterwards(self):
         words, _ = self.start("bash", "-c", "cat .gpu-laas; cat; exit 3").communicate("from outside")
         self.assertRegex(words, r"^drone \d+ \S+\nfrom outside$")
-        self.assertFalse((self.home / ".gpu-laas").exists())
+        self.assertFalse(self.lock.exists())
 
     def test_the_exit_code_is_that_of_the_job(self):
         self.assertEqual(self.start("bash", "-c", "exit 3").wait(), 3)
@@ -38,15 +53,44 @@ class WithLock(unittest.TestCase):
         for stop in signal.SIGTERM, signal.SIGINT, signal.SIGHUP:
             with self.subTest(stop=stop):
                 job = self.start("bash", "-c", f'bash -c "{CLEANS_UP}"; true')
-                while not (self.home / "started").exists():
-                    time.sleep(0.02)
+                self.wait_for("started")
                 job.send_signal(stop)
                 self.assertEqual(job.wait(10), 143)
                 self.assertTrue((self.home / "cleaned").exists())
-                self.assertFalse((self.home / ".gpu-laas").exists())
-                job.communicate()
+                self.assertFalse(self.lock.exists())
                 for name in "started", "cleaned":
                     (self.home / name).unlink()
+
+    def test_only_one_of_two_jobs_takes_over_the_lock_of_a_dead_one(self):
+        """The second job comes while the first is removing the old lock, and must not remove the new one."""
+        dead = subprocess.Popen(["true"])
+        dead.wait()
+        self.lock.write_text(f"drone {dead.pid} 2026-12-31T12:00:00+01:00\n")
+        self.instead_of("rm", 'touch removing; /bin/sleep 0.5; exec /bin/rm "$@"')
+        self.instead_of("sleep", "exec /bin/sleep 0.05")
+        first = self.start("bash", "-c", "echo started; cat")
+        self.wait_for("removing")
+        time.sleep(0.2)
+        second = self.start("echo", "started")
+        self.assertIn("started\n", iter(first.stdout.readline, ""))
+        time.sleep(1)
+        self.assertIsNone(second.poll())
+        self.assertEqual(self.lock.read_text().split()[1], str(first.pid))
+
+    def test_it_waits_for_a_job_that_runs_and_for_one_that_came_first(self):
+        self.instead_of("sleep", "exec /bin/sleep 0.05")
+        for file in self.lock, self.queue:
+            with self.subTest(file=file.name):
+                file.write_text(f"other {os.getpid()} 2026-12-31T12:00:00+01:00\n")
+                job = self.start("echo", "started")
+                self.assertRegex(job.stdout.readline(), "^The graphics card is used by .+ Waiting.$")
+                time.sleep(0.3)
+                self.assertIsNone(job.poll())
+                self.assertTrue(file.read_text().startswith("other"))
+                file.unlink()
+                self.assertEqual(job.stdout.readline(), "started\n")
+                self.assertEqual(job.wait(), 0)
+                self.assertFalse(self.lock.exists() or self.queue.exists())
 
 
 if __name__ == "__main__":

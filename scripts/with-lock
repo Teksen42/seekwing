@@ -9,43 +9,53 @@ set -euo pipefail
 lock="$HOME/.gpu-laas"
 queue="$HOME/.gpu-venter"
 
-# With noclobber only one job can create the file.
-take() { (set -o noclobber; echo "drone $$ $(date -Iseconds)" >"$1") 2>/dev/null; }
-# Reads a file into who, pid and since. A file from a job that no longer runs is removed.
+# With noclobber only one program can create the file.
+create() { (set -o noclobber; echo "drone $$ $(date -Iseconds)" >"$1") 2>/dev/null; }
+# Reads a file into who, pid and since.
 look() {
   who= pid= since=
   read -r who pid since 2>/dev/null <"$1" || true
-  if [ -n "$pid" ] && ! kill -0 "$pid" 2>/dev/null; then
-    rm -f "$1"
-    who= pid= since=
-  fi
+}
+remove_if_dead() {
+  look "$1"
+  if [ -n "$pid" ] && ! kill -0 "$pid" 2>/dev/null; then rm -f "$1"; fi
+}
+remove_if_mine() {
+  look "$1"
+  if [ "$pid" = "$$" ]; then rm -f "$1"; fi
 }
 let_go() {
-  for file in "$lock" "$queue"; do
-    look "$file"
-    if [ "$pid" = "$$" ]; then rm -f "$file"; fi
-  done
+  remove_if_mine "$lock"
+  remove_if_mine "$queue"
 }
 trap let_go EXIT
 trap 'exit 143' TERM INT HUP
 
-said=
-while true; do
+# Takes the lock if it is free and no other program is waiting for it. Only one job at a time may try: otherwise two
+# could find the lock of the same dead job, and the slower one would remove what the faster one had just created. The
+# jobs take turns with flock on the home folder itself, so there is no third file.
+try() {
+  flock 9
+  remove_if_dead "$lock"
+  remove_if_dead "$queue"
   look "$queue"
-  if [ -z "$who" ] || [ "$who" = drone ]; then
-    if take "$lock"; then break; fi
-    take "$queue" || true
+  if [ -n "$who" ] && [ "$who" != drone ]; then return 1; fi
+  if ! create "$lock"; then
+    create "$queue" || true
+    return 1
   fi
+  remove_if_mine "$queue"
+} 9<"$HOME"
+
+said=
+until try; do
   if [ -z "$said" ]; then
     look "$lock"
     echo "The graphics card is used by ${who:-another job} since ${since:-an unknown time}. Waiting."
     said=yes
   fi
-  look "$lock"
   sleep 10
 done
-look "$queue"
-if [ "$pid" = "$$" ]; then rm -f "$queue"; fi
 
 # If the computer runs out of memory, the system closes this job instead of the desktop or another program.
 echo 900 >/proc/self/oom_score_adj
