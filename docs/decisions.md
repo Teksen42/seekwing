@@ -20,6 +20,8 @@ These are the choices that shape the project. Every choice, with its date, is in
 
 **The trees decide how low it goes.** The drone measures the treetops around the find with its camera at 40 m. Then it goes down to 6 m above the tallest, or 8 m if that is over 22 m, but never below 25 m. The 8 m came after a flight passed 1.8 m over a treetop. On the 10 flights that tested it, the smallest gap was 4.2 m. (log 129, 147)
 
+**It searches once more if nobody is found.** The new tracks lie midway between the first ones, so a person who walked past unseen, or lay under a branch, gets another chance. It was to stay only if it found at least one person on the last flights and gave no more false alarms than that. It found two and gave none. (log 159, 163)
+
 **Someone who walks is reported even if the place is empty when the drone returns.** They have moved on by then. At least four detections over at least 1.5 seconds must lie on a line at walking pace. A place that is clearly a bag is reported as one. (log 97, 116, 148)
 
 ## The detector

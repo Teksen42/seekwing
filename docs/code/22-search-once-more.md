@@ -27,6 +27,8 @@ A better detector cannot help with a person who is in no picture. A second searc
 
 It also helps with those who lie or stand still under a tree. The camera looks straight down, so a person right under the track is seen from above and a person 14 m to the side is seen at an angle of 19°. On the second search the two have changed places, and a branch that was in the way from one side may not be from the other.
 
+On the last 76 flights the first search missed three people, and the second one found two of them. Both walked ([the numbers](../results/flights-over-the-forest.md#the-second-search)).
+
 ## Only when nobody is found
 
 The tracks of the second search take almost eight minutes, the drone flies back to what it finds there too, and that takes battery. On most flights the drone has found the person by then. So it only searches again when there is no person among the finds it has checked. A rucksack does not count as one, so a flight that has only found a rucksack goes on searching for its owner. The owner may lie right beside it. Two finds less than 2 m apart normally count as the same thing. A bag is the exception: a person found right beside it is a find of its own (`Search.persons`).
