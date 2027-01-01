@@ -22,8 +22,8 @@ from PIL import Image, ImageDraw
 from vision import PROJECT
 from vision.flights.evaluate import counted
 from vision.film.figures import INK, MUTED, PAPER
-from vision.film.film import HEIGHT, ORANGE, RATE, WIDTH, Film, Pen, film_file, pixels
-from vision.drone.finder import Config
+from vision.film.film import HEIGHT, ORANGE, RATE, WIDTH, Film, Pen, film_file, h264, pixels
+from vision.drone.finder import ROUTE_FLOWN, Config
 from vision.drone.geometry import Place, place_to_pixel
 from vision.flights.measure import Result, read_lines
 from vision.film.outside import soft
@@ -115,7 +115,7 @@ def add_voice(silent: Path, out: Path, starts: dict[int, float], lengths: dict[i
     together = "".join(f"[v{i}]" for i in range(1, len(files) + 1))
     mixed = f"{late}{together}amix={len(files)}:normalize=0,volume=-1dB,apad[voice]"
     command = ["ffmpeg", "-y", "-loglevel", "error", "-i", silent, *(word for file in files for word in ("-i", file))]
-    command += ["-filter_complex", mixed, "-map", "0:v", "-map", "[voice]", "-c:v", "copy", "-c:a", "aac"]
+    command += ["-filter_complex", mixed, "-map", "0:v", "-map", "[voice]", *h264(24), "-c:a", "aac"]
     command += ["-b:a", "128k", "-shortest", "-movflags", "+faststart", out]
     subprocess.run(command, check=True)
     for line, start in starts.items():
@@ -240,13 +240,18 @@ class Above:
 
     def __init__(self, film: Film) -> None:
         self.film, self.side, self.top, self.left = film, 550, 17, (WIDTH - 550) / 2
+        # Also the places where it may have seen a bag, which the film itself leaves out: the drone checks them as well.
+        self.finds = read_lines(film.folder / "finds.jsonl")
+        self.checked: list[Answer] = read_lines(film.folder / "answers.jsonl")
         self.ground = Image.new("RGB", pixels(WIDTH, HEIGHT), INK)
         pen = Pen(self.ground)
         for tree in trees_of(film.config):
             if 0 <= tree[0] <= FIELD and 0 <= tree[1] <= FIELD:
                 pen.circle(*self.on(*tree), 4.5, "#3f5a34", "#2f4527", 1)
         pen.box((self.left, self.top, self.left + self.side, self.top + self.side), None, MUTED, 1)
-        over = film.place[:, 2] > film.config["altitude_m"] - 1
+        lines = read_lines(film.folder / "flight.jsonl")
+        turned = next(line["time"] for line in lines if line.get("event") == ROUTE_FLOWN)
+        over = (film.place[:, 2] > film.config["altitude_m"] - 1) & (film.time <= turned)
         self.flown, self.times = film.place[over][::5], film.time[over][::5]
 
     def on(self, north: float, east: float) -> tuple[float, float]:
@@ -257,8 +262,9 @@ class Above:
         picture = self.ground.copy()
         pen = Pen(picture)
         pen.line([self.on(north, east) for north, east, _ in self.flown[:gone]], SKY, 3)
-        for find, look in zip(self.film.finds, looks):
-            if find["time"] <= self.times[gone - 1]:
+        for find, look in zip(self.finds, looks):
+            # The places that may have a bag are only chosen when the whole route has been flown.
+            if gone == len(self.flown) or find["time"] <= self.times[gone - 1]:
                 size, colour = DOTS[look]
                 x, y = self.on(find["north"], find["east"])
                 if look == "no":  # crossed out
@@ -272,41 +278,32 @@ class Above:
         """The route of the search, and then the way to the first place that the drone looks at again."""
 
         def with_the_drone(gone: int, place: np.ndarray) -> Image.Image:
-            picture = self.picture(gone, ["marked"] * len(self.film.finds))
+            picture = self.picture(gone, ["marked"] * len(self.finds))
             Pen(picture).circle(*self.on(*place[:2]), 8, PAPER, INK, 2)
             return picture
 
         for i in range(number):
             gone = max(2, round(len(self.flown) * i / number))
             yield with_the_drone(gone, self.flown[gone - 1])
-        first = self.film.finds[answers_of(self.film)[0]["find"]]
+        first = self.finds[self.checked[0]["find"]]
         way = on_the_way(self.film.place[self.film.time >= self.times[-1]], (first["north"], first["east"]))
         for i in range(RATE):
             yield with_the_drone(len(self.flown), way[min(len(way) - 1, round(len(way) * i / (0.8 * RATE)))])
 
     def answers(self, seconds: float) -> Iterator[Image.Image]:
         """Crosses out the rejected places in the order the drone checked them, until only the person is left."""
-        answers = answers_of(self.film)
-        sure = [self.film.finds[answer["find"]]["score"] for answer in answers]
-        assert sure == sorted(sure, reverse=True), "the voice says that it goes to the place it is most sure of"
-        assert [answer["person"] for answer in answers] == [True] + [False] * (len(self.film.finds) - 1), (
+        answers = self.checked
+        sure = [self.finds[answer["find"]]["score"] for answer in answers]
+        assert sure[0] == max(sure), "the voice says that it goes to the place it is most sure of"
+        assert [answer["person"] for answer in answers] == [True] + [False] * (len(self.finds) - 1), (
             "and that only the first one was a person"
         )
         number = round(seconds * RATE)
         for i in range(number):
             yield self.picture(
                 len(self.flown),
-                dots(len(self.film.finds), answers, min(len(answers), i * (len(answers) + 1) * 4 // (3 * number))),
+                dots(len(self.finds), answers, min(len(answers), i * (len(answers) + 1) * 4 // (3 * number))),
             )
-
-
-def answers_of(film: Film) -> list[Answer]:
-    """The answers to the finds that are in the film, numbered as they are there. The film leaves out the bags."""
-    finds = [k for k, find in enumerate(read_lines(film.folder / "finds.jsonl")) if find.get("kind") != "bag"]
-    answers: list[Answer] = [line for line in read_lines(film.folder / "answers.jsonl") if line["find"] in finds]
-    for answer in answers:
-        answer["find"] = finds.index(answer["find"])
-    return answers
 
 
 def on_the_way(places: np.ndarray, to: Place) -> np.ndarray:
@@ -332,13 +329,21 @@ def trees_of(config: Config) -> list[Place]:
     return sorted(places)
 
 
-def hidden_first(laid: np.ndarray, clear: np.ndarray) -> np.ndarray:
-    """The same pictures, ordered so that those with the person most hidden come first. In the original order the person
-    can be clearly visible in the first picture, and then the film has nothing to reveal."""
+def apart(places: np.ndarray, least: float) -> list[int]:
+    """The numbers of the places that are at least this many metres from the last one before them that was kept."""
+    kept = [0]
+    for i, place in enumerate(places):
+        if np.hypot(*(place - places[kept[-1]])) >= least:
+            kept.append(i)
+    return kept
+
+
+def most_hidden(laid: np.ndarray, clear: np.ndarray) -> np.ndarray:
+    """The numbers of the pictures, from the one that hides most of the person to the one that hides least."""
     # Compares only the middle, which is 1.1 m wide and mostly shows the person.
     a, b = round(0.36 * laid.shape[1]), round(0.36 * laid.shape[2])
     unlike = [np.abs(picture[a:-a, b:-b].astype(int) - clear[a:-a, b:-b]).mean() for picture in laid]
-    return laid[np.argsort(unlike, kind="stable")[::-1]]
+    return np.argsort(unlike, kind="stable")[::-1]
 
 
 def one_by_one(number: int, lasts: int, a_second: int) -> list[int]:
@@ -362,7 +367,16 @@ def through_the_leaves(film: Film, lasts: dict[int, int]) -> Iterator[Image.Imag
     beside them: as many hide more of the person as hide less. lasts has the length of each line in film frames."""
     answer = next(answer for answer in read_lines(film.folder / "answers.jsonl") if answer["person"])
     laid = of_a_find(film.folder, film.poses, film.frames, answer["north"], answer["east"])
-    laid = hidden_first(laid, blend(laid, votes(laid)))
+    clear = blend(laid, votes(laid))
+    laid = laid[most_hidden(laid, clear)]
+    # The drone goes straight down at a corner of its square, and the pictures from there are all nearly the same. Only
+    # those from different places are shown alone: the half that hides most, in the order they were taken, and then the
+    # median picture. The person can be clearly visible in the others, and then the film has nothing to reveal.
+    places = np.array([(pose.north, pose.east) for pose in (film.poses.at(frame["time"]) for frame in film.frames)])
+    moving = [film.frames[i] for i in apart(places, 0.5)]
+    alone = of_a_find(film.folder, film.poses, moving, answer["north"], answer["east"])
+    order, half = most_hidden(alone, clear), len(alone) // 2 + 1
+    alone = alone[[*sorted(order[: half - 1]), order[half - 1]]]
     together = [blend(laid[:n], votes(laid[:n])) for n in range(1, len(laid) + 1)]
 
     def sheet_with(*panels: tuple[np.ndarray, str, float, float, float]) -> Image.Image:
@@ -373,18 +387,18 @@ def through_the_leaves(film: Film, lasts: dict[int, int]) -> Iterator[Image.Imag
             sheet.paste(lighter(picture, LEAVES).resize(pixels(side, side), Image.LANCZOS), pixels(x, y))
         return sheet
 
-    half, side, left, right, middle = len(laid) // 2 + 1, 500, 100, 680, (WIDTH - 500) / 2
-    for i, n in enumerate(one_by_one(half, lasts[5] + lasts[6], 3)):
+    side, left, right, middle = 500, 100, 680, (WIDTH - 500) / 2
+    for i, n in enumerate(one_by_one(half, lasts[5] + lasts[6], 2)):
         if i == lasts[5]:
             yield 6
-        yield sheet_with((laid[n], "One picture at a time", middle, 66, side))
+        yield sheet_with((alone[n], "One picture at a time", middle, 66, side))
     yield 7
     aside, first = round(0.4 * RATE), round(1.2 * RATE)
     for i in range(aside):  # the single picture moves aside to make room
-        yield sheet_with((laid[half - 1], "One picture", middle + float(soft(i / aside)) * (left - middle), 66, side))
+        yield sheet_with((alone[-1], "One picture", middle + float(soft(i / aside)) * (left - middle), 66, side))
     for n in built_up(len(laid), first, lasts[7] - first):
         yield sheet_with(
-            (laid[half - 1], "One picture", left, 66, side),
+            (alone[-1], "One picture", left, 66, side),
             (together[n - 1], f"{n} pictures put together" if n > 1 else "", right, 66, side),
         )
     yield 8
@@ -404,7 +418,7 @@ def through_the_leaves(film: Film, lasts: dict[int, int]) -> Iterator[Image.Imag
 def everybody(runs: Path, lasts: int, across: int = 8) -> Iterator[Image.Image]:
     """The person in each of the 30 forests, in the picture with the highest confidence. The last one appears just
     before the line ends. lasts is its length in film frames."""
-    flights = flown("things-new")
+    flights = flown("lying-last")
     said(12, sum(flight["finds"]["found"] for flight in flights))
     said(12, len(flights))
     assert all(flight["finds"]["persons"] == 1 for flight in flights)
@@ -496,9 +510,8 @@ def main() -> None:
         everybody(arguments.flight.parent, lasts[12]),
     ]
     longer = {**lengths, 12: lengths[12] + 0.6}  # the last caption stays a little longer
-    film_file(silent, told(joined(story), longer, starts))
+    film_file(silent, told(joined(story), longer, starts), crf=12)
     add_voice(silent, arguments.out, starts, lengths)
-    silent.unlink()
     pictures = list(follow())
     front(pictures[len(pictures) // 2]).save(arguments.out.with_suffix(".jpg"), quality=88)
 

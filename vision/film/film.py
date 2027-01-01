@@ -247,13 +247,17 @@ class Film:
         yield from [self.answer(last)] * (2 * HOLD)
 
 
-def film_file(out: Path, pictures: Iterable[Image.Image]) -> None:
+def h264(crf: int) -> list[str]:
+    """A lower crf gives a better picture and a larger file: https://trac.ffmpeg.org/wiki/Encode/H.264."""
+    return ["-c:v", "libx264", "-threads", "4", "-preset", "slow", "-crf", str(crf), "-pix_fmt", "yuv420p"]
+
+
+def film_file(out: Path, pictures: Iterable[Image.Image], crf: int = 21) -> None:
     width, height = pixels(WIDTH, HEIGHT)
     raw = ["-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{width}x{height}", "-r", str(RATE), "-i", "-"]
-    # https://trac.ffmpeg.org/wiki/Encode/H.264. A lower crf gives a better picture and a larger file.
-    h264 = ["-c:v", "libx264", "-threads", "2", "-preset", "slow", "-crf", "21", "-pix_fmt", "yuv420p"]
     ffmpeg = subprocess.Popen(
-        ["ffmpeg", "-y", "-loglevel", "error", *raw, *h264, "-movflags", "+faststart", str(out)], stdin=subprocess.PIPE
+        ["ffmpeg", "-y", "-loglevel", "error", *raw, *h264(crf), "-movflags", "+faststart", str(out)],
+        stdin=subprocess.PIPE,
     )
     number = 0
     for picture in pictures:

@@ -1,5 +1,4 @@
 import unittest
-from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
@@ -17,11 +16,11 @@ from vision.film.story import (
     WAIT,
     WORDS,
     Eye,
-    answers_of,
+    apart,
     built_up,
     caption,
     dots,
-    hidden_first,
+    most_hidden,
     joined,
     on_the_way,
     one_by_one,
@@ -96,9 +95,12 @@ class Leaves(unittest.TestCase):
         ground = np.full((40, 40, 3), 100, np.uint8)
         half, none, whole = ground.copy(), ground.copy(), ground.copy()
         half[10:30, 10:20], whole[10:30, 10:30], none[:13] = 0, 0, 0
-        np.testing.assert_array_equal(
-            hidden_first(np.array([half, none, whole]), ground), np.array([whole, half, none])
-        )
+        self.assertEqual(list(most_hidden(np.array([half, none, whole]), ground)), [2, 0, 1])
+
+    def test_pictures_from_the_same_spot_are_left_out(self):
+        """At least half a metre from the last one that was kept, which is not always the one before."""
+        places = np.array([(0, 0), (0.1, 0), (0.4, 0), (0.4, 0.4), (0.5, 0.4), (0.4, 1)])
+        self.assertEqual(apart(places, 0.5), [0, 3, 5])
 
     def test_each_picture_stays_long_enough_to_be_seen(self):
         """33 pictures in 4 seconds, with 3 per second: 12 of them are shown, from the first to the last, for 10 film
@@ -125,17 +127,6 @@ class Dots(unittest.TestCase):
             [dots(3, answers, given) for given in range(4)],
             [["marked"] * 3, ["marked", "marked", "person"], ["no", "marked", "person"], ["no", "no", "person"]],
         )
-
-
-class Answers(unittest.TestCase):
-    def test_they_are_numbered_like_the_finds_in_the_film_which_leaves_out_the_bags(self):
-        lines = {
-            "finds.jsonl": [{"kind": "person"}, {"kind": "bag"}, {"kind": "person"}],
-            "answers.jsonl": [{"find": 2, "person": True}, {"find": 0, "person": False}, {"find": 1, "person": False}],
-        }
-        with patch("vision.film.story.read_lines", lambda path: lines[path.name]):
-            answers = answers_of(SimpleNamespace(folder=Path("flight")))
-        self.assertEqual([(answer["find"], answer["person"]) for answer in answers], [(1, True), (0, False)])
 
 
 class OnTheWay(unittest.TestCase):

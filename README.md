@@ -5,8 +5,8 @@ flies, goes back for a closer look at whatever it finds, reports the position an
 
 ![The drone flies over the forest, draws a box around a person, and the leaves above them disappear when the pictures are put together](docs/pictures/search.webp)
 
-*Seed 2063, sped up. The orange box is the drone's own. [Download the whole film](docs/pictures/film.mp4?raw=true): one minute, with
-sound, 30 MB. It ends with 30 flights by an earlier version, which found everybody. The table below has the version in this repository.*
+*Seed 3083, sped up. The orange box is the drone's own. [Download the whole film](docs/pictures/film.mp4?raw=true): one minute, with
+sound, 39 MB.*
 
 ## Results
 
@@ -32,7 +32,7 @@ sound, 30 MB. It ends with 30 flights by an earlier version, which found everybo
 
 ## How it works
 
-1. **Search.** The drone flies parallel tracks at 40 m over 200 x 200 m of forest. A detector, RF-DETR Nano, which I trained further on
+1. **Search.** The drone flies parallel tracks at 40 m over 200 × 200 m of forest. A detector, RF-DETR Nano, which I trained further on
    simulated forests and real drone photographs, looks at every picture. Each hit is turned into a place on the ground from the drone's own
    position and tilt.
 2. **Second look.** From 40 m a person under a tree can be a few coloured spots, and so can a rucksack. So the drone returns to each
@@ -63,10 +63,10 @@ The simulator is Gazebo. One flight is one folder of files, and nothing that fli
 ## Is one picture enough?
 
 The project began with a question: is it better to look in each picture alone, to add up weak finds at the same spot, or to lay the
-pictures on top of each other first (airborne optical sectioning)? In these forests one picture at a time is enough. It found 97 % of the
-people and the combined picture 76 %, because averaging washes out someone who is visible in only a few pictures.
-[The comparison](docs/results/trained-model.md), and [the same on photographs of a real forest](docs/results/real-photographs.md), where
-the order was different.
+pictures on top of each other first (airborne optical sectioning)? In these forests one picture at a time is enough. It found 97 % of
+the people, and so did adding up, but with more false alarms. The combined picture found 76 %, because averaging washes out someone who
+is visible in only a few pictures ([the comparison](docs/results/trained-model.md)). On photographs of a real forest, with a simple
+colour method, adding up found the most: 22 of 35 people, against 20 and 17 ([results](docs/results/real-photographs.md)).
 
 ## Run it
 
@@ -75,7 +75,7 @@ the [trained model](https://github.com/Teksen42/seekwing/releases).
 
 ```
 scripts/run --mission square --seed 1 --window     # a short flight you can watch
-scripts/run --world forest --density 300 --mission search --seed 1 --left --detector trained --look-again
+scripts/run --world forest --density 300 --mission search --seed 1 --left --detector trained --look-again --faster 3
 scripts/ground                                     # the ground station, at http://localhost:8130
 ```
 
