@@ -91,6 +91,8 @@ def main() -> None:
     parser.add_argument("--out", type=Path)
     parser.add_argument("--read", type=Path)
     parser.add_argument("--limit", type=float, default=SURE, help="that the flights were judged by")
+    if not arguments.read and not (arguments.folders and arguments.out):
+        parser.error("looking again needs run folders and --out. Use --read to see what is already in a file")
     arguments = parser.parse_args()
     if arguments.out:
         _, look_closer = trained_eyes()

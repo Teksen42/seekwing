@@ -168,6 +168,8 @@ def main() -> None:
     else:
         look(arguments.folder, arguments.out)
 
+    else:
+        parser.error("say where to write with --out")
 
 if __name__ == "__main__":
     main()

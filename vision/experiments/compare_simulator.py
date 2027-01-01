@@ -125,6 +125,8 @@ def main() -> None:
     first, last = map(int, arguments.seeds.split("-"))
     if arguments.show:
         show(arguments.show, first, int(arguments.densities.split(",")[0]))
+    if not arguments.out:
+        parser.error("comparing the methods needs --out. Use --show to only draw the first forest")
         return
     arguments.out.parent.mkdir(parents=True, exist_ok=True)
     work = partial(

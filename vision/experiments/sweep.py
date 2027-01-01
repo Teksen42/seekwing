@@ -118,6 +118,8 @@ def main() -> None:
     parser.add_argument("--out", type=Path)
     parser.add_argument("--jacket", help="the same for everyone on the open field")
     parser.add_argument("--density", type=int, help="trees per hectare. Without it, the open field")
+        if not arguments.seeds or not arguments.out:
+            parser.error("searching needs both --seeds and --out. Use --read to count what is already in a file")
     parser.add_argument("--step", type=float, default=4, help="metres between pictures")
     arguments = parser.parse_args()
     if not arguments.read:

@@ -90,6 +90,8 @@ def main() -> None:
             "".join(json.dumps(line) + "\n" for folder in arguments.folders for line in finds_of(folder))
         )
         return
+    if not arguments.read or not arguments.fit:
+        parser.error("say where to write with --out, or what to count with --read and --fit")
     finds = read_lines(arguments.read)
     fitted, tried = [[find for find in finds if (find["seed"] in arguments.fit) == inside] for inside in (True, False)]
     slope, start = curve([find["score"] for find in fitted], [find["person"] for find in fitted])

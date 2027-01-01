@@ -172,6 +172,10 @@ def main() -> None:
         show(*arguments.show)
         return
     if arguments.sides:
+    if None in (arguments.like, arguments.density, arguments.altitudes, arguments.out):
+        parser.error(
+            "looking again needs --like, --density, --altitudes and --out. The others are --read, --show and --sides"
+        )
         show_sides(Path(arguments.sides[0]), int(arguments.sides[1]), arguments.sides[2])
         return
     altitudes = list(map(int, arguments.altitudes.split(",")))

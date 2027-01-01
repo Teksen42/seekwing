@@ -169,8 +169,12 @@ def main() -> None:
     if arguments.what == "take":
         unknown = [what for what in arguments.which if what not in CHANGES]
         if unknown:
+        if not arguments.seeds or not arguments.out:
+            parser.error("take needs both --seeds and --out")
             parser.error(f"take does not know {', '.join(unknown)}. Choose from: {', '.join(CHANGES)}")
         take(arguments.which, arguments.seeds, arguments.out)
+        if not arguments.out:
+            parser.error("again needs --out")
     elif arguments.what == "again":
         again(list(map(Path, arguments.which)), arguments.out)
     elif arguments.what == "read":

@@ -265,6 +265,8 @@ def main() -> None:
     parser.add_argument("--out", type=Path)
     parser.add_argument("--show", nargs=2, metavar=("SET", "PICTURE"))
     arguments = parser.parse_args()
+    if not arguments.out:
+        parser.error("say where to write with --out")
     marked = json.loads(MARKED.read_text())
     if arguments.show:
         name, path = arguments.show
