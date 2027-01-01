@@ -5,9 +5,10 @@ from pathlib import Path
 
 import numpy as np
 
-from vision.drone.second_look import CAMERA, LOWER, TILE
+from vision.drone.detector import TILE
+from vision.drone.second_look import CAMERA, LOWER
 from vision.experiments.clearer import as_from_the_drone, chosen, in_the_middle
-from vision.flights.see_through import AROUND
+from vision.flights.see_through import SHOWN
 
 
 class Chosen(unittest.TestCase):
@@ -26,14 +27,14 @@ class Chosen(unittest.TestCase):
 
 class AsFromTheDrone(unittest.TestCase):
     def test_a_metre_is_as_many_pixels_as_in_the_camera(self):
-        """The left half of the laid-out picture is white. A metre is focal / 25 pixels, and the picture is 2 * AROUND
+        """The left half of the laid-out picture is white. A metre is focal / 25 pixels, and the picture is 2 * SHOWN
         metres wide."""
         laid = np.zeros((200, 200, 3), np.uint8)
         laid[:, :100] = 255
         tile = as_from_the_drone(laid)
         self.assertEqual(tile.shape, (TILE, TILE, 3))
         self.assertAlmostEqual(
-            (tile[TILE // 2, : TILE // 2, 0] > 128).sum(), min(TILE / 2, 2 * AROUND * CAMERA.focal / LOWER), delta=2
+            (tile[TILE // 2, : TILE // 2, 0] > 128).sum(), min(TILE / 2, 2 * SHOWN * CAMERA.focal / LOWER), delta=2
         )
 
 

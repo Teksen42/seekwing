@@ -18,13 +18,13 @@ import cv2
 import numpy as np
 from PIL import Image
 
-from vision.drone.detector import Detector
+from vision.drone.detector import TILE, Detector
 from vision.drone.finder import MODEL
 from vision.drone.poses import Poses
-from vision.drone.second_look import CAMERA, LOWER, TILE, Answer, surest, tile_at
+from vision.drone.second_look import CAMERA, LOWER, Answer, surest, tile_at
 from vision.flights.measure import read_lines
 from vision.flights.scoring import FOUND_WITHIN
-from vision.flights.see_through import AROUND, of_a_find, without_leaves
+from vision.flights.see_through import SHOWN, of_a_find, without_leaves
 
 
 def chosen(folder: Path) -> list[tuple[Answer, bool]]:
@@ -66,7 +66,7 @@ def lay(out: Path, folders: list[Path]) -> None:
 def as_from_the_drone(picture: np.ndarray) -> np.ndarray:
     """The picture at the scale of the camera at LOWER, in the middle of a tile. The rest of the tile is filled by
     mirroring the picture at its edges."""
-    side = round(2 * AROUND * CAMERA.focal / LOWER)
+    side = round(2 * SHOWN * CAMERA.focal / LOWER)
     small = cv2.resize(picture, (side, side), interpolation=cv2.INTER_AREA)
     before = (TILE - side) // 2
     return cv2.copyMakeBorder(small, before, TILE - side - before, before, TILE - side - before, cv2.BORDER_REFLECT)

@@ -26,11 +26,11 @@ from typing import Any, cast
 import numpy as np
 from PIL import Image, ImageDraw
 
-from vision.drone.detector import KINDS, Detector
+from vision.drone.detector import KINDS, TILE, Detector
 from vision.drone.finder import MODEL, TRAINED
 from vision.drone.geometry import Place, Pose, place_to_pixel
 from vision.drone.poses import Poses
-from vision.drone.second_look import AROUND, CAMERA, TILE, looked_from, surest, tile_at
+from vision.drone.second_look import AROUND, CAMERA, looked_from, surest, tile_at
 from vision.experiments.compare_model import one_ahead
 from vision.experiments.unfamiliar import CHANGES
 from vision.flights.drawings import INK, PAPER, font

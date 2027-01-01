@@ -82,10 +82,11 @@ def good_enough(low: tuple[int, int, int], high: tuple[int, int, int]) -> bool:
 
 
 def main(low: str, high: str, model: str) -> None:
-    name, *limits = model.split(":")
-    seen: dict[str, dict[str, tuple[int, int]]]
-    finds: tuple[dict[str, list[Line]], dict[str, list[Line]]]
-    limits, seen, finds = list(map(float, limits)), {}, ({}, {})
+    name, *numbers = model.split(":")
+    limits = list(map(float, numbers))
+    # For each height and each of PERSONS and THINGS: in how many forests it was reported as a person, and as a bag.
+    seen: dict[str, dict[str, tuple[int, int]]] = {}
+    finds: tuple[dict[str, list[Line]], dict[str, list[Line]]] = {}, {}  # from 25 m, and from higher up
     for change in (*PERSONS, *THINGS):
         below, above = (
             [json.loads(line) for line in (Path(folder) / f"{change}-{name}.jsonl").read_text().splitlines()]

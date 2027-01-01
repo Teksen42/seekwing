@@ -1,11 +1,11 @@
 """Pictures of the ground, generated from a seed, so no licence applies.
 
-One picture covers TILE x TILE metres and is repeated side by side.
+One picture covers GROUND_TILE x GROUND_TILE metres and is repeated side by side.
 """
 
 import numpy as np
 
-TILE = 40.0  # metres
+GROUND_TILE = 40.0  # metres
 PIXELS = 2048  # 2 cm each. A pixel of the drone's camera is 2.9 cm from 40 m.
 
 # The darkest and the lightest colour of each kind, and the colour of what is scattered over it.

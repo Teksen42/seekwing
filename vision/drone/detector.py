@@ -15,7 +15,7 @@ AT_ONCE = 24  # tiles in one batch on the graphics card
 Boxes = tuple[list[np.ndarray], list[float]]  # left, top, right and bottom of each in pixels, and the confidences
 
 
-def corners(height: int, width: int) -> list[tuple[int, int]]:
+def tile_corners(height: int, width: int) -> list[tuple[int, int]]:
     """The top and left of tiles that cover a picture. Each overlaps the next by about half."""
 
     def along(length: int) -> list[int]:
@@ -65,7 +65,9 @@ class Detector:
 
         A model that was not trained on bags finds none. The tiles overlap, so the same person may have several boxes.
         """
-        places = [(i, top, left) for i, picture in enumerate(pictures) for top, left in corners(*picture.shape[:2])]
+        places = [
+            (i, top, left) for i, picture in enumerate(pictures) for top, left in tile_corners(*picture.shape[:2])
+        ]
         tiles = [np.ascontiguousarray(pictures[i][top : top + TILE, left : left + TILE]) for i, top, left in places]
         answers = self.model.predict(tiles, threshold=LEAST, batch=AT_ONCE, include_source_image=False)
         found: list[dict[str, Boxes]] = [{kind: ([], []) for kind in KINDS} for _ in pictures]

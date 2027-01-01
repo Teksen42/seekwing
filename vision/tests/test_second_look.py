@@ -5,8 +5,9 @@ from unittest.mock import patch
 
 import numpy as np
 
+from vision.drone.detector import TILE
 from vision.drone.geometry import Pose, place_to_pixel
-from vision.drone.second_look import CAMERA, LOWER, TILE, SecondLook, how_low, looked_from, sees, tile_at
+from vision.drone.second_look import CAMERA, LOWER, SecondLook, how_low, looked_from, sees, tile_at
 from vision.drone.walkers import Walkers
 from vision.experiments.closer import around
 from vision.simulator.worlds import HEIGHT, WIDTH

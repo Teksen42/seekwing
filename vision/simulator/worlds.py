@@ -12,7 +12,7 @@ from xml.etree.ElementTree import Element
 import numpy as np
 from PIL import Image
 
-from vision.simulator.ground import KINDS, TILE, make_ground
+from vision.simulator.ground import GROUND_TILE, KINDS, make_ground
 from vision.simulator.markers import COLOURS
 from vision.simulator.things import Truth, bench, bush, log, person, scatter, stone
 
@@ -155,12 +155,12 @@ def draw_textures(seed: int) -> None:
 def ground_tiles(kind: str, seed: int, start: float, end: float) -> str:
     """The ground from start to end, both north and east, covered with copies of one picture."""
     picture = texture(kind, seed)
-    middles = np.arange(start + TILE / 2, end, TILE)
+    middles = np.arange(start + GROUND_TILE / 2, end, GROUND_TILE)
     visuals = "".join(
         f"""
         <visual name="{number}">
           <pose>{east:g} {north:g} 0.005 0 0 0</pose>
-          <geometry><plane><normal>0 0 1</normal><size>{TILE:g} {TILE:g}</size></plane></geometry>
+          <geometry><plane><normal>0 0 1</normal><size>{GROUND_TILE:g} {GROUND_TILE:g}</size></plane></geometry>
           <material>
             <diffuse>1 1 1 1</diffuse>
             <pbr><metal><albedo_map>{picture}</albedo_map><metalness>0</metalness><roughness>1</roughness></metal></pbr>

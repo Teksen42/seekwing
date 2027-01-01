@@ -23,7 +23,7 @@ from vision.drone.second_look import CAMERA, looked_from
 from vision.flights.drawings import INK, PAPER, font
 from vision.flights.measure import read_lines
 
-AROUND = 2.0  # metres to each side of the find
+SHOWN = 2.0  # metres to each side of the find
 CELL = 0.0125  # metres per pixel. The camera has 0.018 from 25 m, but many pictures together show a little more detail.
 ABOVE = 0.15  # metres. A person lying down is about this high, so the pictures are aligned at this height.
 SAME = 8.0  # the largest difference in colour at a point between two pictures that agree about it
@@ -36,7 +36,7 @@ IN_PRINT = 2.2  # the same in the documents, where the pictures are small and st
 def laid_out(folder: Path, pictures: list[tuple[str, Pose]], north: float, east: float) -> np.ndarray:
     """Each picture as seen from directly above the place, with north up. pictures is (file, pose) for each. A picture
     that does not show the whole place is left out."""
-    grid = Grid((north - AROUND, north + AROUND), (east - AROUND, east + AROUND), CELL)
+    grid = Grid((north - SHOWN, north + SHOWN), (east - SHOWN, east + SHOWN), CELL)
     places, laid = grid.places(), []
     for file, pose in pictures:
         u, v = place_to_pixel(CAMERA, pose, *places, ABOVE)

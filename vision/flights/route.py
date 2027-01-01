@@ -26,8 +26,8 @@ def visits(track: Track, places: Sequence[Place], within: float) -> list[float |
 
     The order matters, because the drone takes off from the last place.
     """
-    moments: list[float | None]
-    moments, start = [], 0
+    moments: list[float | None] = []
+    start = 0
     for north, east in places:
         near = np.flatnonzero(np.hypot(track.north[start:] - north, track.east[start:] - east) <= within)
         if len(near) == 0:

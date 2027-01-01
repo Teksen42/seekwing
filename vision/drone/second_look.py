@@ -18,7 +18,7 @@ from typing import Any, NotRequired, TypedDict, cast
 
 import numpy as np
 
-from vision.drone.detector import Boxes
+from vision.drone.detector import TILE, Boxes
 from vision.drone.geometry import Camera, Place, Pose, pixel_to_place, place_to_pixel
 from vision.drone.walkers import Walkers
 from vision.simulator.worlds import FOV_DEG, HEIGHT, WIDTH
@@ -43,7 +43,6 @@ THERE = 2  # from a corner of the square. On 63 flights the drone came within 0.
 AWAY = 12  # from the find. The corners of the square are 8.5 m from it, so at this distance the drone has left.
 
 CAMERA = Camera(WIDTH, HEIGHT, FOV_DEG)
-TILE = 640  # pixels both ways, the size of picture that the model was trained on
 ENOUGH = 30  # pictures. Passing a find on the way to another gives about 21, and all the way around about 80.
 
 # Mean confidence needed for a person, after AGAINST below. against.py set it on forests that had been seen, where it

@@ -32,12 +32,12 @@ import cv2
 import numpy as np
 from PIL import Image
 
-from vision.drone.detector import Boxes, Detector, confidence_map, with_middles
+from vision.drone.detector import TILE, Boxes, Detector, confidence_map, with_middles
 from vision.drone.finding import Grid, look
 from vision.drone.geometry import Place, Pose, pixel_to_place, place_to_pixel
 from vision.drone.ground_map import GroundMap
 from vision.drone.poses import CAMERA, SMALLER, Frame, Poses
-from vision.drone.second_look import AGAIN, ANSWERED, FROM, OVER, SECOND_SEARCH, TILE, Answer, SecondLook, how_low
+from vision.drone.second_look import AGAIN, ANSWERED, FROM, OVER, SECOND_SEARCH, Answer, SecondLook, how_low
 from vision.drone.spots import person_like
 from vision.drone.treetops import Treetops
 from vision.drone.walkers import Walkers
@@ -140,12 +140,11 @@ class Search:
     picture, because only then has every picture of it been counted.
     """
 
-    candidates: list[Find]
-    finds: list[Find]
-
     def __init__(self, method: str, threshold: float, least: float = LEAST, ground: GroundMap | None = None) -> None:
-        self.ground, self.rules = ground or GroundMap(GRID), (method, threshold, least, APART)
-        self.candidates, self.finds = [], []
+        self.ground = ground or GroundMap(GRID)
+        self.rules = method, threshold, least, APART
+        self.candidates: list[Find] = []
+        self.finds: list[Find] = []
 
     def add(self, odd: np.ndarray, pose: Pose, file: str) -> list[Find]:
         """Adds a picture to the map and returns the new finds."""
@@ -238,13 +237,6 @@ class Finder:
     is searched, and after that it belongs to the second look. If the second look finds nobody, the drone searches once
     more and looks again at what is new."""
 
-    taken: dict[str, float]
-    drawn: dict[float, tuple[str, list[tuple[float, float, float]]]]
-    asked: list[int]
-    order: list[int]
-    from_above: deque[float]
-    heights: list[float]
-
     def __init__(
         self,
         folder: Path,
@@ -254,16 +246,33 @@ class Finder:
         look_closer: LookCloser | None,
         pool: Executor,
     ) -> None:
-        self.folder, self.altitude, self.goes_lower = folder, config["altitude_m"], bool(config.get("lower_m"))
-        self.threshold, self.look_at, self.look_closer, self.pool = settings[1], look_at, look_closer, pool
-        self.poses, self.search, self.bags = Poses(), Search(*settings), Search(*BAG)
-        self.walkers, self.treetops = Walkers(), Treetops()
-        self.taken, self.drawn = {}, {}  # when each picture of the search was taken, and the boxes in it on the ground
-        self.route_flown, self.second_search, self.down = np.inf, [np.inf, np.inf], False
-        self.second_look, self.persons = SecondLook([], walkers=self.walkers), 0
-        self.asked, self.order = [], []  # how many finds after each search, and the order they are looked at in
-        # When the trees around each find had been seen from above, and the height chosen for each of these finds.
-        self.from_above, self.heights = deque(), []
+        self.folder = folder
+        self.altitude = config["altitude_m"]
+        self.goes_lower = bool(config.get("lower_m"))
+        self.threshold = settings[1]
+        self.look_at = look_at
+        self.look_closer = look_closer
+        self.pool = pool
+
+        self.poses = Poses()
+        self.route_flown = np.inf  # when the first search was over
+        self.second_search = [np.inf, np.inf]  # when the second one began and ended
+        self.down = False
+
+        self.search = Search(*settings)
+        self.bags = Search(*BAG)
+        self.walkers = Walkers()
+        # When each picture of the search was taken, and for that time the picture and the boxes in it on the ground.
+        self.taken: dict[str, float] = {}
+        self.drawn: dict[float, tuple[str, list[tuple[float, float, float]]]] = {}
+
+        self.second_look = SecondLook([], walkers=self.walkers)
+        self.persons = 0  # how many of the answers so far are people
+        self.asked: list[int] = []  # how many finds after each search
+        self.order: list[int] = []  # the order they are looked at in
+        self.treetops = Treetops()
+        self.from_above: deque[float] = deque()  # when the trees around each find had been seen from above
+        self.heights: list[float] = []  # the height chosen for each of these finds
 
     def hear(self, line: dict[str, Any]) -> None:
         """Takes in one line of the flight log."""
@@ -292,9 +301,9 @@ class Finder:
     def judge(self, frame: Frame, odd: Future[dict[str, np.ndarray]] | None) -> None:
         """odd is what start_looking() gave. It is None if the search was over, and also for the first pictures of a
         second search, when they are read before the event that begins it."""
-        boxes: list[list[float]]
-        weaker: list[list[float]]
-        pose, boxes, weaker = self.poses.at(frame["time"]), [], []
+        pose = self.poses.at(frame["time"])
+        boxes: list[list[float]] = []
+        weaker: list[list[float]] = []
         if not self.is_searched(frame["time"]):
             boxes = self.look_again(frame, pose)
         elif is_searching(pose, self.altitude):
@@ -407,14 +416,18 @@ def main(folder: str | Path) -> None:
     config = json.loads((folder / "config.json").read_text())
     if config.get("detector") == "trained":
         settings = TRAINED
-        (look_at, look_closer), pool = trained_eyes(), ThreadPoolExecutor(1)  # the graphics card does the work
+        look_at, look_closer = trained_eyes()
+        pool = ThreadPoolExecutor(1)  # the graphics card does the work
     else:
         *settings, whole_person = SETTINGS[config["world"]]
         look_at = partial(only_persons, altitude=config["altitude_m"], whole_person=whole_person)
-        look_closer, pool = None, ProcessPoolExecutor(AT_ONCE)
-    flight, frames = Lines(folder / "flight.jsonl"), Lines(folder / "frames.jsonl")
-    waiting: deque[tuple[Frame, Future[dict[str, np.ndarray]] | None]]
-    finder, waiting, frame = Finder(folder, config, settings, look_at, look_closer, pool), deque(), None
+        look_closer = None
+        pool = ProcessPoolExecutor(AT_ONCE)
+    finder = Finder(folder, config, settings, look_at, look_closer, pool)
+    flight = Lines(folder / "flight.jsonl")
+    frames = Lines(folder / "frames.jsonl")
+    waiting: deque[tuple[Frame, Future[dict[str, np.ndarray]] | None]] = deque()  # read, but not judged yet
+    frame = None  # the last one that was judged
     faulthandler.cancel_dump_traceback_later()
     (folder / "finds.jsonl").touch()  # run.py waits for this file before the drone takes off
     with pool:

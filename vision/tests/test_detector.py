@@ -3,19 +3,19 @@ from types import SimpleNamespace
 
 import numpy as np
 
-from vision.drone.detector import SMALL, TILE, Detector, confidence_map, corners, with_middles
+from vision.drone.detector import SMALL, TILE, Detector, confidence_map, tile_corners, with_middles
 from vision.drone.finding import average_nearby
 
 
 class Corners(unittest.TestCase):
     def test_six_tiles_cover_a_flight_picture(self):
         """1280 x 960: three across and two down, each overlapping the next by half."""
-        self.assertEqual(corners(960, 1280), [(0, 0), (0, 320), (0, 640), (320, 0), (320, 320), (320, 640)])
+        self.assertEqual(tile_corners(960, 1280), [(0, 0), (0, 320), (0, 640), (320, 0), (320, 320), (320, 640)])
 
     def test_every_pixel_of_any_picture_is_in_a_tile(self):
         for shape in ((960, 1280), (700, 1300), (640, 640)):
             covered = np.zeros(shape, bool)
-            for top, left in corners(*shape):
+            for top, left in tile_corners(*shape):
                 self.assertTrue(top + TILE <= shape[0] and left + TILE <= shape[1])
                 covered[top : top + TILE, left : left + TILE] = True
             self.assertTrue(covered.all())
