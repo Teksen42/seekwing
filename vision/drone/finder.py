@@ -431,6 +431,8 @@ class Finder:
         self.bags.decide(self.bags.candidates)
         return walked + bags_alone(self.bags.finds, self.search.finds + walked)
 
+        else:
+            pool.shutdown(cancel_futures=True)  # nobody needs the pictures that were not judged
     def finish(self, frame: Frame) -> None:
         """frame is the last picture."""
         if self.is_searched(frame["time"]):  # the flight ended without a second look at these
@@ -482,7 +484,8 @@ def main(folder: str | Path) -> None:
     faulthandler.cancel_dump_traceback_later()
     (folder / "finds.jsonl").touch()  # run.py waits for this file before the drone takes off
     with pool:
-        while not finder.down or waiting:
+        # A flight that failed on the ground can have pictures but no position, and then none of them can be judged.
+        while not finder.down or (waiting and finder.poses.time):
             for new in frames.new():  # read before the flight log, so that no picture is left over when it ends
                 waiting.append((new, finder.start_looking(new)))
             for line in flight.new():
@@ -492,7 +495,7 @@ def main(folder: str | Path) -> None:
                 finder.judge(frame, odd)
             if not finder.down:
                 time.sleep(0.05)
-        if frame:  # a flight that failed on the ground has no pictures
+        if frame:
             finder.finish(frame)
 
 

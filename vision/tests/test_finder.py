@@ -115,6 +115,11 @@ class ThoseWhoWalked(unittest.TestCase):
     """Someone walks east at 1.3 m/s, 3 m north of the start, from 70 s on. A stone lies at (9, 9)."""
 
     def setUp(self):
+            (folder / "frames").mkdir()
+            for i in range(pictures):
+                Image.new("RGB", (2 * CAMERA.width, 2 * CAMERA.height)).save(folder / f"frames/{i}.png")
+            lines = [{"time": float(i), "wall": 0.0, "file": f"frames/{i}.png"} for i in range(pictures)]
+            (folder / "frames.jsonl").write_text("".join(json.dumps(line) + "\n" for line in lines))
         self.walkers, self.drawn = Walkers(), {}
         for i in range(12):
             time, boxes = 70 + i / 4, [(0.7, 9.0, 9.0), (0.8, 3.0, 1.3 * i / 4)]
@@ -138,14 +143,21 @@ def only_persons(seen):
     return {"person": seen, "bag": np.zeros_like(seen)}
 
 
-class NoPictures(unittest.TestCase):
-    def test_a_flight_that_ends_before_the_first_picture_gives_no_finds(self):
+class FailedOnTheGround(unittest.TestCase):
+    def finds(self, pictures):
         with tempfile.TemporaryDirectory() as folder:
             folder = Path(folder)
             (folder / "config.json").write_text(json.dumps({"altitude_m": 40, "world": "field", "detector": "rx"}))
             (folder / "flight.jsonl").write_text(json.dumps({"time": 3.0, "event": "failed"}) + "\n")
             main(folder)
-            self.assertEqual((folder / "finds.jsonl").read_text(), "")
+            return (folder / "finds.jsonl").read_text()
+
+    def test_before_the_first_picture(self):
+        self.assertEqual(self.finds(pictures=0), "")
+
+    def test_before_the_drone_knew_where_it_was(self):
+        """The camera runs from the start, but without a position no picture can be judged, and the finder must end."""
+        self.assertEqual(self.finds(pictures=5), "")
 
 
 class WholeFlight(unittest.TestCase):
