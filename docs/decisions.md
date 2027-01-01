@@ -34,7 +34,7 @@ These are the choices that shape the project. Every choice, with its date, is in
 
 **The seed decides what a forest may be used for.** A seed is the number that a forest is made from. Seeds below 1000 are for practice, and the final flights use forests that no detector has seen. An opened test forest becomes a practice forest. (log 22, 104, 140)
 
-**The limits are set in practice forests.** A find only counts if the detector is surer than a limit. In the search, it is the lowest one that sends the drone back to at most one empty place per flight on average. An earlier, lower limit gave 38 finds on one flight, about 40 minutes of flying. (log 119, 125, 142)
+**The limits are set in practice forests.** A find only counts if the detector is surer than a limit. In the search, it is the lowest one that, in the practice forests, sends the drone back to at most one empty place per flight on average. On whole flights it has been about three, and the second look rejects them. An earlier, lower limit gave 38 finds on one flight, about 40 minutes of flying. (log 119, 125, 142)
 
 **A change stays only if it passes a test that was written down first.** One new detector found more people who stand, sit or walk, but took things for people 189 times out of 500, against 92. At most 15 more were allowed, so I kept the old one. The new one passed on its third attempt, with new limits in new forests. A wider square over tall trees failed: 13 false reports against 7. (log 95, 104, 111, 143)
 

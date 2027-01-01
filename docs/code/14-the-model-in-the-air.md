@@ -26,7 +26,7 @@ A small computer on a real drone is slower, but it also only has to manage 4 pic
 
 ## The limit comes from practice forests
 
-The detector never says yes or no, only how sure it is, and a limit decides what counts as a find. The limit is set in practice forests and never by the flights it is used on. In the search it is now 0.58 for a person: the lowest one that, in the practice forests, sends the drone back to at most one empty place per flight on average ([how it is set](19-no-two-alike.md#setting-the-two-limits)).
+The detector never says yes or no, only how sure it is, and a limit decides what counts as a find. The limit is set in practice forests and never by the flights it is used on. In the search it is now 0.58 for a person: the lowest one that, in the practice forests, sends the drone back to at most one empty place per flight on average ([how it is set](19-no-two-alike.md#setting-the-two-limits)). On whole flights it has been about three.
 
 ## What came of it
 

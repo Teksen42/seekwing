@@ -68,9 +68,10 @@ The simulator is Gazebo. One flight is one folder of files. The file with the ri
 
 The project began with a question: is it better to look in each picture alone, to add up weak finds at the same spot, or to lay the
 pictures on top of each other first (airborne optical sectioning)? In these forests one picture at a time is enough. It found 97 % of
-the people, and so did adding up, but with more false alarms. The combined picture found 76 %, because averaging washes out someone who
-is visible in only a few pictures ([the comparison](docs/results/trained-model.md)). On photographs of a real forest, with a simple
-colour method, adding up found the most: 22 of 35 people, against 20 and 17 ([results](docs/results/real-photographs.md)).
+the people, and so did adding up, but with more false alarms. The combined picture found 76 %. It fell behind where a person is visible
+in only a few pictures, because averaging washes them out ([the comparison](docs/results/trained-model.md)). On photographs of a real
+forest, with a simple colour method, adding up found the most: 22 of 35 people without a false alarm, against 20 for the combined
+picture and 17 for one at a time ([results](docs/results/real-photographs.md)).
 
 ## Run it
 

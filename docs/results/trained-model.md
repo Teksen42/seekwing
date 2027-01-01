@@ -62,7 +62,7 @@ The limits are set on 100 practice forests (seeds 0-99) and not on 200 as for RX
 
 ## The clothes
 
-Share found with A at 300 and 400 trees taken together:
+Share found with A at 300 and 400 trees taken together, with the limits from 100 practice forests:
 
 | Jacket | Forests | RX | `ordinary` | `trained-both` |
 |---|---|---|---|---|
@@ -217,7 +217,7 @@ Measured 2026-12-28. `trained-upright` is trained on the same as `trained-things
 
 **For the things, low is good.** The five things were reported 16 times of 500, against 15 before. So the many more people did not cost more false alarms.
 
-**The unfamiliar figure is the price.** The search finds it 97 times of 100 with both detectors, but the second look approves it less often: 73 times against 80. In forests 2200-2299 it was 76 against 85. The figure has other measurements, another position and other clothes than the training pictures. Olive green and beige clothes are the most difficult (19 of 36 in those two colours here, against 54 of 64 in the others). That is why the next detector was trained on people who are all different.
+**The unfamiliar figure is the price.** The search finds it 97 times of 100 with both detectors, but the second look approves it less often: 73 times against 80. In forests 2200-2299, with the same limits, it was 76 against 85. The figure has other measurements, another position and other clothes than the training pictures. Olive green and beige clothes are the most difficult (19 of 36 in those two colours here, against 54 of 64 in the others). That is why the next detector was trained on people who are all different.
 
 **The three figures made by others tell the most** about whether it knows a person who is on their feet. They are a woman and a man who stand, and a training dummy that sits. They have faces, hair and clothes, and the detector has never trained on them. The other figures that stand, sit and walk are the same shapes as in the training.
 

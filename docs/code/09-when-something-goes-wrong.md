@@ -39,7 +39,7 @@ A flight that is cut short has not seen the whole forest. So two things are coun
 
 ## When the drone is wrong about its position
 
-In the simulator, the drone is at most 0.3 m wrong about where it is. An ordinary satellite receiver is 1-2 m wrong, and the error drifts around slowly.
+In the simulator, the drone is typically 4 cm wrong about where it is. The most at any moment was 1.16 m, on the worst of 554 flights (`own_wrong_m` in `docs/results/flights`). An ordinary satellite receiver is 1-2 m wrong, and the error drifts around slowly.
 
 The simulator's receiver cannot be made worse without flying everything again. But the pictures are saved, so `again.py` searches through them once more with an error added to what the drone believed. The pictures are the same every time, so a difference can only come from the position.
 
