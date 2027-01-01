@@ -14,15 +14,14 @@ from functools import partial
 from pathlib import Path
 from typing import Any
 
-# Before NumPy, because compare.py sets the number of threads.
-from vision.experiments.compare import ALTITUDE, CAMERA, ERRORS, FIELD, try_methods
-
 import numpy as np
 from PIL import Image
 
-from vision.film.figures import beside_each_other, on_the_field
 from vision.drone.finding import look, search
+from vision.experiments.compare import CAMERA, ERRORS, FIELD, try_methods
+from vision.film.figures import beside_each_other, on_the_field
 from vision.simulator.forest import forest
+from vision.simulator.simple_forest import ALTITUDE
 from vision.simulator.things import Thing
 from vision.simulator.visibility import along_the_line, for_each_seed, person_in, pictures_of, shares
 from vision.simulator.worlds import WIDTH
@@ -125,9 +124,9 @@ def main() -> None:
     first, last = map(int, arguments.seeds.split("-"))
     if arguments.show:
         show(arguments.show, first, int(arguments.densities.split(",")[0]))
+        return
     if not arguments.out:
         parser.error("comparing the methods needs --out. Use --show to only draw the first forest")
-        return
     arguments.out.parent.mkdir(parents=True, exist_ok=True)
     work = partial(
         one_seed,

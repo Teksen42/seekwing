@@ -11,7 +11,6 @@ from typing import overload
 
 import numpy as np
 
-
 Place = tuple[float, float]  # metres north and east
 
 

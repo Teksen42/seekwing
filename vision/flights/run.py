@@ -24,13 +24,26 @@ from typing import Any
 import numpy as np
 
 from vision import PROJECT
-from vision.drone.finder import AGAIN, ANSWERED, BAG, FROM, MODEL, TRAINED, WEAKER, Config, Lines
-from vision.simulator.forest import SEARCH, Maker, forest
+from vision.drone.finder import BAG, MODEL, TRAINED, WEAKER, Config
+from vision.drone.second_look import (
+    AGAIN,
+    AGAINST,
+    ANSWERED,
+    AROUND,
+    FROM,
+    HIGH,
+    LOWER,
+    SURE,
+    SURE_BAG,
+    SURE_BAG_HIGH,
+    SURE_HIGH,
+)
+from vision.files import Lines, write_at_once
 from vision.flights.measure import PROGRAM_ENDED, SIMULATOR_STOPPED, measure, read_lines
 from vision.flights.missions import ALTITUDE, MISSIONS, PROBLEMS, SPACING, SPEED
-from vision.drone.second_look import AGAINST, AROUND, HIGH, LOWER, SURE, SURE_BAG, SURE_BAG_HIGH, SURE_HIGH
-from vision.simulator.things import Truth, chair, person, rucksack, sacks, sitting, standing, tent, walk_around, walking
 from vision.flights.tracks import path_length, tracks_between
+from vision.simulator.forest import SEARCH, Maker, forest
+from vision.simulator.things import Truth, chair, person, rucksack, sacks, sitting, standing, tent, walk_around, walking
 from vision.simulator.worlds import FIELD, draw_textures, field, markers, middle_of, world
 
 PX4 = Path.home() / "PX4-Autopilot/build/px4_sitl_default"
@@ -397,7 +410,7 @@ def main() -> None:
     folder = RUNS / f"{datetime.now():%Y-%m-%d_%H%M%S}-{arguments.world}-{arguments.mission}-{arguments.seed}"
     folder.mkdir(parents=True)
     config = as_config(arguments)
-    (folder / "config.json").write_text(json.dumps(config, indent=2) + "\n")
+    write_at_once(folder / "config.json", json.dumps(config, indent=2) + "\n")
     models, truth = WORLDS[arguments.world](config)
     draw_textures(arguments.seed)
     (folder / "world.sdf").write_text(
@@ -409,7 +422,7 @@ def main() -> None:
             wind=WIND if arguments.problem == "wind" else (0, 0),
         )
     )
-    (folder / "truth.json").write_text(json.dumps(truth, indent=2) + "\n")
+    write_at_once(folder / "truth.json", json.dumps(truth, indent=2) + "\n")
 
     fly(folder, config, arguments.window, arguments.number)
     result = measure(folder)

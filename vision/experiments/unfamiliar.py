@@ -28,20 +28,17 @@ from collections.abc import Callable
 from functools import partial
 from pathlib import Path
 
-# Before NumPy, because compare.py sets the number of threads.
-from vision.experiments.compare import CAMERA, try_methods
-
 import numpy as np
-from PIL import Image
 
+from vision.drone.detector import Detector
+from vision.drone.geometry import Place, Pose, place_to_pixel
+from vision.experiments.compare import CAMERA, try_methods
 from vision.experiments.compare_model import finds_of, name_of, one_ahead
 from vision.experiments.compare_simulator import in_half_size, what_is_there
-from vision.drone.detector import Detector
 from vision.flights.evaluate import seeds_in
-from vision.simulator.forest import MODELS, Maker, forest
-from vision.drone.geometry import Place, Pose, place_to_pixel
-from vision.simulator.ground import make_ground
 from vision.flights.missions import SPEED
+from vision.simulator.forest import MODELS, Maker, forest
+from vision.simulator.ground import make_ground
 from vision.simulator.things import (
     WALKS,
     Truth,
@@ -58,7 +55,7 @@ from vision.simulator.things import (
     walking,
 )
 from vision.simulator.visibility import along_the_line, for_each_seed, pictures_of
-from vision.simulator.worlds import GROUNDS, TEXTURES, texture
+from vision.simulator.worlds import GROUNDS, TEXTURES, save_ground, texture
 
 DENSITY = 300
 # The mesh, and how much to raise it, in metres. The woman and the man stand. The dummy sits, and its mesh starts about
@@ -130,7 +127,7 @@ def other_ground(seed: int) -> Path:
     if not path.exists():
         path.parent.mkdir(parents=True, exist_ok=True)
         picture = make_ground("forest floor", GROUNDS + seed % GROUNDS) * np.array(TINT)
-        Image.fromarray(np.clip(picture, 0, 255).astype(np.uint8)).save(path)
+        save_ground(np.clip(picture, 0, 255).astype(np.uint8), path)
     return path
 
 

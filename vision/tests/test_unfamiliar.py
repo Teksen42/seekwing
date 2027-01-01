@@ -3,10 +3,10 @@ import unittest
 
 import numpy as np
 
-from vision.simulator.forest import forest
 from vision.drone.geometry import Pose, place_to_pixel
-from vision.simulator.things import walking
 from vision.experiments.unfamiliar import CAMERA, FETCHED, LAID, away_from_walker, forest_with, laid, walk
+from vision.simulator.forest import forest
+from vision.simulator.things import walking
 
 
 class Walk(unittest.TestCase):

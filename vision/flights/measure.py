@@ -17,18 +17,19 @@ import numpy as np
 from PIL import Image
 from pyulog import ULog
 
-from vision.flights.coverage import field_places, seen_share
-from vision.film.figures import draw_coverage, draw_route
-from vision.flights.flight_log import Track, lost_seconds, own_poses, read_log, time_in_air, true_poses, true_track
 from vision.drone.geometry import Camera, Place, pixel_to_place
-from vision.simulator.markers import find_markers, time_shift
-from vision.flights.missions import ALTITUDE, CUT_SHORT, MISSIONS, SPEED
 from vision.drone.poses import Frame
+from vision.drone.second_look import FROM, LOWER, SECOND_SEARCH, Answer
+from vision.files import write_at_once
+from vision.flights.coverage import field_places, seen_share
+from vision.flights.drawings import draw_coverage, draw_route
+from vision.flights.flight_log import Track, lost_seconds, own_poses, read_log, time_in_air, true_poses, true_track
+from vision.flights.missions import CUT_SHORT, MISSIONS, SPEED
 from vision.flights.route import distance_to_route, slowest_pace, visits
 from vision.flights.scoring import FOUND_WITHIN
-from vision.drone.second_look import FROM, LOWER, SECOND_SEARCH, Answer
-from vision.simulator.things import Thing, Truth, walking_at
 from vision.flights.tracks import path_length, pictures_of_each_place
+from vision.simulator.markers import find_markers, time_shift
+from vision.simulator.things import Thing, Truth, walking_at
 from vision.simulator.worlds import CAMERA_ABOVE_FEET, FIELD, FOV_DEG, HEIGHT, WIDTH, middle_of
 
 # Metres: from the lines, from the places on the route, from the planned height, and from a marker with the drone's own
@@ -252,17 +253,17 @@ def read_lines(path: Path) -> list[Any]:
     return [json.loads(line) for line in path.read_text().splitlines()]
 
 
-def measure_search(folder: Path, route: Sequence[Place]) -> dict[str, Any]:
+def measure_search(folder: Path, route: Sequence[Place], altitude: float) -> dict[str, Any]:
     """What the camera has seen of the field, and how long it took."""
     log = read_log(folder / "flight.ulg")
     track, poses = true_track(log), true_poses(log, CAMERA_ABOVE_FEET)
     tracks = route[1:-1]
-    start, *_, end, _ = when_reached(track, route, ALTITUDE["field"])
+    start, *_, end, _ = when_reached(track, route, altitude)
     if start is None:
         return {"seen_share": 0.0, "seconds": None}
     if end is None:  # the search was cut short, so it ends when the drone left search altitude
         after = track.between(start, np.inf)
-        end = float(after.time[np.argmax(np.abs(after.altitude - ALTITUDE["field"]) > ALLOWED)])
+        end = float(after.time[np.argmax(np.abs(after.altitude - altitude) > ALLOWED)])
     pictures = pictures_of_each_place(
         Camera(WIDTH, HEIGHT, FOV_DEG),
         [poses.at(frame["time"]) for frame in read_lines(folder / "frames.jsonl") if start <= frame["time"] <= end],
@@ -460,14 +461,14 @@ def measure(folder: Path) -> Result:
             result["second_look"] = {"lower_m": min(heights), "highest_m": max(heights)} | lowest | look
             result["searched_again"] = any(event.get("event") == SECOND_SEARCH[0] for event in written)
         if result["landed"] and config["mission"] == "search":
-            result["search"] = measure_search(folder, route)
+            result["search"] = measure_search(folder, route, config["altitude_m"])
             result["finds"] = after if config.get("lower_m") else measure_finds(folder, up)
     result["disturbed"] = was_disturbed(result, config["times_real_time"], written)
     result["wrong"] = what_is_wrong(
         result, config["times_real_time"], config["altitude_m"], config.get("problem") in CUT_SHORT
     )
     result["passed"] = not result["wrong"]
-    (folder / "result.json").write_text(json.dumps(result, indent=2) + "\n")
+    write_at_once(folder / "result.json", json.dumps(result, indent=2) + "\n")
     return result
 
 

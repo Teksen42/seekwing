@@ -2,8 +2,8 @@
 
 import unittest
 
-from vision.flights.coverage import field_places, seen_share
 from vision.drone.geometry import Camera, Pose
+from vision.flights.coverage import field_places, seen_share
 from vision.flights.tracks import parallel_tracks, pictures_of_each_place
 
 CAMERA = Camera(1280, 960, 50)

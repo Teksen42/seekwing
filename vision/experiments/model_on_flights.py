@@ -15,14 +15,13 @@ from itertools import batched
 from pathlib import Path
 from typing import Any
 
-# Before NumPy, because finder.py sets the number of threads.
-from vision.drone.finder import CAMERA, Poses, Search, is_searching
-
 import numpy as np
 from PIL import Image
 
-from vision.experiments.compare_model import name_of
 from vision.drone.detector import Detector, confidence_map, with_middles
+from vision.drone.finder import Search, is_searching
+from vision.drone.poses import CAMERA, Poses
+from vision.experiments.compare_model import name_of
 from vision.flights.measure import judge_finds, read_lines
 
 IN_MEMORY = 16  # pictures at a time

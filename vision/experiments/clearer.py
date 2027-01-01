@@ -19,10 +19,11 @@ import numpy as np
 from PIL import Image
 
 from vision.drone.detector import Detector
-from vision.drone.finder import MODEL, Poses
+from vision.drone.finder import MODEL
+from vision.drone.poses import Poses
+from vision.drone.second_look import CAMERA, LOWER, TILE, Answer, surest, tile_at
 from vision.flights.measure import read_lines
 from vision.flights.scoring import FOUND_WITHIN
-from vision.drone.second_look import CAMERA, LOWER, TILE, Answer, surest, tile_at
 from vision.flights.see_through import AROUND, of_a_find, without_leaves
 
 
@@ -165,11 +166,11 @@ def main() -> None:
         lay(arguments.folder, arguments.runs)
     elif arguments.what == "read":
         table(read_lines(arguments.folder))
-    else:
+    elif arguments.out:
         look(arguments.folder, arguments.out)
-
     else:
         parser.error("say where to write with --out")
+
 
 if __name__ == "__main__":
     main()

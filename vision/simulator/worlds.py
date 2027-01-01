@@ -4,6 +4,7 @@ markers() and field() return what stands in a world, and the ground truth. world
 camera. Gazebo calls east x and north y.
 """
 
+import os
 from pathlib import Path
 from typing import cast
 from xml.etree.ElementTree import Element
@@ -134,13 +135,21 @@ def texture(kind: str, seed: int) -> Path:
     return TEXTURES / f"{kind.replace(' ', '-')}-{seed % GROUNDS}.png"
 
 
+def save_ground(picture: np.ndarray, path: Path) -> None:
+    """Writes a temporary file and renames it. Several processes may need the same picture at the same time, so each has
+    a name of its own for the unfinished one."""
+    half_done = path.with_suffix(f".{os.getpid()}.new")
+    Image.fromarray(picture).save(half_done, "PNG")
+    half_done.rename(path)
+
+
 def draw_textures(seed: int) -> None:
     """Makes the ground pictures that the worlds of this seed refer to. They are made once and kept."""
     TEXTURES.mkdir(parents=True, exist_ok=True)
     for kind in KINDS:
         path = texture(kind, seed)
         if not path.exists():
-            Image.fromarray(make_ground(kind, seed % GROUNDS)).save(path)
+            save_ground(make_ground(kind, seed % GROUNDS), path)
 
 
 def ground_tiles(kind: str, seed: int, start: float, end: float) -> str:

@@ -53,8 +53,9 @@ def air_time(time: np.ndarray, landed: np.ndarray) -> tuple[float | None, float 
     return float(time[in_air[0]]), float(time[in_air[-1] + down_again[0]]) if len(down_again) else None
 
 
-class Poses:
-    """The pose of the camera at any moment of the flight."""
+class PosesFromLog:
+    """The pose of the camera at any moment of the flight. In PX4's log the position and the attitude have different
+    times, and in flight.jsonl, which poses.Poses reads, they are in the same line."""
 
     def __init__(self, track: Track, attitude_time: np.ndarray, attitude: np.ndarray, above: float) -> None:
         self.track, self.attitude_time, self.attitude, self.above = track, attitude_time, attitude, above
@@ -70,11 +71,11 @@ def attitude_of(log: ULog, topic: str) -> tuple[np.ndarray, np.ndarray]:
     return data["timestamp"] / 1e6, np.stack([data[f"q[{i}]"] for i in range(4)], axis=1).astype(float)
 
 
-def true_poses(log: ULog, above: float) -> Poses:
-    return Poses(true_track(log), *attitude_of(log, "vehicle_attitude_groundtruth"), above)
+def true_poses(log: ULog, above: float) -> PosesFromLog:
+    return PosesFromLog(true_track(log), *attitude_of(log, "vehicle_attitude_groundtruth"), above)
 
 
-def own_poses(log: ULog, origin: tuple[float, float], above: float) -> Poses:
+def own_poses(log: ULog, origin: tuple[float, float], above: float) -> PosesFromLog:
     """The drone's own estimate, which PX4 calculates from the GPS and the other sensors.
 
     The altitude is relative to the take-off point, and the ground here is flat.
@@ -85,4 +86,4 @@ def own_poses(log: ULog, origin: tuple[float, float], above: float) -> Poses:
     up, _ = time_in_air(log)
     before = time < up
     altitude = data["alt"] - np.median(data["alt"][before])
-    return Poses(Track(time, north, east, altitude), *attitude_of(log, "vehicle_attitude"), above)
+    return PosesFromLog(Track(time, north, east, altitude), *attitude_of(log, "vehicle_attitude"), above)

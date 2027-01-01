@@ -19,23 +19,22 @@ from itertools import batched
 from pathlib import Path
 from typing import Any
 
-# Before NumPy, because it sets the number of threads.
-from vision.experiments.compare_model import one_ahead
-
 import numpy as np
 from PIL import Image
 
 from vision.drone.detector import Detector
-from vision.flights.evaluate import seeds_in
-from vision.drone.finder import MODEL, TRAINED, Poses, is_searching, middle_on_the_ground
+from vision.drone.finder import MODEL, TRAINED, is_searching, middle_on_the_ground
 from vision.drone.geometry import Pose, pixel_to_place
+from vision.drone.poses import Poses
+from vision.drone.second_look import CAMERA
+from vision.drone.walkers import PICTURES, Walkers
+from vision.experiments.compare_model import one_ahead
+from vision.experiments.unfamiliar import CHANGES, forest_with, photograph, walk
+from vision.flights.evaluate import seeds_in
 from vision.flights.measure import read_lines
 from vision.flights.missions import SPEED
 from vision.flights.scoring import FOUND_WITHIN
-from vision.drone.second_look import CAMERA
-from vision.experiments.unfamiliar import CHANGES, forest_with, photograph, walk
 from vision.simulator.visibility import along_the_line, for_each_seed
-from vision.drone.walkers import PICTURES, Walkers
 
 WEAKEST = 0.2  # the lowest confidence of a box that is written
 IN_MEMORY = 16  # pictures at a time
@@ -169,13 +168,13 @@ def main() -> None:
     if arguments.what == "take":
         unknown = [what for what in arguments.which if what not in CHANGES]
         if unknown:
+            parser.error(f"take does not know {', '.join(unknown)}. Choose from: {', '.join(CHANGES)}")
         if not arguments.seeds or not arguments.out:
             parser.error("take needs both --seeds and --out")
-            parser.error(f"take does not know {', '.join(unknown)}. Choose from: {', '.join(CHANGES)}")
         take(arguments.which, arguments.seeds, arguments.out)
+    elif arguments.what == "again":
         if not arguments.out:
             parser.error("again needs --out")
-    elif arguments.what == "again":
         again(list(map(Path, arguments.which)), arguments.out)
     elif arguments.what == "read":
         read(list(map(Path, arguments.which)), arguments.threshold)

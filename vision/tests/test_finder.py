@@ -8,41 +8,12 @@ import numpy as np
 from PIL import Image
 
 from vision.drone import finder
-from vision.drone.finder import CAMERA, GRID, TRAINED, WEAKER, Find, Lines, Poses, Search, main, marks, those_who_walked
+from vision.drone.finder import GRID, TRAINED, WEAKER, Find, Search, main, marks, those_who_walked
 from vision.drone.geometry import Pose, pixel_to_place, place_to_pixel
+from vision.drone.poses import CAMERA
 from vision.drone.second_look import OVER, corners, how_low
 from vision.drone.walkers import Walkers
 from vision.simulator.worlds import CAMERA_ABOVE_FEET
-
-
-class NewLines(unittest.TestCase):
-    def test_a_half_written_line_waits_until_it_is_whole(self):
-        with tempfile.TemporaryDirectory() as folder:
-            path = Path(folder) / "log.jsonl"
-            lines = Lines(path)
-            self.assertEqual(lines.new(), [])
-            path.write_text('{"a": 1}\n{"a": ')
-            self.assertEqual(lines.new(), [{"a": 1}])
-            path.write_text('{"a": 1}\n{"a": 2}\n')
-            self.assertEqual(lines.new(), [{"a": 2}])
-            self.assertEqual(lines.new(), [])
-
-
-class PoseBetweenLines(unittest.TestCase):
-    def test_half_way(self):
-        poses = Poses()
-        poses.add({"time": 1.0, "north": 10, "east": 0, "altitude": 40, "q": [1, 0, 0, 0]})
-        poses.add({"time": 2.0, "north": 14, "east": 2, "altitude": 41, "q": [1, 0, 0, 0]})
-        pose = poses.at(1.5)
-        np.testing.assert_allclose((pose.north, pose.east, pose.altitude), (12, 1, 40.5 + CAMERA_ABOVE_FEET))
-
-    def test_only_one_line_so_far(self):
-        """The first picture can arrive before the second line, and that must not cause a division by zero."""
-        poses = Poses()
-        poses.add({"time": 1.0, "north": 10, "east": 0, "altitude": 40, "q": [1, 0, 0, 0]})
-        for moment in (0.5, 1.0):
-            pose = poses.at(moment)
-            np.testing.assert_allclose((pose.north, pose.east, pose.altitude), (10, 0, 40 + CAMERA_ABOVE_FEET))
 
 
 class DecidedWhenPassed(unittest.TestCase):
@@ -115,11 +86,6 @@ class ThoseWhoWalked(unittest.TestCase):
     """Someone walks east at 1.3 m/s, 3 m north of the start, from 70 s on. A stone lies at (9, 9)."""
 
     def setUp(self):
-            (folder / "frames").mkdir()
-            for i in range(pictures):
-                Image.new("RGB", (2 * CAMERA.width, 2 * CAMERA.height)).save(folder / f"frames/{i}.png")
-            lines = [{"time": float(i), "wall": 0.0, "file": f"frames/{i}.png"} for i in range(pictures)]
-            (folder / "frames.jsonl").write_text("".join(json.dumps(line) + "\n" for line in lines))
         self.walkers, self.drawn = Walkers(), {}
         for i in range(12):
             time, boxes = 70 + i / 4, [(0.7, 9.0, 9.0), (0.8, 3.0, 1.3 * i / 4)]
@@ -149,6 +115,11 @@ class FailedOnTheGround(unittest.TestCase):
             folder = Path(folder)
             (folder / "config.json").write_text(json.dumps({"altitude_m": 40, "world": "field", "detector": "rx"}))
             (folder / "flight.jsonl").write_text(json.dumps({"time": 3.0, "event": "failed"}) + "\n")
+            (folder / "frames").mkdir()
+            for i in range(pictures):
+                Image.new("RGB", (2 * CAMERA.width, 2 * CAMERA.height)).save(folder / f"frames/{i}.png")
+            lines = [{"time": float(i), "wall": 0.0, "file": f"frames/{i}.png"} for i in range(pictures)]
+            (folder / "frames.jsonl").write_text("".join(json.dumps(line) + "\n" for line in lines))
             main(folder)
             return (folder / "finds.jsonl").read_text()
 

@@ -1,7 +1,14 @@
+import tempfile
 import unittest
 import xml.etree.ElementTree as ElementTree
+from pathlib import Path
+from unittest import mock
 
-from vision.simulator.worlds import FIELD, field, markers, middle_of, world
+import numpy as np
+from PIL import Image
+
+from vision.simulator import worlds
+from vision.simulator.worlds import FIELD, draw_textures, field, markers, middle_of, texture, world
 
 
 class MarkerWorld(unittest.TestCase):
@@ -56,6 +63,38 @@ class FieldWorld(unittest.TestCase):
             answer = truth["persons"][0]
             self.assertLess(((north - answer["north"]) ** 2 + (east - answer["east"]) ** 2) ** 0.5, 0.5)
             self.assertTrue(0 < answer["north"] < FIELD and 0 < answer["east"] < FIELD)
+
+
+class GroundPictures(unittest.TestCase):
+    """Several programs can start with the same seed at the same time, and they share these files."""
+
+    def setUp(self):
+        self.folder = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.enterContext(mock.patch.object(worlds, "TEXTURES", self.folder))
+        self.make = self.enterContext(mock.patch.object(worlds, "make_ground"))
+        self.make.return_value = np.full((4, 4, 3), 90, np.uint8)
+
+    def test_they_are_made_once(self):
+        for _ in range(2):
+            draw_textures(3)
+        self.assertEqual(self.make.call_count, len(worlds.KINDS))
+        self.assertEqual(sorted(self.folder.iterdir()), sorted(texture(kind, 3) for kind in worlds.KINDS))
+        self.assertEqual(np.asarray(Image.open(texture("grass", 3))).tolist(), self.make.return_value.tolist())
+
+    def test_a_half_written_picture_never_has_the_name_that_others_look_for(self):
+        seen = []
+
+        def save(picture, path, *_):
+            seen.append(Path(path))
+            Path(path).write_bytes(b"half")
+            raise InterruptedError
+
+        with mock.patch.object(Image.Image, "save", save), self.assertRaises(InterruptedError):
+            draw_textures(3)
+        self.assertEqual(len(seen), 1)
+        self.assertFalse(any(texture(kind, 3).exists() for kind in worlds.KINDS))
+        draw_textures(3)  # the next one makes them after all
+        self.assertTrue(all(texture(kind, 3).exists() for kind in worlds.KINDS))
 
 
 if __name__ == "__main__":

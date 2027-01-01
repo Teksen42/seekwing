@@ -13,9 +13,9 @@ from pathlib import Path
 
 import numpy as np
 
-from vision.flights.scoring import difference
 from vision.experiments.table import read, use
 from vision.experiments.unfamiliar import CHANGES, DENSITY
+from vision.flights.scoring import difference
 
 PEOPLE = "usual", "person"
 NEVER_SEEN = "sacks", "chair", "tent"  # not in the training pictures of any model

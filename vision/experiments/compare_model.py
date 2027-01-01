@@ -15,16 +15,14 @@ from collections.abc import Callable, Iterable, Iterator
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-# Before NumPy, because compare.py sets the number of threads.
-from vision.experiments.compare import CAMERA, FIELD, strongest
-
 import numpy as np
 
-from vision.experiments.compare_simulator import in_half_size, what_is_there
 from vision.drone.detector import KINDS, SMALL, Detector, maps_of
 from vision.drone.finding import PERSON_WIDTH, average_nearby, search
-from vision.simulator.forest import forest
 from vision.drone.geometry import Place, Pose
+from vision.experiments.compare import CAMERA, FIELD, strongest
+from vision.experiments.compare_simulator import in_half_size, what_is_there
+from vision.simulator.forest import forest
 from vision.simulator.visibility import along_the_line, for_each_seed, pictures_of
 
 

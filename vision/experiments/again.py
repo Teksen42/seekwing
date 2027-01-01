@@ -17,15 +17,13 @@ from functools import partial
 from pathlib import Path
 from typing import Any
 
-# Before NumPy, because finder.py sets the number of threads.
-from vision.drone.finder import AT_ONCE, SETTINGS, Poses, Search, is_searching, look_at_file
-
 import numpy as np
 
-from vision.flights.flight_log import read_log, true_poses
+from vision.drone.finder import AT_ONCE, SETTINGS, Search, is_searching, look_at_file
 from vision.drone.geometry import Pose
+from vision.drone.poses import Frame, Poses
+from vision.flights.flight_log import read_log, true_poses
 from vision.flights.measure import judge_finds, read_lines
-from vision.drone.poses import Frame
 from vision.simulator.worlds import CAMERA_ABOVE_FEET
 
 # The u-blox NEO-M9N, a common GPS for drones, has 2.0 m CEP: half of all positions are within that. That is

@@ -4,10 +4,10 @@ from vision.experiments.both_looks import (
     not_looked_at,
     together,
     told,
-    verdict,
-    verdict_varied,
     told_bags,
+    verdict,
     verdict_bags,
+    verdict_varied,
 )
 
 

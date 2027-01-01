@@ -5,8 +5,8 @@ from pathlib import Path
 
 import numpy as np
 
-from vision.experiments.clearer import as_from_the_drone, chosen, in_the_middle
 from vision.drone.second_look import CAMERA, LOWER, TILE
+from vision.experiments.clearer import as_from_the_drone, chosen, in_the_middle
 from vision.flights.see_through import AROUND
 
 

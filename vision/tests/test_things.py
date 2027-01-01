@@ -6,10 +6,10 @@ import numpy as np
 
 from vision.simulator.things import (
     JACKETS,
+    SKIN,
     any_bag,
     any_seat,
     anybody,
-    SKIN,
     as_light,
     bench,
     bush,

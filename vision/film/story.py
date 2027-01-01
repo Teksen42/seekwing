@@ -20,16 +20,16 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 from vision import PROJECT
-from vision.flights.evaluate import counted
-from vision.film.figures import INK, MUTED, PAPER
-from vision.film.film import HEIGHT, ORANGE, RATE, WIDTH, Film, Pen, film_file, h264, pixels
 from vision.drone.finder import ROUTE_FLOWN, Config
 from vision.drone.geometry import Place, place_to_pixel
-from vision.flights.measure import Result, read_lines
-from vision.film.outside import soft
 from vision.drone.poses import Frame
-from vision.flights.run import with_somebody
 from vision.drone.second_look import AROUND, CAMERA, Answer
+from vision.film.figures import INK, MUTED, PAPER
+from vision.film.film import HEIGHT, ORANGE, RATE, WIDTH, Film, Pen, film_file, h264, pixels
+from vision.film.outside import soft
+from vision.flights.evaluate import counted
+from vision.flights.measure import Result, read_lines
+from vision.flights.run import with_somebody
 from vision.flights.see_through import LIGHTER, blend, lighter, of_a_find, votes
 from vision.simulator.things import Thing
 from vision.simulator.worlds import FIELD

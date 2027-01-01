@@ -31,9 +31,9 @@ import numpy as np
 from PIL import Image
 
 from vision.drone.detector import KINDS, TILE
-from vision.simulator.forest import Maker, forest
 from vision.drone.geometry import Pose
 from vision.drone.second_look import AROUND, LOWER
+from vision.simulator.forest import Maker, forest
 from vision.simulator.things import (
     any_bag,
     any_seat,

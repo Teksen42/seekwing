@@ -11,9 +11,9 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-from vision.drone.finder import CAMERA
 from vision.drone.finding import Grid
 from vision.drone.geometry import Pose, pixel_to_place
+from vision.drone.poses import CAMERA
 from vision.flights.serve import Handler, describe, lines_from, on_the_ground
 
 CONFIG = {"world": "field", "mission": "search", "seed": 3, "altitude_m": 40}

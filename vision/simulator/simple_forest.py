@@ -4,7 +4,7 @@ It uses neither Gazebo nor photographs, so the methods in finding.py can be trie
 
 The ground is one large picture. The tree crowns are cut into flat sheets two metres apart, and each sheet has leaves
 and holes. The ray of each pixel is followed down through the sheets. The first leaf it meets gives the colour, and if
-it meets none it reaches the ground.
+it meets none it reaches the ground. fly() gives the poses of the camera, here and over the forests in the simulator.
 
 Left out: trunks and branches, bushes, hills, lens distortion, blur, haze, moving leaves, and light scattered between
 the trees. Every leaf is a flat patch with a sharp edge.
@@ -25,6 +25,7 @@ HECTARES = (NORTH[1] - NORTH[0]) * (EAST[1] - EAST[0]) / 10_000
 HEIGHTS = np.arange(4.0, 20.0, 2.0)  # one sheet of leaves at each height
 PERSON_NORTH, PERSON_EAST = (-9.0, 9.0), (-17.5, 17.5)  # the area where the person can lie
 SHADE = 0.45  # light in the shade compared with light in the sun
+ALTITUDE = 40.0  # metres, of the camera
 
 JACKETS = {
     "red": (190, 30, 35),
@@ -300,3 +301,20 @@ def draw(forest: Forest, camera: Camera, pose: Pose, rng: np.random.Generator, n
         picture = np.clip(picture + grain, 0, 255).astype(np.uint8)
     person = forest.person.ravel().take(on_ground)
     return Shot(picture, int(person.sum()), int((person & is_open).sum()), float(is_open.mean()))
+
+
+def fly(rng: np.random.Generator, step: float, nose_down: float) -> list[Pose]:
+    """The true pose at each picture. A drone is never completely still, so there is some random movement."""
+    # With the nose down the camera looks backwards, so the line starts further ahead.
+    ahead = ALTITUDE * np.tan(np.radians(nose_down))
+    return [
+        Pose(
+            north + rng.normal(0, 0.2),
+            rng.normal(0, 0.2),
+            ALTITUDE + rng.normal(0, 0.2),
+            roll=rng.normal(0, 1),
+            pitch=rng.normal(-nose_down, 1),
+            yaw=rng.normal(0, 1),
+        )
+        for north in np.arange(-24, 24.1, step) + ahead
+    ]

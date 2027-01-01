@@ -9,7 +9,6 @@ the lines into results.
 
 import argparse
 import json
-import os
 from collections.abc import Iterator
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import replace
@@ -17,20 +16,15 @@ from functools import partial
 from pathlib import Path
 from typing import Any
 
-# NumPy starts one thread per core in every process, which made two processes slower than one. Must be set before NumPy
-# is loaded.
-os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
-
 import numpy as np
 
 from vision.drone.finding import Grid, look, peaks, search
 from vision.drone.geometry import Camera, Place, Pose
 from vision.experiments.lining_up import line_up
-from vision.simulator.simple_forest import draw, make_forest
+from vision.simulator.simple_forest import ALTITUDE, draw, fly, make_forest
 
 CAMERA = Camera(width=640, height=480, fov_deg=50)  # half the width and height of the drone's camera, for speed
 FIELD = Grid(north=(-10, 10), east=(-18.5, 18.5), cell=0.06)
-ALTITUDE = 40.0
 APART = 3.0  # metres between two finds
 
 # The errors in the drone's own pose: metres that are new in each picture, degrees that are new in each picture, and
@@ -47,23 +41,6 @@ ERRORS = {
     "tilt 2 deg": (0, 2, 0),
     "same 2 m in all": (0, 0, 2),
 }
-
-
-def fly(rng: np.random.Generator, step: float, nose_down: float) -> list[Pose]:
-    """The true pose at each picture. A drone is never completely still, so there is some random movement."""
-    # With the nose down the camera looks backwards, so the line starts further ahead.
-    ahead = ALTITUDE * np.tan(np.radians(nose_down))
-    return [
-        Pose(
-            north + rng.normal(0, 0.2),
-            rng.normal(0, 0.2),
-            ALTITUDE + rng.normal(0, 0.2),
-            roll=rng.normal(0, 1),
-            pitch=rng.normal(-nose_down, 1),
-            yaw=rng.normal(0, 1),
-        )
-        for north in np.arange(-24, 24.1, step) + ahead
-    ]
 
 
 def believed(poses: list[Pose], error: tuple[float, float, float], rng: np.random.Generator) -> list[Pose]:

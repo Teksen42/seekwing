@@ -5,9 +5,9 @@ from unittest.mock import patch
 import numpy as np
 from PIL import Image
 
-from vision.film.film import HEIGHT, RATE, WIDTH, pixels
 from vision.drone.geometry import Pose
 from vision.drone.second_look import CAMERA
+from vision.film.film import HEIGHT, RATE, WIDTH, pixels
 from vision.film.story import (
     BAND,
     BREATH,
@@ -20,8 +20,8 @@ from vision.film.story import (
     built_up,
     caption,
     dots,
-    most_hidden,
     joined,
+    most_hidden,
     on_the_way,
     one_by_one,
     told,

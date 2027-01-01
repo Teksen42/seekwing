@@ -13,9 +13,9 @@ from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any
 
+from vision.drone.second_look import AGAINST, HIGH, SURE, SURE_BAG, SURE_BAG_HIGH, SURE_HIGH, like_a_person, looked_from
 from vision.flights.measure import metres_from, read_lines
 from vision.flights.scoring import FOUND_WITHIN
-from vision.drone.second_look import AGAINST, HIGH, SURE, SURE_BAG, SURE_BAG_HIGH, SURE_HIGH, like_a_person, looked_from
 
 
 def answers_of(folder: Path) -> Iterator[dict[str, Any]]:

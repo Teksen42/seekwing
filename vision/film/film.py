@@ -15,12 +15,11 @@ from typing import Any
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
+from vision.drone.geometry import Camera, Place, Pose, place_to_pixel
+from vision.drone.poses import Frame, Poses
 from vision.film import figures
 from vision.film.figures import INK, LINES, MUTED, PAPER
-from vision.drone.finder import Poses
-from vision.drone.geometry import Camera, Place, Pose, place_to_pixel
 from vision.flights.measure import FOUND_WITHIN, judge_finds, read_lines
-from vision.drone.poses import Frame
 from vision.simulator.worlds import FIELD, FOV_DEG
 
 # Every position and size below is in a layout of 1280 x 720. The film is SHARP times larger, which is full HD.

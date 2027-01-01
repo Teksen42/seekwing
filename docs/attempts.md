@@ -8,7 +8,7 @@ The table says where each one stands, checked against the code on 2026-12-31. **
 |---|---|---|---|
 | 2026-12-25 | [Bright stones stood out more than the jackets](#2026-12-25-the-forest-floor-had-too-many-bright-stones) | solved | Fewer and duller stones and logs ([`simple_forest.py`](../vision/simulator/simple_forest.py)). The trained detector finds the dark jackets too ([results](results/trained-model.md)). |
 | 2026-12-25 | [Method C found the fewest people](#2026-12-25-c-found-fewest) | left out | The drone uses A, which looks in each picture alone ([log 62](decision-log.md)). |
-| 2026-12-25 | [Two processes were slower than one](#2026-12-25-two-processes-were-slower-than-one) | solved | One thread per process ([`compare.py`](../vision/experiments/compare.py)). |
+| 2026-12-25 | [Two processes were slower than one](#2026-12-25-two-processes-were-slower-than-one) | solved | One thread per process ([`vision/__init__.py`](../vision/__init__.py)). |
 | 2026-12-25 | [Moving the pictures into place helped C at 300 trees per hectare, but not at 600](#2026-12-25-the-pictures-moved-into-place-to-fit-each-other) | left out | The drone uses A, which does not need the pictures to fit each other ([log 62](decision-log.md)). |
 | 2026-12-27 | [The box with Ubuntu would not start](#2026-12-27-the-box-with-ubuntu-2404-would-not-start) | solved | [`make-box`](../scripts/make-box) gives a real limit on programs, and [`install-tools`](../scripts/install-tools) lets go of the NVIDIA files. |
 | 2026-12-27 | [Gazebo was running, but nobody could find it](#2026-12-27-gazebo-was-running-but-nobody-could-find-it) | solved | Its messages stay inside the computer (`GZ_IP` in [`run.py`](../vision/flights/run.py) and [`rig.py`](../vision/simulator/rig.py)). |
@@ -16,8 +16,8 @@ The table says where each one stands, checked against the code on 2026-12-31. **
 | 2026-12-27 | [Four errors on the first flights: no drone, a refused start, gaps in the log, and a position 0.4 m ahead](#2026-12-27-four-errors-on-the-way-to-five-identical-flights) | solved | [`run.py`](../vision/flights/run.py) sets up PX4's folder, its log and the GPS delay, and [`main.cpp`](../flight/main.cpp) asks again if PX4 refuses. |
 | 2026-12-27 | [A bad flight could pass the check](#2026-12-27-the-check-found-that-a-bad-flight-could-pass) | solved | All rules are in `what_is_wrong` in [`measure.py`](../vision/flights/measure.py), with tests. |
 | 2026-12-27 | [The compass was up to 9.6 degrees wrong](#2026-12-27-the-drone-did-not-know-where-north-was) | solved | PX4's own model of the compass is used ([log 40](decision-log.md)). |
-| 2026-12-27 | [The finder crashed on the first picture](#2026-12-27-the-finder-crashed-on-the-first-picture) | solved | `Poses` in [`finder.py`](../vision/drone/finder.py) can work with a single line, and a test covers it. |
-| 2026-12-27 | [The finder used ten times the computing power it needed](#2026-12-27-the-finder-used-ten-times-as-much-computing-power-as-needed) | solved | One thread per process ([`finder.py`](../vision/drone/finder.py)), and lower priority than the simulator ([`run.py`](../vision/flights/run.py)). |
+| 2026-12-27 | [The finder crashed on the first picture](#2026-12-27-the-finder-crashed-on-the-first-picture) | solved | `Poses` in [`poses.py`](../vision/drone/poses.py) can work with a single line, and a test covers it. |
+| 2026-12-27 | [The finder used ten times the computing power it needed](#2026-12-27-the-finder-used-ten-times-as-much-computing-power-as-needed) | solved | One thread per process ([`vision/__init__.py`](../vision/__init__.py)), and lower priority than the simulator ([`run.py`](../vision/flights/run.py)). |
 | 2026-12-27 | [The list of right answers lacked people that only one method had seen](#2026-12-27-the-right-answers-were-made-by-looking-the-way-one-of-the-methods-looks) | solved | Every picture was searched and the list corrected ([results](results/real-photographs.md)). |
 | 2026-12-27 | [The camera had no noise](#2026-12-27-the-camera-had-no-noise-at-all) | solved | The project adds it ([`grain.py`](../vision/simulator/grain.py)). |
 | 2026-12-27 | [Many forests in one program filled the memory](#2026-12-27-many-forests-in-the-same-program-filled-the-memory) | solved | Each seed gets its own process (`for_each_seed` in [`visibility.py`](../vision/simulator/visibility.py)). |
@@ -95,7 +95,7 @@ The first tests here were run on practice forests, while the measurement in the 
 
 **Happened:** Two processes took about 11 seconds per forest, where one took 8. NumPy, the library that does the calculations, started one thread for each core of the processor in each process, and the threads got in each other's way.
 
-**Changed:** One thread per process (`OPENBLAS_NUM_THREADS` at the top of `vision/experiments/compare.py`).
+**Changed:** One thread per process (`OPENBLAS_NUM_THREADS` in [`vision/__init__.py`](../vision/__init__.py)).
 
 ## 2026-12-25: The pictures moved into place to fit each other
 

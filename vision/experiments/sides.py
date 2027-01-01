@@ -15,14 +15,13 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-# Before NumPy, because finder.py sets the number of threads.
-from vision.drone.finder import ROUTE_FLOWN, LookCloser, Poses, trained_eyes
-
 import numpy as np
 
+from vision.drone.finder import ROUTE_FLOWN, LookCloser, trained_eyes
+from vision.drone.poses import Poses
+from vision.drone.second_look import SURE, SecondLook, looked_from, sees
 from vision.flights.measure import read_lines
 from vision.flights.scoring import FOUND_WITHIN
-from vision.drone.second_look import SURE, SecondLook, looked_from, sees
 
 ONE_SIDE = 25  # pictures. The first version of the rule gave an answer after this many.
 
@@ -91,9 +90,9 @@ def main() -> None:
     parser.add_argument("--out", type=Path)
     parser.add_argument("--read", type=Path)
     parser.add_argument("--limit", type=float, default=SURE, help="that the flights were judged by")
+    arguments = parser.parse_args()
     if not arguments.read and not (arguments.folders and arguments.out):
         parser.error("looking again needs run folders and --out. Use --read to see what is already in a file")
-    arguments = parser.parse_args()
     if arguments.out:
         _, look_closer = trained_eyes()
         with arguments.out.open("w") as out:

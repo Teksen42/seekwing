@@ -16,12 +16,12 @@ import cv2
 import numpy as np
 from PIL import Image, ImageDraw
 
-from vision.drone.finder import Poses
 from vision.drone.finding import Grid
 from vision.drone.geometry import Pose, place_to_pixel
-from vision.flights.measure import read_lines
-from vision.drone.poses import Frame
+from vision.drone.poses import Frame, Poses
 from vision.drone.second_look import CAMERA, looked_from
+from vision.flights.drawings import INK, PAPER, font
+from vision.flights.measure import read_lines
 
 AROUND = 2.0  # metres to each side of the find
 CELL = 0.0125  # metres per pixel. The camera has 0.018 from 25 m, but many pictures together show a little more detail.
@@ -98,8 +98,6 @@ def lighter(picture: Image.Image | np.ndarray, times: float = LIGHTER) -> Image.
 
 def beside(laid: np.ndarray, side: int = 480, gap: int = 12, above: int = 48) -> Image.Image:
     """Three of the pictures, their mean and the one without leaves, side by side."""
-    from vision.film.figures import INK, PAPER, font
-
     one, two, three = (i * len(laid) // 3 for i in range(3))
     shown = [(f"Picture {i + 1} of {len(laid)}", laid[i]) for i in (one, two, three)]
     shown += [(f"The mean of all {len(laid)}", laid.mean(axis=0)), ("What most of them agree on", without_leaves(laid))]

@@ -19,7 +19,6 @@ places to return to after that go in again-2.txt.
 
 import faulthandler
 import json
-import os
 import sys
 import time
 from collections import deque
@@ -27,11 +26,7 @@ from collections.abc import Callable, Sequence
 from concurrent.futures import Executor, Future, ProcessPoolExecutor, ThreadPoolExecutor
 from functools import partial
 from pathlib import Path
-from typing import Any, NamedTuple, Self, cast
-
-# NumPy starts one thread per core in every process, and they slow the simulator down. Must be set before NumPy is
-# loaded.
-os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
+from typing import Any, NamedTuple, cast
 
 import cv2
 import numpy as np
@@ -39,17 +34,16 @@ from PIL import Image
 
 from vision.drone.detector import Boxes, Detector, confidence_map, with_middles
 from vision.drone.finding import Grid, look
-from vision.drone.geometry import Camera, Place, Pose, pixel_to_place, place_to_pixel
+from vision.drone.geometry import Place, Pose, pixel_to_place, place_to_pixel
 from vision.drone.ground_map import GroundMap
-from vision.drone.poses import Frame, attitude_at, camera_pose
+from vision.drone.poses import CAMERA, SMALLER, Frame, Poses
 from vision.drone.second_look import AGAIN, ANSWERED, FROM, OVER, SECOND_SEARCH, TILE, Answer, SecondLook, how_low
 from vision.drone.spots import person_like
 from vision.drone.treetops import Treetops
 from vision.drone.walkers import Walkers
-from vision.simulator.worlds import CAMERA_ABOVE_FEET, FIELD, FOV_DEG, HEIGHT, WIDTH
+from vision.files import Lines, write_at_once
+from vision.simulator.worlds import FIELD
 
-SMALLER = 2  # pictures are halved. A person is still large enough, and it is four times as fast.
-CAMERA = Camera(WIDTH // SMALLER, HEIGHT // SMALLER, FOV_DEG)
 GRID = Grid(north=(0, FIELD), east=(0, FIELD), cell=0.1)
 # The method, its threshold, and whether to test the length and colours of a spot. That test needs a whole person in
 # view, which is rare among trees. The values for the field were chosen with sweep.py. The forest has the method that
@@ -76,57 +70,6 @@ APART = 2.0
 Config = dict[str, Any]  # config.json: how a flight was started. run.py writes it.
 LookAt = Callable[[Path], dict[str, np.ndarray]]  # a picture to a map of confidence for each kind
 LookCloser = Callable[[Path, tuple[int, int]], dict[str, Boxes]]  # a picture and the corner of a tile to boxes
-
-
-class Lines:
-    """The new lines of a file that another program is still writing."""
-
-    def __init__(self, path: Path) -> None:
-        self.path, self.read_to = path, 0
-
-    def new(self) -> list[Any]:
-        if not self.path.exists():
-            return []
-        with open(self.path, "rb") as file:
-            file.seek(self.read_to)
-            text = file.read()
-        text = text[: text.rfind(b"\n") + 1]  # the last line may be half written
-        self.read_to += len(text)
-        return [json.loads(line) for line in text.splitlines()]
-
-
-class Poses:
-    """Where the drone believed it was, from the lines of flight.jsonl."""
-
-    time: list[float]
-    place: list[tuple[float, float, float]]  # north, east and altitude
-    attitude: list[list[float]]
-
-    def __init__(self) -> None:
-        self.time, self.place, self.attitude = [], [], []
-
-    @classmethod
-    def of_flight(cls, folder: Path) -> Self:
-        """The poses of a whole flight. During a flight the finder adds the lines as they are written."""
-        poses = cls()
-        for line in Lines(folder / "flight.jsonl").new():
-            if "q" in line:
-                poses.add(line)
-        return poses
-
-    def add(self, line: dict[str, Any]) -> None:
-        self.time.append(line["time"])
-        self.place.append((line["north"], line["east"], line["altitude"]))
-        self.attitude.append(line["q"])
-
-    def at(self, moment: float) -> Pose:
-        after = int(np.clip(np.searchsorted(self.time, moment), 1, len(self.time) - 1))
-        near = slice(after - 1, after + 1)
-        time, place = np.array(self.time[near]), np.array(self.place[near])
-        north, east, altitude = (np.interp(moment, time, place[:, i]) for i in range(3))
-        return camera_pose(
-            (north, east, altitude), attitude_at(moment, time, np.array(self.attitude[near])), CAMERA_ABOVE_FEET
-        )
 
 
 def look_for_people(picture: Image.Image, altitude: float, whole_person: bool = True) -> np.ndarray:
@@ -277,13 +220,6 @@ def bags_alone(bags: list[Find], finds: list[Find]) -> list[Find]:
     ]
 
 
-def write_at_once(path: Path, text: str) -> None:
-    """Writes a temporary file and renames it, because `fly` reads the file as soon as it exists."""
-    half_done = path.with_suffix(".new")
-    half_done.write_text(text)
-    half_done.rename(path)
-
-
 def ask_for_a_second_look(path: Path, finds: list[Find]) -> list[int]:
     """Writes the places to look at again, people before bags and the highest score first. On 28 of 30 flights the
     highest score was the person (order.py). Returns the order."""
@@ -431,8 +367,6 @@ class Finder:
         self.bags.decide(self.bags.candidates)
         return walked + bags_alone(self.bags.finds, self.search.finds + walked)
 
-        else:
-            pool.shutdown(cancel_futures=True)  # nobody needs the pictures that were not judged
     def finish(self, frame: Frame) -> None:
         """frame is the last picture."""
         if self.is_searched(frame["time"]):  # the flight ended without a second look at these
@@ -497,6 +431,8 @@ def main(folder: str | Path) -> None:
                 time.sleep(0.05)
         if frame:
             finder.finish(frame)
+        else:
+            pool.shutdown(cancel_futures=True)  # nobody needs the pictures that were not judged
 
 
 if __name__ == "__main__":

@@ -12,26 +12,21 @@ from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
-from vision import PROJECT
-from vision.drone.finder import (
-    CAMERA,
-    SMALLER,
-    Poses,
-    look_for_people,
-)  # before NumPy, because it sets the number of threads
-
 import numpy as np
 from PIL import Image
 
-from vision.experiments.compare_simulator import what_is_there
-from vision.flights.evaluate import counted
+from vision import PROJECT
+from vision.drone.finder import look_for_people
 from vision.drone.finding import PERSON_WIDTH, average_nearby
 from vision.drone.geometry import place_to_pixel
-from vision.simulator.grain import SPREAD
+from vision.drone.poses import CAMERA, SMALLER, Poses
+from vision.experiments.compare_simulator import what_is_there
+from vision.flights.evaluate import counted
 from vision.flights.measure import read_lines
 from vision.flights.missions import ALTITUDE
 from vision.flights.run import RUNS
 from vision.flights.scoring import FOUND_WITHIN
+from vision.simulator.grain import SPREAD
 from vision.simulator.things import Truth
 
 RESULTS = PROJECT / "docs/results/flights"

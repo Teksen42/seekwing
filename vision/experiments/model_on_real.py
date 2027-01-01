@@ -16,8 +16,8 @@ from itertools import batched
 import numpy as np
 from PIL import Image
 
-from vision.experiments.compare_model import name_of
 from vision.drone.detector import Detector
+from vision.experiments.compare_model import name_of
 from vision.training.model_pictures import Box
 from vision.training.sard import QUARRY, persons_in
 

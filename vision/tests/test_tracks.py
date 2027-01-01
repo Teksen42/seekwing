@@ -5,7 +5,6 @@ import unittest
 import numpy as np
 
 from vision.drone.geometry import Camera, Pose
-from vision.simulator.things import way_of
 from vision.flights.tracks import (
     TURN,
     flown,
@@ -16,6 +15,7 @@ from vision.flights.tracks import (
     tracks_between,
     walkers,
 )
+from vision.simulator.things import way_of
 
 CAMERA = Camera(width=1280, height=960, fov_deg=50)
 

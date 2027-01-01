@@ -23,24 +23,22 @@ import json
 from pathlib import Path
 from typing import Any, cast
 
-# Before NumPy, because it sets the number of threads.
-from vision.experiments.compare_model import one_ahead
-
 import numpy as np
-
 from PIL import Image, ImageDraw
 
 from vision.drone.detector import KINDS, Detector
-from vision.film.figures import INK, PAPER, font
-from vision.drone.finder import MODEL, TRAINED, Poses
-from vision.simulator.forest import forest
+from vision.drone.finder import MODEL, TRAINED
 from vision.drone.geometry import Place, Pose, place_to_pixel
+from vision.drone.poses import Poses
+from vision.drone.second_look import AROUND, CAMERA, TILE, looked_from, surest, tile_at
+from vision.experiments.compare_model import one_ahead
+from vision.experiments.unfamiliar import CHANGES
+from vision.flights.drawings import INK, PAPER, font
 from vision.flights.measure import read_lines
 from vision.flights.scoring import FOUND_WITHIN
-from vision.drone.second_look import AROUND, CAMERA, TILE, looked_from, surest, tile_at
 from vision.flights.see_through import IN_PRINT, lighter
+from vision.simulator.forest import forest
 from vision.simulator.things import person
-from vision.experiments.unfamiliar import CHANGES
 from vision.simulator.visibility import for_each_seed, pictures_of
 
 # The order of the places in around(), without the middle one.
@@ -172,12 +170,12 @@ def main() -> None:
         show(*arguments.show)
         return
     if arguments.sides:
+        show_sides(Path(arguments.sides[0]), int(arguments.sides[1]), arguments.sides[2])
+        return
     if None in (arguments.like, arguments.density, arguments.altitudes, arguments.out):
         parser.error(
             "looking again needs --like, --density, --altitudes and --out. The others are --read, --show and --sides"
         )
-        show_sides(Path(arguments.sides[0]), int(arguments.sides[1]), arguments.sides[2])
-        return
     altitudes = list(map(int, arguments.altitudes.split(",")))
     lines = [
         line

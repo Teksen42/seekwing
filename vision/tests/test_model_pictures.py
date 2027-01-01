@@ -4,8 +4,8 @@ from unittest import mock
 
 import numpy as np
 
-from vision.training import model_pictures
 from vision.drone.detector import TILE
+from vision.training import model_pictures
 from vision.training.model_pictures import LOWER_PICTURES, around_somebody, as_coco, box_around, one_seed, tile_with
 
 

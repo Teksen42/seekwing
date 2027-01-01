@@ -89,7 +89,7 @@ The 1.8 m came from a tree of 30.0 m that was measured to 25.9 m, on flight 2949
 
 The tallest tree in each of the ten forests is 20.0 m, and it was measured to between 19.7 and 21.3 m.
 
-`~/drone-build/venv/bin/python -m vision.drone.treetops <flight folders>`, 11 flights (forests 2010-2019 and practice forest 5) with up to 2,247 pictures each.
+`~/drone-build/venv/bin/python -m vision.experiments.tree_heights <flight folders>`, 11 flights (forests 2010-2019 and practice forest 5) with up to 2,247 pictures each.
 
 ## What the first versions got wrong
 

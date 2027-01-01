@@ -2,8 +2,8 @@ import unittest
 
 import numpy as np
 
-from vision.simulator import simple_forest
 from vision.drone.geometry import Camera, Pose, place_to_pixel
+from vision.simulator import simple_forest
 from vision.simulator.simple_forest import draw, make_forest, to_cell
 
 CAMERA = Camera(width=320, height=240, fov_deg=50)

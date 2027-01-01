@@ -23,12 +23,13 @@ from typing import Any
 import numpy as np
 from PIL import Image
 
-from vision.drone.finder import CAMERA, GRID, LEAST, SETTINGS, Search, look_for_people
-from vision.simulator.forest import SEARCH, forest
+from vision.drone.finder import GRID, LEAST, SETTINGS, Search, look_for_people
 from vision.drone.geometry import Pose
 from vision.drone.ground_map import GroundMap
+from vision.drone.poses import CAMERA
 from vision.flights.scoring import FOUND_WITHIN
 from vision.flights.tracks import parallel_tracks
+from vision.simulator.forest import SEARCH, forest
 from vision.simulator.worlds import FIELD, draw_textures, field, world
 
 ALTITUDE, SPACING = 40, 28
@@ -55,11 +56,7 @@ def one_field(
     seed: int, density: int | None, step: float, jacket: str | None, pool: Executor
 ) -> Iterator[dict[str, Any]]:
     """One line for each method and threshold on one field or forest. density is None for the open field."""
-    from vision.simulator.rig import (
-        RIG,
-        STEP,
-        take_pictures,
-    )  # imported here because it needs Gazebo, and --read does not
+    from vision.simulator.rig import RIG, STEP, take_pictures  # needs Gazebo, which --read does not
 
     models, truth = field(seed, jacket) if density is None else forest(seed, density, SEARCH)
     *_, whole_person = SETTINGS["field" if density is None else "forest"]
@@ -118,11 +115,11 @@ def main() -> None:
     parser.add_argument("--out", type=Path)
     parser.add_argument("--jacket", help="the same for everyone on the open field")
     parser.add_argument("--density", type=int, help="trees per hectare. Without it, the open field")
-        if not arguments.seeds or not arguments.out:
-            parser.error("searching needs both --seeds and --out. Use --read to count what is already in a file")
     parser.add_argument("--step", type=float, default=4, help="metres between pictures")
     arguments = parser.parse_args()
     if not arguments.read:
+        if not arguments.seeds or not arguments.out:
+            parser.error("searching needs both --seeds and --out. Use --read to count what is already in a file")
         first, last = map(int, arguments.seeds.split("-"))
         with open(arguments.out, "w") as out, ProcessPoolExecutor(4, SAFE) as pool:
             for seed in range(first, last + 1):

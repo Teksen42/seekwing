@@ -4,7 +4,8 @@ import unittest
 
 import numpy as np
 
-from vision.drone.poses import angles, attitude_at, camera_pose, to_metres
+from vision.drone.poses import Poses, angles, attitude_at, camera_pose, to_metres
+from vision.simulator.worlds import CAMERA_ABOVE_FEET
 
 HALF = np.sqrt(0.5)
 
@@ -63,6 +64,34 @@ class CameraPose(unittest.TestCase):
         q = (HALF, HALF, 0, 0)
         turned = camera_pose((3, 4, 40), q, above=0.5)
         np.testing.assert_allclose((turned.north, turned.east, turned.altitude), (3, 4.5, 40), atol=1e-9)
+
+
+class BetweenLines(unittest.TestCase):
+    """The place from the lines of flight.jsonl."""
+
+    def test_half_way(self):
+        poses = Poses()
+        poses.add({"time": 1.0, "north": 10, "east": 0, "altitude": 40, "q": [1, 0, 0, 0]})
+        poses.add({"time": 2.0, "north": 14, "east": 2, "altitude": 41, "q": [1, 0, 0, 0]})
+        pose = poses.at(1.5)
+        np.testing.assert_allclose((pose.north, pose.east, pose.altitude), (12, 1, 40.5 + CAMERA_ABOVE_FEET))
+
+    def test_only_one_line_so_far(self):
+        """The first picture can arrive before the second line, and that must not cause a division by zero."""
+        poses = Poses()
+        poses.add({"time": 1.0, "north": 10, "east": 0, "altitude": 40, "q": [1, 0, 0, 0]})
+        for moment in (0.5, 1.0):
+            pose = poses.at(moment)
+            np.testing.assert_allclose((pose.north, pose.east, pose.altitude), (10, 0, 40 + CAMERA_ABOVE_FEET))
+
+    def test_before_between_at_and_after_the_lines(self):
+        """North is ten times the time, so the right place is known at every moment. Outside the lines it is the place
+        of the nearest one."""
+        poses = Poses()
+        for time in (1.0, 2.0, 3.0, 4.0):
+            poses.add({"time": time, "north": 10 * time, "east": 0, "altitude": 40, "q": [1, 0, 0, 0]})
+        for moment, north in ((0.0, 10), (1.0, 10), (1.2, 12), (2.0, 20), (3.7, 37), (4.0, 40), (9.0, 40)):
+            self.assertAlmostEqual(poses.at(moment).north, north)
 
 
 class ToMetres(unittest.TestCase):

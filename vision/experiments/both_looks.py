@@ -21,10 +21,10 @@ from typing import Any, cast
 import numpy as np
 
 from vision.drone.finder import APART
-from vision.flights.scoring import FOUND_WITHIN, count, difference
 from vision.drone.second_look import clearest, like_a_person
 from vision.experiments.old_or_new import FEWER, PEOPLE, THINGS
 from vision.experiments.unfamiliar import CHANGES
+from vision.flights.scoring import FOUND_WITHIN, count, difference
 
 MORE = 10  # more reports of the five things that the new model may give in 500 forests
 TOGETHER = "usual", "person", "fetched"

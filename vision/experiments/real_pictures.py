@@ -14,23 +14,22 @@ The lamp is ignored, because there would be none in a search.
 
 import argparse
 import json
-import os
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 from typing import Any
 
-os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")  # see compare.py
-
 import cv2
 import numpy as np
+from PIL import Image, ImageDraw
 
 from vision import PROJECT
 from vision.drone.finding import PERSON_WIDTH, average_nearby, oddness
+from vision.flights.drawings import INK, PAPER, font
 
 SETS = Path.home() / "drone-data/aos/sets/data"
 MARKED = PROJECT / "docs/results/real-persons.json"
 SIZE = 1024  # pixels, both ways
-SMALLER = 2  # as in finder.py
+SMALLER = 2  # as in poses.py
 DARK = 80  # mean brightness. The sets are either 40-47 or 113-133, so none is near the limit.
 # Degrees that each camera is turned relative to the middle one, C4. They are the same in all sets, and were found by
 # trying every second degree from -14 to 14.
@@ -242,10 +241,6 @@ def table(lines: list[dict[str, Any]]) -> None:
 
 def show(name: str, marked: dict[str, Any], path: str) -> None:
     """Draws the middle picture beside all ten combined, a little brighter, with a ring around each person."""
-    from PIL import Image, ImageDraw
-
-    from vision.film.figures import INK, PAPER, font
-
     pictures, matrices, _, scale = prepare(name)
     _, _, ours = score_maps(pictures, matrices, scale)
     side, head, gap = SIZE // SMALLER, 40, 16
@@ -265,13 +260,13 @@ def main() -> None:
     parser.add_argument("--out", type=Path)
     parser.add_argument("--show", nargs=2, metavar=("SET", "PICTURE"))
     arguments = parser.parse_args()
-    if not arguments.out:
-        parser.error("say where to write with --out")
     marked = json.loads(MARKED.read_text())
     if arguments.show:
         name, path = arguments.show
         show(name, marked[name], path)
         return
+    if not arguments.out:
+        parser.error("say where to write with --out")
     with ProcessPoolExecutor(2) as pool:
         lines = list(pool.map(one_set, marked, marked.values()))
     arguments.out.write_text("".join(json.dumps(line) + "\n" for line in lines))

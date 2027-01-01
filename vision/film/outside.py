@@ -18,8 +18,9 @@ from typing import cast
 import numpy as np
 from PIL import Image
 
-from vision.drone.finder import ROUTE_FLOWN, Poses
+from vision.drone.finder import ROUTE_FLOWN
 from vision.drone.geometry import Pose
+from vision.drone.poses import Poses
 from vision.flights.measure import judge_finds, read_lines
 from vision.flights.run import with_somebody
 from vision.simulator.worlds import CAMERA, CAMERA_ABOVE_FEET, FOV_DEG, HEIGHT, WIDTH, draw_textures, world

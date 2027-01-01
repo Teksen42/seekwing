@@ -19,9 +19,9 @@ from typing import Any
 
 import numpy as np
 
-from vision.experiments.compare import fly
-from vision.simulator.forest import forest
 from vision.drone.geometry import Pose
+from vision.simulator.forest import forest
+from vision.simulator.simple_forest import fly
 from vision.simulator.worlds import draw_textures, world
 
 

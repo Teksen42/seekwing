@@ -22,9 +22,9 @@ from urllib.parse import parse_qs, urlsplit
 import numpy as np
 from PIL import Image
 
-from vision.drone.finder import CAMERA, SMALLER, Poses
 from vision.drone.finding import Grid
 from vision.drone.geometry import Place, Pose, place_to_pixel
+from vision.drone.poses import CAMERA, SMALLER, Poses
 from vision.flights.measure import read_lines
 from vision.flights.missions import MISSIONS
 from vision.flights.see_through import of_a_find, without_leaves

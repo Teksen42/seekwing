@@ -4,8 +4,8 @@ from collections.abc import Sequence
 
 import numpy as np
 
-from vision.flights.flight_log import Track
 from vision.drone.geometry import Place
+from vision.flights.flight_log import Track
 
 
 def distance_to_route(north: np.ndarray, east: np.ndarray, corners: Sequence[Place]) -> np.ndarray:

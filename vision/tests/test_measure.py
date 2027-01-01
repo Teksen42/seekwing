@@ -16,16 +16,16 @@ from vision.flights.measure import (
     before_and_after,
     judge_finds,
     measure_finds,
-    measure_second_look,
     measure_flight,
     measure_search,
+    measure_second_look,
     own_position,
     pace_of,
     was_disturbed,
     what_is_wrong,
     what_lies_there,
-    when_reached,
     when_it_left,
+    when_reached,
 )
 from vision.flights.run import MISSIONS
 
@@ -538,14 +538,14 @@ class TheSearch(unittest.TestCase):
 
     ROUTE = MISSIONS["search"][1]
 
-    def search(self, route, height=40.0):
+    def search(self, route, height=40.0, planned=40.0):
         log = FakeLog(route, height)
         with tempfile.TemporaryDirectory() as folder:
             folder = Path(folder)
             times = np.arange(0, log.data["vehicle_local_position_groundtruth"]["timestamp"][-1] / 1e6, 0.25)
             (folder / "frames.jsonl").write_text("".join(json.dumps({"time": float(time)}) + "\n" for time in times))
             with patch("vision.flights.measure.read_log", return_value=log):
-                return measure_search(folder, self.ROUTE)
+                return measure_search(folder, self.ROUTE, planned)
 
     def test_the_whole_field(self):
         result = self.search(self.ROUTE)
@@ -557,6 +557,11 @@ class TheSearch(unittest.TestCase):
         result = self.search(half)
         self.assertTrue(0.3 < result["seen_share"] < 0.7, result["seen_share"])
         self.assertTrue(0 < result["seconds"] < result["planned_seconds"])
+
+    def test_a_search_from_another_height(self):
+        result = self.search(self.ROUTE, height=50.0, planned=50.0)
+        self.assertEqual(result["seen_share"], 1.0)
+        self.assertAlmostEqual(result["seconds"], result["planned_seconds"], delta=0.02 * result["planned_seconds"])
 
     def test_never_up_where_it_searches_from(self):
         self.assertEqual(self.search(self.ROUTE, height=10.0), {"seen_share": 0.0, "seconds": None})

@@ -1,12 +1,18 @@
-"""The position and tilt of the camera at the moment a picture was taken."""
+"""The drone's camera, and its position and tilt at the moment a picture was taken."""
 
+from bisect import bisect_left
 from collections.abc import Sequence
-from typing import TypedDict
+from pathlib import Path
+from typing import Any, Self, TypedDict
 
 import numpy as np
 
-from vision.drone.geometry import Pose
+from vision.drone.geometry import Camera, Pose
+from vision.files import Lines
+from vision.simulator.worlds import CAMERA_ABOVE_FEET, FOV_DEG, HEIGHT, WIDTH
 
+SMALLER = 2  # pictures are halved. A person is still large enough, and it is four times as fast.
+CAMERA = Camera(WIDTH // SMALLER, HEIGHT // SMALLER, FOV_DEG)
 EQUATOR, ECCENTRICITY_2 = 6378137.0, 0.00669437999014  # WGS84: metres, and eccentricity squared
 
 
@@ -56,3 +62,38 @@ def camera_pose(place: Sequence[float], q: np.ndarray, above: float = 0.0) -> Po
     tilt = Pose(north, east, altitude, *angles(q))
     offset = tilt.rotation() @ [0, 0, -above]  # north, east, down
     return Pose(north + offset[0], east + offset[1], altitude - offset[2], tilt.roll, tilt.pitch, tilt.yaw)
+
+
+class Poses:
+    """Where the drone believed it was, from the lines of flight.jsonl."""
+
+    time: list[float]
+    place: list[tuple[float, float, float]]  # north, east and altitude
+    attitude: list[list[float]]
+
+    def __init__(self) -> None:
+        self.time, self.place, self.attitude = [], [], []
+
+    @classmethod
+    def of_flight(cls, folder: Path) -> Self:
+        """The poses of a whole flight. During a flight the finder adds the lines as they are written."""
+        poses = cls()
+        for line in Lines(folder / "flight.jsonl").new():
+            if "q" in line:
+                poses.add(line)
+        return poses
+
+    def add(self, line: dict[str, Any]) -> None:
+        self.time.append(line["time"])
+        self.place.append((line["north"], line["east"], line["altitude"]))
+        self.attitude.append(line["q"])
+
+    def at(self, moment: float) -> Pose:
+        # NumPy would copy all the times of the flight into an array for each picture.
+        after = min(max(bisect_left(self.time, moment), 1), len(self.time) - 1)
+        near = slice(after - 1, after + 1)
+        time, place = np.array(self.time[near]), np.array(self.place[near])
+        north, east, altitude = (np.interp(moment, time, place[:, i]) for i in range(3))
+        return camera_pose(
+            (north, east, altitude), attitude_at(moment, time, np.array(self.attitude[near])), CAMERA_ABOVE_FEET
+        )
