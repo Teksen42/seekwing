@@ -12,9 +12,10 @@
 // the camera sees every tree on the way from directly above. finder.py then adds a line to HEIGHTS, an altitude that
 // clears those trees. The drone descends vertically to it, flies the square backwards and climbs again.
 // ANSWERED has two numbers: how many finds have been answered, and how many of them are people. With it, if all are
-// answered and nobody was found, the drone searches once more, midway between the first tracks, and goes back to what is
-// in FINDS_2.
+// answered and nobody was found, the drone searches once more, midway between the first tracks, and goes back to what
+// is in FINDS_2.
 
+#include "after_the_search.hpp"
 #include "route.hpp"
 
 #include <mavsdk/mavsdk.hpp>
@@ -22,11 +23,9 @@
 #include <mavsdk/plugins/mission/mission.hpp>
 #include <mavsdk/plugins/telemetry/telemetry.hpp>
 
-#include <algorithm>
 #include <atomic>
 #include <charconv>
 #include <chrono>
-#include <cmath>
 #include <cstdlib>
 #include <fstream>
 #include <iomanip>
@@ -36,7 +35,6 @@
 #include <optional>
 #include <string>
 #include <thread>
-#include <utility>
 
 using namespace mavsdk;
 using namespace std::chrono_literals;
@@ -142,47 +140,53 @@ static auto until_success(Ask ask)
     return result;
 }
 
-struct SecondLook {
-    std::string finds;
-    std::string heights;
-    double side;
-    std::string answered;  // empty if the drone is to search only once
-    std::string more_finds;
-    double width;
-    double length;
-    double spacing;
-};
-
-// Metres. The second look has never been tested from lower down, so a lower altitude is treated as an error.
-static constexpr double LOWEST = 25;
-
-struct Written {
-    bool appeared = false;  // whether the file was there at all
-    std::vector<double> numbers{};
-};
-
-// What finder.py has written in a file so far. Waits up to 5 seconds for at least `least` numbers while the drone
-// flies towards home. At five times real time that is 25 simulated seconds, and the way home from the end of the search
-// takes 50.
-static Written read_numbers(const std::string& path, std::size_t least)
+// The numbers that finder.py has written in a file so far, or nothing if the file has not appeared. Waits up to 5
+// seconds for at least `least` of them while the drone flies towards home. At five times real time that is 25 simulated
+// seconds, and the way home from the end of the search takes 50.
+static std::optional<std::vector<double>> read_numbers(const std::string& path, std::size_t least)
 {
-    Written written;
+    std::optional<std::vector<double>> numbers;
     for (int waited = 0; waited < 50; ++waited) {
         if (std::ifstream file(path); file) {
-            written.appeared = true;
-            written.numbers.assign(std::istream_iterator<double>(file), {});
-            if (written.numbers.size() >= least) {
+            numbers.emplace(std::istream_iterator<double>(file), std::istream_iterator<double>());
+            if (numbers->size() >= least) {
                 break;
             }
         }
         std::this_thread::sleep_for(100ms);
     }
-    return written;
+    return numbers;
 }
 
-// Runs the second look after the search. No failure here may stop the program: PX4 keeps the old mission until a new
-// one is fully uploaded, and every mission ends by flying home and landing.
-struct AfterTheSearch {
+// Reads the files that finder.py writes: FINDS, HEIGHTS, and for a second search ANSWERED and FINDS_2.
+static Finder files_from_the_finder(const std::vector<std::string>& words)
+{
+    const bool twice = words.size() == 15;
+    return {
+        .finds = [first = words[10], second = twice ? words[14] : ""](bool second_search) {
+            return read_numbers(second_search ? second : first, 0);
+        },
+        .heights = [path = words[11]](std::size_t least) {
+            return read_numbers(path, least).value_or(std::vector<double>{});
+        },
+        // Waits up to 5 seconds for the last answer.
+        .answered = [path = twice ? words[13] : ""](std::size_t finds) {
+            std::vector<double> answered;
+            for (int waited = 0; waited < 50; ++waited) {
+                answered = read_numbers(path, 2).value_or(std::vector<double>{});
+                if (answered.size() != 2 || answered[0] >= static_cast<double>(finds)) {
+                    break;
+                }
+                std::this_thread::sleep_for(100ms);
+            }
+            return answered;
+        },
+    };
+}
+
+// Sends a drone that is flying home on to the next part of the flight. No failure here may stop the program: PX4 keeps
+// the old mission until a new one is fully uploaded, and every mission ends by flying home and landing.
+struct Sender {
     Log& log;
     Mission& mission;
     const Action& action;
@@ -191,98 +195,23 @@ struct AfterTheSearch {
     const double altitude;  // of the search
     const double speed;
     const std::atomic<bool>& going_home;  // true while the last item is flown
-    const SecondLook look;
-    Place at;  // where the drone turned for home
-    std::vector<Place> finds{};
-    std::size_t done = 0;  // how many of them the drone has been sent down to
-    std::vector<Stop> there{};  // the square around the next find at search altitude. Empty when none is under way
-    bool heard = false;  // whether the finder has said what it found in the first search
-    bool searching_again = false;
-    bool searched_twice = false;
 
-    void read_finds(const std::string& path)
-    {
-        const auto [appeared, numbers] = read_numbers(path, 0);
-        heard = appeared;
-        const auto before = finds.size();
-        for (std::size_t i = 0; i + 1 < numbers.size(); i += 2) {
-            finds.push_back({numbers[i], numbers[i + 1]});
-        }
-        if (finds.size() == before) {
-            log.event("not looking again", heard ? "nothing was found" : "no finds file");
-        }
-    }
-
-    // Waits up to 5 s for the last answer. If the finder is too slow or has stopped, a second search would be flown
-    // without anybody looking, so the drone goes home.
-    bool nobody_was_found() const
-    {
-        std::vector<double> answered;
-        for (int waited = 0; heard && waited < 50; ++waited) {
-            answered = read_numbers(look.answered, 2).numbers;
-            if (answered.size() != 2 || answered[0] >= static_cast<double>(finds.size())) {
-                break;
-            }
-            std::this_thread::sleep_for(100ms);
-        }
-        return heard && nobody_among(answered, finds.size());
-    }
-
-    bool search_again()
-    {
-        const auto tracks = between(at, look.width, look.length, look.spacing);
-        if (look.answered.empty() || searched_twice || tracks.empty() || !nobody_was_found()) {
-            return false;
-        }
-        searched_twice = searching_again = true;
-        at = tracks.back();
-        return send(level(tracks, altitude), "searching again", "nobody was found");
-    }
-
-    // Called when the drone has turned for home. Sends it on to the next step, or returns false if it is to go home.
-    bool next()
-    {
-        if (std::exchange(searching_again, false)) {
-            log.event("searched again");
-            read_finds(look.more_finds);
-        }
-        if (there.empty()) {
-            if (done == finds.size()) {
-                return search_again();
-            }
-            there = level(around(at, finds[done], look.side), altitude);
-            at = there.front().place;  // the way back ends where this one begins
-            return send(there, "looking from above");
-        }
-        log.event("seen from above");
-        const auto height = height_for(read_numbers(look.heights, done + 1).numbers, done, LOWEST, altitude);
-        // finder.py writes a valid height for every find, so without one it is late or has stopped. The finds that are
-        // left are then dropped too, because nobody would look at the pictures of them.
-        if (!height) {
-            log.event("not looking again", "no safe altitude for this find");
-            return false;
-        }
-        ++done;
-        return send(back_lower_down(std::exchange(there, {}), *height), "looking again",
-                    "from " + std::to_string(std::lround(*height)) + " m");
-    }
-
-    bool send(std::vector<Stop> route, const std::string& name, const std::string& text = "")
+    bool send(Leg leg) const
     {
         // If the drone is already descending, a new mission would take it at a slant through the trees. The margin is
         // 2 m because PX4 counts a climb as done within 0.8 m (NAV_MC_ALT_RAD). The test is negated so that NaN, the
         // value before the first message, also stops here.
         if (!(telemetry.position().relative_altitude_m > altitude - 2)) {
-            log.event("not " + name, "it is already on its way down");
+            log.event("not " + leg.name, "it is already on its way down");
             return false;
         }
-        route.push_back({{0, 0}, altitude});
-        const auto result = mission.upload_mission(make_mission(origin, route, speed, false));
+        leg.route.push_back({{0, 0}, altitude});
+        const auto result = mission.upload_mission(make_mission(origin, leg.route, speed, false));
         if (result != Mission::Result::Success) {
-            log.event("not " + name, std::string(to_string(result)));
+            log.event("not " + leg.name, std::string(to_string(result)));
             return false;
         }
-        log.event(name, text);
+        log.event(leg.name, leg.text);
         // PX4 accepts the upload before it validates the mission, and hovers if the validation fails. So this waits
         // until the drone has left the way home.
         for (int waited = 0; going_home; ++waited) {
@@ -335,16 +264,19 @@ int main(int argc, char** argv)
     const GlobalPlace origin{number(words[1]), number(words[2])};
     const double altitude = number(words[3]);
     const double speed = number(words[4]);
-    std::optional<SecondLook> second_look;
-    if (words.size() >= 13) {
-        const bool twice = words.size() == 15;
-        second_look = {words[10], words[11], number(words[12]), twice ? words[13] : "", twice ? words[14] : "",
-                       number(words[7]), number(words[8]), number(words[9])};
-    }
     Log log(words[5], origin);
     if (!log.opened()) {
         std::cerr << "Cannot write to " << words[5] << '\n';
         return EXIT_FAILURE;
+    }
+    std::optional<AfterTheSearch> after;
+    if (words.size() >= 13) {
+        std::optional<Field> again;
+        if (words.size() == 15) {
+            again = {number(words[7]), number(words[8]), number(words[9])};
+        }
+        after.emplace(route[route.size() - 2], altitude, number(words[12]), again, files_from_the_finder(words),
+                      [&log](const std::string& name, const std::string& text) { log.event(name, text); });
     }
 
     // PX4 refuses to take off without a ground station, so this program acts as one.
@@ -404,7 +336,7 @@ int main(int argc, char** argv)
     }
     log.event("in the air");
 
-    std::optional<AfterTheSearch> after;
+    const Sender sender{log, mission, action, telemetry, origin, altitude, speed, going_home};
     int hovering = 0;
     // PX4 disarms by itself shortly after landing.
     while (telemetry.armed()) {
@@ -412,14 +344,10 @@ int main(int argc, char** argv)
             log.event("failed", "lost the connection to the drone");
             return EXIT_FAILURE;
         }
-        if (second_look && going_home) {
-            if (!after) {
-                after.emplace(AfterTheSearch{log, mission, action, telemetry, origin, altitude, speed, going_home,
-                                             *second_look, route[route.size() - 2]});
-                after->read_finds(second_look->finds);
-            }
-            if (!after->next()) {
-                second_look.reset();
+        if (after && going_home) {
+            const auto leg = after->next();
+            if (!leg || !sender.send(*leg)) {
+                after.reset();
             }
         }
         // Without a valid mission PX4 hovers until the battery is low. It also hovers for 5 seconds before its own

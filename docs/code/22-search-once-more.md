@@ -6,8 +6,7 @@ With `--search-twice`, the drone does not fly home when it has checked everythin
 |---|---|
 | [`run.py`](../../vision/flights/run.py) `words_for_the_pilot` | tells `fly` which files to read, and only with `--search-twice` the two that a second search needs |
 | [`tracks.py`](../../vision/flights/tracks.py) `tracks_between` and [`route.cpp`](../../flight/route.cpp) `between` | the second set of tracks. The drone begins at the end that is nearest |
-| [`main.cpp`](../../flight/main.cpp) `nobody_was_found` | reads in `answered.txt` how many finds have an answer and how many of them are people |
-| [`main.cpp`](../../flight/main.cpp) `search_again` | sends the new tracks to the drone, at most once in a flight |
+| [`after_the_search.cpp`](../../flight/after_the_search.cpp) `search_again` | chooses the new tracks if every find has an answer and none is a person, at most once in a flight |
 | [`finder.py`](../../vision/drone/finder.py) `is_searched` | whether a picture is from one of the two searches or from a second look |
 | [`finder.py`](../../vision/drone/finder.py) `begin_a_second_look` | writes the new finds in `again.txt` after the first search and in `again-2.txt` after the second |
 | [`tracks.py`](../../vision/flights/tracks.py) `people_who_walk` | works out how many people who walk are never in a picture |

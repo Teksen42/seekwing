@@ -9,7 +9,7 @@ The drone flies down for the second look, and has to stay above the treetops in 
 | [`treetops.py`](../../vision/drone/treetops.py) `Treetops` | remembers the heights on a map and says how tall the tallest tree is |
 | [`second_look.py`](../../vision/drone/second_look.py) `how_low` | chooses the height for the second look, and [`finder.py`](../../vision/drone/finder.py) writes a line in `heights.txt` for each find |
 | [`route.cpp`](../../flight/route.cpp) `back_lower_down` | the same way back: straight down, around the find and straight up again |
-| [`main.cpp`](../../flight/main.cpp) `AfterTheSearch` | sends the drone on from find to find, and home if something is missing |
+| [`after_the_search.cpp`](../../flight/after_the_search.cpp) `look_again` | sends the drone down when the height has come, and home if it is missing |
 | [`measure.py`](../../vision/flights/measure.py) `measure_second_look` | compares the drone's true track with each tree it was above, when the flight is over |
 
 ## The idea

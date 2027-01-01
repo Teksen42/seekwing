@@ -8,6 +8,7 @@ A flight is started with `scripts/run`, which calls `run.py`.
 | [`run.py`](../../vision/flights/run.py) `running` | starts a program in a group of its own, so that everything it has started itself stops too |
 | [`missions.py`](../../vision/flights/missions.py) `MISSIONS` `PROBLEMS` | the routes, and what can go wrong on a flight |
 | [`main.cpp`](../../flight/main.cpp) | the pilot: sends the route to PX4 and writes in `flight.jsonl` where the drone believes it is |
+| [`after_the_search.cpp`](../../flight/after_the_search.cpp) `next` | chooses where the drone goes when the search is over. It neither reads files nor talks to the drone, so every choice is tested without a flight |
 | [`route.cpp`](../../flight/route.cpp) `square` `to_global` | the square, and from metres to degrees of latitude and longitude |
 | [`measure.py`](../../vision/flights/measure.py) `measure_flight` `what_is_wrong` | how well the route was followed, and whether the flight counts |
 | [`route.py`](../../vision/flights/route.py) `distance_to_route` `visits` | the distance to the route, and when each corner was reached |
