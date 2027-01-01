@@ -20,6 +20,7 @@ from vision.flights.evaluate import (
     second_search,
     seeds_in,
     summary,
+    table,
     walked_or_not,
 )
 
@@ -206,6 +207,7 @@ class WalkedOrNot(unittest.TestCase):
         ]
         self.assertEqual(walked_or_not(flights), ". The same person was found 2.5 times on average.")
         self.assertEqual(walked_or_not([{"config": {"who": "standing"}}]), ", but nobody walked.")
+        self.assertEqual(walked_or_not(flights[2:]), ", but nobody was found.")
 
 
 class Summary(unittest.TestCase):
@@ -242,6 +244,34 @@ class Summary(unittest.TestCase):
         )
         self.assertEqual(got["jackets_not_found"], ["?", "?", "green"])
         self.assertEqual((got["median_metres_wrong"], got["median_seconds_to_find"]), (0.4, 200.0))
+
+    def test_no_flights_at_all(self):
+        """Every flight can be disturbed when the computer is busy."""
+        got = summary([])
+        self.assertEqual(
+            (got["flights"], got["found"], got["most_false_alarms_in_a_flight"]), (0, "0 of 0 (0-100 %)", 0)
+        )
+
+
+class Table(unittest.TestCase):
+    def test_a_file_where_no_flight_counts_has_no_row(self):
+        good = flight(1, [0.3]) | {"passed": True, "landed": True, "config": {"world": "field"}}
+        good["finds"] |= {"false_alarms": 2, "found_after_s": [100.0]}
+        with tempfile.TemporaryDirectory() as folder:
+            files = {
+                Path(folder) / "good.jsonl": [good],
+                Path(folder) / "busy.jsonl": [flight(7, [None], disturbed=True)],
+                Path(folder) / "empty.jsonl": [],
+            }
+            for path, lines in files.items():
+                path.write_text("".join(json.dumps(line) + "\n" for line in lines))
+            with redirect_stdout(io.StringIO()) as printed:
+                table(list(files))
+        rows = [line for line in printed.getvalue().splitlines() if line.startswith("| ")]
+        self.assertEqual(len(rows), 2)  # the heading and the good one
+        self.assertIn("| good | 1 | 1 | 1 of 1", rows[1])
+        self.assertIn("busy: no flights count.", printed.getvalue())
+        self.assertIn("empty: no flights count.", printed.getvalue())
 
 
 if __name__ == "__main__":

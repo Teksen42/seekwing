@@ -108,7 +108,7 @@ def summary(results: list[Result]) -> dict[str, Any]:
         "largest_metres_wrong": max(metres, default=None),
         "median_seconds_to_find": float(np.median(seconds)) if seconds else None,
         "false_alarms": sum(f["false_alarms"] for f in finds),
-        "most_false_alarms_in_a_flight": max(f["false_alarms"] for f in finds),
+        "most_false_alarms_in_a_flight": max((f["false_alarms"] for f in finds), default=0),
         "jackets_not_found": sorted(
             jacket for f in finds for jacket, m in zip(f["jackets"], f["metres_wrong"]) if m is None
         ),
@@ -211,11 +211,13 @@ def walked_or_not(flights: list[Result]) -> str:
     if flights[0]["config"].get("who") != "walking":
         return ", but nobody walked."
     each = [len(some) for flight in flights for some in finds_of(flight).get("finds_of_each", []) if some]
+    if not each:
+        return ", but nobody was found."
     return f". The same person was found {sum(each) / len(each):.1f} times on average."
 
 
 def table(files: list[Path]) -> None:
-    """One row for each file of flights."""
+    """One row for each file of flights. A file where no flight counts has no row, and is named below the table."""
 
     def number(value: float | None, digits: int) -> str:
         return "-" if value is None else f"{value:.{digits}f}"
@@ -230,6 +232,8 @@ def table(files: list[Path]) -> None:
         lines = [json.loads(line) for line in path.read_text().splitlines()]
         flights, missing[path.stem] = counted(lines)
         disturbed[path.stem] = [str(line["seed"]) for line in lines if line.get("disturbed")]
+        if not flights:
+            continue
         rows[path.stem] = flights
         versions = {path.stem: flights}
         if any("second_look" in flight for flight in flights):
@@ -303,9 +307,11 @@ def table(files: list[Path]) -> None:
         if seeds:
             print(f"{name}: {len(seeds)} disturbed flights are not counted (seed {', '.join(seeds)}).")
     for name, seeds in missing.items():
-        if seeds:
+        if name not in rows:
+            print(f"{name}: no flights count.")
+        elif seeds:
             print(f"{name}: seed {', '.join(map(str, seeds))} has no flight that counts.")
-    forests = {name: flights for name, flights in rows.items() if flights and flights[0]["config"]["world"] == "forest"}
+    forests = {name: flights for name, flights in rows.items() if flights[0]["config"]["world"] == "forest"}
     if len(forests) > 1:
         print(
             "\nForest by forest: found/persons\n\n| Seed | Jacket | "
