@@ -196,20 +196,31 @@ struct Sender {
     const double speed;
     const std::atomic<bool>& going_home;  // true while the last item is flown
 
+    // If the drone is already descending, a new mission would take it at a slant through the trees. The margin is 2 m
+    // because PX4 counts a climb as done within 0.8 m (NAV_MC_ALT_RAD). NaN, the value before the first message, gives
+    // false.
+    bool is_still_high() const { return telemetry.position().relative_altitude_m > altitude - 2; }
+
     bool send(Leg leg) const
     {
-        // If the drone is already descending, a new mission would take it at a slant through the trees. The margin is
-        // 2 m because PX4 counts a climb as done within 0.8 m (NAV_MC_ALT_RAD). The test is negated so that NaN, the
-        // value before the first message, also stops here.
-        if (!(telemetry.position().relative_altitude_m > altitude - 2)) {
-            log.event("not " + leg.name, "it is already on its way down");
-            return false;
-        }
         leg.route.push_back({{0, 0}, altitude});
-        const auto result = mission.upload_mission(make_mission(origin, leg.route, speed, false));
-        if (result != Mission::Result::Success) {
-            log.event("not " + leg.name, std::string(to_string(result)));
-            return false;
+        const auto plan = make_mission(origin, leg.route, speed, false);
+        // PX4 refuses a mission if its disk is busy for 5 seconds, and then keeps the old one. The drone is on its way
+        // home meanwhile, so there is time to ask again.
+        auto result = Mission::Result::Unknown;
+        for (int tries = 0; result != Mission::Result::Success; ++tries) {
+            if (!is_still_high()) {
+                log.event("not " + leg.name, "it is already on its way down");
+                return false;
+            }
+            if (tries == 3) {
+                log.event("not " + leg.name, std::string(to_string(result)));
+                return false;
+            }
+            result = mission.upload_mission(plan);
+            if (result != Mission::Result::Success) {
+                log.event("mission refused", std::string(to_string(result)));
+            }
         }
         log.event(leg.name, leg.text);
         // PX4 accepts the upload before it validates the mission, and hovers if the validation fails. So this waits
