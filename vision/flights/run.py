@@ -256,8 +256,10 @@ def words_for_the_pilot(folder: Path, config: Config, number: int) -> tuple[list
     metres = path_length(route)
     if config["lower_m"]:
         pilot += [*(str(folder / name) for name in (AGAIN[0], FROM)), str(2 * AROUND)]
-        pilot += [str(folder / ANSWERED), str(folder / AGAIN[1])]
-        metres += path_length(tracks_between(FIELD, FIELD, SPACING)) + 2 * LONGEST_SECOND_LOOK
+        metres += LONGEST_SECOND_LOOK
+        if config["search_twice"]:
+            pilot += [str(folder / ANSWERED), str(folder / AGAIN[1])]
+            metres += path_length(tracks_between(FIELD, FIELD, SPACING)) + LONGEST_SECOND_LOOK
     # Twice the time the flight should take, and two minutes to start.
     return pilot, 120 + 2 * metres / SPEED / config["times_real_time"]
 
@@ -345,6 +347,9 @@ def read_the_command_line() -> argparse.Namespace:
     parser.add_argument(
         "--look-again", action="store_true", help="look at each find once more from lower down, with the trained model"
     )
+    parser.add_argument(
+        "--search-twice", action="store_true", help="search once more, between the tracks, if nobody has been found"
+    )
     parser.add_argument("--window", action="store_true", help="show the flight")
     parser.add_argument("--faster", type=int, default=FASTER, help="times real time")
     parser.add_argument("--number", type=int, default=0, help="of the drone, when several fly at the same time")
@@ -357,6 +362,8 @@ def read_the_command_line() -> argparse.Namespace:
         parser.error("--beside is for --left")
     if arguments.look_again and (arguments.mission != "search" or arguments.detector != "trained"):
         parser.error("--look-again is for --mission search with --detector trained")
+    if arguments.search_twice and not arguments.look_again:
+        parser.error("--search-twice is for --look-again")
     return arguments
 
 
@@ -392,6 +399,7 @@ def as_config(arguments: argparse.Namespace) -> Config:
         "altitude_m": ALTITUDE[arguments.world],
         "speed_m_s": SPEED,
         "lower_m": LOWER if arguments.look_again else None,
+        "search_twice": arguments.search_twice,
         "times_real_time": 1 if arguments.window else arguments.faster,
     }
 

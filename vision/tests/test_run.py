@@ -38,8 +38,9 @@ class TheFinderIsReady(unittest.TestCase):
 class WordsForThePilot(unittest.TestCase):
     """`fly` knows each word only by its place (main and read_route in flight/main.cpp), so the order must be right."""
 
-    def words(self, mission, lower_m, number=0):
-        config = {"mission": mission, "altitude_m": 40, "lower_m": lower_m, "times_real_time": 5}
+    def words(self, mission, lower_m, number=0, twice=False):
+        config = {"mission": mission, "altitude_m": 40, "lower_m": lower_m, "search_twice": twice}
+        config["times_real_time"] = 5
         with tempfile.TemporaryDirectory() as folder:
             (Path(folder) / "world.sdf").write_text(world("forest"))
             (program, *words), patience = words_for_the_pilot(Path(folder), config, number)
@@ -56,15 +57,17 @@ class WordsForThePilot(unittest.TestCase):
         )
 
     def test_a_search_with_a_second_look(self):
-        """The same, and then FINDS HEIGHTS SIDE ANSWERED FINDS_2. `fly` only looks again when there are 15 words."""
-        words, _ = self.words("search", 25, number=1)
+        """The same, and then FINDS HEIGHTS SIDE, and ANSWERED FINDS_2 if the drone may search twice."""
+        once, short = self.words("search", 25, number=1)
+        words, long = self.words("search", 25, number=1, twice=True)
         self.assertEqual(
             words,
             ["14541", "47.397971057728974", "8.546163739800146", "40", "4", "RUN/flight.jsonl"]
             + ["search", "200", "200", "28"]
             + ["RUN/again.txt", "RUN/heights.txt", "12", "RUN/answered.txt", "RUN/again-2.txt"],
         )
-        self.assertEqual(len(words), 15)
+        self.assertEqual(once, words[:13])
+        self.assertLess(short, long)
 
     def test_the_square(self):
         """160 m at 4 m/s and five times real time is 8 s. It may take twice that, and two minutes to start."""
@@ -87,6 +90,7 @@ class TheCommandLine(unittest.TestCase):
             (f"{forest} --beside", "--beside is for --left"),
             (f"{forest} --look-again", "--look-again is for"),
             ("--world markers --detector trained --look-again", "--look-again is for"),
+            (f"{forest} --search-twice", "--search-twice is for --look-again"),
         ):
             with self.subTest(words), contextlib.redirect_stderr(io.StringIO()) as said:
                 with self.assertRaises(SystemExit) as stopped:

@@ -1,7 +1,7 @@
 // Flies one mission in the simulator: takes off, follows the route, lands.
 //
 //   fly PORT LATITUDE LONGITUDE ALTITUDE SPEED LOG square SIDE
-//   fly PORT LATITUDE LONGITUDE ALTITUDE SPEED LOG search WIDTH LENGTH SPACING [FINDS HEIGHTS SIDE ANSWERED FINDS_2]
+//   fly PORT LATITUDE LONGITUDE ALTITUDE SPEED LOG search WIDTH LENGTH SPACING [FINDS HEIGHTS SIDE [ANSWERED FINDS_2]]
 //
 // PORT is where PX4 sends its messages: 14540 for the first drone, 14541 for the next. LATITUDE and LONGITUDE are the
 // take-off point. The rest are metres and metres per second.
@@ -11,8 +11,9 @@
 // find: metres north and east. At each find the drone first flies a square with this SIDE at search altitude, so that
 // the camera sees every tree on the way from directly above. finder.py then adds a line to HEIGHTS, an altitude that
 // clears those trees. The drone descends vertically to it, flies the square backwards and climbs again.
-// ANSWERED has two numbers: how many finds have been answered, and how many of them are people. If all are answered and
-// nobody was found, the drone searches once more, midway between the first tracks, and goes back to what is in FINDS_2.
+// ANSWERED has two numbers: how many finds have been answered, and how many of them are people. With it, if all are
+// answered and nobody was found, the drone searches once more, midway between the first tracks, and goes back to what is
+// in FINDS_2.
 
 #include "route.hpp"
 
@@ -145,7 +146,7 @@ struct SecondLook {
     std::string finds;
     std::string heights;
     double side;
-    std::string answered;
+    std::string answered;  // empty if the drone is to search only once
     std::string more_finds;
     double width;
     double length;
@@ -230,7 +231,7 @@ struct AfterTheSearch {
     bool search_again()
     {
         const auto tracks = between(at, look.width, look.length, look.spacing);
-        if (searched_twice || tracks.empty() || !nobody_was_found()) {
+        if (look.answered.empty() || searched_twice || tracks.empty() || !nobody_was_found()) {
             return false;
         }
         searched_twice = searching_again = true;
@@ -315,7 +316,7 @@ static std::vector<Place> read_route(const std::vector<std::string>& words)
     if (words.size() == 2 && words[0] == "square") {
         return square(number(words[1]));
     }
-    if ((words.size() == 4 || words.size() == 9) && words[0] == "search") {
+    if ((words.size() == 4 || words.size() == 7 || words.size() == 9) && words[0] == "search") {
         return search(number(words[1]), number(words[2]), number(words[3]));
     }
     return {};
@@ -328,15 +329,16 @@ int main(int argc, char** argv)
     if (route.empty()) {
         std::cerr << "Usage: fly PORT LATITUDE LONGITUDE ALTITUDE SPEED LOG square SIDE\n"
                      "       fly PORT LATITUDE LONGITUDE ALTITUDE SPEED LOG "
-                     "search WIDTH LENGTH SPACING [FINDS HEIGHTS SIDE ANSWERED FINDS_2]\n";
+                     "search WIDTH LENGTH SPACING [FINDS HEIGHTS SIDE [ANSWERED FINDS_2]]\n";
         return EXIT_FAILURE;
     }
     const GlobalPlace origin{number(words[1]), number(words[2])};
     const double altitude = number(words[3]);
     const double speed = number(words[4]);
     std::optional<SecondLook> second_look;
-    if (words.size() == 15) {
-        second_look = {words[10], words[11], number(words[12]), words[13], words[14],
+    if (words.size() >= 13) {
+        const bool twice = words.size() == 15;
+        second_look = {words[10], words[11], number(words[12]), twice ? words[13] : "", twice ? words[14] : "",
                        number(words[7]), number(words[8]), number(words[9])};
     }
     Log log(words[5], origin);
