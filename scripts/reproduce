@@ -11,7 +11,7 @@ python="$HOME/drone-build/venv/bin/python"
 raw="$project/docs/results"
 flights=(
   # The drone as it is now
-  lying-last beside-last tall-trees-last three-persons-last wind-last dim-light-last standing-last walking-last nobody-last
+  lying-last
   # Before the last check of the whole drone. The ones called -again could search a second time
   walking-again standing-again nobody-again lying-final beside-final tall-trees-final
   # Just before the last two changes (docs/decision-log.md numbers 147 and 148)
