@@ -1,8 +1,8 @@
 # Problems and ideas along the way
 
-This is a log of the problems that came up while the simulated search drone was built, and of the ideas that were tried, with what came of each. Of the 38 entries, 32 are solved, 5 are ideas that were left out, and 1 is still open.
+This is a log of the problems that came up while the simulated search drone was built, and of the ideas that were tried, with what came of each. Of the 39 entries, 33 are solved, 5 are ideas that were left out, and 1 is still open.
 
-The table says where each one stands, checked against the code on 2026-12-31. **Solved** means that it no longer happens or no longer does any harm, and the last column says why. Where the cause was never found, it says so. **Left out** means that the idea was tried and did no better than what is used instead. **Open** means that it can still happen, and the end of its section says what it would take. "Log" is a row in the [decision log](decision-log.md).
+The table says where each one stands, checked against the code on 2027-01-01. **Solved** means that it no longer happens or no longer does any harm, and the last column says why. Where the cause was never found, it says so. **Left out** means that the idea was tried and did no better than what is used instead. **Open** means that it can still happen, and the end of its section says what it would take. "Log" is a row in the [decision log](decision-log.md).
 
 | Date | What happened | State | What solved it, or is used instead |
 |---|---|---|---|
@@ -44,6 +44,7 @@ The table says where each one stands, checked against the code on 2026-12-31. **
 | 2026-12-31 | [A rucksack was reported as a person who walks](#2026-12-31-a-rucksack-that-walked) | solved | What is clearly a bag is reported as a bag ([log 148](decision-log.md)). |
 | 2026-12-31 | [The drone searched while the finder hung](#2026-12-31-a-search-with-nobody-looking) | solved | The drone stays on the ground until the finder is ready ([log 149 and 155](decision-log.md)). Why the finder hung is not known. |
 | 2026-12-31 | [Training on pictures of chairs did not help with the folding chair](#2026-12-31-pictures-of-chairs-for-the-detector) | left out | The detector from before, which takes 4 of 300 folding chairs for a person ([log 161](decision-log.md)). |
+| 2027-01-01 | [PX4 refused a route while the disk was busy](#2027-01-01-a-route-that-px4-refused) | solved | The drone asks again, up to three times. |
 
 The sections below are in the order that things happened, with the newest at the bottom. Each has a date, what was tried, what happened and what was changed. The numbers are from that day.
 
@@ -549,3 +550,15 @@ The rule also measured only the search, and the drone does not report until afte
 **Instead:** The detector from before stays in the drone. In the same new forests it reported 577 of 600 people, and none of the 400 rucksacks, tarpaulins, heaps of sacks and tents as a person.
 
 **Why:** On the flights where the chair was taken for a person, leaves hid everything but a piece of cloth. More pictures of chairs cannot show what the leaves cover.
+
+## 2027-01-01: A route that PX4 refused
+
+**Tried:** On a practice flight with nobody missing (seed 951), the drone searched twice and had twelve finds to go back to.
+
+**Happened:** After ten of them it asked PX4 to fly to the next, and got the answer "Protocol Error". So it flew home and landed, and two finds were never looked at again.
+
+**Why:** PX4 keeps the route in a file, and its log says `dataman_client: timeout after 5000 ms`: the disk did not answer for five simulated seconds. All the tests of the project were running on the same computer at that moment.
+
+**Changed:** PX4 keeps the old route when it refuses a new one, and that route is the way home at search height. So there is time, and the drone now asks up to three times, for as long as it is still high.
+
+**Solved:** On a practice flight (seed 952) the first two tries at each of the eight routes were made to fail, one of them in the middle of the transfer. The drone flew all eight, found the person and landed.
