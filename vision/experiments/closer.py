@@ -38,7 +38,7 @@ from vision.drone.geometry import Place, Pose, place_to_pixel
 from vision.flights.measure import read_lines
 from vision.flights.scoring import FOUND_WITHIN
 from vision.drone.second_look import AROUND, CAMERA, TILE, looked_from, surest, tile_at
-from vision.flights.see_through import lighter
+from vision.flights.see_through import IN_PRINT, lighter
 from vision.simulator.things import person
 from vision.experiments.unfamiliar import CHANGES
 from vision.simulator.visibility import for_each_seed, pictures_of
@@ -102,11 +102,11 @@ def table(lines: list[dict[str, Any]], threshold: float) -> None:
 
 
 def show(folder: Path, path: Path) -> None:
-    poses, side, head, gap = Poses.of_flight(folder), 230, 30, 8
+    poses, side, head, gap = Poses.of_flight(folder), 480, 48, 12
     taken = {frame["file"]: frame["time"] for frame in read_lines(folder / "frames.jsonl")}
     finds = read_lines(folder / "finds.jsonl")
     answers = sorted(read_lines(folder / "answers.jsonl"), key=lambda answer: answer["find"])
-    sheet = Image.new("RGB", (len(answers) * (side + gap) - gap, 2 * (side + head)), PAPER)
+    sheet = Image.new("RGB", (len(answers) * (side + gap) - gap, 2 * (side + head)), INK)
     pen = ImageDraw.Draw(sheet)
     for column, answer in enumerate(answers):
         find = finds[answer["find"]]
@@ -119,11 +119,11 @@ def show(folder: Path, path: Path) -> None:
             across = 4.4 * CAMERA.focal / pose.altitude  # 4.4 m in pixels
             # Near the edge of the picture the find is not in the middle of the cut.
             left, top = np.clip((u - across / 2, v - across / 2), 0, (CAMERA.width - across, CAMERA.height - across))
-            cut = lighter(Image.open(folder / seen["file"]).convert("RGB")).crop(
+            cut = lighter(Image.open(folder / seen["file"]).convert("RGB"), IN_PRINT).crop(
                 tuple(round(x) for x in (left, top, left + across, top + across))
             )
             x, y = column * (side + gap), row * (side + head)
-            pen.text((x, y + 5), words, INK, font(16))
+            pen.text((x + 8, y + 8), words, PAPER, font(26))
             sheet.paste(cut.resize((side, side), Image.LANCZOS), (x, y + head))
     sheet.save(path, quality=92)
 

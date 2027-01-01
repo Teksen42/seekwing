@@ -29,7 +29,8 @@ ABOVE = 0.15  # metres. A person lying down is about this high, so the pictures 
 SAME = 8.0  # the largest difference in colour at a point between two pictures that agree about it
 NEAR = 9  # pixels in half size. The agreement is over a square of this size, because one leaf can look like another.
 FIRM = 4  # the exponent on the votes. A higher value gives the majority more weight.
-LIGHTER = 1.7  # the brightness factor in the film and the documents, because the forest floor lies in the shade
+LIGHTER = 1.7  # the brightness factor in the film, because the forest floor lies in the shade
+IN_PRINT = 2.2  # the same in the documents, where the pictures are small and stand still
 
 
 def laid_out(folder: Path, pictures: list[tuple[str, Pose]], north: float, east: float) -> np.ndarray:
@@ -41,7 +42,9 @@ def laid_out(folder: Path, pictures: list[tuple[str, Pose]], north: float, east:
         u, v = place_to_pixel(CAMERA, pose, *places, ABOVE)
         if u.min() >= 0 and v.min() >= 0 and u.max() < CAMERA.width and v.max() < CAMERA.height:
             photo = np.asarray(Image.open(folder / file).convert("RGB"))
-            laid.append(photo[v.astype(int), u.astype(int)][::-1])
+            # The middle of the first pixel is 0.5 to the camera and 0 to OpenCV.
+            across, down = (u - 0.5).astype(np.float32), (v - 0.5).astype(np.float32)
+            laid.append(cv2.remap(photo, across, down, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)[::-1])
     return np.array(laid)
 
 
@@ -93,18 +96,18 @@ def lighter(picture: Image.Image | np.ndarray, times: float = LIGHTER) -> Image.
     return Image.fromarray(np.clip(np.asarray(picture, float) * times, 0, 255).astype(np.uint8))
 
 
-def beside(laid: np.ndarray, side: int = 300, gap: int = 8, above: int = 30) -> Image.Image:
+def beside(laid: np.ndarray, side: int = 480, gap: int = 12, above: int = 48) -> Image.Image:
     """Three of the pictures, their mean and the one without leaves, side by side."""
     from vision.film.figures import INK, PAPER, font
 
     one, two, three = (i * len(laid) // 3 for i in range(3))
     shown = [(f"Picture {i + 1} of {len(laid)}", laid[i]) for i in (one, two, three)]
     shown += [(f"The mean of all {len(laid)}", laid.mean(axis=0)), ("What most of them agree on", without_leaves(laid))]
-    sheet = Image.new("RGB", (len(shown) * (side + gap) - gap, side + above), PAPER)
+    sheet = Image.new("RGB", (len(shown) * (side + gap) - gap, side + above), INK)
     pen = ImageDraw.Draw(sheet)
     for i, (words, picture) in enumerate(shown):
-        pen.text((i * (side + gap), 4), words, INK, font(17))
-        sheet.paste(lighter(picture).resize((side, side), Image.LANCZOS), (i * (side + gap), above))
+        pen.text((i * (side + gap) + 8, 8), words, PAPER, font(26))
+        sheet.paste(lighter(picture, IN_PRINT).resize((side, side), Image.LANCZOS), (i * (side + gap), above))
     return sheet
 
 
