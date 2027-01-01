@@ -22,7 +22,7 @@ export function App() {
         setRuns(list)
         setName((now) => now ?? list[0]?.name ?? null)
       } catch {
-        // The server is not there. The next question comes in a moment.
+        // The server did not answer. It is asked again in five seconds.
       }
     }
     void ask()

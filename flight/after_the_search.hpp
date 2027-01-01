@@ -9,9 +9,9 @@
 #include <string>
 #include <vector>
 
-// What finder.py has written, asked for when it is needed. main.cpp reads the files, and the tests answer themselves.
+// What finder.py has written, asked for when it is needed. main.cpp reads the files, and the tests supply the answers.
 struct Finder {
-    // Metres north and east of each find from the search that is over. Empty if it has not said.
+    // Metres north and east of each find from the search that is over. Empty if it has not written them.
     std::function<std::optional<std::vector<double>>(bool second_search)> finds;
     // A safe altitude for each find that has been seen from above. There are fewer than `least` if it is late.
     std::function<std::vector<double>(std::size_t least)> heights;

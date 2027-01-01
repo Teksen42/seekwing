@@ -122,7 +122,7 @@ static void require(Log& log, const std::string& step, Result result)
 {
     if (result != Result::Success) {
         log.event("failed", step + ": " + std::string(to_string(result)));
-        // Exits at once. A drone that is already in the air lands without this program.
+        // Only used before take-off, so the program can stop at once.
         std::exit(EXIT_FAILURE);
     }
     log.event(step);
